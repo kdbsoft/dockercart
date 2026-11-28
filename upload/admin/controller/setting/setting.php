@@ -468,6 +468,33 @@ class ControllerSettingSetting extends Controller {
 
 		$data['languages'] = $this->model_localisation_language->getLanguages();
 
+		// Meta Title can mirror the store name per language; default to checked
+		// when the saved title is missing or already matches the store name.
+		if (isset($this->request->post['config_meta_title_from_name_i18n']) && is_array($this->request->post['config_meta_title_from_name_i18n'])) {
+			$meta_title_from_name = $this->request->post['config_meta_title_from_name_i18n'];
+		} else {
+			$meta_title_from_name = $this->config->get('config_meta_title_from_name_i18n');
+		}
+
+		if (!is_array($meta_title_from_name)) {
+			$meta_title_from_name = array();
+		}
+
+		$data['config_meta_title_from_name_i18n'] = array();
+
+		foreach ($data['languages'] as $language) {
+			$language_id = (int)$language['language_id'];
+
+			if (array_key_exists($language_id, $meta_title_from_name)) {
+				$data['config_meta_title_from_name_i18n'][$language_id] = !empty($meta_title_from_name[$language_id]) ? 1 : 0;
+			} else {
+				$meta_title = isset($data['config_meta_title_i18n'][$language_id]) ? (string)$data['config_meta_title_i18n'][$language_id] : '';
+				$name = isset($data['config_name_i18n'][$language_id]) ? (string)$data['config_name_i18n'][$language_id] : '';
+
+				$data['config_meta_title_from_name_i18n'][$language_id] = ($meta_title === '' || $meta_title === $name) ? 1 : 0;
+			}
+		}
+
 		if (isset($this->request->post['config_admin_language'])) {
 			$data['config_admin_language'] = $this->request->post['config_admin_language'];
 		} else {
@@ -1277,8 +1304,26 @@ class ControllerSettingSetting extends Controller {
 		}
 
 		// Validate multilingual fields (_i18n)
+		$meta_title_from_name = isset($this->request->post['config_meta_title_from_name_i18n']) && is_array($this->request->post['config_meta_title_from_name_i18n']) ? $this->request->post['config_meta_title_from_name_i18n'] : array();
+		$store_names = isset($this->request->post['config_name_i18n']) && is_array($this->request->post['config_name_i18n']) ? $this->request->post['config_name_i18n'] : array();
+
+		if ($meta_title_from_name) {
+			$flags = array();
+
+			foreach ($meta_title_from_name as $language_id => $checked) {
+				$flags[(int)$language_id] = !empty($checked) ? 1 : 0;
+			}
+
+			$this->request->post['config_meta_title_from_name_i18n'] = $flags;
+		}
+
 		if (isset($this->request->post['config_meta_title_i18n'])) {
 			foreach ($this->request->post['config_meta_title_i18n'] as $language_id => $value) {
+				if (!empty($meta_title_from_name[$language_id])) {
+					$value = isset($store_names[$language_id]) ? $store_names[$language_id] : '';
+					$this->request->post['config_meta_title_i18n'][$language_id] = $value;
+				}
+
 				if ((utf8_strlen($value) < 1) || (utf8_strlen($value) > 255)) {
 					$this->error['meta_title'][$language_id] = $this->language->get('error_meta_title');
 				}
@@ -1363,7 +1408,9 @@ class ControllerSettingSetting extends Controller {
 			$this->error['email'] = $this->language->get('error_email');
 		}
 
-		if ((utf8_strlen($this->request->post['config_telephone']) < 3) || (utf8_strlen($this->request->post['config_telephone']) > 32)) {
+		$telephone = isset($this->request->post['config_telephone']) ? trim((string)$this->request->post['config_telephone']) : '';
+
+		if ($telephone !== '' && ((utf8_strlen($telephone) < 3) || (utf8_strlen($telephone) > 32))) {
 			$this->error['telephone'] = $this->language->get('error_telephone');
 		}
 

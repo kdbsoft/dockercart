@@ -1,6 +1,6 @@
 <?php
 // Heading
-$_['heading_title']                  = 'Settings';
+$_['heading_title']                  = 'Stores Settings';
 
 // Text
 $_['text_stores']                    = 'Stores';
@@ -8,6 +8,8 @@ $_['text_success']                   = 'Success: You have modified settings!';
 $_['text_warehouse_backfill']        = 'Success: You have modified settings! %s order lines were assigned to the default warehouse for stock tracking.';
 $_['text_edit']                      = 'Edit Setting';
 $_['text_configuration']             = 'Configuration';
+$_['text_meta_data']                 = 'Meta Data';
+$_['text_images']                    = 'Images';
 $_['text_product']                   = 'Products';
 $_['text_review']                    = 'Reviews';
 $_['text_voucher']                   = 'Vouchers';
@@ -45,12 +47,13 @@ $_['text_setting_subtitle'] = 'Global store configuration options';
 
 // Entry
 $_['entry_meta_title']               = 'Meta Title';
+$_['entry_meta_title_same_as_name']  = 'Same as Store Name';
 $_['entry_meta_description']         = 'Meta Tag Description';
 $_['entry_meta_keyword']             = 'Meta Tag Keywords';
 $_['entry_layout']                   = 'Default Layout';
 $_['entry_theme']                    = 'Theme';
 $_['entry_name']                     = 'Store Name';
-$_['entry_owner']                    = 'Store Owner';
+$_['entry_owner']                    = 'Store Operator';
 $_['entry_address']                  = 'Address';
 $_['entry_geocode']                  = 'Geocode';
 $_['entry_email']                    = 'E-Mail';
@@ -155,7 +158,9 @@ $_['entry_status']                   = 'Status';
 // Help
 $_['help_geocode']                   = 'Enter coordinates or a map link. Supported examples: 49°58\'11.2"N 36°07\'24.4"E, 49.969778,36.123444, or https://maps.app.goo.gl/...';
 $_['help_open']                      = 'Fill in your store\'s opening times.';
+$_['help_owner']                     = 'The company or organization that operates the online store.';
 $_['help_comment']                   = 'This field is for any special notes you would like to tell the customer i.e. Store does not accept cheques.';
+$_['help_meta_title_same_as_name']   = 'Use the store name for the current language as the Meta Title. Uncheck to enter a custom title.';
 $_['help_images']                    = 'Upload up to 5 images for the Contacts page gallery.';
 $_['help_contact_form_status']       = 'Enable to display the contact form on the Contacts page. Disabled by default.';
 $_['help_currency']                  = 'Change the default currency. Clear your browser cache to see the change and reset your existing cookie.';
@@ -238,10 +243,10 @@ $_['error_warning']                  = 'Warning: Please check the form carefully
 $_['error_permission']               = 'Warning: You do not have permission to modify settings!';
 $_['error_meta_title']               = 'Title must be between 3 and 32 characters!';
 $_['error_name']                     = 'Store Name must be between 3 and 32 characters!';
-$_['error_owner']                    = 'Store Owner must be between 3 and 64 characters!';
+$_['error_owner']                    = 'Store operator must be between 3 and 64 characters!';
 $_['error_address']                  = 'Store Address is optional; if provided, it must be between 3 and 256 characters!';
 $_['error_email']                    = 'E-Mail Address does not appear to be valid!';
-$_['error_telephone']                = 'Telephone must be between 3 and 32 characters!';
+$_['error_telephone']                = 'Telephone is optional; if provided, it must be between 3 and 32 characters!';
 $_['error_limit']                    = 'Limit required!';
 $_['error_login_attempts']           = 'Login Attempts must be greater than 0!';
 $_['error_customer_group_display'] = 'You must include the default customer group if you are going to use this feature!';
@@ -264,10 +269,8 @@ $_['tab_store']                      = 'Store';
 $_['tab_seo']                        = 'SEO';
 $_['tab_local']                      = 'Local';
 $_['tab_option']                     = 'Option';
-$_['tab_image']                      = 'Image';
-$_['tab_mail']                       = 'Mail';
 $_['tab_server']                     = 'Server';
-$_['tab_invoice']                    = 'Invoice & Organization';
+$_['tab_organization']               = 'Organization';
 
 // Invoice sections
 $_['text_invoice']                  = 'Invoice';

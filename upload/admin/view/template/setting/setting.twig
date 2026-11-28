@@ -49,13 +49,10 @@
               <div class="dcx-panel-body">
                 <ul class="dcx-pills">
                   <li class="active"><a href="#tab-store" data-toggle="tab"><i data-lucide="house" width="14" height="14"></i> {{ tab_store }}</a></li>
-                  <li><a href="#tab-seo" data-toggle="tab"><i data-lucide="search" width="14" height="14"></i> {{ tab_seo }}</a></li>
                   <li><a href="#tab-local" data-toggle="tab"><i data-lucide="globe" width="14" height="14"></i> {{ tab_local }}</a></li>
                   <li><a href="#tab-option" data-toggle="tab"><i data-lucide="sliders-vertical" width="14" height="14"></i> {{ tab_option }}</a></li>
-                  <li><a href="#tab-image" data-toggle="tab"><i data-lucide="image" width="14" height="14"></i> {{ tab_image }}</a></li>
-                  <li><a href="#tab-mail" data-toggle="tab"><i data-lucide="mail" width="14" height="14"></i> {{ tab_mail }}</a></li>
-                  <li><a href="#tab-server" data-toggle="tab"><i data-lucide="server" width="14" height="14"></i> {{ tab_server }}</a></li>
-                  <li><a href="#tab-invoice" data-toggle="tab"><i data-lucide="receipt" width="14" height="14"></i> {{ tab_invoice }}</a></li>
+                  <li><a href="#tab-mail-server" data-toggle="tab"><i data-lucide="server" width="14" height="14"></i> {{ tab_server }}</a></li>
+                  <li><a href="#tab-organization" data-toggle="tab"><i data-lucide="building-2" width="14" height="14"></i> {{ tab_organization }}</a></li>
                 </ul>
                 <div class="tab-content">
                   <div class="tab-pane active" id="tab-store">
@@ -77,7 +74,7 @@
                             {% endif %}
                           </div>
                           <div class="dcx-field required">
-                            <label class="dcx-label" for="input-owner{{ language.language_id }}">{{ entry_owner }}</label>
+                            <label class="dcx-label" for="input-owner{{ language.language_id }}">{{ entry_owner }} <span data-toggle="tooltip" title="{{ help_owner }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                             <input type="text" name="config_owner_i18n[{{ language.language_id }}]" value="{{ config_owner_i18n[language.language_id] is defined ? config_owner_i18n[language.language_id] : '' }}" placeholder="{{ entry_owner }}" id="input-owner{{ language.language_id }}" class="form-control" />
                             {% if error_owner[language.language_id] %}
                             <div class="text-danger">{{ error_owner[language.language_id] }}</div>
@@ -97,6 +94,33 @@
                           <div class="dcx-field">
                             <label class="dcx-label" for="input-comment{{ language.language_id }}">{{ entry_comment }} <span data-toggle="tooltip" title="{{ help_comment }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                             <textarea name="config_comment_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_comment }}" id="input-comment{{ language.language_id }}" class="form-control">{{ config_comment_i18n[language.language_id] is defined ? config_comment_i18n[language.language_id] : '' }}</textarea>
+                          </div>
+                        </div>
+                        <div class="dcx-section">
+                          <div class="dcx-section-header"><h4><i data-lucide="tags" width="16" height="16"></i> {{ text_meta_data }}</h4></div>
+                          <div class="dcx-fields">
+                            <div class="dcx-field required">
+                              <label class="dcx-label" for="input-meta-title{{ language.language_id }}">{{ entry_meta_title }}</label>
+                              <input type="text" name="config_meta_title_i18n[{{ language.language_id }}]" value="{{ config_meta_title_i18n[language.language_id] is defined ? config_meta_title_i18n[language.language_id] : '' }}" placeholder="{{ entry_meta_title }}" id="input-meta-title{{ language.language_id }}" class="form-control"{% if config_meta_title_from_name_i18n[language.language_id]|default(0) %} readonly="readonly"{% endif %} />
+                              {% if error_meta_title[language.language_id] %}
+                              <div class="text-danger">{{ error_meta_title[language.language_id] }}</div>
+                              {% endif %}
+                            </div>
+                            <div class="dcx-checkbox-group">
+                              <label class="dcx-checkbox-label">
+                                <input type="hidden" name="config_meta_title_from_name_i18n[{{ language.language_id }}]" value="0" />
+                                <input type="checkbox" name="config_meta_title_from_name_i18n[{{ language.language_id }}]" value="1" id="input-meta-title-from-name{{ language.language_id }}"{% if config_meta_title_from_name_i18n[language.language_id]|default(0) %} checked="checked"{% endif %}> {{ entry_meta_title_same_as_name }}
+                                <span data-toggle="tooltip" title="{{ help_meta_title_same_as_name }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                              </label>
+                            </div>
+                            <div class="dcx-field">
+                              <label class="dcx-label" for="input-meta-description{{ language.language_id }}">{{ entry_meta_description }}</label>
+                              <textarea name="config_meta_description_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_meta_description }}" id="input-meta-description{{ language.language_id }}" class="form-control">{{ config_meta_description_i18n[language.language_id] is defined ? config_meta_description_i18n[language.language_id] : '' }}</textarea>
+                            </div>
+                            <div class="dcx-field">
+                              <label class="dcx-label" for="input-meta-keyword{{ language.language_id }}">{{ entry_meta_keyword }}</label>
+                              <textarea name="config_meta_keyword_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword{{ language.language_id }}" class="form-control">{{ config_meta_keyword_i18n[language.language_id] is defined ? config_meta_keyword_i18n[language.language_id] : '' }}</textarea>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -150,7 +174,7 @@
                           <div class="text-danger">{{ error_email }}</div>
                           {% endif %}
                         </div>
-                        <div class="dcx-field required">
+                        <div class="dcx-field">
                           <label class="dcx-label" for="input-telephone">{{ entry_telephone }}</label>
                           <input type="text" name="config_telephone" value="{{ config_telephone }}" placeholder="{{ entry_telephone }}" id="input-telephone" class="form-control" />
                           {% if error_telephone %}
@@ -162,51 +186,40 @@
                         <label class="dcx-label" for="input-fax">{{ entry_fax }}</label>
                         <input type="text" name="config_fax" value="{{ config_fax }}" placeholder="{{ entry_fax }}" id="input-fax" class="form-control" />
                       </div>
-                      <div class="dcx-field">
-                        <label class="dcx-label">{{ entry_images }}</label>
-                        <div class="row">
-                          {% for i in 0..4 %}
-                          <div class="col-sm-2 col-xs-4 text-center" style="margin-bottom: 10px;">
-                            <a href="" id="thumb-image-{{ i }}" data-toggle="image" class="img-thumbnail"><img src="{{ config_images_thumb[i] }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
-                            <input type="hidden" name="config_images[]" value="{{ config_images[i] }}" id="input-image-{{ i }}" />
-                            <div class="help-block" style="margin-bottom: 0;">{{ '#' ~ (i + 1) }}</div>
-                          </div>
-                          {% endfor %}
-                        </div>
-                        <p class="help-block">{{ help_images }}</p>
-                      </div>
                     </div>
-                  </div>
-                  <div class="tab-pane" id="tab-seo">
-                    <div class="dc-lang-frame">
-                    <ul class="nav nav-tabs" id="language-seo">
-                      {% for language in languages %}
-                      <li><a href="#language-seo{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                      {% endfor %}
-                    </ul>
-                    <div class="tab-content">
-                      {% for language in languages %}
-                      <div class="tab-pane" id="language-seo{{ language.language_id }}">
-                        <div class="dcx-fields">
-                          <div class="dcx-field required">
-                            <label class="dcx-label" for="input-meta-title{{ language.language_id }}">{{ entry_meta_title }}</label>
-                            <input type="text" name="config_meta_title_i18n[{{ language.language_id }}]" value="{{ config_meta_title_i18n[language.language_id] is defined ? config_meta_title_i18n[language.language_id] : '' }}" placeholder="{{ entry_meta_title }}" id="input-meta-title{{ language.language_id }}" class="form-control" />
-                            {% if error_meta_title[language.language_id] %}
-                            <div class="text-danger">{{ error_meta_title[language.language_id] }}</div>
-                            {% endif %}
+                    <div class="dcx-section">
+                      <div class="dcx-section-header"><h4><i data-lucide="image" width="16" height="16"></i> {{ text_images }}</h4></div>
+                      <div class="dcx-fields">
+                        <div class="dcx-fields dcx-fields--row">
+                          <div class="dcx-field">
+                            <label class="dcx-label" for="input-logo">{{ entry_logo }}</label>
+                            <a href="" id="thumb-logo" data-toggle="image" class="img-thumbnail"><img src="{{ logo }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
+                            <input type="hidden" name="config_logo" value="{{ config_logo }}" id="input-logo" />
                           </div>
                           <div class="dcx-field">
-                            <label class="dcx-label" for="input-meta-description{{ language.language_id }}">{{ entry_meta_description }}</label>
-                            <textarea name="config_meta_description_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_meta_description }}" id="input-meta-description{{ language.language_id }}" class="form-control">{{ config_meta_description_i18n[language.language_id] is defined ? config_meta_description_i18n[language.language_id] : '' }}</textarea>
-                          </div>
-                          <div class="dcx-field">
-                            <label class="dcx-label" for="input-meta-keyword{{ language.language_id }}">{{ entry_meta_keyword }}</label>
-                            <textarea name="config_meta_keyword_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword{{ language.language_id }}" class="form-control">{{ config_meta_keyword_i18n[language.language_id] is defined ? config_meta_keyword_i18n[language.language_id] : '' }}</textarea>
+                            <label class="dcx-label" for="input-icon">{{ entry_icon }} <span data-toggle="tooltip" title="{{ help_icon }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                            <a href="" id="thumb-icon" data-toggle="image" class="img-thumbnail"><img src="{{ icon }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
+                            <input type="hidden" name="config_icon" value="{{ config_icon }}" id="input-icon" />
                           </div>
                         </div>
+                        <div class="dcx-field">
+                          <label class="dcx-label">{{ entry_images }}</label>
+                          <div class="row">
+                            {% for i in 0..4 %}
+                            <div class="col-sm-2 col-xs-4 text-center" style="margin-bottom: 10px;">
+                              <a href="" id="thumb-image-{{ i }}" data-toggle="image" class="img-thumbnail"><img src="{{ config_images_thumb[i] }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
+                              <input type="hidden" name="config_images[]" value="{{ config_images[i] }}" id="input-image-{{ i }}" />
+                              <div class="help-block" style="margin-bottom: 0;">{{ '#' ~ (i + 1) }}</div>
+                            </div>
+                            {% endfor %}
+                          </div>
+                          <p class="help-block">{{ help_images }}</p>
+                        </div>
+                        <div class="dcx-field" style="max-width: 50%;">
+                          <label class="dcx-label" for="input-image-max-dimension">{{ entry_image_max_dimension }} <span data-toggle="tooltip" title="{{ help_image_max_dimension }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                          <input type="number" name="config_image_max_dimension" value="{{ config_image_max_dimension }}" id="input-image-max-dimension" class="form-control" min="0" max="10000" />
+                        </div>
                       </div>
-                      {% endfor %}
-                    </div>
                     </div>
                   </div>
                   <div class="tab-pane" id="tab-local">
@@ -824,28 +837,106 @@
                       </div>
                     </div>
                   </div>
-                  <div class="tab-pane" id="tab-image">
-                    <div class="dcx-fields">
-                      <div class="dcx-fields dcx-fields--row">
-                        <div class="dcx-field">
-                          <label class="dcx-label" for="input-logo">{{ entry_logo }}</label>
-                          <a href="" id="thumb-logo" data-toggle="image" class="img-thumbnail"><img src="{{ logo }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
-                          <input type="hidden" name="config_logo" value="{{ config_logo }}" id="input-logo" />
+                  <div class="tab-pane" id="tab-mail-server">
+                    <div class="dcx-section" style="margin-top:0;padding-top:0;border-top:0;">
+                      <div class="dcx-section-header"><h4><i data-lucide="settings" width="16" height="16"></i> {{ text_general }}</h4></div>
+                      <div class="dcx-fields">
+                        <div class="dcx-checkbox-group">
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_maintenance" value="0" />
+                            <input type="checkbox" name="config_maintenance" value="1"{% if config_maintenance %} checked="checked"{% endif %}> {{ entry_maintenance }}
+                            <span data-toggle="tooltip" title="{{ help_maintenance }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                          </label>
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_seo_url" value="0" />
+                            <input type="checkbox" name="config_seo_url" value="1"{% if config_seo_url %} checked="checked"{% endif %}> {{ entry_seo_url }}
+                            <span data-toggle="tooltip" title="{{ help_seo_url }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                          </label>
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_product_cache_status" value="0" />
+                            <input type="checkbox" name="config_product_cache_status" value="1"{% if config_product_cache_status %} checked="checked"{% endif %}> {{ entry_product_cache_status }}
+                            <span data-toggle="tooltip" title="{{ help_product_cache_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                          </label>
                         </div>
                         <div class="dcx-field">
-                          <label class="dcx-label" for="input-icon">{{ entry_icon }} <span data-toggle="tooltip" title="{{ help_icon }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <a href="" id="thumb-icon" data-toggle="image" class="img-thumbnail"><img src="{{ icon }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
-                          <input type="hidden" name="config_icon" value="{{ config_icon }}" id="input-icon" />
+                          <label class="dcx-label" for="input-robots">{{ entry_robots }} <span data-toggle="tooltip" title="{{ help_robots }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                          <textarea name="config_robots" rows="5" placeholder="{{ entry_robots }}" id="input-robots" class="form-control">{{ config_robots }}</textarea>
                         </div>
-                      </div>
-                      <div class="dcx-field" style="max-width: 50%;">
-                        <label class="dcx-label" for="input-image-max-dimension">{{ entry_image_max_dimension }} <span data-toggle="tooltip" title="{{ help_image_max_dimension }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                        <input type="number" name="config_image_max_dimension" value="{{ config_image_max_dimension }}" id="input-image-max-dimension" class="form-control" min="0" max="10000" />
+                        <div class="dcx-field" style="max-width: 50%;">
+                          <label class="dcx-label" for="input-compression">{{ entry_compression }} <span data-toggle="tooltip" title="{{ help_compression }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                          <input type="text" name="config_compression" value="{{ config_compression }}" placeholder="{{ entry_compression }}" id="input-compression" class="form-control" />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div class="tab-pane" id="tab-mail">
-                    <div class="dcx-section" style="margin-top:0;padding-top:0;border-top:0;">
+                    <div class="dcx-section">
+                      <div class="dcx-section-header"><h4><i data-lucide="shield" width="16" height="16"></i> {{ text_security }}</h4></div>
+                      <div class="dcx-fields">
+                        <div class="dcx-checkbox-group">
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_secure" value="0" />
+                            <input type="checkbox" name="config_secure" value="1"{% if config_secure %} checked="checked"{% endif %}> {{ entry_secure }}
+                            <span data-toggle="tooltip" title="{{ help_secure }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                          </label>
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_password" value="0" />
+                            <input type="checkbox" name="config_password" value="1"{% if config_password %} checked="checked"{% endif %}> {{ entry_password }}
+                            <span data-toggle="tooltip" title="{{ help_password }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                          </label>
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_shared" value="0" />
+                            <input type="checkbox" name="config_shared" value="1"{% if config_shared %} checked="checked"{% endif %}> {{ entry_shared }}
+                            <span data-toggle="tooltip" title="{{ help_shared }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                          </label>
+                        </div>
+                        <div class="dcx-field">
+                          <label class="dcx-label" for="input-encryption">{{ entry_encryption }} <span data-toggle="tooltip" title="{{ help_encryption }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                          <textarea name="config_encryption" rows="5" placeholder="{{ entry_encryption }}" id="input-encryption" class="form-control">{{ config_encryption }}</textarea>
+                          {% if error_encryption %}
+                          <div class="text-danger">{{ error_encryption }}</div>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="dcx-section">
+                      <div class="dcx-section-header"><h4><i data-lucide="upload" width="16" height="16"></i> {{ text_upload }}</h4></div>
+                      <div class="dcx-fields">
+                        <div class="dcx-field" style="max-width: 50%;">
+                          <label class="dcx-label" for="input-file-max-size">{{ entry_file_max_size }} <span data-toggle="tooltip" title="{{ help_file_max_size }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                          <input type="text" name="config_file_max_size" value="{{ config_file_max_size }}" placeholder="{{ entry_file_max_size }}" id="input-file-max-size" class="form-control" />
+                        </div>
+                        <div class="dcx-field">
+                          <label class="dcx-label" for="input-file-ext-allowed">{{ entry_file_ext_allowed }} <span data-toggle="tooltip" title="{{ help_file_ext_allowed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                          <textarea name="config_file_ext_allowed" rows="5" placeholder="{{ entry_file_ext_allowed }}" id="input-file-ext-allowed" class="form-control">{{ config_file_ext_allowed }}</textarea>
+                        </div>
+                        <div class="dcx-field">
+                          <label class="dcx-label" for="input-file-mime-allowed">{{ entry_file_mime_allowed }} <span data-toggle="tooltip" title="{{ help_file_mime_allowed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                          <textarea name="config_file_mime_allowed" rows="5" placeholder="{{ entry_file_mime_allowed }}" id="input-file-mime-allowed" class="form-control">{{ config_file_mime_allowed }}</textarea>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="dcx-section">
+                      <div class="dcx-section-header"><h4><i data-lucide="triangle-alert" width="16" height="16"></i> {{ text_error }}</h4></div>
+                      <div class="dcx-fields">
+                        <div class="dcx-checkbox-group">
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_error_display" value="0" />
+                            <input type="checkbox" name="config_error_display" value="1"{% if config_error_display %} checked="checked"{% endif %}> {{ entry_error_display }}
+                          </label>
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_error_log" value="0" />
+                            <input type="checkbox" name="config_error_log" value="1"{% if config_error_log %} checked="checked"{% endif %}> {{ entry_error_log }}
+                          </label>
+                        </div>
+                        <div class="dcx-field required" style="max-width: 50%;">
+                          <label class="dcx-label" for="input-error-filename">{{ entry_error_filename }}</label>
+                          <input type="text" name="config_error_filename" value="{{ config_error_filename }}" placeholder="{{ entry_error_filename }}" id="input-error-filename" class="form-control" />
+                          {% if error_log %}
+                          <div class="text-danger">{{ error_log }}</div>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="dcx-section">
                       <div class="dcx-section-header"><h4><i data-lucide="mail" width="16" height="16"></i> {{ text_smtp }}</h4></div>
                       <div class="dcx-fields">
                         <div class="dcx-field" style="max-width: 50%;">
@@ -948,107 +1039,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="tab-pane" id="tab-server">
-                    <div class="dcx-section" style="margin-top:0;padding-top:0;border-top:0;">
-                      <div class="dcx-section-header"><h4><i data-lucide="settings" width="16" height="16"></i> {{ text_general }}</h4></div>
-                      <div class="dcx-fields">
-                        <div class="dcx-checkbox-group">
-                          <label class="dcx-checkbox-label">
-                            <input type="hidden" name="config_maintenance" value="0" />
-                            <input type="checkbox" name="config_maintenance" value="1"{% if config_maintenance %} checked="checked"{% endif %}> {{ entry_maintenance }}
-                            <span data-toggle="tooltip" title="{{ help_maintenance }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                          </label>
-                          <label class="dcx-checkbox-label">
-                            <input type="hidden" name="config_seo_url" value="0" />
-                            <input type="checkbox" name="config_seo_url" value="1"{% if config_seo_url %} checked="checked"{% endif %}> {{ entry_seo_url }}
-                            <span data-toggle="tooltip" title="{{ help_seo_url }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                          </label>
-                          <label class="dcx-checkbox-label">
-                            <input type="hidden" name="config_product_cache_status" value="0" />
-                            <input type="checkbox" name="config_product_cache_status" value="1"{% if config_product_cache_status %} checked="checked"{% endif %}> {{ entry_product_cache_status }}
-                            <span data-toggle="tooltip" title="{{ help_product_cache_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                          </label>
-                        </div>
-                        <div class="dcx-field">
-                          <label class="dcx-label" for="input-robots">{{ entry_robots }} <span data-toggle="tooltip" title="{{ help_robots }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <textarea name="config_robots" rows="5" placeholder="{{ entry_robots }}" id="input-robots" class="form-control">{{ config_robots }}</textarea>
-                        </div>
-                        <div class="dcx-field" style="max-width: 50%;">
-                          <label class="dcx-label" for="input-compression">{{ entry_compression }} <span data-toggle="tooltip" title="{{ help_compression }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="config_compression" value="{{ config_compression }}" placeholder="{{ entry_compression }}" id="input-compression" class="form-control" />
-                        </div>
-                      </div>
-                    </div>
-                    <div class="dcx-section">
-                      <div class="dcx-section-header"><h4><i data-lucide="shield" width="16" height="16"></i> {{ text_security }}</h4></div>
-                      <div class="dcx-fields">
-                        <div class="dcx-checkbox-group">
-                          <label class="dcx-checkbox-label">
-                            <input type="hidden" name="config_secure" value="0" />
-                            <input type="checkbox" name="config_secure" value="1"{% if config_secure %} checked="checked"{% endif %}> {{ entry_secure }}
-                            <span data-toggle="tooltip" title="{{ help_secure }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                          </label>
-                          <label class="dcx-checkbox-label">
-                            <input type="hidden" name="config_password" value="0" />
-                            <input type="checkbox" name="config_password" value="1"{% if config_password %} checked="checked"{% endif %}> {{ entry_password }}
-                            <span data-toggle="tooltip" title="{{ help_password }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                          </label>
-                          <label class="dcx-checkbox-label">
-                            <input type="hidden" name="config_shared" value="0" />
-                            <input type="checkbox" name="config_shared" value="1"{% if config_shared %} checked="checked"{% endif %}> {{ entry_shared }}
-                            <span data-toggle="tooltip" title="{{ help_shared }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                          </label>
-                        </div>
-                        <div class="dcx-field">
-                          <label class="dcx-label" for="input-encryption">{{ entry_encryption }} <span data-toggle="tooltip" title="{{ help_encryption }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <textarea name="config_encryption" rows="5" placeholder="{{ entry_encryption }}" id="input-encryption" class="form-control">{{ config_encryption }}</textarea>
-                          {% if error_encryption %}
-                          <div class="text-danger">{{ error_encryption }}</div>
-                          {% endif %}
-                        </div>
-                      </div>
-                    </div>
-                    <div class="dcx-section">
-                      <div class="dcx-section-header"><h4><i data-lucide="upload" width="16" height="16"></i> {{ text_upload }}</h4></div>
-                      <div class="dcx-fields">
-                        <div class="dcx-field" style="max-width: 50%;">
-                          <label class="dcx-label" for="input-file-max-size">{{ entry_file_max_size }} <span data-toggle="tooltip" title="{{ help_file_max_size }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="config_file_max_size" value="{{ config_file_max_size }}" placeholder="{{ entry_file_max_size }}" id="input-file-max-size" class="form-control" />
-                        </div>
-                        <div class="dcx-field">
-                          <label class="dcx-label" for="input-file-ext-allowed">{{ entry_file_ext_allowed }} <span data-toggle="tooltip" title="{{ help_file_ext_allowed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <textarea name="config_file_ext_allowed" rows="5" placeholder="{{ entry_file_ext_allowed }}" id="input-file-ext-allowed" class="form-control">{{ config_file_ext_allowed }}</textarea>
-                        </div>
-                        <div class="dcx-field">
-                          <label class="dcx-label" for="input-file-mime-allowed">{{ entry_file_mime_allowed }} <span data-toggle="tooltip" title="{{ help_file_mime_allowed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <textarea name="config_file_mime_allowed" rows="5" placeholder="{{ entry_file_mime_allowed }}" id="input-file-mime-allowed" class="form-control">{{ config_file_mime_allowed }}</textarea>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="dcx-section">
-                      <div class="dcx-section-header"><h4><i data-lucide="triangle-alert" width="16" height="16"></i> {{ text_error }}</h4></div>
-                      <div class="dcx-fields">
-                        <div class="dcx-checkbox-group">
-                          <label class="dcx-checkbox-label">
-                            <input type="hidden" name="config_error_display" value="0" />
-                            <input type="checkbox" name="config_error_display" value="1"{% if config_error_display %} checked="checked"{% endif %}> {{ entry_error_display }}
-                          </label>
-                          <label class="dcx-checkbox-label">
-                            <input type="hidden" name="config_error_log" value="0" />
-                            <input type="checkbox" name="config_error_log" value="1"{% if config_error_log %} checked="checked"{% endif %}> {{ entry_error_log }}
-                          </label>
-                        </div>
-                        <div class="dcx-field required" style="max-width: 50%;">
-                          <label class="dcx-label" for="input-error-filename">{{ entry_error_filename }}</label>
-                          <input type="text" name="config_error_filename" value="{{ config_error_filename }}" placeholder="{{ entry_error_filename }}" id="input-error-filename" class="form-control" />
-                          {% if error_log %}
-                          <div class="text-danger">{{ error_log }}</div>
-                          {% endif %}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tab-pane" id="tab-invoice">
+                  <div class="tab-pane" id="tab-organization">
                     <div class="dcx-section" style="margin-top:0;padding-top:0;border-top:0;">
                       <div class="dcx-section-header"><h4><i data-lucide="file-text" width="16" height="16"></i> {{ text_invoice }}</h4></div>
                       <div class="dcx-fields dcx-fields--row">
@@ -1284,8 +1275,29 @@ $('select[name=\'config_country_id\']').trigger('change');
 //--></script>
 <script type="text/javascript"><!--
 $('#language a:first').tab('show');
-$('#language-seo a:first').tab('show');
 $('#language-invoice a:first').tab('show');
+
+function toggleMetaTitleFromName(languageId) {
+	var checkbox = $('#input-meta-title-from-name' + languageId);
+	var input = $('#input-meta-title' + languageId);
+
+	if (checkbox.prop('checked')) {
+		input.val($('#input-name' + languageId).val()).prop('readonly', true);
+	} else {
+		input.prop('readonly', false);
+	}
+}
+{% for language in languages %}
+toggleMetaTitleFromName({{ language.language_id }});
+$('#input-meta-title-from-name{{ language.language_id }}').on('change', function() {
+	toggleMetaTitleFromName({{ language.language_id }});
+});
+$('#input-name{{ language.language_id }}').on('input', function() {
+	if ($('#input-meta-title-from-name{{ language.language_id }}').prop('checked')) {
+		$('#input-meta-title{{ language.language_id }}').val(this.value);
+	}
+});
+{% endfor %}
 //--></script>
 <script type="text/javascript"><!--
 var taxNumberRow = {{ tax_number_row }};
