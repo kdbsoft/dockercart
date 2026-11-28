@@ -130,9 +130,14 @@ class ControllerLocalisationCurrency extends Controller {
 		$this->load->model('localisation/currency');
 
 		if ($this->validateRefresh()) {
-			$this->model_localisation_currency->refresh();
-
-			$this->session->data['success'] = $this->language->get('text_success');
+			// A manual refresh must ignore the automatic-update throttle. Saving the
+			// base currency stamps its date_modified, which used to make every
+			// refresh click a no-op for the next hour.
+			if ($this->model_localisation_currency->refresh(true)) {
+				$this->session->data['success'] = $this->language->get('text_success');
+			} else {
+				$this->error['warning'] = $this->language->get('error_currency_refresh');
+			}
 
 			$url = '';
 

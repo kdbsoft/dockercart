@@ -50,3 +50,4 @@ $_['error_default']        = 'Warning: This currency cannot be deleted as it is 
 $_['error_store']          = 'Warning: This currency cannot be deleted as it is currently assigned to %s stores!';
 $_['error_order']          = 'Warning: This currency cannot be deleted as it is currently assigned to %s orders!';
 $_['error_currency_engine'] = 'Warning: No active Currency Rate Engine found!';
+$_['error_currency_refresh'] = 'Warning: Exchange rates could not be updated. Check the currency rate engine and try again.';

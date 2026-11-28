@@ -6,16 +6,25 @@ class ModelExtensionCurrencyEcb extends Model {
 		$this->cache->delete('currency');
 	}
 
-	public function refresh() {
+	/**
+	 * Fetch ECB rates and store them relative to the store's base currency.
+	 *
+	 * @param bool $force bypass the automatic-update cooldown (manual refresh)
+	 * @return bool whether rates were actually updated
+	 */
+	public function refresh($force = false) {
 		if ($this->config->get('currency_ecb_status')) {
-			if ($this->config->get('config_currency_engine')=='ecb') {
+			if ($this->config->get('config_currency_engine') == 'ecb') {
 				$default = $this->config->get('config_currency');
 
-				$query = $this->db->query("SELECT `date_modified` FROM `" . DB_PREFIX . "currency` WHERE `code` = '" . $this->db->escape($default) . "'");
-
-				if ($query->num_rows && strtotime($query->row['date_modified']) > strtotime('-1 hour')) {
+				// The cooldown is for automatic updates only. Saving the base
+				// currency in Localisation -> Currencies stamps its date_modified,
+				// which used to turn every manual refresh into a silent no-op.
+				if (!$force && $this->isRecentlyModified($default)) {
 					return true;
 				}
+
+				$updated = false;
 
 				$curl = curl_init();
 
@@ -89,11 +98,31 @@ class ModelExtensionCurrencyEcb extends Model {
 						}
 
 						$this->editValueByCode($default, '1.00000');
+
+						$updated = true;
 					}
 				}
-				return true;
+				return $updated;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether the base currency row was touched within the cooldown window.
+	 *
+	 * @param string $code
+	 * @return bool
+	 */
+	public function isRecentlyModified($code) {
+		$query = $this->db->query("SELECT `date_modified` FROM `" . DB_PREFIX . "currency` WHERE `code` = '" . $this->db->escape((string)$code) . "'");
+
+		if (!$query->num_rows) {
+			return false;
+		}
+
+		$modified = strtotime((string)$query->row['date_modified']);
+
+		return $modified !== false && $modified > time() - 3600;
 	}
 }

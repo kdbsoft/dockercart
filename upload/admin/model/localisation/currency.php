@@ -99,12 +99,22 @@ class ModelLocalisationCurrency extends Model {
 		}
 	}
 
-	public function refresh() {
+	/**
+	 * Refresh rates through the configured engine.
+	 *
+	 * @param bool $force bypass the automatic-update throttle (manual refresh)
+	 * @return bool whether the engine actually updated the rates
+	 */
+	public function refresh($force = false) {
 		$config_currency_engine = $this->config->get('config_currency_engine');
+
 		if ($config_currency_engine) {
 			$this->load->model('extension/currency/'.$config_currency_engine);
-			$this->{'model_extension_currency_'.$config_currency_engine}->refresh();
+
+			return (bool)$this->{'model_extension_currency_'.$config_currency_engine}->refresh($force);
 		}
+
+		return false;
 	}
 
 	public function getTotalCurrencies() {

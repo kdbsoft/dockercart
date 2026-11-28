@@ -3463,3 +3463,37 @@ Manual checks:
 8. On a staging DB with a backup, run `make migrate` twice: old Builder posts
    are converted once, post-owned landings and legacy columns disappear, and
    Information Page Builder / standalone Landing Pages still work.
+
+## 25. Currencies and Exchange Rates
+
+The store's base currency is `config_currency` (System → Settings → Local).
+`oc_currency.value` is the OpenCart internal factor: **units of that currency
+per 1 unit of the base currency**. `Cart\Currency::format()` multiplies base
+amounts by it, so the base currency itself must always have `value = 1`.
+The admin list/form invert the factor and show the human-readable rate
+(*units of the base currency per 1 unit of this currency*) in both directions,
+so rates entered by an operator and rates shown after a save agree.
+
+Rate updates go through the configured engine (`config_currency_engine`,
+currently ECB + NBU for UAH) and are written inside
+`ModelExtensionCurrencyEcb::refresh()` relative to the **current** base
+currency. Two refresh paths exist:
+
+* automatic (dashboard/CLI scheduler, `config_currency_auto`) — skips the fetch
+  when the base currency row was modified in the last hour
+  (`isRecentlyModified()`). A manual edit of the base currency deliberately
+  suppresses an automatic overwrite for that window;
+* manual (Localisation → Currencies → **Update rates**) — passes `force = true`
+  through `ModelLocalisationCurrency::refresh()`, so it always fetches and
+  recalculates, even immediately after saving the base currency with rate `1`.
+  A failed fetch is reported as an error instead of a success message.
+
+Changing the base currency selects a different unit for numeric product
+amounts; it does **not** re-denominate stored prices or order history. Prices
+whose product has an explicit `currency_id` are normalised with
+`Cart\Currency::convertProductPrice()`; base-currency amounts are expected to
+already be in the configured base currency. Refresh the rates after switching
+the base currency so every non-base row is expressed relative to it.
+
+`tools/tests/cases/currency_refresh.php` guards the cooldown and the forced
+manual path.
