@@ -1,3 +1,13 @@
+## [3.55.2](https://github.com/kdbsoft/dockercart/compare/v3.55.1...v3.55.2) (2026-11-28)
+
+### Bug Fixes
+
+* **currency:** force manual rate refresh and report failures ([529ebfd](https://github.com/kdbsoft/dockercart/commit/529ebfd411c77fd0b4b074b3da0f2f471d6f763d))
+* **currency:** recalculate rates when saving a currency ([ce3e546](https://github.com/kdbsoft/dockercart/commit/ce3e546520f7a05e736f2d1c1e338cf24b8e5d3d))
+* **extension:** enforce unique type and code ([78da97c](https://github.com/kdbsoft/dockercart/commit/78da97ce1c1c7b3363ab32b35f353ad68c712105))
+* **localisation:** point currency help to ISO 4217 reference ([803d395](https://github.com/kdbsoft/dockercart/commit/803d3956fc4a946417849bcb845017f9600638b5))
+* **setting:** make store address optional ([ad0cb43](https://github.com/kdbsoft/dockercart/commit/ad0cb43ad7659757ccc467ed5c8013e1cb28d1d1))
+
 ## [3.55.1](https://github.com/kdbsoft/dockercart/compare/v3.55.0...v3.55.1) (2026-11-28)
 
 ### Bug Fixes
