@@ -3477,12 +3477,20 @@ so rates entered by an operator and rates shown after a save agree.
 Rate updates go through the configured engine (`config_currency_engine`,
 currently ECB + NBU for UAH) and are written inside
 `ModelExtensionCurrencyEcb::refresh()` relative to the **current** base
-currency. Two refresh paths exist:
+currency. Three refresh paths exist:
 
 * automatic (dashboard/CLI scheduler, `config_currency_auto`) — skips the fetch
   when the base currency row was modified in the last hour
-  (`isRecentlyModified()`). A manual edit of the base currency deliberately
-  suppresses an automatic overwrite for that window;
+  (`isRecentlyModified()`);
+* on save (adding or editing a currency in Localisation → Currencies) — when
+  `config_currency_auto` is enabled, `ModelLocalisationCurrency` triggers a
+  full recalculation with `force = true`, so the just-saved `date_modified`
+  cannot suppress it. Saving a currency with rate `1` also switches
+  `config_currency` to it **before** the fetch, so the engine expresses all
+  rates relative to the new base instead of overwriting the entered `1`. A
+  failed fetch rolls the switch back. With automatic updates disabled neither
+  the base nor any rates are touched and the entered rate is kept. The form
+  shows this rule under the **Rate** field;
 * manual (Localisation → Currencies → **Update rates**) — passes `force = true`
   through `ModelLocalisationCurrency::refresh()`, so it always fetches and
   recalculates, even immediately after saving the base currency with rate `1`.
@@ -3493,7 +3501,9 @@ amounts; it does **not** re-denominate stored prices or order history. Prices
 whose product has an explicit `currency_id` are normalised with
 `Cart\Currency::convertProductPrice()`; base-currency amounts are expected to
 already be in the configured base currency. Refresh the rates after switching
-the base currency so every non-base row is expressed relative to it.
+the base currency so every non-base row is expressed relative to it - with
+automatic updates enabled, simply save that currency with rate `1`; otherwise
+switch it in System → Settings → Local and run the refresh manually.
 
 `tools/tests/cases/currency_refresh.php` guards the cooldown and the forced
 manual path.

@@ -41,6 +41,7 @@ $_['entry_status']         = 'Status';
 // Help
 $_['help_code']            = 'Do not change if this is your default currency.';
 $_['help_value']           = 'Exchange rate: how many units of the default currency equal 1 unit of this currency. Set to 1.00000 for the default currency.';
+$_['help_value_hint']      = 'With Auto Update Currency enabled, setting the rate to 1 makes this currency the default and recalculates all exchange rates on save.';
 
 // Error
 $_['error_permission']     = 'Warning: You do not have permission to modify currencies!';

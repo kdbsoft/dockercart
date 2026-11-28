@@ -5,9 +5,7 @@ class ModelLocalisationCurrency extends Model {
 
 		$currency_id = $this->db->getLastId();
 
-		if ($this->config->get('config_currency_auto')) {
-			$this->refresh();
-		}
+		$this->refreshAfterSave($data);
 
 		$this->cache->delete('currency');
 		
@@ -17,7 +15,50 @@ class ModelLocalisationCurrency extends Model {
 	public function editCurrency($currency_id, $data) {
 		$this->db->query("UPDATE " . DB_PREFIX . "currency SET title = '" . $this->db->escape($data['title']) . "', code = '" . $this->db->escape($data['code']) . "', symbol_left = '" . $this->db->escape($data['symbol_left']) . "', symbol_right = '" . $this->db->escape($data['symbol_right']) . "', decimal_place = '" . $this->db->escape($data['decimal_place']) . "', value = '" . $this->db->escape($data['value']) . "', status = '" . (int)$data['status'] . "', date_modified = NOW() WHERE currency_id = '" . (int)$currency_id . "'");
 
+		$this->refreshAfterSave($data);
+
 		$this->cache->delete('currency');
+	}
+
+	/**
+	 * Recalculate every rate after a currency form is saved, but only when
+	 * automatic updates are enabled. A posted rate of 1 (stored as value = 1)
+	 * marks that currency as the base: switch config_currency before refreshing
+	 * so the engine expresses every other rate relative to the new base instead
+	 * of overwriting the entered 1. If the fetch fails, restore the old base -
+	 * its rates were never recalculated.
+	 *
+	 * The force flag is needed because the save itself stamps date_modified and
+	 * would otherwise hit the engine's hourly cooldown.
+	 */
+	protected function refreshAfterSave($data) {
+		if (!$this->config->get('config_currency_auto')) {
+			return;
+		}
+
+		$old_base = (string)$this->config->get('config_currency');
+		$new_base = $old_base;
+
+		if (isset($data['value'], $data['code']) && abs((float)$data['value'] - 1.0) < 0.00000001) {
+			$code = strtoupper(trim((string)$data['code']));
+
+			if ($code !== '' && $code !== $old_base) {
+				$new_base = $code;
+
+				$this->load->model('setting/setting');
+				$this->model_setting_setting->editSettingValue('config', 'config_currency', $code);
+
+				// The engine reads the base from the runtime config, not from the DB.
+				$this->config->set('config_currency', $code);
+			}
+		}
+
+		$updated = $this->refresh(true);
+
+		if ($new_base !== $old_base && !$updated) {
+			$this->model_setting_setting->editSettingValue('config', 'config_currency', $old_base);
+			$this->config->set('config_currency', $old_base);
+		}
 	}
 
 	public function deleteCurrency($currency_id) {

@@ -14,19 +14,42 @@ final class CurrencyRefreshTestEngine {
 	/** @var array<int, bool> */
 	public array $force_flags = [];
 
+	/** @var array<int, string> */
+	public array $events = [];
+
+	public bool $result = true;
+
 	public function refresh($force = false): bool {
 		$this->force_flags[] = (bool)$force;
+		$this->events[] = 'refresh';
 
-		return true;
+		return $this->result;
+	}
+}
+
+final class CurrencyRefreshTestSettings {
+	/** @var array<int, array<int, string>> */
+	public array $writes = [];
+
+	public ?CurrencyRefreshTestEngine $engine = null;
+
+	public function editSettingValue($code = '', $key = '', $value = '', $store_id = 0): void {
+		$this->writes[] = [$code, $key, $value, $store_id];
+
+		if ($this->engine !== null) {
+			$this->engine->events[] = 'setting';
+		}
 	}
 }
 
 final class CurrencyRefreshTestLoader {
-	public function __construct(private \Registry $registry, private object $engine) {
+	public function __construct(private \Registry $registry, private object $engine, private ?object $settings = null) {
 	}
 
 	public function model(string $route): void {
-		$this->registry->set('model_' . str_replace('/', '_', $route), $this->engine);
+		$model = ($route === 'setting/setting' && $this->settings !== null) ? $this->settings : $this->engine;
+
+		$this->registry->set('model_' . str_replace('/', '_', $route), $model);
 	}
 }
 
@@ -69,6 +92,57 @@ function currency_refresh_test_localisation(CurrencyRefreshTestEngine $engine): 
 	$registry->set('load', new CurrencyRefreshTestLoader($registry, $engine));
 
 	return new \ModelLocalisationCurrency($registry);
+}
+
+final class CurrencyRefreshTestHarness {
+	public \Config $config;
+
+	public \ModelLocalisationCurrency $model;
+
+	public function __construct(
+		public CurrencyRefreshTestEngine $engine,
+		public CurrencyRefreshTestSettings $settings,
+		bool $auto,
+		bool $refresh_result = true
+	) {
+		if (!class_exists('ModelLocalisationCurrency', false)) {
+			require_once DIR_APPLICATION . 'model/localisation/currency.php';
+		}
+
+		$this->engine->result = $refresh_result;
+		$this->settings->engine = $engine;
+
+		$this->config = new \Config();
+		$this->config->set('config_currency_engine', 'ecb');
+		$this->config->set('config_currency', 'USD');
+		$this->config->set('config_currency_auto', $auto ? 1 : 0);
+
+		$registry = new \Registry();
+		$registry->set('config', $this->config);
+		$registry->set('db', new FakeDb());
+		$registry->set('cache', new class {
+			public function delete($key): void {
+			}
+		});
+		$registry->set('load', new CurrencyRefreshTestLoader($registry, $engine, $settings));
+
+		$this->model = new \ModelLocalisationCurrency($registry);
+	}
+}
+
+/**
+ * @return array<string, string>
+ */
+function currency_refresh_test_currency(string $code = 'USD', string $value = '1.00000'): array {
+	return [
+		'title'         => 'Test Currency',
+		'code'          => $code,
+		'symbol_left'   => '',
+		'symbol_right'  => '',
+		'decimal_place' => '2',
+		'value'         => $value,
+		'status'        => '1',
+	];
 }
 
 return [
@@ -129,6 +203,90 @@ return [
 			$language = repo_file('upload/admin/language/' . $locale . '/localisation/currency.php');
 
 			Assert::contains("\$_['error_currency_refresh']", $language, $locale . ' is missing the refresh error string');
+		}
+	},
+
+	'save: adding and editing a currency recalculates all rates when auto update is on' => static function (): void {
+		$harness = new CurrencyRefreshTestHarness(new CurrencyRefreshTestEngine(), new CurrencyRefreshTestSettings(), true);
+
+		$currency = currency_refresh_test_currency();
+
+		$harness->model->addCurrency($currency);
+		$harness->model->editCurrency(1, $currency);
+
+		Assert::same([true, true], $harness->engine->force_flags, 'both saves must bypass the cooldown and recalculate every rate');
+		Assert::same([], $harness->settings->writes, 'saving the current base currency must not rewrite config_currency');
+	},
+
+	'save: no refresh or base change is triggered when auto update is off' => static function (): void {
+		$harness = new CurrencyRefreshTestHarness(new CurrencyRefreshTestEngine(), new CurrencyRefreshTestSettings(), false);
+
+		$currency = currency_refresh_test_currency('EUR', '1.00000');
+
+		$harness->model->addCurrency($currency);
+		$harness->model->editCurrency(3, $currency);
+
+		Assert::same([], $harness->engine->force_flags, 'a manually entered rate must survive when automatic updates are disabled');
+		Assert::same([], $harness->settings->writes);
+		Assert::same('USD', $harness->config->get('config_currency'));
+	},
+
+	'save: rate 1 switches the base currency before recalculating every rate' => static function (): void {
+		$harness = new CurrencyRefreshTestHarness(new CurrencyRefreshTestEngine(), new CurrencyRefreshTestSettings(), true);
+
+		$harness->model->editCurrency(3, currency_refresh_test_currency('EUR', '1.00000'));
+
+		Assert::same([['config', 'config_currency', 'EUR', 0]], $harness->settings->writes);
+		Assert::same(['setting', 'refresh'], $harness->engine->events, 'the engine must see the new base');
+		Assert::same('EUR', $harness->config->get('config_currency'));
+		Assert::same([true], $harness->engine->force_flags);
+	},
+
+	'save: a non-base rate leaves the base currency untouched' => static function (): void {
+		$harness = new CurrencyRefreshTestHarness(new CurrencyRefreshTestEngine(), new CurrencyRefreshTestSettings(), true);
+
+		$harness->model->editCurrency(3, currency_refresh_test_currency('EUR', '0.91265857'));
+
+		Assert::same([], $harness->settings->writes);
+		Assert::same('USD', $harness->config->get('config_currency'));
+		Assert::same([true], $harness->engine->force_flags);
+	},
+
+	'save: a failed refresh restores the previous base currency' => static function (): void {
+		$harness = new CurrencyRefreshTestHarness(new CurrencyRefreshTestEngine(), new CurrencyRefreshTestSettings(), true, false);
+
+		$harness->model->editCurrency(3, currency_refresh_test_currency('EUR', '1.00000'));
+
+		Assert::same([
+			['config', 'config_currency', 'EUR', 0],
+			['config', 'config_currency', 'USD', 0],
+		], $harness->settings->writes, 'a store with unrecalculated rates must stay on the old base');
+		Assert::same('USD', $harness->config->get('config_currency'));
+	},
+
+	'form: the Rate hint documents the default rate and save-time recalculation' => static function (): void {
+		$form = repo_file('upload/admin/view/template/localisation/currency_form.twig');
+
+		Assert::true(
+			preg_match('/id="input-value"[^>]*>\s*<div class="help-block[^"]*">\{\{ help_value_hint \}\}<\/div>/', $form) === 1,
+			'the hint must be rendered directly below the Rate input'
+		);
+
+		$phrases = [
+			'en-gb' => 'makes this currency the default',
+			'ru-ua' => 'курс 1 делает эту валюту валютой по умолчанию',
+			'uk-ua' => 'курс 1 робить цю валюту валютою за замовчуванням',
+		];
+
+		foreach ($phrases as $locale => $phrase) {
+			$_ = [];
+
+			require DIR_APPLICATION . 'language/' . $locale . '/localisation/currency.php';
+
+			$hint = $_['help_value_hint'] ?? '';
+
+			Assert::contains('1', $hint, $locale . ' hint must mention the default currency rate');
+			Assert::contains($phrase, $hint, $locale . ' hint must mention the save-time recalculation');
 		}
 	},
 ];
