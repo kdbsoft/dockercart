@@ -663,7 +663,9 @@ class ControllerSettingStore extends Controller {
 			$this->error['owner'] = $this->language->get('error_owner');
 		}
 
-		if ((utf8_strlen($this->request->post['config_address']) < 3) || (utf8_strlen($this->request->post['config_address']) > 256)) {
+		$address = isset($this->request->post['config_address']) ? trim((string)$this->request->post['config_address']) : '';
+
+		if ($address !== '' && ((utf8_strlen($address) < 3) || (utf8_strlen($address) > 256))) {
 			$this->error['address'] = $this->language->get('error_address');
 		}
 

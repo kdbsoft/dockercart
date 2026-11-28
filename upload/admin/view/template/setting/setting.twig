@@ -83,7 +83,7 @@
                             <div class="text-danger">{{ error_owner[language.language_id] }}</div>
                             {% endif %}
                           </div>
-                          <div class="dcx-field required">
+                          <div class="dcx-field">
                             <label class="dcx-label" for="input-address{{ language.language_id }}">{{ entry_address }}</label>
                             <textarea name="config_address_i18n[{{ language.language_id }}]" placeholder="{{ entry_address }}" rows="5" id="input-address{{ language.language_id }}" class="form-control">{{ config_address_i18n[language.language_id] is defined ? config_address_i18n[language.language_id] : '' }}</textarea>
                             {% if error_address[language.language_id] %}

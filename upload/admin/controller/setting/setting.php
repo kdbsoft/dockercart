@@ -1332,7 +1332,9 @@ class ControllerSettingSetting extends Controller {
 
 		if (isset($this->request->post['config_address_i18n'])) {
 			foreach ($this->request->post['config_address_i18n'] as $language_id => $value) {
-				if ((utf8_strlen($value) < 3) || (utf8_strlen($value) > 256)) {
+				$address = trim((string)$value);
+
+				if ($address !== '' && ((utf8_strlen($address) < 3) || (utf8_strlen($address) > 256))) {
 					$this->error['address'][$language_id] = $this->language->get('error_address');
 				}
 			}
