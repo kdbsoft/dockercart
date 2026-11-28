@@ -144,6 +144,17 @@ if [ -f .env ]; then
 fi
 
 # ============================================================================
+# HOST GIT STATE FOR GUI UPDATES
+# ============================================================================
+# The container has no .git. Share the host checkout's origin/branch with the
+# admin System → Update page before the containers start, so the first GUI
+# update on a fresh install follows the same branch as `make update` instead
+# of falling back to `main`. update.sh writes the same document on every run.
+if ! ./scripts/write-host-git-state.sh "$PWD" "$PWD/storage/dockercart_update"; then
+    echo -e "${YELLOW}Warning: could not record host git state for GUI updates${NC}"
+fi
+
+# ============================================================================
 # STORE URL(S) + SSL FLAG (derived — docker/store-url.sh)
 # ============================================================================
 # The URL is DERIVED from DOCKERCART_DOMAIN + the public listen ports, and the

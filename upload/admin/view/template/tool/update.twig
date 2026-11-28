@@ -11,17 +11,10 @@
     </div>
   </div>
   <div class="container-fluid">
-    {% if success %}
-    <div class="alert alert-success"><i data-lucide="check" width="16" height="16"></i> {{ success }}</div>
-    {% endif %}
-    {% if error_warning %}
-    <div class="alert alert-danger"><i data-lucide="alert-triangle" width="16" height="16"></i> {{ error_warning }}</div>
-    {% endif %}
-
     <div class="alert alert-warning" style="margin:20px 0;"><i data-lucide="alert-triangle" width="16" height="16"></i> {{ text_trust_warning }}</div>
     <div class="alert alert-info" style="margin:20px 0;"><i data-lucide="info" width="16" height="16"></i> {{ text_limitations }}</div>
 
-    {% if host_git_origin %}
+    {% if host_git_origin and host_git_branch %}
     <div class="alert {% if source_match is same as(false) %}alert-warning{% else %}alert-info{% endif %}" style="margin:20px 0;">
       <i data-lucide="git-branch" width="16" height="16"></i>
       {% if source_match is same as(false) %}{{ text_source_mismatch }}{% else %}{{ text_source_match }}{% endif %}
@@ -87,34 +80,11 @@
 
     <div class="panel panel-default" style="margin:20px 0;">
       <div class="panel-heading">
-        <h3 class="panel-title"><i data-lucide="git-branch" width="16" height="16"></i> {{ entry_remote }}</h3>
+        <h3 class="panel-title"><i data-lucide="git-branch" width="16" height="16"></i> {{ text_source }}</h3>
       </div>
       <div class="panel-body">
-        <form action="{{ action }}" method="post" enctype="multipart/form-data" class="form-horizontal">
-          <div class="form-group">
-            <label class="col-sm-2 control-label" for="input-remote">
-              {{ entry_remote }}
-              <span data-toggle="tooltip" title="{{ help_remote }}"><i data-lucide="help-circle" width="14" height="14" class="text-muted"></i></span>
-            </label>
-            <div class="col-sm-10">
-              <input type="text" name="remote" value="{{ config_remote|escape('html') }}" placeholder="https://github.com/owner/repo" id="input-remote" class="form-control" />
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="col-sm-2 control-label" for="input-branch">
-              {{ entry_branch }}
-              <span data-toggle="tooltip" title="{{ help_branch }}"><i data-lucide="help-circle" width="14" height="14" class="text-muted"></i></span>
-            </label>
-            <div class="col-sm-10">
-              <input type="text" name="branch" value="{{ config_branch|escape('html') }}" placeholder="main" id="input-branch" class="form-control" />
-            </div>
-          </div>
-          <div class="form-group">
-            <div class="col-sm-10 col-sm-offset-2">
-              <button type="submit" class="btn btn-default"><i data-lucide="save" width="16" height="16"></i> {{ button_save }}</button>
-            </div>
-          </div>
-        </form>
+        <p><strong>{{ text_source }}:</strong> <code>{{ update_source|escape('html') }}</code></p>
+        <p class="text-muted">{{ text_source_hint }}</p>
       </div>
     </div>
   </div>

@@ -17,29 +17,9 @@ class ControllerToolUpdate extends Controller {
 
 		$this->load->model('tool/update');
 
-		$this->error = [];
-
 		if (!$this->validateAccess()) {
 			$this->response->redirect($this->url->link('common/dashboard', 'user_token=' . $this->session->data['user_token'], true));
 			return;
-		}
-
-		if (($this->request->server['REQUEST_METHOD'] === 'POST') && $this->validateModify()) {
-			$remote = trim((string)($this->request->post['remote'] ?? ''));
-			$branch = trim((string)($this->request->post['branch'] ?? ''));
-
-			if ($remote === '' || $branch === '') {
-				$this->error['warning'] = $this->language->get('error_required');
-			} elseif (!preg_match('#^https://#i', $remote)) {
-				$this->error['warning'] = $this->language->get('error_remote');
-			} elseif (!preg_match('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#', $branch)) {
-				$this->error['warning'] = $this->language->get('error_branch');
-			} else {
-				$this->model_tool_update->saveConfig($remote, $branch);
-				$this->session->data['success'] = $this->language->get('text_success');
-				$this->response->redirect($this->url->link('tool/update', 'user_token=' . $this->session->data['user_token'], true));
-				return;
-			}
 		}
 
 		$config = $this->model_tool_update->getConfig();
@@ -70,23 +50,15 @@ class ControllerToolUpdate extends Controller {
 		$data['text_reload_hint'] = $this->language->get('text_reload_hint');
 		$data['text_warnings'] = $this->language->get('text_warnings');
 
-		$data['entry_remote'] = $this->language->get('entry_remote');
-		$data['entry_branch'] = $this->language->get('entry_branch');
-		$data['help_remote'] = $this->language->get('help_remote');
-		$data['help_branch'] = $this->language->get('help_branch');
+		$data['text_source'] = $this->language->get('text_source');
+		$data['text_source_hint'] = $this->language->get('text_source_hint');
 
-		$data['button_save'] = $this->language->get('button_save');
 		$data['button_check'] = $this->language->get('button_check');
 		$data['button_update'] = $this->language->get('button_update');
 		$data['button_reset'] = $this->language->get('button_reset');
 
-		$data['error_warning'] = $this->error['warning'] ?? '';
-		$data['success'] = $this->session->data['success'] ?? '';
-		unset($this->session->data['success']);
-
 		$data['local_version'] = $this->model_tool_update->getLocalVersion();
-		$data['config_remote'] = $config['remote'];
-		$data['config_branch'] = $config['branch'];
+		$data['update_source'] = $config['remote'] . ' @ ' . $config['branch'];
 
 		$data['update_available'] = $info['update_available'];
 		$data['remote_version'] = $info['remote'];
@@ -103,7 +75,6 @@ class ControllerToolUpdate extends Controller {
 		$data['source_match'] = $deployment['match'];
 
 		$data['user_token'] = $this->session->data['user_token'];
-		$data['action'] = $this->url->link('tool/update', 'user_token=' . $this->session->data['user_token'], true);
 		$data['check_url'] = $this->url->link('tool/update/check', 'user_token=' . $this->session->data['user_token'], true);
 		$data['start_url'] = $this->url->link('tool/update/start', 'user_token=' . $this->session->data['user_token'], true);
 		$data['status_url'] = $this->url->link('tool/update/status', 'user_token=' . $this->session->data['user_token'], true);
@@ -160,10 +131,6 @@ class ControllerToolUpdate extends Controller {
 		} elseif ($this->model_tool_update->isRunning()) {
 			$json['error'] = $this->language->get('error_running');
 		} else {
-			$config = $this->model_tool_update->getConfig();
-			$remote = $config['remote'];
-			$branch = $config['branch'];
-
 			$script = DIR_APPLICATION . 'cli/dockercart_update.php';
 			$log = rtrim(DIR_STORAGE, '/') . '/dockercart_update/worker.out';
 			$statusFile = rtrim(DIR_STORAGE, '/') . '/dockercart_update/status.json';
@@ -187,8 +154,6 @@ class ControllerToolUpdate extends Controller {
 			$detach = trim((string)@shell_exec('command -v setsid')) !== '' ? 'setsid' : 'nohup';
 
 			$cmd = $detach . ' php ' . escapeshellarg($script)
-				. ' ' . escapeshellarg($remote)
-				. ' ' . escapeshellarg($branch)
 				. ' > ' . escapeshellarg($log) . ' 2>&1 < /dev/null &';
 
 			exec($cmd);

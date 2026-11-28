@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 class ModelToolUpdate extends Model {
 	private const UPDATE_DIR = 'dockercart_update/';
-	private const DEFAULT_REMOTE = 'https://github.com/kdbsoft/dockercart';
-	private const DEFAULT_BRANCH = 'main';
 	private const STALE_GRACE = 30; // seconds before an unstarted run counts as stale
 
 	private function updateDir(): string {
@@ -187,30 +185,11 @@ class ModelToolUpdate extends Model {
 		return $result;
 	}
 
+	/**
+	 * @return array{remote: string, branch: string}
+	 */
 	public function getConfig(): array {
-		$remote = $this->config->get('dockercart_update_remote');
-		$branch = $this->config->get('dockercart_update_branch');
-
-		return [
-			'remote' => $remote ? (string)$remote : self::DEFAULT_REMOTE,
-			'branch' => $branch ? (string)$branch : self::DEFAULT_BRANCH
-		];
-	}
-
-	public function saveConfig(string $remote, string $branch): void {
-		// Defense in depth: the worker executes code from this repository.
-		if (!preg_match('#^https://#i', $remote)) {
-			throw new InvalidArgumentException('Repository URL must start with https://');
-		}
-
-		$this->load->model('setting/setting');
-
-		$data = [
-			'dockercart_update_remote' => $remote,
-			'dockercart_update_branch' => $branch
-		];
-
-		$this->model_setting_setting->updateSetting('dockercart_update', $data);
+		return \Dockercart\UpdateSource::resolve($this->updateDir());
 	}
 
 	/**
@@ -231,7 +210,7 @@ class ModelToolUpdate extends Model {
 		$match = null;
 
 		if (!empty($host['origin']) && !empty($host['branch'])) {
-			$match = $this->normalizeRemote($config['remote']) === $this->normalizeRemote((string)$host['origin'])
+			$match = \Dockercart\UpdateSource::normalizeRemote($config['remote']) === \Dockercart\UpdateSource::normalizeRemote((string)$host['origin'])
 				&& $config['branch'] === (string)$host['branch'];
 		}
 
@@ -253,12 +232,6 @@ class ModelToolUpdate extends Model {
 		$data = json_decode((string)@file_get_contents($file), true);
 
 		return is_array($data) ? $data : [];
-	}
-
-	private function normalizeRemote(string $remote): string {
-		$normalized = preg_replace('/\.git$/i', '', rtrim(trim($remote), '/'));
-
-		return is_string($normalized) ? $normalized : '';
 	}
 
 	public function isRunning(): bool {

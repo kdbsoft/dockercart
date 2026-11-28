@@ -109,20 +109,22 @@ write_json_file() {
     mv -f "$json_tmp" "$json_file"
 }
 
-# Normalize a git remote URL for comparison (drop trailing .git and slash).
+# Normalize a git remote URL for comparison: HTTPS/SSH and SCP-style origins
+# must identify the same repo as the fixed HTTPS source in UpdateSource.
 normalize_remote() {
-    printf '%s' "$1" | sed -e 's#/*$##' -e 's/\.git$//'
+    printf '%s' "$1" | sed \
+        -e 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##' \
+        -e 's#^[^@/]*@##' \
+        -e 's#^\([^/:]*\):#\1/#' \
+        -e 's#/*$##' \
+        -e 's/\.git$//'
 }
 
-# Record the host git checkout state so the admin panel can compare it with the
-# repository configured for the GUI updater.
+# Record the host git checkout state: the admin panel compares the fixed GUI
+# update source with it and takes the branch from here. start.sh writes the
+# same document on every boot, so a fresh install needs no make update first.
 write_host_git_state() {
-    write_json_file "$HOST_GIT_FILE" \
-        "origin=$(git remote get-url origin 2>/dev/null || true)" \
-        "branch=$BRANCH" \
-        "head=$(git rev-parse HEAD 2>/dev/null || true)" \
-        "version=$(tr -d '\r\n' 2>/dev/null < "$SCRIPT_DIR/upload/VERSION" || true)" \
-        "checked_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    "$SCRIPT_DIR/scripts/write-host-git-state.sh" "$SCRIPT_DIR" "$(dirname "$HOST_GIT_FILE")"
 }
 
 # Reset tracked paths from HEAD. The list is fed through stdin

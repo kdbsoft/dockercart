@@ -941,7 +941,9 @@ Both update paths write a small record into `storage/dockercart_update/` (bind-m
 - `deployed.json` — written by whichever path deployed last: `{ "source": "gui" | "git", "remote", "branch", "sha", "version", "deployed_at" }`. The GUI worker resolves `sha` with `git ls-remote` (provider-agnostic; no local `.git` needed), so the record identifies the exact commit even when the branch has since moved.
 - `host-git.json` — written by `make update` on every run: `{ "origin", "branch", "head", "version", "checked_at" }`.
 
-`make update` reads `deployed.json` before reconciling and logs a warning when the GUI deployed from a different repository/branch than the git checkout; it also uses the recorded `sha` as an exact reference when comparing GUI-copied files. The admin **System → Update** page shows the host git checkout and warns when the configured repository/branch does not match it.
+`make update` reads `deployed.json` before reconciling and logs a warning when the GUI deployed from a different repository/branch than the git checkout; it also uses the recorded `sha` as an exact reference when comparing GUI-copied files.
+
+**The update source is fixed, not configurable.** The GUI downloads only `https://github.com/kdbsoft/dockercart`; its branch is read from `host-git.json`, which `start.sh` writes on every boot and `make update` refreshes on every run. `main` is the fallback when the record is missing or has no branch (e.g. a tarball install or detached HEAD). `Dockercart\UpdateSource` is the single resolver used by the admin model, the scheduled version check and `admin/cli/dockercart_update.php` (which takes no source arguments). The admin **System → Update** page shows this source read-only and warns when the host git checkout differs — e.g. the checkout is a fork, where `make update` would deploy different code. There is no repository/branch form: pointing the updater at an arbitrary repository would let it download and execute arbitrary code.
 
 ### Skip Migrations
 

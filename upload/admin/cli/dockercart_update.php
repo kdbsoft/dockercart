@@ -10,29 +10,15 @@ declare(strict_types=1);
  * before touching anything. Infrastructure changes (composer.json/lock,
  * Dockerfile, docker-compose) are detected and reported, not applied.
  *
- * Usage: php dockercart_update.php <remote> <branch>
+ * The source is not configurable: it is resolved from the fixed repository and
+ * the branch recorded by `make update` (Dockercart\UpdateSource). Command-line
+ * arguments are ignored.
+ *
+ * Usage: php dockercart_update.php
  */
 
 if (PHP_SAPI !== 'cli') {
 	exit('This script must be run from the command line.');
-}
-
-$remote = $argv[1] ?? '';
-$branch = $argv[2] ?? '';
-
-if (!$remote || !$branch) {
-	fwrite(STDERR, "Usage: php dockercart_update.php <remote> <branch>\n");
-	exit(1);
-}
-
-if (!preg_match('#^https://#i', $remote)) {
-	fwrite(STDERR, "ERROR: remote must be an https:// URL\n");
-	exit(1);
-}
-
-if (!preg_match('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#', $branch)) {
-	fwrite(STDERR, "ERROR: invalid branch name: {$branch}\n");
-	exit(1);
 }
 
 $_SERVER['HTTP_HOST'] = 'localhost';
@@ -98,6 +84,12 @@ $maintenancePrevFile = $updateDir . 'maintenance_prev';
 @mkdir($updateDir, 0775, true);
 @mkdir($tmpDir, 0775, true);
 @mkdir($backupDir, 0775, true);
+
+// Same resolver as the admin model and the scheduled check, so no path can
+// silently update from a different repository or branch.
+$source = \Dockercart\UpdateSource::resolve($updateDir);
+$remote = $source['remote'];
+$branch = $source['branch'];
 
 $GLOBALS['update_status_file'] = $statusFile;
 $GLOBALS['update_warnings'] = [];
