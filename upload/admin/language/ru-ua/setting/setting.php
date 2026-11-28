@@ -122,8 +122,8 @@ $_['error_filetype'] = 'Недопустимый тип файла!';
 // Tab
 $_['tab_store']                      = 'Магазин';
 $_['tab_seo']                        = 'SEO';
-$_['tab_local']                      = 'Локальные';
-$_['tab_option']                     = 'Опции';
+$_['tab_local']                      = 'Локализация';
+$_['tab_option']                     = 'Параметры';
 $_['tab_server']                     = 'Сервер';
 $_['tab_organization']               = 'Организация';
 
