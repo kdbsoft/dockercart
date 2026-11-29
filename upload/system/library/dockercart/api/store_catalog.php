@@ -316,7 +316,7 @@ final class StoreCatalog {
 			case 'date_added':
 				return 'p.date_added ' . $direction . $tiebreak;
 			case 'rating':
-				return '(SELECT AVG(r.rating) FROM ' . DB_PREFIX . 'review r WHERE r.product_id = p.product_id AND r.status = \'1\') ' . $direction . $tiebreak;
+				return '(SELECT AVG(r.rating) FROM ' . DB_PREFIX . 'review r WHERE r.product_id = p.product_id AND r.status = \'1\' AND r.parent_id IS NULL AND r.rating > 0) ' . $direction . $tiebreak;
 			case 'sort_order':
 				return 'p.sort_order ' . $direction . $tiebreak;
 		}
@@ -337,7 +337,7 @@ final class StoreCatalog {
 			return [];
 		}
 
-		$sql = "SELECT p.*, pd.name, pd.description, pd.meta_title, pd.meta_description, pd.meta_keyword, pd.tag, m.name AS manufacturer, (SELECT AVG(r.rating) FROM " . DB_PREFIX . "review r WHERE r.product_id = p.product_id AND r.status = '1') AS rating, (SELECT COUNT(*) FROM " . DB_PREFIX . "review r2 WHERE r2.product_id = p.product_id AND r2.status = '1') AS reviews FROM " . DB_PREFIX . "product p LEFT JOIN " . DB_PREFIX . "product_description pd ON (p.product_id = pd.product_id AND pd.language_id = '" . $this->language_id . "') LEFT JOIN " . DB_PREFIX . "manufacturer m ON (p.manufacturer_id = m.manufacturer_id) WHERE p.product_id IN (" . implode(',', $ids) . ") AND p.status = '1' AND p.date_available <= NOW() AND EXISTS (SELECT 1 FROM " . DB_PREFIX . "product_to_store p2s WHERE p2s.product_id = p.product_id AND p2s.store_id = '" . $this->store_id . "')";
+		$sql = "SELECT p.*, pd.name, pd.description, pd.meta_title, pd.meta_description, pd.meta_keyword, pd.tag, m.name AS manufacturer, (SELECT AVG(r.rating) FROM " . DB_PREFIX . "review r WHERE r.product_id = p.product_id AND r.status = '1' AND r.parent_id IS NULL AND r.rating > 0) AS rating, (SELECT COUNT(*) FROM " . DB_PREFIX . "review r2 WHERE r2.product_id = p.product_id AND r2.status = '1' AND r2.parent_id IS NULL) AS reviews FROM " . DB_PREFIX . "product p LEFT JOIN " . DB_PREFIX . "product_description pd ON (p.product_id = pd.product_id AND pd.language_id = '" . $this->language_id . "') LEFT JOIN " . DB_PREFIX . "manufacturer m ON (p.manufacturer_id = m.manufacturer_id) WHERE p.product_id IN (" . implode(',', $ids) . ") AND p.status = '1' AND p.date_available <= NOW() AND EXISTS (SELECT 1 FROM " . DB_PREFIX . "product_to_store p2s WHERE p2s.product_id = p.product_id AND p2s.store_id = '" . $this->store_id . "')";
 
 		$rows = [];
 
