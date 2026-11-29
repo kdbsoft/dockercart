@@ -1,3 +1,14 @@
+## [3.56.0](https://github.com/kdbsoft/dockercart/compare/v3.55.2...v3.56.0) (2026-11-28)
+
+### Features
+
+* **setting:** align store form with settings reference ([a928477](https://github.com/kdbsoft/dockercart/commit/a9284772f9cb3a4035f3025437031b078b516856))
+
+### Bug Fixes
+
+* **i18n:** correct russian settings tab labels ([e9ec4cd](https://github.com/kdbsoft/dockercart/commit/e9ec4cd23dc03b36e17236d39ef251644337cba1))
+* **update:** pin gui updater to official source ([f1ce6c9](https://github.com/kdbsoft/dockercart/commit/f1ce6c9b68c49f82423eba78c4e11c6aded8a029))
+
 ## [3.55.2](https://github.com/kdbsoft/dockercart/compare/v3.55.1...v3.55.2) (2026-11-28)
 
 ### Bug Fixes
