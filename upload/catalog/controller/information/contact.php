@@ -117,8 +117,8 @@ class ControllerInformationContact extends Controller {
 		$data['geocode'] = $this->config->get('config_geocode');
 		$data['geocode_hl'] = $this->config->get('config_language');
 		$data['geocode_url'] = $this->buildMapUrl($data['geocode'], $data['geocode_hl']);
-		$data['telephone'] = $this->config->get('config_telephone');
-		$data['fax'] = $this->config->get('config_fax');
+		$data['telephone'] = trim((string)$this->config->get('config_telephone'));
+		$data['fax'] = trim((string)$this->config->get('config_fax'));
 		$data['open'] = nl2br($this->config->get('config_open'));
 		$data['comment'] = $this->config->get('config_comment');
 

@@ -201,9 +201,7 @@ class ControllerCommonHeader extends Controller {
 		// Call for price (for quick view JS)
 		$data['text_call_for_price'] = $this->language->get('text_call_for_price');
 		$data['text_call_for_price_request'] = $this->language->get('text_call_for_price_request');
-		$data['call_for_price_phone'] = $this->config->get('config_telephone');
-		$data['call_for_price_status'] = (int)$this->config->get('dockercart_theme_call_for_price_status');
-		$data['call_for_price_mode'] = ($this->config->get('dockercart_theme_call_for_price_mode') === 'call') ? 'call' : 'request';
+		$data = array_merge($data, $this->callForPriceViewData());
 
 		// Call for price request modal (for cfp-request.js)
 		$data['text_cfp_request_title'] = $this->language->get('text_cfp_request_title');
@@ -288,8 +286,8 @@ class ControllerCommonHeader extends Controller {
 		$data['shopping_cart'] = $this->url->link('checkout/cart');
 		$data['checkout'] = $this->url->link('checkout/checkout', '', true);
 		$data['contact'] = $this->url->link('information/contact');
-		$data['telephone'] = $this->config->get('config_telephone');
-		$data['fax'] = $this->config->get('config_fax');
+		$data['telephone'] = trim((string)$this->config->get('config_telephone'));
+		$data['fax'] = trim((string)$this->config->get('config_fax'));
 		$data['store_email'] = $this->config->get('config_email');
 		$data['store_address'] = $this->config->get('config_address');
 		$data['store_geocode'] = $this->config->get('config_geocode');

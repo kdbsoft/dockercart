@@ -44,7 +44,7 @@ $_['help_favicon_master'] = 'Single source image for all favicon sizes (16x16 to
 $_['help_favicon_master_hint'] = 'Recommended upload: square 128x128 PNG. The theme will auto-generate favicon sizes and insert them into the site header.';
 $_['help_menu_type']    = 'Choose how categories are shown in the header: classic horizontal bar or vertical dropdown button.';
 $_['help_call_for_price_status'] = 'When enabled, products with zero price show a "Price on request" button instead of a price. Individual products can override this with the per-product setting in the Data tab.';
-$_['help_call_for_price_mode'] = 'Call: the button dials the store phone number (tel: link). Request: the button opens a modal with a request form (name, phone, comment) and creates a one-click order with the "Awaiting request" status.';
+$_['help_call_for_price_mode'] = 'Call: the button dials the store phone number (tel: link). If no phone is configured, it becomes a "Write to us" choice: the store messengers first, then e-mail. Request: the button opens a modal with a request form (name, phone, comment) and creates a one-click order with the "Awaiting request" status.';
 $_['text_call_for_price_mode_call'] = 'Call (phone link)';
 $_['text_call_for_price_mode_request'] = 'Request (one-click order form)';
 $_['help_sale_timer_status'] = 'Show countdown timers on products with an active special price (until the sale end date). When disabled, sale prices are still shown without a timer.';
@@ -53,7 +53,7 @@ $_['help_social_block']   = 'Configure up to 4 social links with selectable icon
 $_['entry_messenger_fab_status'] = 'Messenger on product page';
 $_['help_messenger_fab_status']  = 'Show messenger contact buttons on the product page, below the feature blocks. Enabled by default.';
 $_['help_payment_block']  = 'Upload payment icons (images). Empty image = item is not displayed in footer.';
-$_['help_messenger_block'] = 'Configure messenger icons for the FAB widget. Empty image = item is not displayed.';
+$_['help_messenger_block'] = 'Configure messenger icons and links for the FAB widget and the "Write to us" call-for-price fallback. Empty image hides the FAB icon; a link alone is enough for the fallback.';
 $_['help_theme_features']   = 'These feature blocks are used on product page, category page and quick view. Add as many rows as needed; all texts are multilingual.';
 
 // Menu type labels

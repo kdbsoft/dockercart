@@ -253,9 +253,7 @@ class ControllerProductManufacturer extends Controller {
 			$data['text_quick_view'] = $this->language->get('text_quick_view');
 
 			// Call for price
-			$data['call_for_price_status'] = (int)$this->config->get('dockercart_theme_call_for_price_status');
-			$data['call_for_price_phone'] = $this->config->get('config_telephone');
-			$data['call_for_price_mode'] = ($this->config->get('dockercart_theme_call_for_price_mode') === 'call') ? 'call' : 'request';
+			$data = array_merge($data, $this->callForPriceViewData());
 
 			$data['compare'] = $this->url->link('product/compare');
 
@@ -884,8 +882,10 @@ class ControllerProductManufacturer extends Controller {
 		}
 
 		$html = '';
+		$cfp_data = $this->callForPriceViewData();
+
 		foreach ($products as $product) {
-			$html .= $this->load->view('product/product_card_ajax', array(
+			$html .= $this->load->view('product/product_card_ajax', array_merge(array(
 				'product'          => $product,
 				'view_mode'        => $view_mode,
 				'text_quick_view'  => $this->language->get('text_quick_view'),
@@ -898,12 +898,9 @@ class ControllerProductManufacturer extends Controller {
 				'btn_quick_hover'  => 'hover:bg-blue-600',
 				'link_hover'       => 'hover:text-blue-600 transition',
 				'btn_cart_classes' => 'bg-blue-600 text-white hover:bg-blue-700',
-				'call_for_price_status' => (int)$this->config->get('dockercart_theme_call_for_price_status'),
-				'call_for_price_phone' => $this->config->get('config_telephone'),
-				'call_for_price_mode' => ($this->config->get('dockercart_theme_call_for_price_mode') === 'call') ? 'call' : 'request',
 				'show_distribution' => (int)$this->config->get('config_review_show_distribution'),
 				'text_all_reviews' => $this->language->get('text_all_reviews'),
-			));
+			), $cfp_data));
 		}
 
 		$this->response->setOutput(json_encode(array(

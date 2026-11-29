@@ -934,9 +934,7 @@ class ControllerLandingPage extends Controller {
 		$block_data['btn_cart_classes'] = 'bg-blue-600 text-white hover:bg-blue-700';
 		$block_data['btn_quick_hover'] = 'hover:bg-blue-600';
 		$block_data['show_distribution'] = (int)$this->config->get('config_review_show_distribution');
-		$block_data['call_for_price_status'] = (int)$this->config->get('dockercart_theme_call_for_price_status');
-		$block_data['call_for_price_phone'] = (string)$this->config->get('config_telephone');
-		$block_data['call_for_price_mode'] = ($this->config->get('dockercart_theme_call_for_price_mode') === 'call') ? 'call' : 'request';
+		$block_data = array_merge($block_data, $this->callForPriceViewData());
 		$block_data['columns_class'] = $this->columnsClass($columns, 5);
 		$block_data['texts'] = array_merge($block_data['texts'], $cards->texts());
 

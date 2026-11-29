@@ -1,0 +1,49 @@
+{#
+  Call-for-price fallback for stores without a store phone.
+
+  Used instead of the tel: button when call_for_price_phone is empty and at
+  least one channel is configured. Messengers come first, e-mail last (see
+  Dockercart\Catalog\ContactChannels). With one channel the button is a plain
+  link; with several it opens a small menu so the shopper can choose.
+
+  Optional context:
+    cfp_write_wrap_class — wrapper classes (defaults to an inline card button)
+    cfp_write_btn_class  — button/link classes (defaults to the product page size)
+    cfp_write_menu_class — dropdown classes
+#}
+{% set cfp_channels = call_for_price_channels|default([]) %}
+{% set cfp_wrap_class = cfp_write_wrap_class|default('relative inline-flex min-w-0') %}
+{% set cfp_btn_class = cfp_write_btn_class|default('flex-1 min-w-0 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-xl transition text-sm shadow-md shadow-blue-200 whitespace-nowrap inline-flex items-center justify-center gap-2') %}
+{% set cfp_menu_class = cfp_write_menu_class|default('absolute right-0 top-full z-30 mt-2 w-56 rounded-2xl border border-gray-100 bg-white py-1.5 shadow-xl') %}
+{% set cfp_write_label = text_cfp_write|default('Write to us') %}
+{% set cfp_fallback_messenger = text_cfp_write_messenger|default('Messenger') %}
+{% set cfp_fallback_email = text_cfp_write_email|default('E-mail') %}
+
+{# Without JS the trigger cannot open the menu — show the channels inline. #}
+<noscript><style>[data-dc-cfp-write-menu]{display:block!important;position:static!important;margin-top:.5rem}[data-dc-cfp-write-toggle]{display:none!important}</style></noscript>
+
+{% if cfp_channels|length == 1 %}
+  {% set cfp_channel = cfp_channels[0] %}
+  <a href="{{ cfp_channel.href|e('html_attr') }}" class="{{ cfp_btn_class }}"{% if cfp_channel.type == 'messenger' %} target="_blank" rel="noopener nofollow"{% endif %}>
+    <i data-lucide="message-circle" class="w-4 h-4 flex-shrink-0"></i>
+    <span>{{ cfp_write_label|e('html') }}</span>
+  </a>
+{% elseif cfp_channels|length > 1 %}
+  <div class="{{ cfp_wrap_class }}" data-dc-cfp-write>
+    <button type="button" class="{{ cfp_btn_class }}" data-dc-cfp-write-toggle aria-haspopup="true" aria-expanded="false">
+      <i data-lucide="message-circle" class="w-4 h-4 flex-shrink-0"></i>
+      <span>{{ cfp_write_label|e('html') }}</span>
+      <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70 flex-shrink-0"></i>
+    </button>
+    <div class="hidden {{ cfp_menu_class }}" data-dc-cfp-write-menu role="menu">
+      <p class="px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-gray-400">{{ text_cfp_write_hint|default('Choose where to message us')|e('html') }}</p>
+      {% for cfp_channel in cfp_channels %}
+        {% set cfp_name = cfp_channel.name ?: (cfp_channel.type == 'email' ? cfp_fallback_email : cfp_fallback_messenger) %}
+        <a href="{{ cfp_channel.href|e('html_attr') }}" class="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50" role="menuitem"{% if cfp_channel.type == 'messenger' %} target="_blank" rel="noopener nofollow"{% endif %}>
+          <i data-lucide="{{ cfp_channel.type == 'email' ? 'mail' : 'message-circle' }}" class="w-4 h-4 text-blue-600 flex-shrink-0"></i>
+          <span class="truncate">{{ cfp_name|e('html') }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

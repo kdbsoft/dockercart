@@ -255,7 +255,7 @@
         <p class="text-sm text-gray-500 mt-3">{{ text_model }} <span id="dc-variant-model" data-base-model="{{ model }}">{{ is_configurable and variant_model is defined and variant_model ? variant_model : model }}</span></p>
         {% endif %}
 
-        {% set show_call_for_price = (call_for_price is defined and call_for_price) or ((call_for_price_status is defined and call_for_price_status) and call_for_price_phone is defined and call_for_price_phone and dc_base_price_value is defined and dc_base_price_value <= 0) %}
+        {% set show_call_for_price = (call_for_price is defined and call_for_price) or ((call_for_price_status is defined and call_for_price_status) and dc_base_price_value is defined and dc_base_price_value <= 0) %}
 
         {% if price %}
         <div class="dc-price-block mt-5">
@@ -481,11 +481,13 @@
           <div class="mt-3 flex flex-wrap items-center gap-3">
             {% if show_call_for_price %}
             <div class="flex-1 min-w-0 flex flex-wrap items-center gap-3">
-              {% if call_for_price_mode is defined and call_for_price_mode == 'call' %}
-              <a href="tel:{{ call_for_price_phone }}" class="flex-1 min-w-0 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-xl transition text-sm shadow-md shadow-blue-200 whitespace-nowrap inline-flex items-center justify-center gap-2">
+              {% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}
+              <a href="tel:{{ call_for_price_phone|e('html_attr') }}" class="flex-1 min-w-0 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-xl transition text-sm shadow-md shadow-blue-200 whitespace-nowrap inline-flex items-center justify-center gap-2">
                 <i data-lucide="phone" class="w-5 h-5"></i>
                 {{ text_call_for_price|default('Contact for price') }}
               </a>
+              {% elseif call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_channels|default([])|length > 0 %}
+              {% include 'dockercart/template/common/partials/cfp_write.twig' with { cfp_write_wrap_class: 'relative flex-1 min-w-0 flex' } %}
               {% else %}
               <div id="dc-qty-wrap" class="inline-flex items-center border border-gray-200 rounded-xl overflow-hidden flex-shrink-0{% if not is_in_stock %} hidden{% endif %}">
                 <button type="button" class="w-10 h-10 text-lg font-bold text-gray-500 hover:bg-gray-50 transition" onclick="dcChangeQty(-1)">−</button>

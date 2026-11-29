@@ -18,6 +18,40 @@
     return (L[key] !== undefined && L[key] !== '') ? L[key] : fallback;
   }
 
+  /* ── "Write to us" channel menu ───────────────────────────── */
+
+  function closeWriteMenus(exceptToggle) {
+    document.querySelectorAll('[data-dc-cfp-write-menu]').forEach(function (menu) {
+      if (exceptToggle && menu.parentElement && menu.parentElement.contains(exceptToggle)) {
+        return;
+      }
+
+      menu.classList.add('hidden');
+
+      var toggle = menu.parentElement
+        ? menu.parentElement.querySelector('[data-dc-cfp-write-toggle]')
+        : null;
+
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  function toggleWriteMenu(toggle) {
+    var host = toggle.parentElement;
+    var menu = host ? host.querySelector('[data-dc-cfp-write-menu]') : null;
+
+    if (!menu) {
+      return;
+    }
+
+    var open = menu.classList.contains('hidden');
+    closeWriteMenus(toggle);
+    menu.classList.toggle('hidden', !open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   /* ── Modal DOM ─────────────────────────────────────────────── */
 
   var modal = null;
@@ -462,6 +496,26 @@
     // Capture phase: fire before inline onclick handlers (e.g. a card's
     // "go to product" navigation) so the modal opens instead of a redirect.
     document.addEventListener('click', function (e) {
+      var writeToggle = e.target.closest('[data-dc-cfp-write-toggle]');
+      if (writeToggle) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleWriteMenu(writeToggle);
+        return;
+      }
+
+      var writeLink = e.target.closest('[data-dc-cfp-write-menu] a');
+      if (writeLink) {
+        // Cards may navigate on click (e.g. the viewed-products grid).
+        e.stopPropagation();
+        closeWriteMenus();
+        return;
+      }
+
+      if (!e.target.closest('[data-dc-cfp-write-menu]')) {
+        closeWriteMenus();
+      }
+
       var btn = e.target.closest('[data-dc-cfp-request]');
       if (btn) {
         e.preventDefault();

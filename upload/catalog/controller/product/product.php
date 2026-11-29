@@ -1603,9 +1603,7 @@ class ControllerProductProduct extends Controller {
 			$data['messenger_fab_status'] = ($fab_raw !== null && (int)$fab_raw === 1);
 
 			// Call for price
-			$data['call_for_price_status'] = (int)$this->config->get('dockercart_theme_call_for_price_status');
-			$data['call_for_price_phone'] = $this->config->get('config_telephone');
-			$data['call_for_price_mode'] = ($this->config->get('dockercart_theme_call_for_price_mode') === 'call') ? 'call' : 'request';
+			$data = array_merge($data, $this->callForPriceViewData());
 			$data['call_for_price'] = !empty($product_info['call_for_price']);
 
 			// Sale timers

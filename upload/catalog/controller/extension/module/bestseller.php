@@ -165,9 +165,7 @@ class ControllerExtensionModuleBestSeller extends Controller {
 			$data['text_all_reviews'] = $this->language->get('text_all_reviews');
 
 			// Call for price
-			$data['call_for_price_status'] = (int)$this->config->get('dockercart_theme_call_for_price_status');
-			$data['call_for_price_phone'] = $this->config->get('config_telephone');
-			$data['call_for_price_mode'] = ($this->config->get('dockercart_theme_call_for_price_mode') === 'call') ? 'call' : 'request';
+			$data = array_merge($data, $this->callForPriceViewData());
 
 			return $this->load->view('extension/module/bestseller', $data);
 		}

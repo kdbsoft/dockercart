@@ -71,6 +71,37 @@ abstract class Controller {
 	}
 
 	/**
+	 * Shared call-for-price presentation data.
+	 *
+	 * The store phone, the configured writing channels (messengers first,
+	 * e-mail last) and their labels are needed by every template that can
+	 * render a call-for-price button — the product page, all card variants,
+	 * the quick view JSON and the AJAX card endpoint. Keeping the assembly in
+	 * one place stops those surfaces from disagreeing about whether a store
+	 * without a phone has a usable contact channel.
+	 *
+	 * @return array<string, mixed>
+	 */
+	protected function callForPriceViewData(): array {
+		$this->load->language('common/cfp');
+
+		$channels = (new \Dockercart\Catalog\ContactChannels($this->registry))->all();
+		$phone = trim((string)$this->config->get('config_telephone'));
+
+		return array(
+			'call_for_price_status' => (int)$this->config->get('dockercart_theme_call_for_price_status'),
+			'call_for_price_phone' => $phone,
+			'call_for_price_mode' => ($this->config->get('dockercart_theme_call_for_price_mode') === 'call') ? 'call' : 'request',
+			'call_for_price_channels' => $channels,
+			'call_for_price_channels_json' => (string)json_encode($channels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
+			'text_cfp_write' => $this->language->get('text_cfp_write'),
+			'text_cfp_write_hint' => $this->language->get('text_cfp_write_hint'),
+			'text_cfp_write_email' => $this->language->get('text_cfp_write_email'),
+			'text_cfp_write_messenger' => $this->language->get('text_cfp_write_messenger'),
+		);
+	}
+
+	/**
 	 * Shared per-admin saved filter support (Shopify-style tabs).
 	 *
 	 * Builds the tabs (an "All" tab plus the admin's saved filters) for the

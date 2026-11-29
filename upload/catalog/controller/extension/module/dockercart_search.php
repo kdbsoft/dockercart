@@ -64,11 +64,11 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
 
             // "Price on request" (call-for-price): hide the price in the dropdown —
             // mirrors the storefront card logic (product flag or global CFP status
-            // with a configured phone and a zero/empty base price).
+            // with a zero/empty base price). A store without a phone still shows
+            // the button, now as a messenger/e-mail contact choice.
             $cfp_status = $this->config->get('dockercart_theme_call_for_price_status');
-            $cfp_phone  = $this->config->get('config_telephone');
             $is_cfp     = !empty($result['call_for_price'])
-                || ((int)$cfp_status && $cfp_phone && (float)($result['price'] ?? 0) <= 0);
+                || ((int)$cfp_status && (float)($result['price'] ?? 0) <= 0);
 
             $price   = '';
             $special = '';

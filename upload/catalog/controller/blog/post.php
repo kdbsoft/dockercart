@@ -207,9 +207,7 @@ class ControllerBlogPost extends Controller {
 			$this->load->language('product/product');
 			$data['text_call_for_price'] = $this->language->get('text_call_for_price');
 			$data['text_call_for_price_request'] = $this->language->get('text_call_for_price_request');
-			$data['call_for_price_status'] = (int)$this->config->get('dockercart_theme_call_for_price_status');
-			$data['call_for_price_phone'] = $this->config->get('config_telephone');
-			$data['call_for_price_mode'] = ($this->config->get('dockercart_theme_call_for_price_mode') === 'call') ? 'call' : 'request';
+			$data = array_merge($data, $this->callForPriceViewData());
 
 			// Recommended items
 			$data['recommended_products'] = array();

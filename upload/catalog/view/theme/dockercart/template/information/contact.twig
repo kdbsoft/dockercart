@@ -135,13 +135,17 @@
               {% endif %}
             </div>
             <div>
+              {% if telephone or fax %}
               <p class="font-semibold text-gray-500 text-xs uppercase tracking-widest mb-1">{{ text_telephone }}</p>
               <div class="flex flex-col items-start gap-2">
+                {% if telephone %}
                 <a href="tel:{{ telephone }}" class="text-gray-800 hover:text-blue-700 transition block">{{ telephone }}</a>
-              {% if fax %}
+                {% endif %}
+                {% if fax %}
                 <a href="tel:{{ fax }}" class="text-gray-800 hover:text-blue-700 transition block">{{ fax }}</a>
-              {% endif %}
+                {% endif %}
               </div>
+              {% endif %}
 
               {% if social_links %}
               <div class="flex flex-wrap items-center gap-2.5 mt-4">

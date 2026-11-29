@@ -6,6 +6,68 @@
 (function() {
   'use strict';
 
+  function dcLangText(key, fallback) {
+    const value = window.dcLang && window.dcLang[key];
+
+    return value ? String(value) : fallback;
+  }
+
+  function clearCfpWriteMenu(callBtn) {
+    if (!callBtn) return;
+
+    callBtn.removeAttribute('data-dc-cfp-write-toggle');
+    callBtn.removeAttribute('aria-haspopup');
+    callBtn.removeAttribute('aria-expanded');
+
+    const menu = callBtn.parentElement
+      ? callBtn.parentElement.querySelector('[data-dc-cfp-write-menu]')
+      : null;
+
+    if (menu) menu.remove();
+  }
+
+  function buildCfpWriteMenu(channels) {
+    const menu = document.createElement('div');
+    menu.className = 'hidden absolute right-0 top-full z-30 mt-2 w-56 rounded-2xl border border-gray-100 bg-white py-1.5 shadow-xl';
+    menu.setAttribute('data-dc-cfp-write-menu', '');
+    menu.setAttribute('role', 'menu');
+
+    const hint = document.createElement('p');
+    hint.className = 'px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-gray-400';
+    hint.textContent = dcLangText('text_cfp_write_hint', 'Choose where to message us');
+    menu.appendChild(hint);
+
+    channels.forEach(function(channel) {
+      const isEmail = channel.type === 'email';
+      const link = document.createElement('a');
+      link.className = 'flex items-center gap-2 px-3 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50';
+      link.setAttribute('role', 'menuitem');
+      link.setAttribute('href', String(channel.href || ''));
+
+      if (!isEmail) {
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener nofollow');
+      }
+
+      const icon = document.createElement('i');
+      icon.setAttribute('data-lucide', isEmail ? 'mail' : 'message-circle');
+      icon.className = 'w-4 h-4 text-blue-600 flex-shrink-0';
+
+      const label = document.createElement('span');
+      label.className = 'truncate';
+      label.textContent = channel.name || dcLangText(
+        isEmail ? 'text_cfp_write_email' : 'text_cfp_write_messenger',
+        isEmail ? 'E-mail' : 'Messenger'
+      );
+
+      link.appendChild(icon);
+      link.appendChild(label);
+      menu.appendChild(link);
+    });
+
+    return menu;
+  }
+
   const QuickView = {
     /**
      * Initialize Quick View for a specific product grid
@@ -220,6 +282,12 @@
       // Call for price handling
       var isCfp = card.dataset.callForPrice === '1';
       var cfpMode = (window.dcLang && window.dcLang.call_for_price_mode) || 'request';
+      var cfpPhone = String((window.dcLang && window.dcLang.call_for_price_phone) || '').trim();
+      var cfpChannels = (window.dcLang && Array.isArray(window.dcLang.call_for_price_channels))
+        ? window.dcLang.call_for_price_channels
+        : [];
+      var canCall = cfpMode === 'call' && cfpPhone !== '';
+      var writeMode = cfpMode === 'call' && !canCall && cfpChannels.length > 0;
 
       var priceWrap = document.getElementById('qv-price-wrap');
       var addBtn = document.getElementById('qv-add-btn');
@@ -234,25 +302,44 @@
         if (addBtn) addBtn.classList.add('hidden');
         if (callBtn) {
           callBtn.classList.remove('hidden');
+          clearCfpWriteMenu(callBtn);
+          callBtn.removeAttribute('data-dc-cfp-request');
+          callBtn.removeAttribute('data-product-id');
+
+          var callIcon = callBtn.querySelector('i[data-lucide]');
+
           if (callText) {
-            if (cfpMode === 'request') {
-              callText.textContent = (window.dcLang && window.dcLang.text_call_for_price_request) ? window.dcLang.text_call_for_price_request : 'Request price';
+            if (writeMode) {
+              callText.textContent = dcLangText('text_cfp_write', 'Write to us');
+            } else if (canCall) {
+              callText.textContent = dcLangText('text_call_for_price', 'Contact for price');
             } else {
-              callText.textContent = (window.dcLang && window.dcLang.text_call_for_price) ? window.dcLang.text_call_for_price : 'Contact for price';
+              callText.textContent = dcLangText('text_call_for_price_request', 'Request price');
             }
           }
-          if (cfpMode === 'call') {
-            // Phone link mode
-            var phone = (window.dcLang && window.dcLang.call_for_price_phone) || '';
-            callBtn.setAttribute('href', 'tel:' + phone);
-            var callIcon = callBtn.querySelector('i[data-lucide]');
+
+          if (writeMode) {
+            // No store phone: offer the configured messengers, then e-mail.
+            callBtn.setAttribute('href', '#');
+            callBtn.setAttribute('data-dc-cfp-write-toggle', '');
+            callBtn.setAttribute('aria-haspopup', 'true');
+            callBtn.setAttribute('aria-expanded', 'false');
+
+            if (callBtn.parentElement) {
+              callBtn.parentElement.classList.add('relative');
+              callBtn.insertAdjacentElement('afterend', buildCfpWriteMenu(cfpChannels));
+            }
+
+            if (callIcon) callIcon.setAttribute('data-lucide', 'message-circle');
+          } else if (canCall) {
+            callBtn.setAttribute('href', 'tel:' + cfpPhone);
             if (callIcon) callIcon.setAttribute('data-lucide', 'phone');
           } else {
-            // Request mode: the button becomes a trigger for cfp-request.js
+            // Request mode (also the fallback when there is no phone and no channel).
+            callBtn.setAttribute('href', '#');
             callBtn.setAttribute('data-dc-cfp-request', '');
             callBtn.setAttribute('data-product-id', productId);
-            var callIcon2 = callBtn.querySelector('i[data-lucide]');
-            if (callIcon2) callIcon2.setAttribute('data-lucide', 'message-circle-question');
+            if (callIcon) callIcon.setAttribute('data-lucide', 'message-circle-question');
             if (typeof window.dcUpdateCfpQtySource === 'function') {
               window.dcUpdateCfpQtySource(callBtn, minimum);
             }
@@ -267,7 +354,10 @@
             addBtn.classList.add('hidden');
           }
         }
-        if (callBtn) callBtn.classList.add('hidden');
+        if (callBtn) {
+          clearCfpWriteMenu(callBtn);
+          callBtn.classList.add('hidden');
+        }
       }
 
       // Wire add to cart button

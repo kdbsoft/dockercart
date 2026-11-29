@@ -28,15 +28,19 @@
             <span>{{ store_address }}</span>
           </li>
           {% endif %}
+          {% if store_telephone or store_fax %}
           <li class="flex items-center gap-2.5">
             <i data-lucide="phone" class="w-4 h-4 text-blue-400 flex-shrink-0"></i>
             <div class="flex flex-col">
+              {% if store_telephone %}
               <a href="tel:{{ store_telephone }}" class="hover:text-white transition">{{ store_telephone }}</a>
+              {% endif %}
               {% if store_fax %}
               <a href="tel:{{ store_fax }}" class="hover:text-white transition">{{ store_fax }}</a>
               {% endif %}
             </div>
           </li>
+          {% endif %}
           <li class="flex items-center gap-2.5">
             <i data-lucide="mail" class="w-4 h-4 text-blue-400 flex-shrink-0"></i>
             <a href="mailto:{{ store_email }}" class="hover:text-white transition">{{ store_email }}</a>
