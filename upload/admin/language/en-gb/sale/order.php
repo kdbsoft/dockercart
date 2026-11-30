@@ -249,7 +249,7 @@ $_['error_variant_not_found']    = 'Warning: No variant matches the selected opt
 $_['error_filetype']             = 'Invalid file type!';
 $_['error_comment']              = 'Please enter a comment!';
 $_['error_order_status']         = 'Please select an order status!';
-$_['error_invalid_transition']   = 'This status change is not allowed by the order flow!';
+$_['error_invalid_transition']   = 'This status change is not allowed by the order flow! If you want to force it, enable "Override" / "Force (skip flow validation)".';
 
 $_['text_order_flow']            = 'Order Flow';
 $_['text_flow_change_status']    = 'Change status';
