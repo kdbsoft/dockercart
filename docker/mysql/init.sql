@@ -258,189 +258,6 @@ CREATE TABLE `oc_api_log` (
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_api_log` WRITE;
 /*!40000 ALTER TABLE `oc_api_log` DISABLE KEYS */;
-INSERT INTO `oc_api_log` VALUES
-(742,34,'checkout-test','GET','/v1/cart','store_api/cart/index',500,4,'10.89.0.2','curl/8.18.0','82ed191ce5fefeca','server_error','2026-10-30 13:37:55'),
-(743,34,'checkout-test','GET','/v1/cart','store_api/cart/index',500,9,'10.89.0.2','curl/8.18.0','7f008b4b163df5de','server_error','2026-10-30 13:38:30'),
-(744,34,'checkout-test','GET','/v1/cart','store_api/cart/index',200,8,'10.89.0.2','curl/8.18.0','e686ee49874a24a2','','2026-10-30 13:38:44'),
-(745,34,'checkout-test','GET','/v1/cart','store_api/cart/index',200,4,'10.89.0.2','curl/8.18.0','ebf2d3c2a5dbb886','','2026-10-30 13:39:28'),
-(746,34,'checkout-test','POST','/v1/cart/items','store_api/cart/addItem',422,13,'10.89.0.2','curl/8.18.0','94936044d79e5a07','validation_failed','2026-10-30 13:39:36'),
-(747,34,'checkout-test','POST','/v1/cart/items','store_api/cart/addItem',201,91,'10.89.0.2','curl/8.18.0','0444ddbb9c0f6cc3','','2026-10-30 13:39:56'),
-(748,34,'checkout-test','POST','/v1/checkout','store_api/checkout/create',201,21,'10.89.0.2','curl/8.18.0','a89c81874405e356','','2026-10-30 13:40:09'),
-(749,34,'checkout-test','PATCH','/v1/checkout/1','store_api/checkout/update',200,13,'10.89.0.2','curl/8.18.0','774bba0510dfbd7d','','2026-10-30 13:40:27'),
-(750,34,'checkout-test','POST','/v1/checkout/1/confirm','store_api/checkout/confirm',201,50,'10.89.0.2','curl/8.18.0','9a5ce807c69be8b6','','2026-10-30 13:40:33'),
-(751,34,'checkout-test','POST','/v1/checkout/1/confirm','store_api/checkout/confirm',201,3,'10.89.0.2','curl/8.18.0','b0834378f70695e9','','2026-10-30 13:40:41'),
-(752,34,'checkout-test','POST','/v1/checkout/1/confirm','store_api/checkout/confirm',201,3,'10.89.0.2','curl/8.18.0','1aa01ca0901fca87','','2026-10-30 13:40:54'),
-(753,34,'checkout-test','GET','/v1/orders/999904','store_api/orders/get',200,4,'10.89.0.2','curl/8.18.0','55fdeb0cfe148e81','','2026-10-30 13:40:54'),
-(754,34,'checkout-test','POST','/v1/checkout/1/confirm','store_api/checkout/confirm',404,4,'10.89.0.2','curl/8.18.0','01a063ce873b6e1d','not_found','2026-10-30 13:40:54'),
-(755,34,'checkout-test','POST','/v1/cart/items','store_api/cart/addItem',201,15,'10.89.0.2','curl/8.18.0','7af2329452461284','','2026-10-30 13:41:12'),
-(756,34,'checkout-test','POST','/v1/cart/coupon','store_api/cart/coupon',200,17,'10.89.0.2','curl/8.18.0','519733a2dc85c8b3','','2026-10-30 13:41:12'),
-(757,34,'checkout-test','POST','/v1/cart/coupon','store_api/cart/coupon',422,4,'10.89.0.2','curl/8.18.0','c919846065aa114a','validation_failed','2026-10-30 13:41:12'),
-(758,34,'checkout-test','GET','/v1/meta/countries','store_api/meta/countries',200,8,'10.89.0.2','curl/8.18.0','e299e926a1584f53','','2026-10-30 13:41:12'),
-(759,34,'checkout-test','GET','/v1/meta/countries/220/zones','store_api/meta/zones',200,4,'10.89.0.2','curl/8.18.0','a677889ccce6f05e','','2026-10-30 13:41:12'),
-(760,34,'checkout-test','POST','/v1/addresses','store_api/addresses/add',201,6,'10.89.0.2','curl/8.18.0','1b3ed142f3674914','','2026-10-30 13:41:19'),
-(761,34,'checkout-test','GET','/v1/addresses','store_api/addresses/index',200,2,'10.89.0.2','curl/8.18.0','da585d5e60cc7204','','2026-10-30 13:41:19'),
-(762,34,'checkout-test','POST','/v1/addresses','store_api/addresses/add',422,2,'10.89.0.2','curl/8.18.0','52b8fe4ff6169fed','validation_failed','2026-10-30 13:41:20'),
-(763,34,'checkout-test','POST','/v1/checkout','store_api/checkout/create',201,15,'10.89.0.2','curl/8.18.0','ce74a11e53c6255d','','2026-10-30 13:41:27'),
-(764,34,'checkout-test','PATCH','/v1/checkout/2','store_api/checkout/update',200,17,'10.89.0.2','curl/8.18.0','1dce8442bb035226','','2026-10-30 13:41:27'),
-(765,34,'checkout-test','POST','/v1/checkout/2/confirm','store_api/checkout/confirm',201,20,'10.89.0.2','curl/8.18.0','24be037059ac54f3','','2026-10-30 13:41:27'),
-(766,34,'checkout-test','POST','/v1/cart/items','store_api/cart/addItem',201,8,'10.89.0.2','curl/8.18.0','4fe8ae0cdae78a36','','2026-10-30 13:41:36'),
-(767,34,'checkout-test','POST','/v1/checkout','store_api/checkout/create',201,10,'10.89.0.2','curl/8.18.0','4e644f4ccdbfc178','','2026-10-30 13:41:36'),
-(768,34,'checkout-test','POST','/v1/checkout/3/confirm','store_api/checkout/confirm',409,9,'10.89.0.2','curl/8.18.0','796c70ac958bfe26','insufficient_stock','2026-10-30 13:41:36'),
-(769,34,'checkout-test','GET','/v1/checkout','store_api/checkout/index',404,3,'10.89.0.2','curl/8.18.0','c228122e98e4d4fb','not_found','2026-10-30 13:41:45'),
-(770,34,'checkout-test','DELETE','/v1/checkout/3','store_api/checkout/delete',404,3,'10.89.0.2','curl/8.18.0','784f838dd7934e53','not_found','2026-10-30 13:41:45'),
-(771,34,'checkout-test','GET','/v1/checkout','store_api/checkout/index',404,2,'10.89.0.2','curl/8.18.0','224a2c4efd4cc02c','not_found','2026-10-30 13:41:45'),
-(772,34,'checkout-test','GET','/v1/cart','store_api/cart/index',200,8,'10.89.0.2','curl/8.18.0','9ff9ed9e4d05a924','','2026-10-30 13:41:45'),
-(773,34,'checkout-test','DELETE','/v1/cart','store_api/cart/clear',200,5,'10.89.0.2','curl/8.18.0','3949a1b22e88f22a','','2026-10-30 13:41:45'),
-(774,35,'checkout-test','POST','/v1/cart/items','store_api/cart/addItem',201,8,'10.89.0.2','curl/8.18.0','0917f7f183ebcc58','','2026-10-30 13:45:55'),
-(775,35,'checkout-test','POST','/v1/checkout','store_api/checkout/create',404,8,'10.89.0.2','curl/8.18.0','1410f7da6fe30de7','not_found','2026-10-30 13:45:55'),
-(776,35,'checkout-test','POST','/v1/checkout','store_api/checkout/create',201,19,'10.89.0.2','curl/8.18.0','66419b15e1c25152','','2026-10-30 13:45:55'),
-(777,35,'checkout-test','PATCH','/v1/checkout/4','store_api/checkout/update',200,12,'10.89.0.2','curl/8.18.0','c36396b3bad9a513','','2026-10-30 13:45:56'),
-(778,35,'checkout-test','POST','/v1/checkout/4/confirm','store_api/checkout/confirm',201,17,'10.89.0.2','curl/8.18.0','20cb8cd1b3320ea2','','2026-10-30 13:45:56'),
-(779,36,'gift-test','POST','/v1/cart/items','store_api/cart/addItem',201,72,'10.89.0.2','curl/8.18.0','da0b27af461aea37','','2026-10-30 13:47:56'),
-(780,36,'gift-test','POST','/v1/checkout','store_api/checkout/create',201,14,'10.89.0.2','curl/8.18.0','67e45cae783a70b4','','2026-10-30 13:47:56'),
-(781,36,'gift-test','PATCH','/v1/checkout/5','store_api/checkout/update',200,11,'10.89.0.2','curl/8.18.0','3ba003f7f13035dd','','2026-10-30 13:47:56'),
-(782,36,'gift-test','POST','/v1/checkout/5/confirm','store_api/checkout/confirm',500,13,'10.89.0.2','curl/8.18.0','ff00de8b75079435','server_error','2026-10-30 13:47:56'),
-(783,36,'gift-test','POST','/v1/checkout','store_api/checkout/create',201,18,'10.89.0.2','curl/8.18.0','6a2c8b14462bc23e','','2026-10-30 13:48:27'),
-(784,36,'gift-test','PATCH','/v1/checkout/6','store_api/checkout/update',200,9,'10.89.0.2','curl/8.18.0','17590f365830e573','','2026-10-30 13:48:27'),
-(785,36,'gift-test','POST','/v1/checkout/6/confirm','store_api/checkout/confirm',201,17,'10.89.0.2','curl/8.18.0','5c5922ef6aabcccd','','2026-10-30 13:48:27'),
-(786,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,3,'10.89.0.2','curl/8.18.0','ebfd8c80421577a9','api_disabled','2026-10-30 14:14:45'),
-(787,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,2,'10.89.0.2','curl/8.18.0','87c081789980db00','api_disabled','2026-10-30 14:14:45'),
-(788,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','ebb2033a5c62a539','','2026-10-30 14:24:53'),
-(789,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','4e9db2be94a54f42','','2026-10-30 14:24:53'),
-(790,0,'','GET','/v1/does-not-exist','',404,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','f79a2e18d100292f','not_found','2026-10-30 14:24:53'),
-(791,0,'','GET','/v2/products','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','0f96aad5231f53be','unsupported_version','2026-10-30 14:24:53'),
-(792,0,'','POST','/v1/products','',405,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','43c27b6f707633d6','method_not_allowed','2026-10-30 14:24:53'),
-(793,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','d373e089c2f37c52','unauthorized','2026-10-30 14:24:53'),
-(794,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','3da0f80a3eeb3986','unauthorized','2026-10-30 14:24:53'),
-(796,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','45485960fa68dbbf','unauthorized','2026-10-30 14:24:53'),
-(811,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','9719e22460cf1496','unauthorized','2026-10-30 14:25:01'),
-(930,0,'','GET','/v1/products/5083','store_api/products/get',503,0,'10.89.0.2','curl/8.18.0','b4d02e4eef1c6cab','api_disabled','2026-10-30 14:26:07'),
-(931,37,'e2e full','GET','/v1/products/5083','store_api/products/get',200,30,'10.89.0.2','curl/8.18.0','1b7abeb86d7ad5a7','validation_failed','2026-10-30 14:26:13'),
-(932,37,'e2e full','GET','/v1/products/5002/variants','store_api/products/variants',200,10,'10.89.0.2','curl/8.18.0','fb4ee2068442564d','','2026-10-30 14:26:13'),
-(933,37,'e2e full','POST','/v1/cart/items','store_api/cart/addItem',422,3,'10.89.0.2','curl/8.18.0','d1270463d39484d5','validation_failed','2026-10-30 14:26:13'),
-(934,37,'e2e full','DELETE','/v1/cart','store_api/cart/clear',200,3,'10.89.0.2','curl/8.18.0','4cf6ced34ea11dcf','','2026-10-30 14:26:24'),
-(935,37,'e2e full','POST','/v1/cart/items','store_api/cart/addItem',201,8,'10.89.0.2','curl/8.18.0','35cde867668d9c48','','2026-10-30 14:26:24'),
-(936,37,'e2e full','GET','/v1/cart','store_api/cart/index',200,7,'10.89.0.2','curl/8.18.0','687b8f06f5f24074','','2026-10-30 14:26:24'),
-(937,37,'e2e full','PATCH','/v1/cart/items/14771','store_api/cart/updateItem',200,7,'10.89.0.2','curl/8.18.0','eb2eabb49ce09ccc','','2026-10-30 14:26:24'),
-(938,37,'e2e full','PATCH','/v1/cart/items/14771','store_api/cart/updateItem',404,3,'10.89.0.2','curl/8.18.0','d64fc18e18c95810','not_found','2026-10-30 14:26:24'),
-(939,37,'e2e full','GET','/v1/products','store_api/products/index',200,196,'10.89.0.2','curl/8.18.0','b9ab18c1f7c0a693','','2026-10-30 14:27:16'),
-(940,38,'e2e products','GET','/v1/orders','store_api/orders/index',403,2,'10.89.0.2','curl/8.18.0','7863d3db6d80ec47','forbidden','2026-10-30 14:27:44'),
-(941,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','cb46f3ccdc8f9a0d','','2026-10-30 14:31:39'),
-(942,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','2cd3d39ac226cbd3','','2026-10-30 14:31:39'),
-(943,0,'','GET','/v1/does-not-exist','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','afe4ce3fa7ec0041','not_found','2026-10-30 14:31:39'),
-(944,0,'','GET','/v2/products','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','d6283ab6f6f10254','unsupported_version','2026-10-30 14:31:39'),
-(945,0,'','POST','/v1/products','',405,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','b6e5580a312a9b52','method_not_allowed','2026-10-30 14:31:39'),
-(946,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','40d7e5b2cd9f1200','unauthorized','2026-10-30 14:31:39'),
-(947,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','31609f727e28ccd4','unauthorized','2026-10-30 14:31:39'),
-(949,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','fcacb9526da7e83b','unauthorized','2026-10-30 14:31:39'),
-(953,0,'','POST','/v1/cart/items','',400,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','47d5c535e5a7a38e','invalid_json','2026-10-30 14:31:39'),
-(964,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','efd6907a43302232','unauthorized','2026-10-30 14:31:45'),
-(1085,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','294108f56a56ee9c','','2026-10-30 14:33:36'),
-(1086,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','23fa7204d5111231','','2026-10-30 14:33:36'),
-(1087,0,'','GET','/v1/does-not-exist','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','64571162244c5904','not_found','2026-10-30 14:33:36'),
-(1088,0,'','GET','/v2/products','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','34d1a0725ae60a95','unsupported_version','2026-10-30 14:33:36'),
-(1089,0,'','POST','/v1/products','',405,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','109521f1d8e846c2','method_not_allowed','2026-10-30 14:33:36'),
-(1090,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','62dd63765c45a961','unauthorized','2026-10-30 14:33:36'),
-(1091,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','6fd4af3d28a0efd3','unauthorized','2026-10-30 14:33:37'),
-(1092,90,'e2e admin','GET','/v1/products','store_api/products/index',401,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','925d3a004b131fd1','unauthorized','2026-10-30 14:33:37'),
-(1093,0,'','GET','/v1/products','store_api/products/index',401,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','5ceb40c238274551','unauthorized','2026-10-30 14:33:37'),
-(1097,0,'','POST','/v1/cart/items','',400,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','6f2a65f266e9f32d','invalid_json','2026-10-30 14:33:37'),
-(1108,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','8bc61a1a0d019e5d','unauthorized','2026-10-30 14:33:43'),
-(1242,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','23d9a65e7e114a11','','2026-10-30 14:36:48'),
-(1243,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','9dcf31b9b0d89ced','','2026-10-30 14:36:48'),
-(1244,0,'','GET','/v1/does-not-exist','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','8e9fe442daf07346','not_found','2026-10-30 14:36:48'),
-(1245,0,'','GET','/v2/products','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','623914d88334e1e2','unsupported_version','2026-10-30 14:36:48'),
-(1246,0,'','POST','/v1/products','',405,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','b7fea5c57091c863','method_not_allowed','2026-10-30 14:36:48'),
-(1247,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','90e256b8905d835e','unauthorized','2026-10-30 14:36:48'),
-(1248,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','8ddae75d7397f93c','unauthorized','2026-10-30 14:36:48'),
-(1250,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','920c83a6530dbc2a','unauthorized','2026-10-30 14:36:48'),
-(1254,0,'','POST','/v1/cart/items','',400,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','39f5889ee31e2ae3','invalid_json','2026-10-30 14:36:49'),
-(1265,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','313fe667d440ef53','unauthorized','2026-10-30 14:36:54'),
-(1488,0,'','GET','/v1/products','store_api/products/index',503,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','18a61c47a7760262','api_disabled','2026-10-30 14:37:13'),
-(1489,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','28aeaac50438c175','api_disabled','2026-10-30 14:37:13'),
-(1490,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','bc76afa348784014','','2026-10-30 14:38:39'),
-(1491,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','98c4d84ac5bf92c3','','2026-10-30 14:38:39'),
-(1492,0,'','GET','/v1/does-not-exist','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','4d3984e8e28b146a','not_found','2026-10-30 14:38:39'),
-(1493,0,'','GET','/v2/products','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','17bd2dd998b2bcbb','unsupported_version','2026-10-30 14:38:39'),
-(1494,0,'','POST','/v1/products','',405,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','a59737637e2ae999','method_not_allowed','2026-10-30 14:38:39'),
-(1495,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','49dc807396357c24','unauthorized','2026-10-30 14:38:39'),
-(1496,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','30aa3a409d19dfb0','unauthorized','2026-10-30 14:38:39'),
-(1498,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','df49dbd2f614f571','unauthorized','2026-10-30 14:38:39'),
-(1502,0,'','POST','/v1/cart/items','',400,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','67b0a6bee8f0ec0f','invalid_json','2026-10-30 14:38:39'),
-(1513,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','e0d3e5a810583a3b','unauthorized','2026-10-30 14:38:45'),
-(1736,0,'','GET','/v1/products','store_api/products/index',503,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','daf070e5f936cae0','api_disabled','2026-10-30 14:39:03'),
-(1737,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','f27d1d454310ac7b','api_disabled','2026-10-30 14:39:03'),
-(1738,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','e4e447317b3ede5c','','2026-10-30 14:41:05'),
-(1739,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','8b9d33438aea1707','','2026-10-30 14:41:05'),
-(1740,0,'','GET','/v1/does-not-exist','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','6675cdc5b068da68','not_found','2026-10-30 14:41:05'),
-(1741,0,'','GET','/v2/products','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','bf10231305b2844a','unsupported_version','2026-10-30 14:41:05'),
-(1742,0,'','POST','/v1/products','',405,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','861d899b6cef1ece','method_not_allowed','2026-10-30 14:41:05'),
-(1743,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','d13b984783cf2800','unauthorized','2026-10-30 14:41:05'),
-(1744,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','c1a2c02b026c9ab5','unauthorized','2026-10-30 14:41:05'),
-(1746,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','949a5052bc026910','unauthorized','2026-10-30 14:41:05'),
-(1750,0,'','POST','/v1/cart/items','',400,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','1287a18c7ca30e3d','invalid_json','2026-10-30 14:41:05'),
-(1761,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','1d1d415c430082cf','unauthorized','2026-10-30 14:41:11'),
-(1984,0,'','GET','/v1/products','store_api/products/index',503,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','faacb91a2eb74cf5','api_disabled','2026-10-30 14:41:29'),
-(1985,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','d62d65a011661851','api_disabled','2026-10-30 14:41:29'),
-(1986,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','c54fba9ba2fae64e','','2026-10-30 14:45:03'),
-(1987,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.2','dockercart-customer-api-e2e/1.0','64594eac4fa7b39c','','2026-10-30 14:45:03'),
-(1988,0,'','GET','/v1/does-not-exist','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','dfc9479dc7166e2b','not_found','2026-10-30 14:45:03'),
-(1989,0,'','GET','/v2/products','',404,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','8de0fe0dfc0e4830','unsupported_version','2026-10-30 14:45:03'),
-(1990,0,'','POST','/v1/products','',405,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','2fb95dbeeab6be2e','method_not_allowed','2026-10-30 14:45:03'),
-(1991,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','948f66f0d6341607','unauthorized','2026-10-30 14:45:03'),
-(1992,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','45d568aca99e4e26','unauthorized','2026-10-30 14:45:03'),
-(1993,146,'e2e admin','GET','/v1/products','store_api/products/index',401,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','2cc45df9cb6413d6','unauthorized','2026-10-30 14:45:03'),
-(1994,0,'','GET','/v1/products','store_api/products/index',401,1,'10.89.0.2','dockercart-customer-api-e2e/1.0','f4b4e22a3f99ac54','unauthorized','2026-10-30 14:45:03'),
-(1998,0,'','POST','/v1/cart/items','',400,0,'10.89.0.2','dockercart-customer-api-e2e/1.0','b4af5d3b909a8add','invalid_json','2026-10-30 14:45:04'),
-(2009,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,7,'10.89.0.3','curl/8.18.0','da747fbbc5fb1c5e','','2026-10-30 21:03:38'),
-(2010,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.3','dockercart-customer-api-e2e/1.0','2e975026cb3f5813','','2026-10-30 21:04:47'),
-(2011,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.3','dockercart-customer-api-e2e/1.0','7d66f3ecd041cee9','','2026-10-30 21:04:47'),
-(2012,0,'','GET','/v1/does-not-exist','',404,1,'10.89.0.3','dockercart-customer-api-e2e/1.0','ee1f91bbac4d370d','not_found','2026-10-30 21:04:47'),
-(2013,0,'','GET','/v2/products','',404,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','32a8d2d6be143913','unsupported_version','2026-10-30 21:04:47'),
-(2014,0,'','POST','/v1/products','',405,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','0914018b5026c902','method_not_allowed','2026-10-30 21:04:47'),
-(2015,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','0617bbe9c9b899f6','unauthorized','2026-10-30 21:04:47'),
-(2016,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','9f3259e73e2dee0f','unauthorized','2026-10-30 21:04:47'),
-(2018,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','16cab43048aca4f3','unauthorized','2026-10-30 21:04:47'),
-(2022,0,'','POST','/v1/cart/items','',400,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','0b4f84d9b6664fad','invalid_json','2026-10-30 21:04:47'),
-(2033,0,'','GET','/v1/products','store_api/products/index',401,1,'10.89.0.3','dockercart-customer-api-e2e/1.0','dfac82a23593501b','unauthorized','2026-10-30 21:04:53'),
-(2256,0,'','GET','/v1/products','store_api/products/index',503,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','4eb46ad41545bf57','api_disabled','2026-10-30 21:05:11'),
-(2257,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,2,'10.89.0.3','dockercart-customer-api-e2e/1.0','5723170db6d77c6f','api_disabled','2026-10-30 21:05:11'),
-(2258,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,3,'10.89.0.3','dockercart-customer-api-e2e/1.0','9e3a825d9dd39691','','2026-10-30 21:51:35'),
-(2259,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.3','dockercart-customer-api-e2e/1.0','153b6cdebb181bf7','','2026-10-30 21:51:35'),
-(2260,0,'','GET','/v1/does-not-exist','',404,1,'10.89.0.3','dockercart-customer-api-e2e/1.0','fcbf98c284108b13','not_found','2026-10-30 21:51:35'),
-(2261,0,'','GET','/v2/products','',404,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','a95a50f0d69caa53','unsupported_version','2026-10-30 21:51:35'),
-(2262,0,'','POST','/v1/products','',405,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','a2f39bdfb9b250ce','method_not_allowed','2026-10-30 21:51:35'),
-(2263,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','999ace0ce0d82e9f','unauthorized','2026-10-30 21:51:35'),
-(2264,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','251ef21d11dfe83d','unauthorized','2026-10-30 21:51:35'),
-(2266,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','57b853f3c4ace527','unauthorized','2026-10-30 21:51:35'),
-(2270,0,'','POST','/v1/cart/items','',400,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','115b6ff9e90b714d','invalid_json','2026-10-30 21:51:36'),
-(2281,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','05839178b3bae3ce','unauthorized','2026-10-30 21:51:41'),
-(2504,0,'','GET','/v1/products','store_api/products/index',503,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','c18e001f0f8dd4cc','api_disabled','2026-10-30 21:52:00'),
-(2505,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,3,'10.89.0.3','dockercart-customer-api-e2e/1.0','886f33110e45826c','api_disabled','2026-10-30 21:52:00'),
-(2506,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.3','dockercart-customer-api-e2e/1.0','34c58207ef261417','','2026-10-30 21:55:18'),
-(2507,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,2,'10.89.0.3','dockercart-customer-api-e2e/1.0','dec68ff61b790f7f','','2026-10-30 21:55:18'),
-(2508,0,'','GET','/v1/does-not-exist','',404,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','326186594c77119c','not_found','2026-10-30 21:55:18'),
-(2509,0,'','GET','/v2/products','',404,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','e1df6e60a1ac5df2','unsupported_version','2026-10-30 21:55:18'),
-(2510,0,'','POST','/v1/products','',405,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','0b79e99fbd45ba27','method_not_allowed','2026-10-30 21:55:18'),
-(2511,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','bc29ec9314e23777','unauthorized','2026-10-30 21:55:18'),
-(2512,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','c9b954519534c10d','unauthorized','2026-10-30 21:55:18'),
-(2514,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','4d9a953c008c940d','unauthorized','2026-10-30 21:55:18'),
-(2518,0,'','POST','/v1/cart/items','',400,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','84fc8c3e07fbe991','invalid_json','2026-10-30 21:55:18'),
-(2529,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','84a64604ef0aeaf9','unauthorized','2026-10-30 21:55:24'),
-(2763,0,'','GET','/v1/products','store_api/products/index',503,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','57125628cbb3da4e','api_disabled','2026-10-30 21:55:46'),
-(2764,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,2,'10.89.0.3','dockercart-customer-api-e2e/1.0','bb1d89cea7bc0a1a','api_disabled','2026-10-30 21:55:46'),
-(2765,0,'','GET','/v1/openapi.json','store_api/openapi/index',200,2,'10.89.0.3','dockercart-customer-api-e2e/1.0','27270aa7a102a09d','','2026-10-30 21:57:38'),
-(2766,0,'','GET','/v1/openapi.json','store_api/openapi/index',304,3,'10.89.0.3','dockercart-customer-api-e2e/1.0','de4c73299ee21fba','','2026-10-30 21:57:38'),
-(2767,0,'','GET','/v1/does-not-exist','',404,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','0e907bfc39cfe2a6','not_found','2026-10-30 21:57:38'),
-(2768,0,'','GET','/v2/products','',404,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','309d183834ec65aa','unsupported_version','2026-10-30 21:57:38'),
-(2769,0,'','POST','/v1/products','',405,1,'10.89.0.3','dockercart-customer-api-e2e/1.0','e8e3d79bd69f9d6b','method_not_allowed','2026-10-30 21:57:38'),
-(2770,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','aa9ea8a245a03f03','unauthorized','2026-10-30 21:57:38'),
-(2771,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','d27f33149de1dc4f','unauthorized','2026-10-30 21:57:38'),
-(2773,0,'','GET','/v1/products','store_api/products/index',401,1,'10.89.0.3','dockercart-customer-api-e2e/1.0','3267798d39d88b68','unauthorized','2026-10-30 21:57:38'),
-(2777,0,'','POST','/v1/cart/items','',400,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','071b1e34ac561b91','invalid_json','2026-10-30 21:57:38'),
-(2788,0,'','GET','/v1/products','store_api/products/index',401,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','f3cbc342f260c94a','unauthorized','2026-10-30 21:57:44'),
-(3022,0,'','GET','/v1/products','store_api/products/index',503,0,'10.89.0.3','dockercart-customer-api-e2e/1.0','d47a20c9112fc6dc','api_disabled','2026-10-30 21:58:04'),
-(3023,0,'','GET','/v1/openapi.json','store_api/openapi/index',503,1,'10.89.0.3','dockercart-customer-api-e2e/1.0','22158bba2f80ea3e','api_disabled','2026-10-30 21:58:04');
 /*!40000 ALTER TABLE `oc_api_log` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -3683,10 +3500,10 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_currency` WRITE;
 /*!40000 ALTER TABLE `oc_currency` DISABLE KEYS */;
 INSERT INTO `oc_currency` VALUES
-(1,'Pound Sterling','GBP','£','','2',0.76210642,1,'2026-11-28 18:18:46'),
-(2,'US Dollar','USD','$','','2',1.00000000,1,'2026-11-28 18:18:46'),
-(3,'Euro','EUR','','€','2',0.91265857,1,'2026-11-28 18:18:46'),
-(4,'Гривна','UAH','','₴','0',45.04262116,1,'2026-11-28 18:18:46');
+(1,'Pound Sterling','GBP','£','','2',0.76210642,1,'2026-11-30 08:55:16'),
+(2,'US Dollar','USD','$','','2',1.00000000,1,'2026-11-30 08:55:16'),
+(3,'Euro','EUR','','€','2',0.91265857,1,'2026-11-30 08:55:16'),
+(4,'Гривна','UAH','','₴','0',45.04262116,1,'2026-11-30 08:55:16');
 /*!40000 ALTER TABLE `oc_currency` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -7864,7 +7681,7 @@ CREATE TABLE `oc_dockercart_product_variant_special` (
   `date_added` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
   PRIMARY KEY (`variant_special_id`),
   KEY `variant_id` (`variant_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2959 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3004 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -8632,7 +8449,31 @@ INSERT INTO `oc_dockercart_product_variant_special` VALUES
 (2948,815,1,1,8145.7700,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00'),
 (2949,833,1,1,594.5600,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00'),
 (2950,852,1,1,2460.0500,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00'),
-(2951,579,1,1,38000.0000,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00');
+(2951,579,1,1,38000.0000,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00'),
+(2959,625,1,1,50582.3200,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2960,684,1,1,34678.6600,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2961,724,1,1,3597.5500,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2962,814,1,1,6751.6600,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2963,815,1,1,8145.7700,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2964,833,1,1,594.5600,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2965,852,1,1,2460.0500,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2966,579,1,1,38000.0000,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2974,625,1,1,50582.3200,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2975,684,1,1,34678.6600,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2976,724,1,1,3597.5500,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2977,814,1,1,6751.6600,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2978,815,1,1,8145.7700,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2979,833,1,1,594.5600,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2980,852,1,1,2460.0500,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2981,579,1,1,38000.0000,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2989,625,1,1,50582.3200,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2990,684,1,1,34678.6600,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2991,724,1,1,3597.5500,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2992,814,1,1,6751.6600,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2993,815,1,1,8145.7700,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2994,833,1,1,594.5600,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2995,852,1,1,2460.0500,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2996,579,1,1,38000.0000,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00');
 /*!40000 ALTER TABLE `oc_dockercart_product_variant_special` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -8673,24 +8514,24 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_dockercart_scheduler_task` WRITE;
 /*!40000 ALTER TABLE `oc_dockercart_scheduler_task` DISABLE KEYS */;
 INSERT INTO `oc_dockercart_scheduler_task` VALUES
-(29,'dockercart_sitemap_generate','Sitemap Generate',1,'daily','2026-11-28 10:31:52',NULL,'2026-07-02 11:00:50','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_sitemap_generate.php',1,0),
+(29,'dockercart_sitemap_generate','Sitemap Generate',1,'daily','2026-11-30 08:55:15',NULL,'2026-07-02 11:00:50','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_sitemap_generate.php',1,0),
 (41,'license_check','License Verification',1,'every_3d','2026-11-28 17:56:47',NULL,'2026-07-03 18:33:04','2026-11-28 17:56:47',NULL,0,'php /var/www/html/bin/dockercart_license_check.php',1,1),
-(79,'traffic_source_cleanup','Traffic Source Cleanup',1,'daily','2026-11-28 10:31:52',NULL,'2026-07-24 18:51:04','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_traffic_cleanup.php',1,1),
-(96,'currency_refresh','Currency Refresh',1,'daily','2026-11-28 10:31:52',NULL,'2026-07-29 10:46:20','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_currency_refresh.php',1,0),
-(117,'reservation_cleanup','Reservation Cleanup',1,'every_15m','2026-11-28 18:21:47',NULL,'2026-08-01 18:17:04','2026-11-28 18:21:47',NULL,0,'php /var/www/html/bin/dockercart_reservation_cleanup.php',1,1),
-(140,'reward_auto_award','Auto-award reward points',1,'daily','2026-11-28 10:31:52',NULL,'2026-08-06 08:09:03','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_reward_award.php',1,0),
-(141,'abandoned_cart_cleanup','Abandoned cart cleanup',1,'daily','2026-11-28 10:31:52',NULL,'2026-08-06 15:36:09','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_abandoned_cart_cleanup.php',1,0),
-(154,'manticore_search_reindex','Manticore Search Reindex',1,'daily','2026-11-28 10:31:52',NULL,'2026-08-09 15:39:28','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_search_reindex.php',1,0),
-(158,'promo_renew','Renew auto-renewable promotions',1,'daily','2026-11-28 10:31:52',NULL,'2026-08-10 13:33:35','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_promo_renew.php',1,0),
-(168,'dockercart_update_check','Update availability check',1,'hourly','2026-11-28 18:21:47',NULL,'2026-08-18 13:20:23','2026-11-28 18:21:47',NULL,0,'php /var/www/html/bin/dockercart_update_check.php',1,1),
-(169,'recycle_bin_cleanup','Recycle bin purge',1,'daily','2026-11-28 10:31:52',NULL,'2026-08-18 14:08:08','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_recycle_bin_cleanup.php',1,1),
-(172,'warehouse_audit','Warehouse Audit',1,'daily','2026-11-28 10:31:52',NULL,'2026-08-23 10:13:15','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_warehouse_audit.php',1,1),
+(79,'traffic_source_cleanup','Traffic Source Cleanup',1,'daily','2026-11-30 08:55:15',NULL,'2026-07-24 18:51:04','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_traffic_cleanup.php',1,1),
+(96,'currency_refresh','Currency Refresh',1,'daily','2026-11-30 08:55:15',NULL,'2026-07-29 10:46:20','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_currency_refresh.php',1,0),
+(117,'reservation_cleanup','Reservation Cleanup',1,'every_15m','2026-11-30 09:10:15',NULL,'2026-08-01 18:17:04','2026-11-30 09:10:15',NULL,0,'php /var/www/html/bin/dockercart_reservation_cleanup.php',1,1),
+(140,'reward_auto_award','Auto-award reward points',1,'daily','2026-11-30 08:55:15',NULL,'2026-08-06 08:09:03','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_reward_award.php',1,0),
+(141,'abandoned_cart_cleanup','Abandoned cart cleanup',1,'daily','2026-11-30 08:55:15',NULL,'2026-08-06 15:36:09','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_abandoned_cart_cleanup.php',1,0),
+(154,'manticore_search_reindex','Manticore Search Reindex',1,'daily','2026-11-30 08:55:15',NULL,'2026-08-09 15:39:28','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_search_reindex.php',1,0),
+(158,'promo_renew','Renew auto-renewable promotions',1,'daily','2026-11-30 08:55:15',NULL,'2026-08-10 13:33:35','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_promo_renew.php',1,0),
+(168,'dockercart_update_check','Update availability check',1,'hourly','2026-11-30 08:55:15',NULL,'2026-08-18 13:20:23','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_update_check.php',1,1),
+(169,'recycle_bin_cleanup','Recycle bin purge',1,'daily','2026-11-30 08:55:15',NULL,'2026-08-18 14:08:08','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_recycle_bin_cleanup.php',1,1),
+(172,'warehouse_audit','Warehouse Audit',1,'daily','2026-11-30 08:55:15',NULL,'2026-08-23 10:13:15','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_warehouse_audit.php',1,1),
 (173,'backup_s3','S3 Backup',0,'','2026-08-23 22:12:03','{\"status\":\"ok\",\"ts\":\"20260823_221152\",\"size_bytes\":106312990,\"size_mb\":101.39,\"db_size_bytes\":2000599,\"s3_key\":\"dockercart/backups/dockercart_20260823_221152.tar.gz\",\"retention_deleted\":[]}','2026-08-23 22:11:19','2026-08-23 22:12:03',NULL,0,'',1,1),
-(179,'api_log_cleanup','API log cleanup',1,'daily','2026-11-28 10:31:52',NULL,'2026-10-21 16:01:03','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_api_log_cleanup.php',1,1),
-(180,'webhook_deliver','Webhook delivery',1,'* * * * *','2026-11-28 18:25:47',NULL,'2026-10-21 23:31:58','2026-11-28 18:25:47',NULL,0,'php /var/www/html/bin/dockercart_webhook_deliver.php',1,1),
-(181,'webhook_cleanup','Webhook log cleanup',1,'daily','2026-11-28 10:31:52',NULL,'2026-10-21 23:31:58','2026-11-28 10:31:52',NULL,0,'php /var/www/html/bin/dockercart_webhook_cleanup.php',1,1),
-(182,'dockercart_store_cache_warm','Extension store cache warm',1,'hourly','2026-11-28 18:21:47',NULL,'2026-10-27 09:46:11','2026-11-28 18:21:47',NULL,0,'php /var/www/html/bin/dockercart_store_cache_warm.php',1,1),
-(184,'session_gc','Session cleanup',1,'hourly','2026-11-28 18:21:47',NULL,'2026-11-25 22:20:32','2026-11-28 18:21:47',NULL,0,'php /var/www/html/bin/dockercart_session_gc.php',1,1);
+(179,'api_log_cleanup','API log cleanup',1,'daily','2026-11-30 08:55:15',NULL,'2026-10-21 16:01:03','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_api_log_cleanup.php',1,1),
+(180,'webhook_deliver','Webhook delivery',1,'* * * * *','2026-11-30 09:16:15',NULL,'2026-10-21 23:31:58','2026-11-30 09:16:15',NULL,0,'php /var/www/html/bin/dockercart_webhook_deliver.php',1,1),
+(181,'webhook_cleanup','Webhook log cleanup',1,'daily','2026-11-30 08:55:15',NULL,'2026-10-21 23:31:58','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_webhook_cleanup.php',1,1),
+(182,'dockercart_store_cache_warm','Extension store cache warm',1,'hourly','2026-11-30 08:55:15',NULL,'2026-10-27 09:46:11','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_store_cache_warm.php',1,1),
+(184,'session_gc','Session cleanup',1,'hourly','2026-11-30 08:55:15',NULL,'2026-11-25 22:20:32','2026-11-30 08:55:15',NULL,0,'php /var/www/html/bin/dockercart_session_gc.php',1,1);
 /*!40000 ALTER TABLE `oc_dockercart_scheduler_task` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -19824,7 +19665,7 @@ CREATE TABLE `oc_product_special` (
   `date_added` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
   PRIMARY KEY (`product_special_id`),
   KEY `product_id` (`product_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2666 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=2687 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -20470,7 +20311,28 @@ INSERT INTO `oc_product_special` VALUES
 (2662,5021,4,1,2960.0059,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00'),
 (2663,5057,4,1,1009.0115,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00'),
 (2664,5070,4,1,530.0892,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00'),
-(2665,5078,2,1,11321.1911,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00');
+(2665,5078,2,1,11321.1911,'2026-11-28','0000-00-00',1,'0000-00-00 00:00:00'),
+(2666,5017,2,1,32575.4149,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2667,5019,4,1,5707.1574,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2668,5020,2,1,5808.4679,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2669,5021,4,1,2960.0059,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2670,5057,4,1,1009.0115,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2671,5070,4,1,530.0892,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2672,5078,2,1,11321.1911,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2673,5017,2,1,32575.4149,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2674,5019,4,1,5707.1574,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2675,5020,2,1,5808.4679,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2676,5021,4,1,2960.0059,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2677,5057,4,1,1009.0115,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2678,5070,4,1,530.0892,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2679,5078,2,1,11321.1911,'2026-11-29','0000-00-00',1,'0000-00-00 00:00:00'),
+(2680,5017,2,1,32575.4149,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2681,5019,4,1,5707.1574,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2682,5020,2,1,5808.4679,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2683,5021,4,1,2960.0059,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2684,5057,4,1,1009.0115,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2685,5070,4,1,530.0892,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00'),
+(2686,5078,2,1,11321.1911,'2026-11-30','0000-00-00',1,'0000-00-00 00:00:00');
 /*!40000 ALTER TABLE `oc_product_special` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -25162,7 +25024,7 @@ CREATE TABLE `oc_setting` (
   `value` mediumtext NOT NULL,
   `serialized` tinyint(1) NOT NULL,
   PRIMARY KEY (`setting_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=35046 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=35080 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -25653,9 +25515,9 @@ INSERT INTO `oc_setting` VALUES
 (35040,0,'config','config_address','1 Main street, Kyiv, Ukraine',0),
 (35041,0,'config','config_open','Mon–Fri: 9 AM – 6 PM',0),
 (35042,0,'config','config_comment','',0),
-(35043,0,'dockercart_update','dockercart_update_last_check','1795882910',0),
-(35044,0,'dockercart_update','dockercart_update_remote_version','3.55.1',0),
-(35045,0,'dockercart_update','dockercart_update_changelog','### Bug Fixes\n\n* **seo:** normalize the shared store base url ([f5300bd](https://github.com/kdbsoft/dockercart/commit/f5300bdd79a688833b105bcf3edee7471cea70e5))',0);
+(35077,0,'dockercart_update','dockercart_update_last_check','1796021717',0),
+(35078,0,'dockercart_update','dockercart_update_remote_version','3.57.0',0),
+(35079,0,'dockercart_update','dockercart_update_changelog','### Features\n\n* **catalog:** fall back to messengers for call-for-price ([918066a](https://github.com/kdbsoft/dockercart/commit/918066ae94afbc611b41035067ecbf6ad4b72346))\n\n### Bug Fixes\n\n* **catalog:** exclude review replies from product ratings ([c39c84e](https://github.com/kdbsoft/dockercart/commit/c39c84e0a59c41f2748318ec1cae1fcf4a58e5ea))',0);
 /*!40000 ALTER TABLE `oc_setting` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -42218,4 +42080,4 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-11-28 18:26:32
+-- Dump completed on 2026-11-30  9:16:41
