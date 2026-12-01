@@ -1,3 +1,13 @@
+## [3.57.0](https://github.com/kdbsoft/dockercart/compare/v3.56.0...v3.57.0) (2026-11-29)
+
+### Features
+
+* **catalog:** fall back to messengers for call-for-price ([918066a](https://github.com/kdbsoft/dockercart/commit/918066ae94afbc611b41035067ecbf6ad4b72346))
+
+### Bug Fixes
+
+* **catalog:** exclude review replies from product ratings ([c39c84e](https://github.com/kdbsoft/dockercart/commit/c39c84e0a59c41f2748318ec1cae1fcf4a58e5ea))
+
 ## [3.56.0](https://github.com/kdbsoft/dockercart/compare/v3.55.2...v3.56.0) (2026-11-28)
 
 ### Features
