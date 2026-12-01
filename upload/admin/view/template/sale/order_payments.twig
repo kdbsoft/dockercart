@@ -68,6 +68,9 @@
         <option value="{{ method.title }}" data-code="{{ code }}" {% if code == payment_code %}selected{% endif %}>{{ method.title }}</option>
         {% endfor %}
       </select>
+      <div class="dcx-payment-method-hint" id="payment-method-hint" style="display:none">
+        <i data-lucide="triangle-alert" width="12" height="12" style="vertical-align:-2px"></i> {{ text_payment_method_order_hint }}
+      </div>
     </div>
     <div class="dcx-field">
       <label class="dcx-label" for="payment-reference">{{ entry_payment_reference }}</label>
