@@ -127,7 +127,9 @@ return [
 			$store = store_parity_lang_keys('upload/admin/language/' . $locale . '/setting/store.php');
 
 			$wanted = array_values(array_filter($reference, static function (string $key): bool {
-				return strpos($key, 'entry_') === 0 || strpos($key, 'help_') === 0 || strpos($key, 'error_') === 0;
+				return strpos($key, 'entry_') === 0 || strpos($key, 'help_') === 0 || strpos($key, 'error_') === 0
+					// Labels rendered by both seller-info forms (tax number types).
+					|| strpos($key, 'text_seller_tax_type_') === 0;
 			}));
 
 			$missing = array_values(array_diff($wanted, $store));
@@ -156,5 +158,65 @@ return [
 		// No bare strip directly under the SSL field: the section header must
 		// separate the inputs from the language tabs.
 		Assert::notContains('id="input-ssl" class="form-control" />' . "\n" . '                      </div>' . "\n" . '                    </div>' . "\n" . '                    <hr>', $source, 'store_form.twig must not put a bare <hr> under the SSL field');
+	},
+
+	'labels: seller tax types are translated in every locale, in both language files' => function (): void {
+		$codes = ['VAT', 'EIN', 'TIN', 'ABN', 'GST', 'EDRPOU', 'IPN', 'CVR', 'Momsreg.nr', 'Orgnr', 'SIRET', 'CIF', 'P.IVA', 'Other'];
+		$must_be_translated = ['EDRPOU', 'IPN', 'Other'];
+
+		foreach (STORE_PARITY_LOCALES as $locale) {
+			$setting = read_language_file(UPLOAD_DIR . '/admin/language/' . $locale . '/setting/setting.php');
+			$store = read_language_file(UPLOAD_DIR . '/admin/language/' . $locale . '/setting/store.php');
+
+			foreach ($codes as $code) {
+				$key = 'text_seller_tax_type_' . $code;
+
+				Assert::true(isset($setting[$key]), $locale . ': setting/setting.php misses ' . $key);
+				Assert::true(isset($store[$key]), $locale . ': setting/store.php misses ' . $key);
+				Assert::same($setting[$key], $store[$key], $locale . ': ' . $key . ' differs between setting and store forms');
+
+				if ($locale !== 'en-gb' && in_array($code, $must_be_translated, true)) {
+					Assert::notSame($code, $setting[$key], $locale . ': ' . $key . ' must be translated, not the raw code');
+				}
+			}
+		}
+	},
+
+	'labels: the tax type select posts the code but renders the translated label' => function (): void {
+		foreach ([STORE_PARITY_REFERENCE_TEMPLATE, STORE_PARITY_STORE_TEMPLATE] as $relative) {
+			$source = repo_file($relative);
+
+			Assert::contains('{% for type_code, type_label in seller_tax_types %}', $source, $relative . ' must iterate code/label pairs');
+			Assert::notContains('<option value="{{ tax_type }}"', $source, $relative . ' must not print the raw tax type code');
+		}
+	},
+
+	'labels: seller bank field is SWIFT / BIC in every locale' => function (): void {
+		foreach (STORE_PARITY_LOCALES as $locale) {
+			foreach (['setting/setting.php', 'setting/store.php'] as $file) {
+				$strings = read_language_file(UPLOAD_DIR . '/admin/language/' . $locale . '/' . $file);
+
+				Assert::same('SWIFT / BIC', $strings['entry_seller_bank_swift'] ?? null, $locale . '/' . $file . ': entry_seller_bank_swift');
+			}
+		}
+	},
+
+	'labels: the printed invoice localises the Ukrainian tax numbers too' => function (): void {
+		$expected = [
+			'ru-ua' => ['EDRPOU' => 'ЕДРПОУ', 'IPN' => 'ИПН', 'Other' => 'Другое'],
+			'uk-ua' => ['EDRPOU' => 'ЄДРПОУ', 'IPN' => 'ІПН', 'Other' => 'Інше'],
+		];
+
+		foreach (STORE_PARITY_LOCALES as $locale) {
+			$strings = read_language_file(UPLOAD_DIR . '/admin/language/' . $locale . '/sale/order.php');
+
+			foreach (['VAT', 'EIN', 'TIN', 'ABN', 'GST', 'EDRPOU', 'IPN', 'CVR', 'Momsreg.nr', 'Orgnr', 'SIRET', 'CIF', 'P.IVA', 'Other'] as $code) {
+				Assert::true(isset($strings['text_tax_type_' . $code]), $locale . '/sale/order.php misses text_tax_type_' . $code);
+			}
+
+			foreach ($expected[$locale] ?? [] as $code => $label) {
+				Assert::same($label, $strings['text_tax_type_' . $code], $locale . ': invoice label for ' . $code);
+			}
+		}
 	},
 ];

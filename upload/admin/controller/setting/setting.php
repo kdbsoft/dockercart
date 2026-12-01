@@ -1506,8 +1506,22 @@ class ControllerSettingSetting extends Controller {
 	 * Fixed list of supported seller tax number type codes. Localized labels
 	 * live in the language files (text_seller_tax_type_<code>).
 	 */
+	/**
+	 * Seller tax-number types as code => translated label. The code is what gets
+	 * stored (and printed on the invoice with the same labels); the label is what
+	 * the operator sees in the select, so a type is never shown untranslated.
+	 */
 	private function getSellerTaxTypes() {
-		return array('VAT', 'EIN', 'TIN', 'ABN', 'GST', 'EDRPOU', 'IPN', 'CVR', 'Momsreg.nr', 'Orgnr', 'SIRET', 'CIF', 'P.IVA', 'Other');
+		$types = array('VAT', 'EIN', 'TIN', 'ABN', 'GST', 'EDRPOU', 'IPN', 'CVR', 'Momsreg.nr', 'Orgnr', 'SIRET', 'CIF', 'P.IVA', 'Other');
+		$labels = array();
+
+		foreach ($types as $type) {
+			$key = 'text_seller_tax_type_' . $type;
+
+			$labels[$type] = isset($this->language->data[$key]) ? (string)$this->language->data[$key] : $type;
+		}
+
+		return $labels;
 	}
 
 	/**

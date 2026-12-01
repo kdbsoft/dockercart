@@ -1934,8 +1934,20 @@ class ControllerSettingStore extends Controller {
 		$this->request->post['config_image'] = isset($images[0]) ? $images[0] : '';
 	}
 
+	/**
+	 * Seller tax-number types as code => translated label (see setting/setting).
+	 */
 	private function getSellerTaxTypes() {
-		return array('VAT', 'EIN', 'TIN', 'ABN', 'GST', 'EDRPOU', 'IPN', 'CVR', 'Momsreg.nr', 'Orgnr', 'SIRET', 'CIF', 'P.IVA', 'Other');
+		$types = array('VAT', 'EIN', 'TIN', 'ABN', 'GST', 'EDRPOU', 'IPN', 'CVR', 'Momsreg.nr', 'Orgnr', 'SIRET', 'CIF', 'P.IVA', 'Other');
+		$labels = array();
+
+		foreach ($types as $type) {
+			$key = 'text_seller_tax_type_' . $type;
+
+			$labels[$type] = isset($this->language->data[$key]) ? (string)$this->language->data[$key] : $type;
+		}
+
+		return $labels;
 	}
 
 	private function invoiceImageUrlFor($filename, $name) {

@@ -1118,11 +1118,11 @@
                               {% for tax_number in config_seller_tax_numbers %}
                               <div class="dc-cgp-row" id="seller-tax-number-row{{ tax_number_row }}">
                                 <select name="config_seller_tax_numbers[{{ tax_number_row }}][type]" class="form-control dc-cgp-select">
-                                  {% for tax_type in seller_tax_types %}
-                                  {% if tax_type == tax_number.type %}
-                                  <option value="{{ tax_type }}" selected="selected">{{ tax_type }}</option>
+                                  {% for type_code, type_label in seller_tax_types %}
+                                  {% if type_code == tax_number.type %}
+                                  <option value="{{ type_code }}" selected="selected">{{ type_label }}</option>
                                   {% else %}
-                                  <option value="{{ tax_type }}">{{ tax_type }}</option>
+                                  <option value="{{ type_code }}">{{ type_label }}</option>
                                   {% endif %}
                                   {% endfor %}
                                 </select>
@@ -1305,8 +1305,8 @@ var taxNumberRow = {{ tax_number_row }};
 function addSellerTaxNumber() {
   var html = '<div class="dc-cgp-row" id="seller-tax-number-row' + taxNumberRow + '">';
   html += '<select name="config_seller_tax_numbers[' + taxNumberRow + '][type]" class="form-control dc-cgp-select">';
-  {% for tax_type in seller_tax_types %}
-  html += '<option value="{{ tax_type }}">{{ tax_type }}</option>';
+  {% for type_code, type_label in seller_tax_types %}
+  html += '<option value="{{ type_code }}">{{ type_label|e('js') }}</option>';
   {% endfor %}
   html += '</select>';
   html += '<input type="text" name="config_seller_tax_numbers[' + taxNumberRow + '][value]" value="" placeholder="{{ entry_seller_tax_number_value }}" class="form-control dc-cgp-price"/>';
