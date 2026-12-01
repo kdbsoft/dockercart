@@ -1,3 +1,15 @@
+## [3.58.0](https://github.com/kdbsoft/dockercart/compare/v3.57.0...v3.58.0) (2026-12-01)
+
+### Features
+
+* **invoice:** version invoice documents and add revision archive ([f699ef2](https://github.com/kdbsoft/dockercart/commit/f699ef267375be5078248775115e3617874c83cb))
+* **order:** show payment method hint in payments panel ([7cf1d9c](https://github.com/kdbsoft/dockercart/commit/7cf1d9cbf2c80a10a7a14e4849a57e74c29892e4))
+* **settings:** translate seller tax number types ([642e374](https://github.com/kdbsoft/dockercart/commit/642e374f63b3031a086d8ceb76ab0620adbafdda))
+
+### Bug Fixes
+
+* **i18n:** point invalid transition errors at override controls ([c1cb11e](https://github.com/kdbsoft/dockercart/commit/c1cb11ef61e48c171df498b48b608d690a6b7c53))
+
 ## [3.57.0](https://github.com/kdbsoft/dockercart/compare/v3.56.0...v3.57.0) (2026-11-29)
 
 ### Features
