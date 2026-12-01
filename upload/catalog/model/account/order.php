@@ -1,9 +1,31 @@
 <?php
 class ModelAccountOrder extends Model {
-	public function getOrderDocument(int $order_id, string $document_type = 'invoice'): array {
-		$query = $this->db->query("SELECT d.* FROM `" . DB_PREFIX . "order_document` d INNER JOIN `" . DB_PREFIX . "order` o ON o.order_id = d.order_id WHERE d.order_id = '" . (int)$order_id . "' AND d.document_type = '" . $this->db->escape($document_type) . "' AND o.customer_id = '" . (int)$this->customer->getId() . "' AND o.customer_id != '0' AND o.order_status_id > '0' LIMIT 1");
+	/**
+	 * Current (latest revision) invoice document of a customer's order, or one
+	 * specific revision when `$revision` is given. The order join keeps the
+	 * ownership check: another customer's order never resolves.
+	 */
+	public function getOrderDocument(int $order_id, string $document_type = 'invoice', ?int $revision = null): array {
+		$sql = "SELECT d.* FROM `" . DB_PREFIX . "order_document` d INNER JOIN `" . DB_PREFIX . "order` o ON o.order_id = d.order_id WHERE d.order_id = '" . (int)$order_id . "' AND d.document_type = '" . $this->db->escape($document_type) . "' AND o.customer_id = '" . (int)$this->customer->getId() . "' AND o.customer_id != '0' AND o.order_status_id > '0'";
+
+		if ($revision !== null) {
+			$sql .= " AND d.revision = '" . (int)$revision . "'";
+		}
+
+		$query = $this->db->query($sql . " ORDER BY d.revision DESC, d.order_document_id DESC LIMIT 1");
 
 		return $query->num_rows ? $query->row : [];
+	}
+
+	/**
+	 * All invoice revisions of a customer's order, newest first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function getOrderDocuments(int $order_id, string $document_type = 'invoice'): array {
+		$query = $this->db->query("SELECT d.* FROM `" . DB_PREFIX . "order_document` d INNER JOIN `" . DB_PREFIX . "order` o ON o.order_id = d.order_id WHERE d.order_id = '" . (int)$order_id . "' AND d.document_type = '" . $this->db->escape($document_type) . "' AND o.customer_id = '" . (int)$this->customer->getId() . "' AND o.customer_id != '0' AND o.order_status_id > '0' ORDER BY d.revision DESC, d.order_document_id DESC");
+
+		return $query->rows;
 	}
 
 	public function getPublicInvoiceDocument(string $public_token): array {

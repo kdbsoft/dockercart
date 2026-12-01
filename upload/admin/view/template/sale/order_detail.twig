@@ -41,9 +41,29 @@
               <i data-lucide="pencil" width="16" height="16"></i> {{ button_edit }}
             </button>
             {% endif %}
-            <a href="{{ invoice_url }}" target="_blank" class="btn btn-primary">
-              <i data-lucide="file-text" width="16" height="16"></i> {{ button_invoice }}{% if invoice_no %} № {{ invoice_no }}{% endif %}
-            </a>
+            <div class="btn-group" style="display:inline-block; vertical-align:top">
+              <a href="{{ invoice_url }}" target="_blank" class="btn btn-primary"{% if invoice_outdated %} data-toggle="tooltip" title="{{ text_invoice_outdated }}"{% endif %}>
+                <i data-lucide="file-text" width="16" height="16"></i> {{ button_invoice }}{% if invoice_no %} № {{ invoice_no }}{% endif %}{% if invoice_outdated %} <i data-lucide="triangle-alert" width="14" height="14"></i>{% endif %}
+              </a>
+              {% if invoice_archive|length > 1 %}
+              <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                <span class="caret"></span>
+                <span class="sr-only">{{ text_invoice_archive }}</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-right">
+                <li class="dropdown-header">{{ text_invoice_archive }}</li>
+                {% for revision in invoice_archive %}
+                <li{% if not revision.available and not revision.is_current %} class="disabled"{% endif %}>
+                  <a href="{{ revision.available or revision.is_current ? revision.url : '#' }}"{% if revision.available or revision.is_current %} target="_blank"{% else %} onclick="event.preventDefault();return false"{% endif %}{% if revision.date_added %} title="{{ text_invoice_issued }} {{ revision.date_added }}"{% endif %}>
+                    <i data-lucide="file-text" width="14" height="14"></i> № {{ revision.number }}
+                    {% if revision.is_current %}<span class="label label-success">{{ text_invoice_current }}</span>{% endif %}
+                    {% if revision.date_added %}<span class="text-muted" style="margin-left:6px">{{ revision.date_added }}</span>{% endif %}
+                  </a>
+                </li>
+                {% endfor %}
+              </ul>
+              {% endif %}
+            </div>
             <a href="{{ print_url }}" target="_blank" class="btn btn-default">
               <i data-lucide="printer" width="16" height="16"></i> {{ button_print }}
             </a>
@@ -361,7 +381,7 @@
             </div>
             <div class="dcx-sidebar-card__field">
               <span class="dcx-sidebar-card__label">{{ entry_email }}</span>
-              <span class="dcx-sidebar-card__value view-only" data-field="email">{{ email }}<a href="#" class="dc-copy-btn" data-copy="{{ email }}" data-toggle="tooltip" title="{{ text_copy }}" onclick="event.preventDefault(); copyToClipboard(this);"><i data-lucide="copy" width="12" height="12"></i></a></span>
+              <span class="dcx-sidebar-card__value view-only" data-field="email"{% if not email_copyable %} data-masked="1"{% endif %}>{{ email_display }}{% if email_copyable %}<a href="#" class="dc-copy-btn" data-copy="{{ email_display }}" data-toggle="tooltip" title="{{ text_copy }}" onclick="event.preventDefault(); copyToClipboard(this);"><i data-lucide="copy" width="12" height="12"></i></a>{% endif %}</span>
               <input type="email" class="form-control edit-only" value="{{ email }}" data-field="email" style="display:none">
             </div>
             <div class="dcx-sidebar-card__field">
@@ -823,6 +843,7 @@ body.dcx-global-editing .dcx-sidebar-edit-link { display:none !important; }
 .dcx-payment-overpaid__amount { font-weight:700; color:#b91c1c; }
 .dcx-payment-overpaid__btn { flex-shrink:0; margin-left:auto; }
 .dcx-payment-overpaid__hint { font-size:11px; color:#b91c1c; margin-top:4px; }
+.dcx-payment-method-hint { font-size:11px; color:#b45309; margin-top:4px; line-height:1.35; }
 
 .pcm-overlay { position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:24px; }
 .pcm-modal { position:relative; background:var(--dc-surface,#fff); border-radius:var(--dc-radius-xl,10px); box-shadow:0 8px 30px rgba(0,0,0,.18); max-width:520px; width:100%; max-height:80vh; overflow-y:auto; padding:24px; }
@@ -951,6 +972,9 @@ const CAN_STATUS = {{ can_status ? 'true' : 'false' }};
 const CAN_SHIPMENT = {{ can_shipment ? 'true' : 'false' }};
 const SHIPPING_ZONE_ID = {{ shipping_zone_id }};
 const PAYMENT_ZONE_ID = {{ payment_zone_id }};
+// Order-level payment method; kept in sync when it is changed inline in the
+// "Order details" card, so the Payments hint compares against the live value.
+let ORDER_PAYMENT_CODE = '{{ payment_code|e("js") }}';
 const PAID_AMOUNT = {{ paid_amount_raw }};
 let isEditing = false;
 
@@ -1057,7 +1081,9 @@ function savePanelChanges(panelId) {
 		let customerGroupChanged = false;
 		panel.querySelectorAll('input[data-field], select[data-field]').forEach(input => {
 			const viewEl = panel.querySelector('.view-only[data-field="' + input.dataset.field + '"]');
-			const oldVal = viewEl ? viewEl.textContent.trim() : input.defaultValue;
+			// A masked value (e.g. a placeholder e-mail shown as a dash) must compare
+			// against the real input value, not against the dash.
+			const oldVal = (viewEl && viewEl.dataset.masked) ? input.defaultValue : (viewEl ? viewEl.textContent.trim() : input.defaultValue);
 			if (input.value !== oldVal) {
 				promises.push(api('index.php?route=sale/order_detail/updateField&user_token=' + USER_TOKEN + '&order_id=' + ORDER_ID,
 					'POST', { field: input.dataset.field, value: input.value }));
@@ -1729,6 +1755,12 @@ function saveInlineField(valueEl, select) {
 		if (j.value_html !== undefined) {
 			if (textEl) { textEl.textContent = j.value_html; } else { valueEl.textContent = j.value_html; }
 		}
+		// The order's own payment method changed here ("Order details" card):
+		// the Payments hint compares the payment form against this live value.
+		if (field === 'payment_method') {
+			ORDER_PAYMENT_CODE = code;
+			syncPaymentMethodHint();
+		}
 		if (j.totals) updateTotalsUI(j.totals, j.total_quantity);
 		showAlert(j.success || '{{ text_order_saved|e("js") }}');
 	}).catch(function () {
@@ -2025,7 +2057,45 @@ function refreshPaymentsCard(html) {
 	const container = document.getElementById('payments-card');
 	if (container && html) container.innerHTML = html;
 	lucide.createIcons();
+	syncPaymentMethodHint();
 }
+
+/**
+ * Payments hint: a payment recorded with a different method does not change the
+ * order's own payment method. When the operator picks another method the order
+ * still needs to be updated in the "Order details" card.
+ */
+function syncPaymentMethodHint() {
+	const select = document.getElementById('payment-method');
+	const hint = document.getElementById('payment-method-hint');
+
+	if (!select || !hint) {
+		return;
+	}
+
+	const option = select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
+	const code = option ? (option.dataset.code || '') : '';
+
+	hint.style.display = (code !== '' && code !== ORDER_PAYMENT_CODE) ? '' : 'none';
+}
+
+// Delegated on the stable card container: the whole card is re-rendered after
+// every payment action (addPayment/removePayment/...).
+(function () {
+	const container = document.getElementById('payments-card');
+
+	if (!container) {
+		return;
+	}
+
+	container.addEventListener('change', function (event) {
+		if (event.target && event.target.id === 'payment-method') {
+			syncPaymentMethodHint();
+		}
+	});
+
+	syncPaymentMethodHint();
+})();
 
 function addPayment() {
 	const amount = document.getElementById('payment-amount').value;

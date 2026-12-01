@@ -1,16 +1,261 @@
 <?php
 class ModelSaleOrder extends Model {
-	public function getOrderDocument(int $order_id, string $document_type = 'invoice'): array {
-		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "order_document` WHERE order_id = '" . (int)$order_id . "' AND document_type = '" . $this->db->escape($document_type) . "' LIMIT 1");
+	/**
+	 * Latest (current) document row of an order, or a specific revision.
+	 * The highest revision is the one that reflects the current order state.
+	 */
+	public function getOrderDocument(int $order_id, string $document_type = 'invoice', ?int $revision = null): array {
+		$sql = "SELECT * FROM `" . DB_PREFIX . "order_document` WHERE order_id = '" . (int)$order_id . "' AND document_type = '" . $this->db->escape($document_type) . "'";
+
+		if ($revision !== null) {
+			$sql .= " AND revision = '" . (int)$revision . "'";
+		}
+
+		$query = $this->db->query($sql . " ORDER BY revision DESC, order_document_id DESC LIMIT 1");
 
 		return $query->num_rows ? $query->row : [];
 	}
 
-	public function ensureInvoiceDocument(int $order_id, string $invoice_no): array {
-		$document = $this->getOrderDocument($order_id);
-		$token_created = false;
+	/**
+	 * Every revision of an order document, newest first (the archive).
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function getOrderDocuments(int $order_id, string $document_type = 'invoice'): array {
+		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "order_document` WHERE order_id = '" . (int)$order_id . "' AND document_type = '" . $this->db->escape($document_type) . "' ORDER BY revision DESC, order_document_id DESC");
 
-		if ($document && !empty($document['public_token'])) {
+		return $query->rows;
+	}
+
+	/**
+	 * Visible number of the current invoice: the latest revision's number
+	 * (`DC-2/2`) when one has been issued, otherwise the order's base number.
+	 */
+	public function getInvoiceNumber(int $order_id): string {
+		$base = $this->getInvoiceBaseNumber($order_id);
+		$document = $this->getOrderDocument($order_id);
+
+		if ($document && (string)$document['invoice_no'] !== '') {
+			return (string)$document['invoice_no'];
+		}
+
+		return $base;
+	}
+
+	/**
+	 * Base invoice number of the order (`<invoice_prefix><invoice_no>`), i.e. the
+	 * number of the first revision. Empty until the order gets an invoice number.
+	 */
+	public function getInvoiceBaseNumber(int $order_id): string {
+		$query = $this->db->query("SELECT invoice_prefix, invoice_no FROM `" . DB_PREFIX . "order` WHERE order_id = '" . (int)$order_id . "'");
+
+		if (!$query->num_rows || !(int)$query->row['invoice_no']) {
+			return '';
+		}
+
+		return (string)$query->row['invoice_prefix'] . (int)$query->row['invoice_no'];
+	}
+
+	/**
+	 * True when the current invoice no longer matches the order: the next open
+	 * will issue a new revision. Read-only — never creates a document.
+	 */
+	public function isInvoiceOutdated(int $order_id): bool {
+		$document = $this->getOrderDocument($order_id);
+		$stored = (string)($document['content_hash'] ?? '');
+
+		if (!$document || $stored === '') {
+			return false;
+		}
+
+		return !hash_equals($stored, $this->getInvoiceFingerprint($order_id));
+	}
+
+	/**
+	 * Fingerprint of everything the invoice prints. Excludes seller/branding
+	 * settings on purpose: a settings change must never reissue issued invoices.
+	 *
+	 * @param array<string, mixed> $order_info already-loaded order row (optional)
+	 */
+	public function getInvoiceFingerprint(int $order_id, array $order_info = []): string {
+		if (!$order_info) {
+			$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "order` WHERE order_id = '" . (int)$order_id . "'");
+			$order_info = $query->num_rows ? $query->row : [];
+		}
+
+		$address_fields = ['firstname', 'lastname', 'company', 'address_1', 'address_2', 'city', 'postcode', 'zone', 'zone_code', 'country', 'custom_field'];
+		$addresses = [];
+
+		foreach (['payment', 'shipping'] as $type) {
+			$address = [];
+
+			foreach ($address_fields as $field) {
+				$value = $order_info[$type . '_' . $field] ?? '';
+				// `*_custom_field` is already decoded by getOrder(); keep arrays for
+				// the canonicaliser instead of casting them to "Array".
+				$address[$field] = is_scalar($value) ? (string)$value : $value;
+			}
+
+			$addresses[$type] = $address;
+		}
+
+		$products = [];
+		$order_products = $this->getOrderProducts($order_id);
+		$options_map = $this->getOrderOptionsByOrderProductIds($order_id, array_column($order_products, 'order_product_id'));
+
+		foreach ($order_products as $product) {
+			$options = [];
+
+			foreach ($options_map[(int)$product['order_product_id']] ?? [] as $option) {
+				$options[] = [
+					'name'  => (string)($option['name'] ?? ''),
+					'value' => (string)($option['value'] ?? ''),
+					'type'  => (string)($option['type'] ?? ''),
+				];
+			}
+
+			$products[] = [
+				'product_id' => (string)($product['product_id'] ?? ''),
+				'name'       => (string)($product['name'] ?? ''),
+				'model'      => (string)($product['model'] ?? ''),
+				'quantity'   => (string)($product['quantity'] ?? ''),
+				'price'      => (string)($product['price'] ?? ''),
+				'tax'        => (string)($product['tax'] ?? ''),
+				'total'      => (string)($product['total'] ?? ''),
+				'options'    => $options,
+			];
+		}
+
+		$totals = [];
+
+		foreach ($this->getOrderTotals($order_id) as $total) {
+			$totals[] = [
+				'code'  => (string)($total['code'] ?? ''),
+				'title' => (string)($total['title'] ?? ''),
+				'value' => (string)($total['value'] ?? ''),
+			];
+		}
+
+		$payload = [
+			'customer' => [
+				'firstname' => (string)($order_info['firstname'] ?? ''),
+				'lastname'  => (string)($order_info['lastname'] ?? ''),
+				// Placeholder contacts are not printed, so they must not reissue an
+				// invoice either (only a visible address change does).
+				'email'     => \Dockercart\Order\Email::display((string)($order_info['email'] ?? '')),
+				'telephone' => (string)($order_info['telephone'] ?? ''),
+				'payment'   => $addresses['payment'],
+				'shipping'  => $addresses['shipping'],
+			],
+			'methods'  => [
+				'payment_code'    => (string)($order_info['payment_code'] ?? ''),
+				'payment_method'  => (string)($order_info['payment_method'] ?? ''),
+				'shipping_code'   => (string)($order_info['shipping_code'] ?? ''),
+				'shipping_method' => (string)($order_info['shipping_method'] ?? ''),
+				'tracking_number' => (string)($order_info['tracking_number'] ?? ''),
+			],
+			'order'    => [
+				'comment'              => (string)($order_info['comment'] ?? ''),
+				'currency_code'        => (string)($order_info['currency_code'] ?? ''),
+				'currency_value'       => (string)($order_info['currency_value'] ?? ''),
+				'order_currency_code'  => (string)($order_info['order_currency_code'] ?? ''),
+				'order_currency_value' => (string)($order_info['order_currency_value'] ?? ''),
+			],
+			'products' => $products,
+			'totals'   => $totals,
+		];
+
+		return \Dockercart\Invoice\Revision::fingerprint($payload);
+	}
+
+	/**
+	 * Resolve the invoice document that reflects the current order state.
+	 *
+	 * - latest revision still matches the order  -> reuse it;
+	 * - latest revision has no fingerprint yet    -> adopt it (pre-revision row,
+	 *   so an upgrade does not reissue every historical invoice);
+	 * - order content changed                    -> insert the next revision
+	 *   (`DC-2` -> `DC-2/2`) and return it.
+	 *
+	 * Rendering and caching of the PDF is the controller's job; this method only
+	 * owns the row, its public token and its number.
+	 *
+	 * @param array<string, mixed> $order_info already-loaded order row (optional)
+	 *
+	 * @return array{document: array<string, mixed>, created: bool, token_created: bool}
+	 */
+	public function resolveInvoiceDocument(int $order_id, array $order_info = []): array {
+		$base = $this->getInvoiceBaseNumber($order_id);
+		$fingerprint = $this->getInvoiceFingerprint($order_id, $order_info);
+		$latest = $this->getOrderDocument($order_id);
+		$stored_hash = $latest ? (string)($latest['content_hash'] ?? '') : '';
+
+		if ($latest && ($stored_hash === '' || hash_equals($stored_hash, $fingerprint))) {
+			if ($stored_hash === '' || (string)$latest['invoice_no'] === '') {
+				// Adopt a row created before revisions existed: stamp the current
+				// fingerprint and the base number instead of issuing `/2` for every
+				// historical order.
+				$this->db->query("UPDATE `" . DB_PREFIX . "order_document` SET content_hash = '" . $this->db->escape($fingerprint) . "', invoice_no = IF(invoice_no = '', '" . $this->db->escape($base) . "', invoice_no) WHERE order_document_id = '" . (int)$latest['order_document_id'] . "'");
+
+				$latest = $this->getOrderDocument($order_id);
+			}
+
+			$reserved = $this->reserveInvoiceToken($order_id, $latest);
+
+			return [
+				'document'      => $reserved['document'],
+				'created'       => false,
+				'token_created' => $reserved['token_created'],
+			];
+		}
+
+		$revision = $latest ? (int)$latest['revision'] + 1 : 1;
+		$document = [];
+
+		// Another request may create the same revision concurrently: the unique
+		// key turns the insert into a no-op, and its stored fingerprint tells us
+		// whether that winner used the same order state.
+		for ($attempt = 0; $attempt < 3; $attempt++) {
+			$invoice_no = \Dockercart\Invoice\Revision::number($base, $revision);
+			$storage_key = bin2hex(random_bytes(24)) . '.pdf';
+
+			$this->db->query("INSERT IGNORE INTO `" . DB_PREFIX . "order_document` SET order_id = '" . (int)$order_id . "', document_type = 'invoice', revision = '" . (int)$revision . "', storage_key = '" . $this->db->escape($storage_key) . "', invoice_no = '" . $this->db->escape($invoice_no) . "', content_hash = '" . $this->db->escape($fingerprint) . "', public_token = '" . $this->db->escape(bin2hex(random_bytes(32))) . "', date_added = NOW()");
+
+			$created = (bool)$this->db->countAffected();
+			$document = $this->getOrderDocument($order_id, 'invoice', $revision);
+
+			if ($document && hash_equals((string)($document['content_hash'] ?? ''), $fingerprint)) {
+				$reserved = $this->reserveInvoiceToken($order_id, $document);
+
+				return [
+					'document'      => $reserved['document'],
+					'created'       => $created,
+					'token_created' => $reserved['token_created'],
+				];
+			}
+
+			$revision++;
+		}
+
+		$reserved = $this->reserveInvoiceToken($order_id, $document ?: $this->getOrderDocument($order_id));
+
+		return [
+			'document'      => $reserved['document'],
+			'created'       => false,
+			'token_created' => $reserved['token_created'],
+		];
+	}
+
+	/**
+	 * Make sure the document row has its public token (a failed render clears it,
+	 * so the next open must be able to re-reserve one).
+	 *
+	 * @param array<string, mixed> $document
+	 *
+	 * @return array{document: array<string, mixed>, token_created: bool}
+	 */
+	private function reserveInvoiceToken(int $order_id, array $document): array {
+		if (!$document || !empty($document['public_token'])) {
 			return [
 				'document'      => $document,
 				'token_created' => false,
@@ -19,17 +264,12 @@ class ModelSaleOrder extends Model {
 
 		$public_token = bin2hex(random_bytes(32));
 
-		if ($document) {
-			$this->db->query("UPDATE `" . DB_PREFIX . "order_document` SET public_token = '" . $this->db->escape($public_token) . "', invoice_no = '" . $this->db->escape($invoice_no) . "' WHERE order_document_id = '" . (int)$document['order_document_id'] . "' AND (public_token IS NULL OR public_token = '')");
-			$token_created = (bool)$this->db->countAffected();
-		} else {
-			$storage_key = bin2hex(random_bytes(24)) . '.pdf';
-			$this->db->query("INSERT IGNORE INTO `" . DB_PREFIX . "order_document` SET order_id = '" . (int)$order_id . "', document_type = 'invoice', storage_key = '" . $this->db->escape($storage_key) . "', invoice_no = '" . $this->db->escape($invoice_no) . "', public_token = '" . $this->db->escape($public_token) . "', date_added = NOW()");
-			$token_created = (bool)$this->db->countAffected();
-		}
+		$this->db->query("UPDATE `" . DB_PREFIX . "order_document` SET public_token = '" . $this->db->escape($public_token) . "' WHERE order_document_id = '" . (int)$document['order_document_id'] . "' AND (public_token IS NULL OR public_token = '')");
+
+		$token_created = (bool)$this->db->countAffected();
 
 		return [
-			'document'      => $this->getOrderDocument($order_id),
+			'document'      => $this->getOrderDocument($order_id, 'invoice', (int)$document['revision']),
 			'token_created' => $token_created,
 		];
 	}
@@ -40,12 +280,6 @@ class ModelSaleOrder extends Model {
 
 	public function markInvoiceDocumentRendered(int $order_document_id, string $render_version): void {
 		$this->db->query("UPDATE `" . DB_PREFIX . "order_document` SET render_version = '" . $this->db->escape($render_version) . "' WHERE order_document_id = '" . (int)$order_document_id . "' AND document_type = 'invoice'");
-	}
-
-	public function addOrderDocument(int $order_id, string $document_type, string $storage_key, string $invoice_no = ''): bool {
-		$this->db->query("INSERT IGNORE INTO `" . DB_PREFIX . "order_document` SET order_id = '" . (int)$order_id . "', document_type = '" . $this->db->escape($document_type) . "', storage_key = '" . $this->db->escape($storage_key) . "', invoice_no = '" . $this->db->escape($invoice_no) . "', date_added = NOW()");
-
-		return (bool)$this->db->countAffected();
 	}
 
 	public function updateInvoiceNo($order_id) {
@@ -313,7 +547,7 @@ class ModelSaleOrder extends Model {
 	}
 
 	public function getOrders($data = array()) {
-		$sql = "SELECT o.order_id, o.customer_id, o.payment_code, o.payment_method, o.shipping_method, o.invoice_no, o.invoice_prefix, CONCAT(o.firstname, ' ', o.lastname) AS customer, o.order_status_id, (SELECT os.name FROM " . DB_PREFIX . "order_status os WHERE os.order_status_id = o.order_status_id AND os.language_id = '" . (int)$this->config->get('config_language_id') . "') AS order_status, o.shipping_code, o.tracking_number, o.total, o.paid_amount, o.currency_code, o.currency_value, o.date_added, o.date_modified FROM `" . DB_PREFIX . "order` o";
+		$sql = "SELECT o.order_id, o.customer_id, o.payment_code, o.payment_method, o.shipping_method, o.invoice_no, o.invoice_prefix, CONCAT(o.firstname, ' ', o.lastname) AS customer, o.order_status_id, (SELECT os.name FROM " . DB_PREFIX . "order_status os WHERE os.order_status_id = o.order_status_id AND os.language_id = '" . (int)$this->config->get('config_language_id') . "') AS order_status, o.shipping_code, o.tracking_number, o.total, o.paid_amount, o.currency_code, o.currency_value, o.date_added, o.date_modified, (SELECT od.invoice_no FROM " . DB_PREFIX . "order_document od WHERE od.order_id = o.order_id AND od.document_type = 'invoice' ORDER BY od.revision DESC LIMIT 1) AS invoice_document_no FROM `" . DB_PREFIX . "order` o";
 
 		if (!empty($data['filter_order_status'])) {
 			$implode = array();

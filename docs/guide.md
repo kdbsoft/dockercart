@@ -28,6 +28,8 @@
 22. [Landing Page Builder](#22-landing-page-builder)
 23. [Blog Post Autosave](#23-blog-post-autosave)
 24. [Advanced Description](#24-advanced-description)
+25. [Currencies and Exchange Rates](#25-currencies-and-exchange-rates)
+26. [Invoices & Revisions](#26-invoices--revisions)
 
 ---
 
@@ -3509,3 +3511,77 @@ switch it in System → Settings → Local and run the refresh manually.
 
 `tools/tests/cases/currency_refresh.php` guards the cooldown and the forced
 manual path.
+
+---
+
+## 26. Invoices & Revisions
+
+An invoice is a **demand for payment**: once it has been issued its printed
+content must not change under the buyer. DockerCart therefore versions invoices
+instead of overwriting them.
+
+### Data model
+
+Every order document lives in `oc_order_document`, one row per revision:
+
+| Column | Meaning |
+| --- | --- |
+| `order_id`, `document_type` | `invoice` today; the unique key is `(order_id, document_type, revision)` |
+| `revision` | `1` for the first invoice, `2`, `3`, … for reissues |
+| `invoice_no` | the visible number of **this** revision (`DC-2`, `DC-2/2`, …) |
+| `content_hash` | fingerprint of the printed content when the revision was issued |
+| `storage_key` | the rendered PDF in `storage/documents/invoices/` |
+| `public_token` | per-revision token behind the QR code / public link |
+| `render_version` | cached-render marker; a code change re-renders the same revision |
+
+`oc_order.invoice_no` / `invoice_prefix` still hold the **base** number
+(`DC-2`). `Dockercart\Invoice\Revision::number($base, $revision)` appends
+`/<revision>` for reissues; the first revision keeps the plain base number.
+
+### When a new revision is issued
+
+Issuing is **lazy**: opening/downloading the invoice (`sale/order_detail/invoice`)
+compares the current order with the stored `content_hash` and, when they differ,
+inserts revision N+1 before rendering. Ten edits followed by one open produce
+one new revision, not ten PDFs.
+
+The fingerprint (`ModelSaleOrder::getInvoiceFingerprint()`, hashed by
+`Dockercart\Invoice\Revision::fingerprint()`) covers everything the PDF prints:
+
+* customer name, email, phone and both addresses;
+* payment/shipping code + method, tracking number, comment, currency;
+* line items with their option snapshots (name, model, quantity, price, tax, total);
+* total rows (code, title, value) — so discounts, coupons and shipping changes count.
+
+It deliberately **excludes** order status, payments/paid amount, notes and the
+seller/branding settings (`config_seller_*`, bank details, logo, signature), so
+a status change or a settings edit never reissues issued invoices.
+
+A row created before this feature has no `content_hash`; the first open adopts
+it (stamps the fingerprint and the base number) instead of issuing `/2` for
+every historical order. An issued revision is immutable: it is only ever
+re-rendered while the order still carries the content it was issued for,
+otherwise the stored PDF is served as-is.
+
+### Where revisions are visible
+
+* **Admin order page** (`sale/order_detail`): the invoice button shows the
+  current number; with more than one revision a dropdown lists the archive
+  (number, issue date, `current` badge). When the order changed after the last
+  issue the button carries an "outdated" hint — the next open issues the new
+  revision. `sale/order_detail/invoice&revision=N` opens a specific revision,
+  `sale/order_detail/invoice` resolves/creates the current one.
+* **Order list** (`sale/order`): shows the current revision number.
+* **Customer account** (`account/order/info`): current invoice plus the archive
+  links; only revisions whose PDF exists are listed.
+* **Public link / QR** (`account/order/public_invoice?token=…`): the token
+  belongs to one revision, so a link sent with `DC-2` keeps opening `DC-2`
+  after `DC-2/2` exists.
+
+### Adding or changing an invoice field
+
+If a new value ends up in `sale/order_invoice.twig`, add it to
+`ModelSaleOrder::getInvoiceFingerprint()` as well — otherwise editing that value
+will not reissue the invoice. Then extend
+`tools/tests/cases/invoice_revision.php`, which guards the numbering and the
+fingerprint's sensitivity (and its indifference to payments/status/settings).

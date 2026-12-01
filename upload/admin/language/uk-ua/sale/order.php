@@ -338,6 +338,10 @@ $_['text_bank_name']             = 'Банк';
 $_['text_bank_account']          = 'Розрахунковий рахунок';
 $_['text_bank_swift']            = 'SWIFT';
 $_['text_invoice_signature']     = 'Підпис та печатка';
+$_['text_invoice_archive']       = 'Архів рахунків';
+$_['text_invoice_current']       = 'поточний';
+$_['text_invoice_issued']        = 'Виставлено';
+$_['text_invoice_outdated']      = 'Замовлення змінено після виставлення рахунку — під час відкриття буде виставлено новий рахунок (нова версія).';
 
 // Payment order sample
 $_['text_payment_order']         = 'Зразок платіжного доручення';
@@ -453,6 +457,7 @@ $_['text_payment_overpaid_hint']     = 'Оплачено більше суми �
 $_['entry_payment_amount']           = 'Сума платежу';
 $_['entry_payment_reference']        = '№ транзакції';
 $_['text_payment_reference_hint']    = 'Номер транзакції/квитанції з платіжної системи — за ним можна знайти платіж';
+$_['text_payment_method_order_hint'] = 'Спосіб оплати відрізняється від зазначеного в замовленні. Якщо спосіб оплати замовлення змінився, змініть його і в розділі «Деталі замовлення».';
 $_['button_add_payment']             = 'Записати платіж';
 $_['button_add_refund']              = 'Повернення коштів';
 $_['entry_refund_amount']            = 'Сума повернення';

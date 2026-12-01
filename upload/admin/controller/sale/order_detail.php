@@ -116,9 +116,24 @@ class ControllerSaleOrderDetail extends Controller {
 		$data['cancel'] = $this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'] . $url, true);
 		$data['print_url'] = $this->url->link('sale/order_detail/print', 'user_token=' . $this->session->data['user_token'] . '&order_id=' . $order_id, true);
 		$data['invoice_url'] = $this->url->link('sale/order_detail/invoice', 'user_token=' . $this->session->data['user_token'] . '&order_id=' . $order_id, true);
-		$invoice_document = $this->model_sale_order->getOrderDocument($order_id);
-		$data['invoice_no'] = !empty($order_info['invoice_no']) ? $order_info['invoice_prefix'] . $order_info['invoice_no'] : '';
-		$data['invoice_generated'] = (bool)$invoice_document;
+		$data['invoice_no'] = $this->model_sale_order->getInvoiceNumber($order_id);
+		$invoice_documents = $this->model_sale_order->getOrderDocuments($order_id);
+		$data['invoice_generated'] = !empty($invoice_documents);
+		$data['invoice_outdated'] = $data['invoice_generated'] && $this->model_sale_order->isInvoiceOutdated($order_id);
+		$data['invoice_archive'] = [];
+
+		foreach ($invoice_documents as $index => $invoice_document) {
+			$data['invoice_archive'][] = [
+				'revision'   => max(1, (int)$invoice_document['revision']),
+				'number'     => (string)$invoice_document['invoice_no'],
+				'date_added' => !empty($invoice_document['date_added']) ? date($this->language->get('date_format_short'), strtotime($invoice_document['date_added'])) : '',
+				'is_current' => $index === 0,
+				'available'  => is_file(DIR_STORAGE . 'documents/invoices/' . basename((string)$invoice_document['storage_key'])),
+				'url'        => $index === 0
+					? $data['invoice_url']
+					: $this->url->link('sale/order_detail/invoice', 'user_token=' . $this->session->data['user_token'] . '&order_id=' . $order_id . '&revision=' . max(1, (int)$invoice_document['revision']), true),
+			];
+		}
 		$data['create_return_url'] = $this->url->link('sale/return/add', 'user_token=' . $this->session->data['user_token'] . '&order_id=' . $order_id, true);
 		$data['user_token'] = $this->session->data['user_token'];
 		$data['order_id'] = $order_id;
@@ -146,7 +161,13 @@ class ControllerSaleOrderDetail extends Controller {
 
 		$data['firstname'] = $order_info['firstname'];
 		$data['lastname'] = $order_info['lastname'];
+		// Placeholder addresses (localhost_…@localhost, *.local) are not a real
+		// buyer contact: show a dash and no copy button, but keep the raw value
+		// in the edit input so saving other fields does not wipe it.
+		$display_email = \Dockercart\Order\Email::display((string)$order_info['email']);
 		$data['email'] = $order_info['email'];
+		$data['email_display'] = $display_email !== '' ? $display_email : '—';
+		$data['email_copyable'] = $display_email !== '';
 		$data['telephone'] = $order_info['telephone'];
 		$data['tax_number'] = $order_info['tax_number'];
 
@@ -488,25 +509,58 @@ class ControllerSaleOrderDetail extends Controller {
 		}
 
 		$this->model_sale_order->updateInvoiceNo($order_id);
-		$document = $this->model_sale_order->getOrderDocument($order_id);
-		$document_path = $document ? DIR_STORAGE . 'documents/invoices/' . basename($document['storage_key']) : '';
+		$order_info = $this->model_sale_order->getOrder($order_id);
 
-		if ($document && !empty($document['public_token']) && ($document['render_version'] ?? '') === self::INVOICE_RENDER_VERSION && is_file($document_path)) {
-			$this->sendStoredPdf($document_path, 'invoice-' . $order_id . '.pdf');
+		// `revision=N` opens one specific archived invoice. Without it the current
+		// invoice is resolved, which issues a new revision when the order changed.
+		$requested_revision = (int)($this->request->get['revision'] ?? 0);
+		$token_created = false;
+
+		if ($requested_revision > 0) {
+			$document = $this->model_sale_order->getOrderDocument($order_id, 'invoice', $requested_revision);
+
+			if (!$document) {
+				$this->response->redirect($this->url->link('sale/order_detail', 'user_token=' . $this->session->data['user_token'] . '&order_id=' . $order_id, true));
+				return;
+			}
+		} else {
+			$reservation = $this->model_sale_order->resolveInvoiceDocument($order_id, $order_info);
+			$document = $reservation['document'];
+			$token_created = (bool)$reservation['token_created'];
+		}
+
+		$document_path = $document ? DIR_STORAGE . 'documents/invoices/' . basename((string)$document['storage_key']) : '';
+		$latest_document = $this->model_sale_order->getOrderDocument($order_id);
+		$is_current = $document && $latest_document && (int)$document['revision'] === (int)$latest_document['revision'];
+
+		if ($document && !empty($document['public_token']) && is_file($document_path)) {
+			// An archived revision is served exactly as issued, whatever the current
+			// render version is. Only the current revision re-renders after a
+			// template change (INVOICE_RENDER_VERSION bump).
+			if (($document['render_version'] ?? '') === self::INVOICE_RENDER_VERSION || !$is_current) {
+				$this->sendStoredPdf($document_path, $this->invoiceFilename($order_id, $document));
+				return;
+			}
+		}
+
+		// Only the current revision re-renders after a template change; before
+		// overwriting it, make sure the order still carries its content.
+		$fingerprint = $this->model_sale_order->getInvoiceFingerprint($order_id, $order_info);
+
+		if ($document && !hash_equals((string)($document['content_hash'] ?? ''), $fingerprint)) {
+			if ($document_path !== '' && is_file($document_path)) {
+				// A stale cached PDF of an issued revision is still the only source.
+				$this->sendStoredPdf($document_path, $this->invoiceFilename($order_id, $document));
+				return;
+			}
+
+			$this->response->redirect($this->url->link('sale/order_detail', 'user_token=' . $this->session->data['user_token'] . '&order_id=' . $order_id, true));
 			return;
 		}
 
 		$previous_language = $this->switchToInvoiceLanguage();
 
-		$token_created = false;
-
 		try {
-			$order_info = $this->model_sale_order->getOrder($order_id);
-			$invoice_no = $order_info['invoice_no'] ? $order_info['invoice_prefix'] . $order_info['invoice_no'] : '';
-			$reservation = $this->model_sale_order->ensureInvoiceDocument($order_id, $invoice_no);
-			$document = $reservation['document'];
-			$token_created = (bool)$reservation['token_created'];
-
 			if (empty($document['order_document_id']) || empty($document['storage_key']) || empty($document['public_token'])) {
 				throw new \RuntimeException('Unable to reserve public invoice document.');
 			}
@@ -530,7 +584,7 @@ class ControllerSaleOrderDetail extends Controller {
 			}
 
 			$this->model_sale_order->markInvoiceDocumentRendered((int)$document['order_document_id'], self::INVOICE_RENDER_VERSION);
-			$this->sendStoredPdf($path, 'invoice-' . $order_id . '.pdf');
+			$this->sendStoredPdf($path, $this->invoiceFilename($order_id, $document));
 		} catch (\Throwable $exception) {
 			if ($token_created && !empty($document['order_document_id']) && !empty($document['public_token'])) {
 				$this->model_sale_order->clearInvoiceDocumentToken((int)$document['order_document_id'], (string)$document['public_token']);
@@ -540,6 +594,18 @@ class ControllerSaleOrderDetail extends Controller {
 		} finally {
 			$this->restoreLanguage($previous_language);
 		}
+	}
+
+	/**
+	 * Download name for an invoice revision: the first revision keeps the plain
+	 * order id, reissues are suffixed so two downloads do not collide.
+	 *
+	 * @param array<string, mixed> $document
+	 */
+	private function invoiceFilename(int $order_id, array $document): string {
+		$revision = max(1, (int)($document['revision'] ?? 1));
+
+		return 'invoice-' . $order_id . ($revision > 1 ? '-v' . $revision : '') . '.pdf';
 	}
 
 	public function printSelected(): void {
@@ -594,7 +660,7 @@ class ControllerSaleOrderDetail extends Controller {
 
 		$data['order_id'] = $order_id;
 		$data['heading_title'] = sprintf($this->language->get('text_order_number'), $order_id);
-		$data['invoice_no'] = $order_info['invoice_no'] ? $order_info['invoice_prefix'] . $order_info['invoice_no'] : '';
+		$data['invoice_no'] = $this->model_sale_order->getInvoiceNumber($order_id);
 		$data['store_name'] = $order_info['store_name'];
 		$data['store_url'] = $order_info['store_id'] == 0
 			? ($this->request->server['HTTPS'] ? HTTPS_CATALOG : HTTP_CATALOG)
@@ -603,7 +669,8 @@ class ControllerSaleOrderDetail extends Controller {
 		$data['date_added'] = date($this->language->get('datetime_format'), strtotime($order_info['date_added']));
 		$data['firstname'] = $order_info['firstname'];
 		$data['lastname'] = $order_info['lastname'];
-		$data['email'] = $order_info['email'];
+		// Never print a placeholder contact (`localhost_…@localhost`, *.local).
+		$data['email'] = \Dockercart\Order\Email::display((string)$order_info['email']);
 		$data['telephone'] = $order_info['telephone'];
 		$data['order_status'] = $order_info['order_status'] ? $order_info['order_status'] : $this->language->get('text_missing');
 		$data['payment_address'] = $this->formatAddress($order_info, 'payment');
@@ -660,16 +727,25 @@ class ControllerSaleOrderDetail extends Controller {
 	private function buildInvoiceData(int $order_id, array $document): array {
 		$order_info = $this->model_sale_order->getOrder($order_id);
 
-		$invoice_no = $order_info['invoice_no'] ? $order_info['invoice_prefix'] . $order_info['invoice_no'] : '';
+		// The document owns both the visible number (a reissue is `DC-2/2`) and
+		// the issue date; the order only provides the fallbacks.
+		$invoice_no = (string)($document['invoice_no'] ?? '');
+		if ($invoice_no === '') {
+			$invoice_no = $order_info['invoice_no'] ? $order_info['invoice_prefix'] . $order_info['invoice_no'] : '';
+		}
+
+		$date_added = (int)($document['revision'] ?? 1) > 1 && !empty($document['date_added'])
+			? (string)$document['date_added']
+			: (string)$order_info['date_added'];
 
 		$data['order_id'] = $order_id;
 		$data['heading_title'] = sprintf($this->language->get('text_invoice'), $order_id);
 		$data['invoice_no'] = $invoice_no;
-		$data['date_added'] = date($this->language->get('datetime_format'), strtotime($order_info['date_added']));
+		$data['date_added'] = date($this->language->get('datetime_format'), strtotime($date_added));
 
 		$invoice_valid_days = (int)$this->config->get('config_invoice_valid_days');
 		$data['invoice_valid_until'] = $invoice_valid_days > 0
-			? date($this->language->get('date_format_short'), strtotime($order_info['date_added'] . ' +' . $invoice_valid_days . ' days'))
+			? date($this->language->get('date_format_short'), strtotime($date_added . ' +' . $invoice_valid_days . ' days'))
 			: '';
 		$data['store_name'] = $order_info['store_name'];
 		$data['store_url'] = $order_info['store_id'] == 0
@@ -765,7 +841,8 @@ class ControllerSaleOrderDetail extends Controller {
 
 		$data['firstname'] = $order_info['firstname'];
 		$data['lastname'] = $order_info['lastname'];
-		$data['email'] = $order_info['email'];
+		// Never print a placeholder contact (`localhost_…@localhost`, *.local).
+		$data['email'] = \Dockercart\Order\Email::display((string)$order_info['email']);
 		$data['telephone'] = $order_info['telephone'];
 		$data['payment_address'] = $this->formatAddress($order_info, 'payment');
 		$data['shipping_address'] = $this->formatAddress($order_info, 'shipping');

@@ -18,8 +18,10 @@ class ControllerAccountOrder extends Controller {
 		}
 
 		$order_id = (int)($this->request->get['order_id'] ?? 0);
+		$revision = (int)($this->request->get['revision'] ?? 0);
+
 		$this->load->model('account/order');
-		$document = $this->model_account_order->getOrderDocument($order_id);
+		$document = $this->model_account_order->getOrderDocument($order_id, 'invoice', $revision > 0 ? $revision : null);
 
 		if (!$document) {
 			$this->response->redirect($this->url->link('error/not_found', '', true));
@@ -69,7 +71,7 @@ class ControllerAccountOrder extends Controller {
 
 		$this->response->addHeader('Content-Type: application/pdf');
 		$this->response->addHeader('Content-Length: ' . strlen($pdf));
-		$this->response->addHeader('Content-Disposition: inline; filename="invoice-' . $order_id . '.pdf"');
+		$this->response->addHeader('Content-Disposition: inline; filename="invoice-' . $order_id . ((int)($document['revision'] ?? 1) > 1 ? '-v' . (int)$document['revision'] : '') . '.pdf"');
 		$this->response->addHeader('X-Robots-Tag: noindex, nofollow');
 		$this->response->setOutput($pdf);
 	}
@@ -272,10 +274,37 @@ class ControllerAccountOrder extends Controller {
 			}
 
 			$data['order_id'] = (int)$this->request->get['order_id'];
-			$invoice_document = $this->model_account_order->getOrderDocument((int)$order_info['order_id']);
-			$data['invoice_no'] = !empty($order_info['invoice_no']) ? $order_info['invoice_prefix'] . $order_info['invoice_no'] : '';
-			$data['invoice_generated'] = (bool)$invoice_document;
-			$data['invoice_url'] = $data['invoice_generated'] ? $this->url->link('account/order/invoice', 'order_id=' . (int)$order_info['order_id'], true) : '';
+
+			// The customer sees the current invoice plus the archive of previously
+			// issued revisions; only revisions whose PDF actually exists are listed.
+			$data['invoice_revisions'] = array();
+			$current_invoice = array();
+			$invoice_documents = $this->model_account_order->getOrderDocuments((int)$order_info['order_id']);
+
+			foreach ($invoice_documents as $index => $invoice_document) {
+				if (!is_file(DIR_STORAGE . 'documents/invoices/' . basename((string)$invoice_document['storage_key']))) {
+					continue;
+				}
+
+				$invoice_revision = array(
+					'number'     => (string)$invoice_document['invoice_no'],
+					'date_added' => !empty($invoice_document['date_added']) ? date($this->language->get('date_format_short'), strtotime($invoice_document['date_added'])) : '',
+					'is_current' => $index === 0,
+					'url'        => $this->url->link('account/order/invoice', 'order_id=' . (int)$order_info['order_id'] . '&revision=' . max(1, (int)$invoice_document['revision']), true),
+				);
+
+				$data['invoice_revisions'][] = $invoice_revision;
+
+				if ($invoice_revision['is_current']) {
+					$current_invoice = $invoice_revision;
+				}
+			}
+
+			$data['invoice_no'] = !empty($current_invoice['number'])
+				? (string)$current_invoice['number']
+				: (!empty($order_info['invoice_no']) ? $order_info['invoice_prefix'] . $order_info['invoice_no'] : '');
+			$data['invoice_generated'] = (bool)$current_invoice;
+			$data['invoice_url'] = $current_invoice ? $this->url->link('account/order/invoice', 'order_id=' . (int)$order_info['order_id'], true) : '';
 			$data['date_added'] = date($this->language->get('date_format_short'), strtotime($order_info['date_added']));
 			$data['tracking_number'] = $order_info['tracking_number'];
 

@@ -123,7 +123,7 @@
             <h3>{{ text_bill_to }}</h3>
             <div class="addr-name">{{ order.firstname }} {{ order.lastname }}</div>
             <div class="addr-lines">{{ order.payment_address|raw }}</div>
-            <div class="addr-lines" style="margin-top: 4px;">{{ order.email }}<br>{{ order.telephone }}</div>
+            {% if order.email or order.telephone %}<div class="addr-lines" style="margin-top: 4px;">{% if order.email %}{{ order.email }}<br>{% endif %}{{ order.telephone }}</div>{% endif %}
           </td>
         </tr>
       </table>

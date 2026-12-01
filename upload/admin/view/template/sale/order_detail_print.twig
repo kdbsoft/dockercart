@@ -72,7 +72,7 @@
           <td>
             <h3>{{ text_customer_detail }}</h3>
             <div class="person">{{ order.firstname }} {{ order.lastname }}</div>
-            <div class="kv">{{ order.email }}<br>{{ order.telephone }}</div>
+            {% if order.email or order.telephone %}<div class="kv">{% if order.email %}{{ order.email }}<br>{% endif %}{{ order.telephone }}</div>{% endif %}
           </td>
           <td>
             <h3>{{ text_payment_address }}</h3>

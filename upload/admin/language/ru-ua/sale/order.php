@@ -337,6 +337,10 @@ $_['text_bank_name']             = 'Банк';
 $_['text_bank_account']          = 'Расчётный счёт';
 $_['text_bank_swift']            = 'SWIFT';
 $_['text_invoice_signature']     = 'Подпись и печать';
+$_['text_invoice_archive']       = 'Архив счетов';
+$_['text_invoice_current']       = 'текущий';
+$_['text_invoice_issued']        = 'Выставлен';
+$_['text_invoice_outdated']      = 'Заказ изменён после выставления счёта — при открытии будет выставлен новый счёт (новая версия).';
 
 // Payment order sample
 $_['text_payment_order']         = 'Образец платёжного поручения';
@@ -356,7 +360,7 @@ $_['text_tax_type_TIN']        = 'ИНН (TIN)';
 $_['text_tax_type_ABN']        = 'ABN';
 $_['text_tax_type_GST']        = 'GST';
 $_['text_tax_type_EDRPOU']     = 'ЕДРПОУ';
-$_['text_tax_type_IPN']        = 'ИНН';
+$_['text_tax_type_IPN']        = 'ИПН';
 $_['text_tax_type_CVR']        = 'CVR';
 $_['text_tax_type_Momsreg.nr'] = 'Momsreg.nr';
 $_['text_tax_type_Orgnr']      = 'Orgnr';
@@ -452,6 +456,7 @@ $_['text_payment_overpaid_hint']     = 'Оплачено больше суммы
 $_['entry_payment_amount']           = 'Сумма платежа';
 $_['entry_payment_reference']        = '№ транзакции';
 $_['text_payment_reference_hint']    = 'Номер транзакции/квитанции из платёжной системы — по нему можно найти платёж';
+$_['text_payment_method_order_hint'] = 'Способ оплаты отличается от указанного в заказе. Если способ оплаты заказа изменился, измените его и в разделе «Детали заказа».';
 $_['button_add_payment']             = 'Записать платёж';
 $_['button_add_refund']              = 'Возврат средств';
 $_['entry_refund_amount']            = 'Сумма возврата';
