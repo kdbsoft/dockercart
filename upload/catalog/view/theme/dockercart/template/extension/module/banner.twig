@@ -48,11 +48,29 @@
   #banner-{{ module }}.banner-layout--stack { {% if banner_width %} max-width: {{ banner_width }}px; margin-left: auto; margin-right: auto; {% endif %} }
   .banner-layout--stack .banner-slides { flex-direction: column; flex-wrap: nowrap; }
   .banner-layout--stack .banner-slide { max-width: none !important; width: 100%; }
-  /* Full-width mode: remove max-width constraint, center content */
+  /* Full-width mode: the media bleeds edge to edge, the copy stays on the
+     store grid — the same 80rem column and responsive gutters the header uses
+     (max-w-7xl px-4 sm:px-6 lg:px-8) — so a headline lines up with the logo
+     instead of hugging the viewport edge (where the fixed scroll-to-top strip
+     also covers it). The box spans the column and the overlay's own alignment
+     (left / center / right) positions the copy inside it. */
   #banner-{{ module }}.banner-slider--full-width.banner-layout--grid .banner-slide { max-width: none; }
   .banner-slider--full-width { border-radius: 0; }
   .banner-slider--full-width .banner-slide { border-radius: 0; }
-  .banner-slider--full-width .banner-slide__content { max-width: 1280px; padding-right: 2rem; }
+  .banner-slider--full-width .banner-slide__content {
+    width: 100%;
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  @media (min-width: 640px) {
+    .banner-slider--full-width .banner-slide__content { padding-left: 1.5rem; padding-right: 1.5rem; }
+  }
+  @media (min-width: 1024px) {
+    .banner-slider--full-width .banner-slide__content { padding-left: 2rem; padding-right: 2rem; }
+  }
   /* Mobile: horizontal carousel with swipe */
   @media (max-width: 767px) {
     .banner-slider { padding: 0; overflow: hidden; }
