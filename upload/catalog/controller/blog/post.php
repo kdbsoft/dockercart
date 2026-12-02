@@ -220,17 +220,13 @@ class ControllerBlogPost extends Controller {
 					$image = $this->model_tool_image->resize('placeholder.png', 200, 200);
 				}
 
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($product['price'], $this->config->get('config_tax_class_id'), $this->config->get('config_tax')), $this->config->get('config_currency'));
-				} else {
-					$price = false;
-				}
+				// Was taxing every item with the *store* tax class (`config_tax_class_id`)
+				// and formatting in the store currency — the product's own class and the
+				// visitor's currency are what the rest of the storefront uses (docs §29).
+				$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product);
 
-				if ((float)$product['special']) {
-					$special = $this->currency->format($this->tax->calculate($product['special'], $this->config->get('config_tax_class_id'), $this->config->get('config_tax')), $this->config->get('config_currency'));
-				} else {
-					$special = false;
-				}
+				$price   = $pricing['price'];
+				$special = $pricing['special'];
 
 				$data['recommended_products'][] = array(
 					'product_id' => $product['product_id'],
@@ -239,6 +235,8 @@ class ControllerBlogPost extends Controller {
 					'description'=> utf8_substr(strip_tags(html_entity_decode($product['description'], ENT_QUOTES, 'UTF-8')), 0, 100) . '..',
 					'price'      => $price,
 					'price_raw'  => (float)$product['price'],
+					// The CFP flag now comes from the same decision as the price.
+					'price_hidden' => $pricing['price_hidden'],
 					'special'    => $special,
 					'call_for_price' => !empty($product['call_for_price']),
 					'rating'     => $product['rating'],

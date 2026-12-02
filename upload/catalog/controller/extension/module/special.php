@@ -45,50 +45,30 @@ class ControllerExtensionModuleSpecial extends Controller {
 					$image = $this->model_tool_image->resize('placeholder.png', $setting['width'], $setting['height']);
 				}
 
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($product_info['price'], $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
+				// Every price rule (base-currency normalisation, special, tax, guest
+				// visibility, «цена по запросу», availability) lives in PricePresenter —
+				// this module used to keep its own copy and ignored
+				// `dockercart_theme_call_for_price_status`, so a card could advertise «0»
+				// and a cart button for a request-only product.
+				$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product_info);
 
-				if (!is_null($product_info['special']) && (float)$product_info['special'] >= 0) {
-					$special = $this->currency->format($this->tax->calculate($product_info['special'], $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-					$tax_price = (float)$product_info['special'];
-				} else {
-					$special = false;
-					$tax_price = (float)$product_info['price'];
-				}
+				$price = $pricing['price'];
+				$special = $pricing['special'];
+				$discount_percent = (int)$pricing['discount_percent'];
+				$tax = $pricing['tax_amount'];
 
-				// Compute discount percent (integer) if special price exists
-				$discount_percent = 0;
-				if (!is_null($product_info['special']) && $product_info['price'] > 0) {
-					$discount_percent = (int) round((1 - ((float)$product_info['special'] / (float)$product_info['price'])) * 100);
-					if ($discount_percent < 0) { $discount_percent = 0; }
-				}
-	
-				if ($this->config->get('config_tax')) {
-					$tax = $this->currency->format($tax_price, $this->session->data['currency']);
-				} else {
-					$tax = false;
-				}
+				$rating = \Dockercart\Catalog\PricePresenter::showRating($this->config->get('config_review_status'))
+					? $product_info['rating']
+					: false;
 
-				if ($this->config->get('config_review_status')) {
-					$rating = $product_info['rating'];
-				} else {
-					$rating = false;
-				}
 
 				$stock_quantity = (int)$product_info['quantity'];
 
-				if ($stock_quantity <= 0) {
-					$stock = $product_info['preorder']
-						? $this->language->get('text_preorder')
-						: $this->language->get('text_out_of_stock');
-				} elseif ($this->config->get('config_stock_display')) {
-					$stock = $stock_quantity;
-				} else {
-					$stock = $this->language->get('text_instock');
-				}
+				$stock = \Dockercart\Catalog\PricePresenter::stockLabel((string)$pricing['stock_state'], array(
+					'text_instock'      => $this->language->get('text_instock'),
+					'text_out_of_stock' => $this->language->get('text_out_of_stock'),
+					'text_preorder'     => $this->language->get('text_preorder'),
+				), (float)$stock_quantity);
 
 				$category_name = '';
 
@@ -110,14 +90,14 @@ class ControllerExtensionModuleSpecial extends Controller {
 					'discount'    => $discount_percent,
 					'tax'         => $tax,
 					'stock'       => $stock,
-					'is_in_stock' => ($stock_quantity > 0) || !empty($product_info['preorder']),
-					'is_preorder' => empty($stock_quantity) && !empty($product_info['preorder']),
+					'is_in_stock' => (bool)$pricing['buyable'],
+					'is_preorder' => (string)$pricing['stock_state'] === \Dockercart\Catalog\PricePresenter::STOCK_PREORDER,
 					'rating'      => $rating,
 					'reviews'     => $product_info['reviews'],
 					'rating_distribution' => isset($product_info['rating_distribution']) ? $product_info['rating_distribution'] : array(),
 					'in_wishlist' => in_array((int)$product_info['product_id'], $wishlist_ids) ? 1 : 0,
 					'has_gift'    => !empty($product_info['has_gift']),
-					'call_for_price' => !empty($product_info['call_for_price']),
+					'call_for_price' => (bool)$pricing['call_for_price'],
 					'href'        => $this->url->link('product/product', 'product_id=' . $product_info['product_id']),
 					'reviews_url' => $this->url->link('product/reviews', 'product_id=' . $product_info['product_id'])
 				);

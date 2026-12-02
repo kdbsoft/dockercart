@@ -547,62 +547,34 @@ class ControllerProductSearch extends Controller {
 					$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_height'));
 				}
 
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($result['price'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
+				// Every price rule (base currency, special, tax, guest visibility,
+				// «цена по запросу», availability) lives in PricePresenter — see docs §29.
+				$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($result);
 
-				if (!is_null($result['special']) && (float)$result['special'] >= 0) {
-					$special = $this->currency->format($this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-					$tax_price = (float)$result['special'];
-			} else {
-					$special = false;
-					$tax_price = (float)$result['price'];
-				}
-
-				$discount_percent = 0;
-				if (!is_null($result['special']) && (float)$result['price'] > 0) {
-					$discount_percent = (int) round((1 - ((float)$result['special'] / (float)$result['price'])) * 100);
-					if ($discount_percent < 0) { $discount_percent = 0; }
-				}
-
-				if ($this->config->get('config_tax')) {
-					$tax = $this->currency->format($tax_price, $this->session->data['currency']);
-				} else {
-					$tax = false;
-				}
-
-				if ($this->config->get('config_review_status')) {
-					$rating = (float)$result['rating'];
-				} else {
-					$rating = false;
-				}
+				$price = $pricing['price'];
+				$special = $pricing['special'];
+				$discount_percent = (int)$pricing['discount_percent'];
+				$tax = $pricing['tax_amount'];
+				$rating = \Dockercart\Catalog\PricePresenter::showRating($this->config->get('config_review_status'))
+					? (float)$result['rating']
+					: false;
 
 			$stock_quantity = (int)($result['quantity'] ?? 0);
 
-			if ($stock_quantity <= 0) {
-				$stock = !empty($result['preorder'])
-					? $this->language->get('text_preorder')
-					: $this->language->get('text_out_of_stock');
-			} elseif ($this->config->get('config_stock_display')) {
-				$stock = $stock_quantity;
-			} else {
-				$stock = $this->language->get('text_instock');
-			}
-
-			if ($stock === 'text_instock') {
-				$stock = 'In Stock';
-			}
+			$stock = \Dockercart\Catalog\PricePresenter::stockLabel((string)$pricing['stock_state'], array(
+				'text_instock'      => $this->language->get('text_instock'),
+				'text_out_of_stock' => $this->language->get('text_out_of_stock'),
+				'text_preorder'     => $this->language->get('text_preorder'),
+			), (float)$stock_quantity);
 
 			// JSON-LD (schema_item_list.twig): a Product item must carry offers,
 			// review or aggregateRating. Emit a price only when the card actually
 			// shows one (hidden prices and call-for-price products are skipped).
 			$schema_price = 0.0;
 
-			if (($price !== false || $special !== false) && (float)$tax_price > 0 && empty($result['call_for_price'])) {
+			if (($price !== false || $special !== false) && (float)$pricing['unit_price'] > 0 && empty($pricing['call_for_price'])) {
 				$schema_price = (float)$this->currency->format(
-					$this->tax->calculate($tax_price, $result['tax_class_id'], $this->config->get('config_tax')),
+					$pricing['unit_price_taxed'],
 					$this->session->data['currency'],
 					'',
 					false
@@ -627,11 +599,11 @@ class ControllerProductSearch extends Controller {
 					'reviews'     => isset($result['reviews']) ? $result['reviews'] : 0,
 					'rating_distribution' => isset($result['rating_distribution']) ? $result['rating_distribution'] : array(),
 					'stock'       => $stock,
-					'is_in_stock' => ($stock_quantity > 0) || !empty($result['preorder']),
-					'is_preorder' => empty($stock_quantity) && !empty($result['preorder']),
+					'is_in_stock' => (bool)$pricing['buyable'],
+					'is_preorder' => (string)$pricing['stock_state'] === \Dockercart\Catalog\PricePresenter::STOCK_PREORDER,
 					'in_wishlist' => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
 					'has_gift'    => !empty($result['has_gift']),
-				'call_for_price' => !empty($result['call_for_price']),
+				'call_for_price' => (bool)$pricing['call_for_price'],
 				'is_configurable' => !empty($result['is_configurable']),
 				'variant_swatches' => !empty($result['variant_swatches']) ? $result['variant_swatches'] : array(),
 				'default_option_value_ids' => !empty($result['default_option_value_ids']) ? $result['default_option_value_ids'] : array(),
@@ -1066,39 +1038,25 @@ class ControllerProductSearch extends Controller {
 				? $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_height'))
 				: $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_height'));
 
-			if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-				$price = $this->currency->format($this->tax->calculate($result['price'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-			} else {
-				$price = false;
-			}
+			// Every price rule (base currency, special, tax, guest visibility,
+			// «цена по запросу», availability) lives in PricePresenter — see docs §29.
+			$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($result);
 
-			if (!is_null($result['special']) && (float)$result['special'] >= 0) {
-				$special = $this->currency->format($this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-			} else {
-				$special = false;
-			}
-
-			$discount_percent = 0;
-			if (!is_null($result['special']) && (float)$result['price'] > 0) {
-				$discount_percent = (int) round((1 - ((float)$result['special'] / (float)$result['price'])) * 100);
-				if ($discount_percent < 0) { $discount_percent = 0; }
-			}
+			$price = $pricing['price'];
+			$special = $pricing['special'];
+			$discount_percent = (int)$pricing['discount_percent'];
+			$tax = $pricing['tax_amount'];
+			$rating = \Dockercart\Catalog\PricePresenter::showRating($this->config->get('config_review_status'))
+				? (float)$result['rating']
+				: false;
 
 			$stock_quantity = (int)($result['quantity'] ?? 0);
 
-			if ($stock_quantity <= 0) {
-				$stock = !empty($result['preorder'])
-					? $this->language->get('text_preorder')
-					: $this->language->get('text_out_of_stock');
-			} elseif ($this->config->get('config_stock_display')) {
-				$stock = $stock_quantity;
-			} else {
-				$stock = $this->language->get('text_instock');
-			}
-
-			if ($stock === 'text_instock') {
-				$stock = 'In Stock';
-			}
+			$stock = \Dockercart\Catalog\PricePresenter::stockLabel((string)$pricing['stock_state'], array(
+				'text_instock'      => $this->language->get('text_instock'),
+				'text_out_of_stock' => $this->language->get('text_out_of_stock'),
+				'text_preorder'     => $this->language->get('text_preorder'),
+			), (float)$stock_quantity);
 
 			$products[] = array(
 				'product_id'  => $result['product_id'],
@@ -1115,8 +1073,8 @@ class ControllerProductSearch extends Controller {
 				'reviews'     => isset($result['reviews']) ? (int)$result['reviews'] : 0,
 				'rating_distribution' => isset($result['rating_distribution']) ? $result['rating_distribution'] : array(),
 				'stock'       => $stock,
-				'is_in_stock' => ($stock_quantity > 0) || !empty($result['preorder']),
-				'is_preorder' => empty($stock_quantity) && !empty($result['preorder']),
+				'is_in_stock' => (bool)$pricing['buyable'],
+				'is_preorder' => (string)$pricing['stock_state'] === \Dockercart\Catalog\PricePresenter::STOCK_PREORDER,
 				'in_wishlist' => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
 				'has_gift'    => !empty($result['has_gift']),
 				'is_configurable' => !empty($result['is_configurable']),

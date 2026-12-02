@@ -165,14 +165,9 @@ class DockercartProductRules {
 	 * Whether $quantity is a whole multiple of $step (cent precision).
 	 */
 	public static function isQuantityMultiple($quantity, $step): bool {
-		$quantity_cents = (int)round((float)$quantity * 100);
-		$step_cents = (int)round((float)$step * 100);
-
-		if ($step_cents <= 0) {
-			return false;
-		}
-
-		return ($quantity_cents % $step_cents) === 0;
+		// The storefront decides the same question in QuantityPolicy (docs §30);
+		// this admin-side wrapper keeps the name the product form calls.
+		return \Dockercart\Catalog\QuantityPolicy::isByStep((float)$quantity, (float)$step);
 	}
 
 	/**

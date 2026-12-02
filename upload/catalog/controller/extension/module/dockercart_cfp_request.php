@@ -39,14 +39,9 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 
 		// Clamp to the product's allowed step, mirroring the cart rules.
 		if (!isset($json['error'])) {
-			$step = isset($product_info['quantity_step']) ? (float)$product_info['quantity_step'] : 1.0;
-			$step = $step > 0 ? $step : 1.0;
-			$step_units = (int)round($quantity / $step);
-			$quantity = round($step_units * $step, 2);
-
-			if ($quantity < 1) {
-				$quantity = 1;
-			}
+			// Same clamp as the cart and the API (docs §30): at least the minimum,
+			// snapped to the step grid.
+			$quantity = \Dockercart\Catalog\QuantityPolicy::clamp($quantity, $product_info);
 		}
 
 		if (!isset($json['error']) && mb_strlen($firstname) < 1) {
@@ -110,26 +105,8 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 	 * (same rules as the cart). Accepts fractional quantities.
 	 */
 	private function validateQuantity($product_info, float $quantity): bool {
-		$minimum = isset($product_info['minimum']) ? (float)$product_info['minimum'] : 1.0;
-
-		if ($minimum <= 0) {
-			$minimum = 1.0;
-		}
-
-		$step = isset($product_info['quantity_step']) ? (float)$product_info['quantity_step'] : 1.0;
-
-		if ($step <= 0) {
-			$step = 1.0;
-		}
-
-		if ($quantity < $minimum) {
-			return false;
-		}
-
-		$quantity_cents = (int)round($quantity * 100);
-		$step_cents = (int)round($step * 100);
-
-		return $step_cents > 0 && ($quantity_cents % $step_cents) === 0;
+		// The rules themselves live in QuantityPolicy (docs §30).
+		return \Dockercart\Catalog\QuantityPolicy::validate($quantity, $product_info)['ok'];
 	}
 
 	/**

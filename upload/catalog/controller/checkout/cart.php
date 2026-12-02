@@ -107,7 +107,10 @@ class ControllerCheckoutCart extends Controller {
 
 				// Display prices
 				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$unit_price = $this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax'));
+					// Tax + formatting only: a cart line is already final (options, quantity
+				// discounts, BXGY) and already in the session currency (docs §29).
+				$line_amounts = (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts($product, (float)$product['quantity']);
+				$unit_price = $line_amounts['unit_taxed'];
 
 					// BXGY already applied to the cart line price by Cart::getProducts();
 					// here we only surface the original price / discount text.
@@ -133,7 +136,7 @@ class ControllerCheckoutCart extends Controller {
 					'option'    => $option_data,
 					'quantity'  => $this->formatQuantity($product['quantity']),
 					'minimum'   => $this->formatQuantity($product['minimum']),
-					'quantity_step' => $this->formatQuantity(isset($product['quantity_step']) ? $product['quantity_step'] : 1),
+					'quantity_step' => $this->formatQuantity(\Dockercart\Catalog\QuantityPolicy::step($product)),
 					'stock'     => $product['stock'] ? true : !(!$this->config->get('config_stock_checkout') || $this->config->get('config_stock_warning')),
 					'preorder'  => !empty($product['preorder']),
 					'reward'    => ($product['reward'] ? sprintf($this->language->get('text_points'), $product['reward']) : ''),
@@ -193,7 +196,7 @@ class ControllerCheckoutCart extends Controller {
 						$data['gifts'][] = array(
 							'name'  => $gift['name'],
 							'image' => $gift_image,
-							'price' => $this->currency->format($this->tax->calculate($gift['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
+							'price' => (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts(array('price' => $gift['price'], 'tax_class_id' => $product['tax_class_id']))['unit'],
 							'href'  => $this->url->link('product/product', 'product_id=' . $gift['gift_product_id'])
 						);
 					}
@@ -350,40 +353,19 @@ class ControllerCheckoutCart extends Controller {
 	}
 
 	private function getMinimumQuantity($product_info) {
-		$minimum = isset($product_info['minimum']) ? (float)$product_info['minimum'] : 1.0;
-
-		if ($minimum <= 0) {
-			$minimum = 1.0;
-		}
-
-		return round($minimum, 2);
+		return \Dockercart\Catalog\QuantityPolicy::minimum($product_info);
 	}
 
 	private function getQuantityStep($product_info) {
-		$step = isset($product_info['quantity_step']) ? (float)$product_info['quantity_step'] : 1.0;
-
-		if ($step <= 0) {
-			$step = 1.0;
-		}
-
-		return round($step, 2);
+		return \Dockercart\Catalog\QuantityPolicy::step($product_info);
 	}
 
 	private function isQuantityByStep($quantity, $step) {
-		$quantity_cents = (int)round((float)$quantity * 100);
-		$step_cents = (int)round((float)$step * 100);
-
-		if ($step_cents <= 0) {
-			return false;
-		}
-
-		return ($quantity_cents % $step_cents) === 0;
+		return \Dockercart\Catalog\QuantityPolicy::isByStep((float)$quantity, (float)$step);
 	}
 
 	private function formatQuantity($quantity) {
-		$formatted = number_format((float)$quantity, 2, '.', '');
-
-		return rtrim(rtrim($formatted, '0'), '.');
+		return \Dockercart\Catalog\QuantityPolicy::format((float)$quantity);
 	}
 
 	private function validateRequestedQuantity($product_info, $quantity, &$json, $error_key = 'quantity') {

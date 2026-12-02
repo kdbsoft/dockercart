@@ -248,64 +248,33 @@ final class ProductCards {
 	 */
 	private function card(array $product_info, array $category_map, array $wishlist_ids, int $width, int $height): array {
 		$config = $this->registry->get('config');
-		$currency = $this->registry->get('currency');
-		$tax = $this->registry->get('tax');
-		$session = $this->registry->get('session');
 		$url = $this->registry->get('url');
-		$language = $this->registry->get('language');
 		$image = $this->registry->get('model_tool_image');
 
 		$image_path = !empty($product_info['image']) ? (string)$product_info['image'] : 'placeholder.png';
 		$thumb = $image->resize($image_path, $width, $height);
 
-		$product_currency_id = isset($product_info['currency_id']) ? (int)$product_info['currency_id'] : 0;
-		$base_price = $currency->convertProductPrice((float)$product_info['price'], $product_currency_id);
-		$has_special = isset($product_info['special']) && !is_null($product_info['special']) && (float)$product_info['special'] >= 0;
-		$base_unit_price = $has_special ? $currency->convertProductPrice((float)$product_info['special'], $product_currency_id) : $base_price;
+		// Every price rule (base-currency normalisation, special, tax, guest
+		// visibility, «цена по запросу», availability) lives in PricePresenter.
+		// It used to be written here *and* in four module controllers, and this
+		// copy was the one that ignored `dockercart_theme_call_for_price_status`:
+		// a card could advertise «0» and a cart button for a request-only product.
+		$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product_info);
 
-		$session_currency = isset($session->data['currency']) ? $session->data['currency'] : $config->get('config_currency');
+		$base_price = (float)$pricing['base_price'];
+		$has_special = (bool)$pricing['has_special'];
+		$base_unit_price = (float)$pricing['unit_price'];
+		$price = $pricing['price'];
+		$special = $pricing['special'];
+		$tax_amount = $pricing['tax_amount'];
+		$discount_percent = (int)$pricing['discount_percent'];
 
-		if ($this->registry->get('customer')->isLogged() || !$config->get('config_customer_price')) {
-			$price = $currency->format($tax->calculate($base_price, $product_info['tax_class_id'], $config->get('config_tax')), $session_currency);
-		} else {
-			$price = false;
-		}
-
-		if ($has_special) {
-			$special = $currency->format($tax->calculate($base_unit_price, $product_info['tax_class_id'], $config->get('config_tax')), $session_currency);
-		} else {
-			$special = false;
-		}
-
-		$discount_percent = 0;
-
-		if ($has_special && $base_price > 0) {
-			$discount_percent = (int)round((1 - ($base_unit_price / $base_price)) * 100);
-
-			if ($discount_percent < 0) {
-				$discount_percent = 0;
-			}
-		}
-
-		if ($config->get('config_tax')) {
-			$tax_amount = $currency->format($base_unit_price, $session_currency);
-		} else {
-			$tax_amount = false;
-		}
-
-		$rating = $config->get('config_review_status') ? (isset($product_info['rating']) ? $product_info['rating'] : 0) : false;
+		$rating = \Dockercart\Catalog\PricePresenter::showRating($config->get('config_review_status')) ? (isset($product_info['rating']) ? $product_info['rating'] : 0) : false;
 
 		$stock_quantity = (int)$product_info['quantity'];
 		$preorder = !empty($product_info['preorder']);
-		$texts = $this->texts();
-
-		if ($stock_quantity <= 0) {
-			$stock = $preorder ? $texts['text_preorder'] : $texts['text_out_of_stock'];
-		} elseif ($config->get('config_stock_display')) {
-			$stock = $stock_quantity;
-		} else {
-			$stock = $texts['text_instock'];
-		}
+		$stock_state = (string)$pricing['stock_state'];
+		$stock = \Dockercart\Catalog\PricePresenter::stockLabel($stock_state, $this->texts(), (float)$stock_quantity);
 
 		$category_name = '';
 		$category_id = 0;
@@ -354,7 +323,7 @@ final class ProductCards {
 			'rating_distribution' => isset($product_info['rating_distribution']) ? $product_info['rating_distribution'] : [],
 			'in_wishlist'         => in_array((int)$product_info['product_id'], $wishlist_ids, true) ? 1 : 0,
 			'has_gift'            => !empty($product_info['has_gift']),
-			'call_for_price'      => !empty($product_info['call_for_price']),
+			'call_for_price'      => (bool)$pricing['call_for_price'],
 			'href'                => $href,
 			'reviews_url'         => $url->link('product/reviews', 'product_id=' . (int)$product_info['product_id']),
 		];

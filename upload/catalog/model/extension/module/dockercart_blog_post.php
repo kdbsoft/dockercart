@@ -278,7 +278,7 @@ class ModelExtensionModuleDockercartBlogPost extends Model {
 			return $data;
 		}
 
-		$query = $this->db->query("SELECT p.product_id, pd.name, pd.description, p.image, p.price, p.currency_id, p.call_for_price,
+		$query = $this->db->query("SELECT p.product_id, pd.name, pd.description, p.image, p.price, p.currency_id, p.call_for_price, p.tax_class_id, p.quantity, p.preorder,
 					(SELECT price FROM `" . DB_PREFIX . "product_special` ps WHERE ps.product_id = p.product_id AND ps.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ((ps.date_start = '0000-00-00' OR ps.date_start < NOW()) AND (ps.date_end = '0000-00-00' OR ps.date_end > NOW())) ORDER BY ps.priority ASC, ps.price ASC LIMIT 1) AS special,
 					(SELECT AVG(rating) AS total FROM `" . DB_PREFIX . "review` r1 WHERE r1.product_id = p.product_id AND r1.status = '1' AND r1.parent_id IS NULL AND r1.rating > 0 GROUP BY r1.product_id) AS rating,
 					p.manufacturer_id, m.name as manufacturer

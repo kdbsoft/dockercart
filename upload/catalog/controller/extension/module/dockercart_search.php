@@ -66,26 +66,12 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
             // mirrors the storefront card logic (product flag or global CFP status
             // with a zero/empty base price). A store without a phone still shows
             // the button, now as a messenger/e-mail contact choice.
-            $cfp_status = $this->config->get('dockercart_theme_call_for_price_status');
-            $is_cfp     = !empty($result['call_for_price'])
-                || ((int)$cfp_status && (float)($result['price'] ?? 0) <= 0);
+            // Price rules live in PricePresenter (docs §29); the dropdown only has
+            // to hide them for a request-only product.
+            $pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($result);
 
-            $price   = '';
-            $special = '';
-
-            if (!$is_cfp && isset($result['price'])) {
-                $price = $this->currency->format(
-                    $this->tax->calculate($result['price'], $result['tax_class_id'] ?? 0, $this->config->get('config_tax')),
-                    $this->session->data['currency']
-                );
-            }
-
-            if (!$is_cfp && isset($result['special']) && $result['special'] > 0) {
-                $special = $this->currency->format(
-                    $this->tax->calculate($result['special'], $result['tax_class_id'] ?? 0, $this->config->get('config_tax')),
-                    $this->session->data['currency']
-                );
-            }
+            $price   = $pricing['price'] === false ? '' : $pricing['price'];
+            $special = $pricing['special'] === false ? '' : $pricing['special'];
 
             $json[] = [
                 'type'        => 'product',

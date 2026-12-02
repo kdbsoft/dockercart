@@ -67,43 +67,26 @@ class ControllerAccountViewed extends Controller {
 				$image = $this->model_tool_image->resize('placeholder.png', 100, 100);
 			}
 
-			if ($product_info['quantity'] <= 0) {
-				$stock = $product_info['preorder']
-					? $this->language->get('text_preorder')
-					: $this->language->get('text_out_of_stock');
-			} elseif ($this->config->get('config_stock_display')) {
-				$stock = $product_info['quantity'];
-			} else {
-				$stock = $this->language->get('text_instock');
-			}
+			// Price *and* availability rules live in PricePresenter (docs §29): the
+			// out-of-stock / preorder / quantity label is the same decision the cards
+			// make, so it must not be re-derived here.
+			$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product_info);
+
+			$stock = \Dockercart\Catalog\PricePresenter::stockLabel(
+				(string)$pricing['stock_state'],
+				array(
+					'text_instock'     => $this->language->get('text_instock'),
+					'text_preorder'    => $this->language->get('text_preorder'),
+					'text_out_of_stock' => $this->language->get('text_out_of_stock'),
+				),
+				(float)$product_info['quantity']
+			);
 
 			$is_in_stock = ($product_info['quantity'] > 0) || !empty($product_info['preorder']);
 
-			if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-				$price = $this->currency->format(
-					$this->tax->calculate($product_info['price'], $product_info['tax_class_id'], $this->config->get('config_tax')),
-					$this->session->data['currency']
-				);
-			} else {
-				$price = false;
-			}
-
-			if (!is_null($product_info['special']) && (float)$product_info['special'] >= 0) {
-				$special = $this->currency->format(
-					$this->tax->calculate($product_info['special'], $product_info['tax_class_id'], $this->config->get('config_tax')),
-					$this->session->data['currency']
-				);
-			} else {
-				$special = false;
-			}
-
-			$discount_percent = 0;
-			if (!is_null($product_info['special']) && (float)$product_info['price'] > 0) {
-				$discount_percent = (int)round((1 - ((float)$product_info['special'] / (float)$product_info['price'])) * 100);
-				if ($discount_percent < 0) {
-					$discount_percent = 0;
-				}
-			}
+			$price            = $pricing['price'];
+			$special          = $pricing['special'];
+			$discount_percent = $pricing['discount_percent'];
 
 			$data['products'][] = array(
 				'product_id'  => (int)$product_info['product_id'],

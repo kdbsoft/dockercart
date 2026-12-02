@@ -896,60 +896,35 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $this->sendJsonResponse($json);
     }
 
+    /**
+     * Quantity rules live in QuantityPolicy (docs §30) — the same minimum/step/
+     * rounding logic the cart, the product page and the API use. These wrappers
+     * stay because the rest of this controller calls them by name, but they no
+     * longer carry their own copy of the rules.
+     */
     private function dcNormalizeQuantity($value, $default = 1.0)
     {
-        $normalized = str_replace(",", ".", trim((string) $value));
-
-        if (!is_numeric($normalized)) {
-            return (float) $default;
-        }
-
-        return round((float) $normalized, 2);
+        return \Dockercart\Catalog\QuantityPolicy::normalize($value, (float) $default);
     }
 
     private function dcGetMinimumQuantity($product_info)
     {
-        $minimum = isset($product_info["minimum"])
-            ? (float) $product_info["minimum"]
-            : 1.0;
-
-        if ($minimum <= 0) {
-            $minimum = 1.0;
-        }
-
-        return round($minimum, 2);
+        return \Dockercart\Catalog\QuantityPolicy::minimum($product_info);
     }
 
     private function dcGetQuantityStep($product_info)
     {
-        $step = isset($product_info["quantity_step"])
-            ? (float) $product_info["quantity_step"]
-            : 1.0;
-
-        if ($step <= 0) {
-            $step = 1.0;
-        }
-
-        return round($step, 2);
+        return \Dockercart\Catalog\QuantityPolicy::step($product_info);
     }
 
     private function dcIsQuantityByStep($quantity, $step)
     {
-        $quantity_cents = (int) round((float) $quantity * 100);
-        $step_cents = (int) round((float) $step * 100);
-
-        if ($step_cents <= 0) {
-            return false;
-        }
-
-        return $quantity_cents % $step_cents === 0;
+        return \Dockercart\Catalog\QuantityPolicy::isByStep((float) $quantity, (float) $step);
     }
 
     private function dcFormatQuantity($quantity)
     {
-        $formatted = number_format((float) $quantity, 2, ".", "");
-
-        return rtrim(rtrim($formatted, "0"), ".");
+        return \Dockercart\Catalog\QuantityPolicy::format((float) $quantity);
     }
 
     private function dcValidateRequestedQuantity(
@@ -957,18 +932,14 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $quantity,
         &$json,
     ) {
-        $minimum = $this->dcGetMinimumQuantity($product_info);
-        $step = $this->dcGetQuantityStep($product_info);
+        $check = \Dockercart\Catalog\QuantityPolicy::validate((float) $quantity, $product_info);
 
-        if (
-            $quantity < $minimum ||
-            !$this->dcIsQuantityByStep($quantity, $step)
-        ) {
+        if (!$check["ok"]) {
             $json["error"] = sprintf(
                 $this->language->get("error_quantity_step"),
                 $product_info["name"],
-                $this->dcFormatQuantity($minimum),
-                $this->dcFormatQuantity($step),
+                \Dockercart\Catalog\QuantityPolicy::format($check["minimum"]),
+                \Dockercart\Catalog\QuantityPolicy::format($check["step"]),
             );
 
             return false;
@@ -2900,22 +2871,8 @@ class ControllerCheckoutDockercartCheckout extends Controller
                 "preorder" => !empty($product["preorder"]),
                 "price_raw" => (float) $product["price"],
                 "tax_class_id" => (int) $product["tax_class_id"],
-                "price" => $this->currency->format(
-                    $this->tax->calculate(
-                        $product["price"],
-                        $product["tax_class_id"],
-                        $this->config->get("config_tax"),
-                    ),
-                    $this->session->data["currency"],
-                ),
-                "total" => $this->currency->format(
-                    $this->tax->calculate(
-                        $product["price"],
-                        $product["tax_class_id"],
-                        $this->config->get("config_tax"),
-                    ) * $product["quantity"],
-                    $this->session->data["currency"],
-                ),
+                "price" => (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts($product, (float) $product["quantity"])["unit"],
+                "total" => (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts($product, (float) $product["quantity"])["total"],
                 "href" => $this->url->link(
                     "product/product",
                     "product_id=" . $product["product_id"],
@@ -2979,7 +2936,7 @@ class ControllerCheckoutDockercartCheckout extends Controller
                     $gifts[] = [
                         "name"  => $gift["name"],
                         "image" => $image,
-                        "price" => $this->currency->format($this->tax->calculate($gift["price"], $product["tax_class_id"], $this->config->get("config_tax")), $this->session->data["currency"]),
+                        "price" => (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts(array("price" => $gift["price"], "tax_class_id" => $product["tax_class_id"]))["unit"],
                         "href"  => $this->url->link("product/product", "product_id=" . $gift["gift_product_id"])
                     ];
                 }

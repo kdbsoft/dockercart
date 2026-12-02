@@ -60,9 +60,9 @@ final class StoreCart {
 			$units += (float)$product['quantity'];
 
 			$product_id = (int)$product['product_id'];
-			$minimum = (float)($product['minimum'] ?? 1);
+			$minimum = \Dockercart\Catalog\QuantityPolicy::minimum($product);
 
-			if ($minimum > 0 && $quantity_per_product[$product_id] < $minimum) {
+			if ($quantity_per_product[$product_id] < $minimum) {
 				$warnings[] = [
 					'code'       => 'minimum_quantity',
 					'cart_id'    => (int)$product['cart_id'],
@@ -138,8 +138,9 @@ final class StoreCart {
 
 		$product = $this->productRow($product_id);
 
-		$minimum = (float)$product['minimum'] > 0 ? (float)$product['minimum'] : 1.0;
-		$step = (float)($product['quantity_step'] ?? 0) > 0 ? (float)($product['quantity_step'] ?? 0) : 1.0;
+		// Same minimum/step rules as the storefront (docs §30).
+		$minimum = \Dockercart\Catalog\QuantityPolicy::minimum($product);
+		$step = \Dockercart\Catalog\QuantityPolicy::step($product);
 		$preorder = !empty($product['preorder']);
 		$errors = [];
 

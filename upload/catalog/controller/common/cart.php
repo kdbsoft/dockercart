@@ -101,7 +101,10 @@ class ControllerCommonCart extends Controller {
 
 			// Display prices
 			if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-				$unit_price = $this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax'));
+				// Tax + formatting only: a cart line is already final (options, quantity
+				// discounts, BXGY) and already in the session currency (docs §29).
+				$line_amounts = (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts($product, (float)$product['quantity']);
+				$unit_price = $line_amounts['unit_taxed'];
 
 				// BXGY already applied to the cart line price by Cart::getProducts();
 				// here we only surface the original price / discount text.
@@ -125,7 +128,7 @@ class ControllerCommonCart extends Controller {
 				'option'    => $option_data,
 				'quantity'  => $this->formatQuantityValue($product['quantity']),
 				'minimum'   => $this->formatQuantityValue($product['minimum']),
-				'quantity_step' => $this->formatQuantityValue(isset($product['quantity_step']) ? $product['quantity_step'] : 1),
+				'quantity_step' => $this->formatQuantityValue(\Dockercart\Catalog\QuantityPolicy::step($product)),
 				'price'     => $price,
 				'total'     => $total,
 				'bxgy_original_price' => $bxgy_original_price_fmt,
@@ -176,7 +179,7 @@ class ControllerCommonCart extends Controller {
 					$data['gifts'][] = array(
 						'name'  => $gift['name'],
 						'image' => $gift_image,
-						'price' => $this->currency->format($this->tax->calculate($gift['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
+						'price' => (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts(array('price' => $gift['price'], 'tax_class_id' => $product['tax_class_id']))['unit'],
 						'href'  => $this->url->link('product/product', 'product_id=' . $gift['gift_product_id'])
 					);
 				}
@@ -202,9 +205,9 @@ class ControllerCommonCart extends Controller {
 	}
 
 	private function formatQuantityValue($value) {
-		$formatted = number_format((float)$value, 2, '.', '');
-
-		return rtrim(rtrim($formatted, '0'), '.');
+		// Formatting lives in QuantityPolicy (docs §30) — `format()` is the one
+		// implementation of "2", "1.5", "0.25" for every quantity on the site.
+		return \Dockercart\Catalog\QuantityPolicy::format((float)$value);
 	}
 
 	public function info() {

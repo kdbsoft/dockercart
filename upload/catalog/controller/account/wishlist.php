@@ -183,15 +183,23 @@ class ControllerAccountWishList extends Controller {
 					$quantity = (float)$variant['quantity'];
 				}
 
-				if ($quantity <= 0) {
-					$stock = $preorder
-						? $this->language->get('text_preorder')
-						: $this->language->get('text_out_of_stock');
-				} elseif ($this->config->get('config_stock_display')) {
-					$stock = $quantity;
-				} else {
-					$stock = $this->language->get('text_instock');
-				}
+				// Availability comes from the same rule as the price (docs §29); the
+				// variant overrides the product's own quantity.
+				$stock_state = \Dockercart\Catalog\PricePresenter::stockState(
+					array('preorder' => $preorder ? 1 : 0),
+					$quantity,
+					(bool)$this->config->get('config_stock_display')
+				);
+
+				$stock = \Dockercart\Catalog\PricePresenter::stockLabel(
+					(string)$stock_state,
+					array(
+						'text_instock'      => $this->language->get('text_instock'),
+						'text_preorder'     => $this->language->get('text_preorder'),
+						'text_out_of_stock' => $this->language->get('text_out_of_stock'),
+					),
+					$quantity
+				);
 
 				// Specific variant price/special via the shared calculator
 				$price_raw = (float)$product_info['price'];
@@ -211,17 +219,18 @@ class ControllerAccountWishList extends Controller {
 					}
 				}
 
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($price_raw, $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
+				// `$price_raw` / `$special_raw` are already normalised to the base currency,
+				// so only tax, visibility and formatting apply (docs §29).
+				$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present(array(
+					'price'        => $price_raw,
+					'special'      => $special_raw > 0 ? $special_raw : null,
+					'currency_id'  => 0,
+					'tax_class_id' => $product_info['tax_class_id'],
+					'call_for_price' => !empty($product_info['call_for_price']),
+				));
 
-				if ((float)$special_raw > 0) {
-					$special = $this->currency->format($this->tax->calculate($special_raw, $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$special = false;
-				}
+				$price   = $pricing['price'];
+				$special = $pricing['special'];
 
 				// Variant label: "Value1 / Value2" from the variant's option values
 				$variant_name = '';
@@ -287,7 +296,7 @@ class ControllerAccountWishList extends Controller {
 					'special'            => $special,
 					'discount'           => $discount_percent,
 					'minimum'            => $minimum,
-					'quantity_step'      => (float)($variant['quantity_step'] ?? $product_info['quantity_step']),
+					'quantity_step'      => \Dockercart\Catalog\QuantityPolicy::step(array('quantity_step' => $variant['quantity_step'] ?? ($product_info['quantity_step'] ?? 1))),
 					'rating'             => (float)$product_info['rating'],
 					'reviews'            => (int)$product_info['reviews'],
 					'rating_distribution' => isset($product_info['rating_distribution']) ? $product_info['rating_distribution'] : array(),
