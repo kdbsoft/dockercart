@@ -546,35 +546,39 @@
         {% if payment_methods or shipping_methods %}
         {# The store's real methods for this product replace the hand-written
            "delivery / warranty / returns" badges. A product that is not shipped
-           has no shipping list at all — no placeholder text either. The methods
-           are read-only information, so they carry no hover affordance. #}
-        <div id="dc-product-methods" class="mt-5 rounded-2xl border border-gray-100 bg-gray-50 p-4 space-y-4">
+           has no shipping list at all — no placeholder text either.
+
+           Payment and delivery are facts, not controls, so this is the theme's
+           list card (the same rows the product files section uses): an icon
+           tile, a label and the methods joined into one line. Chips were the
+           wrong shape — a chip promises a click, and a wrapping row of them
+           turns two short lists into a ragged tag cloud. A <dl> is the right
+           markup: every row is a label and its value. #}
+        <dl id="dc-product-methods" class="mt-4 divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 bg-white">
           {% if payment_methods %}
-          <div>
-            <p class="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-1.5">
-              <i data-lucide="wallet" class="w-4 h-4 text-blue-600"></i>{{ text_payment_methods }}
-            </p>
-            <div class="flex flex-wrap gap-2">
-              {% for method in payment_methods %}
-              <span class="inline-flex items-center px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-700">{{ method.title }}</span>
-              {% endfor %}
+          <div class="flex items-start gap-3 px-4 py-3.5">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600" aria-hidden="true">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+            </span>
+            <div class="min-w-0">
+              <dt class="text-sm font-semibold text-gray-900">{{ text_payment_methods }}</dt>
+              <dd class="text-sm leading-6 text-gray-600">{% for method in payment_methods %}{% if not loop.first %}, {% endif %}{{ method.title }}{% endfor %}</dd>
             </div>
           </div>
           {% endif %}
 
           {% if shipping_methods %}
-          <div>
-            <p class="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-1.5">
-              <i data-lucide="truck" class="w-4 h-4 text-blue-600"></i>{{ text_shipping_methods }}
-            </p>
-            <div class="flex flex-wrap gap-2">
-              {% for method in shipping_methods %}
-              <span class="inline-flex items-center px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-700">{{ method.title }}</span>
-              {% endfor %}
+          <div class="flex items-start gap-3 px-4 py-3.5">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600" aria-hidden="true">
+              <i data-lucide="truck" class="w-5 h-5"></i>
+            </span>
+            <div class="min-w-0">
+              <dt class="text-sm font-semibold text-gray-900">{{ text_shipping_methods }}</dt>
+              <dd class="text-sm leading-6 text-gray-600">{% for method in shipping_methods %}{% if not loop.first %}, {% endif %}{{ method.title }}{% endfor %}</dd>
             </div>
           </div>
           {% endif %}
-        </div>
+        </dl>
         {% endif %}
 
         {% if messenger_links and messenger_fab_status %}

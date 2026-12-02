@@ -241,7 +241,7 @@ return [
 		}
 	},
 
-	'template: option-style methods under an icon label, no placeholder text' => static function (): void {
+	'template: methods render as the theme list card, never as chips' => static function (): void {
 		$template = repo_file('upload/catalog/view/theme/dockercart/template/product/product.twig');
 
 		Assert::notContains('{% if product_features %}', $template, 'the hand-written delivery/warranty/returns badges must not render');
@@ -253,17 +253,24 @@ return [
 		Assert::contains('text_payment_methods', $template);
 		Assert::contains('text_shipping_methods', $template);
 
-		// The methods are information, not controls: no option hover, and the
-		// pills themselves are not bold — only the group labels are, like the
-		// option labels above them.
-		$start = strpos($template, 'id="dc-product-methods"');
-		$block = substr($template, $start, 1600);
+		// The methods are information, not controls. They render as the theme's
+		// list card (the same rows as the product files section): an icon tile,
+		// a bold label and one line of methods — never a clickable-looking chip
+		// and never a micro all-caps eyebrow, which this theme does not use.
+		$start = (int)strpos($template, 'id="dc-product-methods"');
+		$end = strpos($template, '{% if messenger_links and messenger_fab_status %}', $start);
+		$block = substr($template, $start, ($end === false ? $start + 2400 : $end) - $start);
 
-		Assert::notContains('option-btn', $block, 'the read-only method pills must not reuse the option hover style');
-		Assert::same(2, substr_count($block, 'font-semibold'), 'exactly the two group labels are bold');
-		Assert::notContains('font-semibold select-none', $block, 'the method pills must stay regular weight');
-		Assert::contains('class="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-1.5"', $block, 'the group label must match the option label style');
-		Assert::same(2, substr_count($block, 'text-blue-600'), 'both group icons use the richer blue');
+		Assert::contains('divide-y divide-gray-100', $block, 'the two rows are separated by the theme hairline');
+		Assert::same(2, substr_count($block, 'h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600'), 'one blue icon tile per row, like the files card');
+		Assert::same(2, substr_count($block, '<dt class="text-sm font-semibold text-gray-900">'), 'the label is the bold first line of each row');
+		Assert::same(2, substr_count($block, '<dd class="text-sm leading-6 text-gray-600">'), 'the methods are one quiet line under it');
+		Assert::same(2, substr_count($block, '{% if not loop.first %}, {% endif %}'), 'methods are joined, not repeated with a trailing comma');
+
+		Assert::notContains('option-btn', $block, 'the read-only method rows must not reuse the option hover style');
+		Assert::notContains('circle-check', $block, 'a check mark per method reads as a promise, not as information');
+		Assert::notContains('uppercase', $block, 'this theme has no all-caps micro labels');
+		Assert::notContains('inline-flex items-center px-3 py-1.5', $block, 'the methods must never render as chips/pills again');
 	},
 
 	'locales: the block labels exist in en-gb, ru-ua and uk-ua' => static function (): void {
