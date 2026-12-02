@@ -241,4 +241,27 @@ return [
 		Assert::same('not_found', StoreRoutes::match('GET', '/v1/categories/abc')['status']);
 		Assert::same('method_not_allowed', StoreRoutes::match('DELETE', '/v1/products')['status']);
 	},
+
+	'customer api: a product payload declares «цена по запросу»' => static function (): void {
+		// A client that only sees amounts cannot tell a request-only product from a
+		// priced one, and would print a price the storefront refuses to show. The
+		// flag must come from the shared rule, not from an `oc_product` copy.
+		$document = customer_api_store_openapi();
+
+		Assert::true(
+			isset($document['components']['schemas']['ProductSummary']['properties']['call_for_price']),
+			'ProductSummary must document call_for_price'
+		);
+
+		Assert::true(
+			isset($document['components']['schemas']['ProductVariants']['properties']['call_for_price']),
+			'ProductVariants must document call_for_price'
+		);
+
+		$catalog = (string)file_get_contents(UPLOAD_DIR . '/system/library/dockercart/api/store_catalog.php');
+
+		Assert::contains('PricePresenter::callForPrice(', $catalog, 'the payload must use the shared price rule');
+		Assert::contains("'call_for_price'   => \$call_for_price,", $catalog, 'the product summary must carry the flag');
+		Assert::contains("\$data['call_for_price'] = ", $catalog, 'the variant envelope must carry the flag');
+	},
 ];

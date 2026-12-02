@@ -2421,6 +2421,12 @@ storefront (`Cart\Tax::calculate()` + `config_tax`); every payload carries
 `currency_code`. `GET /v1/products/{id}` returns the full product page
 (descriptions, media, options, attributes, discounts, configurable variants,
 related/upsell/accessory) and `GET /v1/products/{id}/variants` the variant matrix.
+`call_for_price` marks a «цена по запросу» product: it is the storefront's own rule
+(`PricePresenter::callForPrice()` — the per-product flag, or the theme switch
+treating a zero price as "ask us"), and a client must render a price request
+instead of the amounts — `POST /v1/cart/items` refuses such a product exactly like
+the storefront cart does. (`price_hidden` is not exposed: the catalogue endpoints
+require a customer token, so `config_customer_price` never hides a price here.)
 The reused pricing models need the buyer's group and the request store, so
 `startup/store_api` sets `config_customer_group_id` from the principal and resolves
 `config_store_id` from the **host only** (re-applying the store-scoped settings).

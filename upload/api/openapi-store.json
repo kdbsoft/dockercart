@@ -5245,6 +5245,10 @@
             "nullable": true,
             "description": "Fixed-point money (4 decimals) in the store base currency, tax included."
           },
+          "call_for_price": {
+            "type": "boolean",
+            "description": "`true` = «цена по запросу»: show a price request instead of the amounts above. The same rule the storefront applies (the per-product flag, or the theme switch treating a zero price as \"ask us\"); such a product cannot be added to the cart."
+          },
           "currency_code": {
             "type": "string",
             "description": "Store base currency code every amount is expressed in."
@@ -5651,6 +5655,10 @@
           },
           "default_variant_id": {
             "type": "integer"
+          },
+          "call_for_price": {
+            "type": "boolean",
+            "description": "`true` = «цена по запросу» on the product level, so every variant price below is a request, not an amount (see `ProductSummary.call_for_price`)."
           },
           "options": {
             "type": "array",

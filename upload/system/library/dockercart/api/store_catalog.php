@@ -121,12 +121,26 @@ final class StoreCatalog {
 
 		$variants = new Variants($this->registry);
 
-		return $variants->forProduct($product_id, [
+		$data = $variants->forProduct($product_id, [
 			'customer_group_id' => $this->customer_group_id,
 			'normalize'         => true,
 			'tax'               => true,
 			'tax_class_id'      => (int)($rows[$product_id]['tax_class_id'] ?? 0),
 		]);
+
+		// Every variant of a «цена по запросу» product is a request, not a number:
+		// the rule is product-level, so it rides the envelope and comes from the
+		// same `PricePresenter` decision as the product payload.
+		$range = (new \ProductConfigurable($this->registry))->getAggregatedPriceRange($product_id, $this->customer_group_id);
+
+		$data['call_for_price'] = \Dockercart\Catalog\PricePresenter::callForPrice(
+			$rows[$product_id],
+			false,
+			(float)($range['min'] ?? 0),
+			$this->config('dockercart_theme_call_for_price_status')
+		);
+
+		return $data;
 	}
 
 	/**
@@ -383,6 +397,9 @@ final class StoreCatalog {
 			$price = $price_min;
 			$special = null;
 			$base_price = null;
+			// Numeric reference for the «нет цены» rule below (any currency:
+			// only the zero/non-zero answer matters).
+			$cfp_reference = (float)($range['min'] ?? 0);
 
 			$stock = $pc->getAggregatedStock($product_id);
 			$quantity = (float)($stock['total_stock'] ?? 0);
@@ -391,6 +408,7 @@ final class StoreCatalog {
 			$price = $this->money($pricing['price'] ?? ($row['price'] ?? 0), $currency_id, $tax_class_id);
 			$special = isset($pricing['special']) && $pricing['special'] !== null ? $this->money($pricing['special'], $currency_id, $tax_class_id) : null;
 			$base_price = isset($pricing['base_price']) && $pricing['base_price'] !== null ? $this->money($pricing['base_price'], $currency_id, $tax_class_id) : null;
+			$cfp_reference = (float)($pricing['base_price'] ?? $pricing['price'] ?? ($row['price'] ?? 0));
 
 			$price_min = $price;
 			$price_max = $price;
@@ -401,6 +419,20 @@ final class StoreCatalog {
 		$preorder = (int)($row['preorder'] ?? 0) === 1;
 		$discontinued = (int)($row['discontinued'] ?? 0) === 1 && $quantity <= 0 && $variants_in_stock === 0;
 		$in_stock = $quantity > 0 || $preorder || $variants_in_stock > 0;
+
+		// «Цена по запросу» is the storefront's decision, so it comes from the same
+		// rule (`PricePresenter::callForPrice()`): the per-product flag, or the
+		// theme switch treating a zero price as "ask us". A client must not print
+		// the amount above when this is true (the storefront renders a request
+		// control instead, and `StoreCart` refuses to order such a product). The
+		// catalogue endpoints require a customer token, so `config_customer_price`
+		// cannot hide a price here — `price_hidden` is always false.
+		$call_for_price = \Dockercart\Catalog\PricePresenter::callForPrice(
+			$row,
+			false,
+			(float)$cfp_reference,
+			$this->config('dockercart_theme_call_for_price_status')
+		);
 
 		$image = (string)($row['image'] ?? '');
 
@@ -415,6 +447,8 @@ final class StoreCatalog {
 			'price'            => $price,
 			'special'          => $special,
 			'base_price'       => $base_price,
+			// `true` = render a price request instead of the amount (docs §21).
+			'call_for_price'   => $call_for_price,
 			'currency_code'    => $this->baseCurrencyCode(),
 			'is_configurable'  => $is_configurable,
 			'price_min'        => $price_min,

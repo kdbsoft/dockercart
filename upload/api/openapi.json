@@ -6886,6 +6886,14 @@
           "status": {
             "type": "integer"
           },
+          "call_for_price": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "1 = «цена по запросу». Admin surface only: the amount stays as stored; a storefront client gets the flag from the customer API (`ProductSummary.call_for_price`)."
+          },
           "image": {
             "type": "string"
           },
