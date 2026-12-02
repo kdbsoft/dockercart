@@ -19,10 +19,12 @@
 
   Context:
     cfp_product_id — product the request is about (required)
+    cfp_variant_id — variant the request is about (optional; 0 = the product itself)
     cfp_btn_class  — button/link classes (the caller sizes it: header vs row)
 #}
 {% set cfp_btn_class = cfp_btn_class|default('inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700') %}
 {% set cfp_channels = call_for_price_channels|default([]) %}
+{% set cfp_variant_id = cfp_variant_id|default(0) %}
 
 {% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}
   <a href="tel:{{ call_for_price_phone|e('html_attr') }}" class="{{ cfp_btn_class }}">
@@ -39,7 +41,7 @@
     {% endfor %}
   </div>
 {% else %}
-  <button type="button" class="{{ cfp_btn_class }} dc-cfp-request-btn" data-dc-cfp-request data-product-id="{{ cfp_product_id }}">
+  <button type="button" class="{{ cfp_btn_class }} dc-cfp-request-btn" data-dc-cfp-request data-product-id="{{ cfp_product_id }}"{% if cfp_variant_id %} data-variant-id="{{ cfp_variant_id }}"{% endif %}>
     <i data-lucide="message-circle-question" width="13" height="13"></i>
     <span>{{ text_call_for_price_request|default('Request price') }}</span>
   </button>

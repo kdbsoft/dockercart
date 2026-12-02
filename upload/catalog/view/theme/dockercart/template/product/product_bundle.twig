@@ -32,7 +32,11 @@
             </div>
             <div class="min-w-0">
               <span class="text-xs font-medium text-gray-700 truncate block">{{ product.name }}</span>
+              {% if product.call_for_price %}
+              <span class="text-xs font-semibold text-gray-500">{{ text_call_for_price }}</span>
+              {% elseif product.price %}
               <span class="text-xs font-semibold text-gray-900">{{ product.price }}</span>
+              {% endif %}
             </div>
           </a>
           {% if not loop.last %}
@@ -42,6 +46,21 @@
         </div>
 
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-gray-100">
+          {% if bundle.call_for_price %}
+          {# At least one member is «цена по запросу»: the sum, the discount and
+             "you save" would be fiction and `cart.addBundle` refuses the whole
+             set (`error_call_for_price`), so the block offers the same price
+             request control as the comparison table and the cards. #}
+          <div class="flex flex-wrap items-center gap-2">
+            {% for cfp in bundle.cfp_products %}
+            {% include 'dockercart/template/product/partials/compare_cfp.twig' with {
+              cfp_product_id: cfp.product_id,
+              cfp_variant_id: cfp.variant_id,
+              cfp_btn_class: 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 sm:py-2 text-sm font-bold text-white transition hover:bg-emerald-700'
+            } %}
+            {% endfor %}
+          </div>
+          {% else %}
           <div class="flex flex-col gap-1">
           <div class="flex items-baseline gap-2 sm:gap-3 flex-wrap">
             <span class="text-base sm:text-lg font-extrabold text-red-600">{{ bundle.total_formatted }}</span>
@@ -64,6 +83,7 @@
           <span class="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-100 text-gray-500 font-semibold rounded-lg text-sm">
             <i data-lucide="circle-x" class="w-4 h-4"></i>{{ text_out_of_stock|default('Out of Stock') }}
           </span>
+          {% endif %}
           {% endif %}
         </div>
       </div>

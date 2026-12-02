@@ -1715,7 +1715,8 @@ class ControllerProductProduct extends Controller {
 			$bundle_products_info = $bundle_product_ids ? $this->model_catalog_product->getProductsByIds($bundle_product_ids) : array();
 
 			$products_data = array();
-			$original_total = 0;
+			$unit_total = 0.0;
+			$cfp_products = array();
 			$bundle_valid = true;
 			$pc_bundle = new ProductConfigurable($this->registry);
 			$calculator_bundle = new ProductPricingCalculator($this->registry);
@@ -1732,6 +1733,9 @@ class ControllerProductProduct extends Controller {
 
 				$variant_label = '';
 				$variant_stock = null;
+				// Overrides handed to PricePresenter::present() — empty means "use the
+				// (already normalised) product row".
+				$amounts = array();
 
 				if ($bp_variant_id > 0) {
 					$variant_info = $pc_bundle->getVariant($bp_variant_id);
@@ -1753,29 +1757,56 @@ class ControllerProductProduct extends Controller {
 
 					$variant_label = implode(' / ', $variant_names);
 					$variant_stock = (float)$variant_info['quantity'];
-					$pricing = $calculator_bundle->calculate($bp_product_id, $bp_variant_id, 1);
-					$bp_price = (float)$pricing['price'];
-				} else {
-					$bp_price = (float)$bp_info['price'];
 
-					if (!is_null($bp_info['special']) && (float)$bp_info['special'] < $bp_price) {
-						$bp_price = (float)$bp_info['special'];
+					// Amounts the calculator hands back are in the product's own
+					// currency; `present()` normalises them (its override contract).
+					$pricing = $calculator_bundle->calculate($bp_product_id, $bp_variant_id, 1);
+
+					if ($pricing['special'] !== null) {
+						$amounts['base'] = (float)$pricing['base_price'];
+						$amounts['special'] = (float)$pricing['special'];
+					} else {
+						$amounts['base'] = (float)$pricing['price'];
+						// `null`, not 0: a zero would read as a real (100% off) special.
+						$amounts['special'] = null;
 					}
+
+					$amounts['quantity'] = (float)$variant_info['quantity'];
 				}
 
-				$original_total += $bp_price;
+				// Every member goes through the shared price rules
+				// (PricePresenter): a bundle must not advertise a number for a
+				// «цена по запросу» product, nor prices to a guest when the store
+				// hides them — `checkout/cart/addBundle` refuses such a bundle
+				// anyway (`error_call_for_price`).
+				$presented = $price_presenter->present($bp_info, $amounts);
+
+				$member_call_for_price = (bool)$presented['call_for_price'];
+
+				if ($member_call_for_price) {
+					$cfp_products[] = array(
+						'product_id' => (int)$bp_info['product_id'],
+						'variant_id' => $bp_variant_id,
+						'name'       => $bp_info['name'] . ($variant_label !== '' ? ' — ' . $variant_label : ''),
+					);
+
+					$member_price = false;
+				} else {
+					$member_price = ($presented['special'] !== false) ? $presented['special'] : $presented['price'];
+					$unit_total += (float)$presented['unit_price_taxed'];
+				}
 
 				$bundle_href = $this->url->link('product/product', 'product_id=' . $bp_info['product_id'] . ($bp_variant_id > 0 ? '&variant_id=' . $bp_variant_id : ''));
 
 				$products_data[] = array(
-					'product_id'   => $bp_info['product_id'],
-					'variant_id'   => $bp_variant_id,
-					'name'         => $bp_info['name'] . ($variant_label !== '' ? ' — ' . $variant_label : ''),
-					'variant_label'=> $variant_label,
-					'thumb'        => $this->model_tool_image->resize($bp_info['image'], 100, 100),
-					'price'        => $this->currency->format($price_presenter->taxedAmount($bp_price, (int)$bp_info['tax_class_id']), $this->session->data['currency']),
-					'price_value'  => $bp_price,
-					'href'         => $bundle_href
+					'product_id'     => $bp_info['product_id'],
+					'variant_id'     => $bp_variant_id,
+					'name'           => $bp_info['name'] . ($variant_label !== '' ? ' — ' . $variant_label : ''),
+					'variant_label'  => $variant_label,
+					'thumb'          => $this->model_tool_image->resize($bp_info['image'], 100, 100),
+					'price'          => $member_price,
+					'call_for_price' => $member_call_for_price,
+					'href'           => $bundle_href
 				);
 			}
 
@@ -1785,12 +1816,18 @@ class ControllerProductProduct extends Controller {
 
 			if (count($products_data) >= 2) {
 				$discount_value = (float)$bundle['discount_value'];
-				$bundle_total = $original_total;
+				$has_call_for_price = !empty($cfp_products);
+
+				// Totals are only meaningful when every member has a price. With a
+				// «цена по запросу» member the sum, the discount and "you save"
+				// would all be fiction (and the bundle cannot be added to the cart
+				// at all), so the template renders the CFP control instead.
+				$bundle_total = $unit_total;
 
 				if ($bundle['discount_type'] == 'percentage') {
-					$bundle_total = $original_total * (1 - $discount_value / 100);
+					$bundle_total = $unit_total * (1 - $discount_value / 100);
 				} else {
-					$bundle_total = max(0, $original_total - $discount_value);
+					$bundle_total = max(0, $unit_total - $discount_value);
 				}
 
 				if ($bundle['discount_type'] == 'percentage') {
@@ -1823,14 +1860,22 @@ class ControllerProductProduct extends Controller {
 					'bundle_id'                 => $bundle['bundle_id'],
 					'name'                      => $bundle['name'],
 					'products'                  => $products_data,
-					'original_total'            => $original_total,
-					'total'                     => $bundle_total,
-					'original_total_formatted'  => $this->currency->format($original_total, $this->session->data['currency']),
-					'total_formatted'           => $this->currency->format($bundle_total, $this->session->data['currency']),
-					'you_save_formatted'        => $this->currency->format(max(0, $original_total - $bundle_total), $this->session->data['currency']),
+					// Member amounts are already taxed and normalised to the base
+					// currency, so the totals are formatted as they are — never taxed
+					// twice, never summed across two currencies.
+					'original_total'            => $has_call_for_price ? false : $unit_total,
+					'total'                     => $has_call_for_price ? false : $bundle_total,
+					'original_total_formatted'  => $has_call_for_price ? false : $this->currency->format($unit_total, $this->session->data['currency']),
+					'total_formatted'           => $has_call_for_price ? false : $this->currency->format($bundle_total, $this->session->data['currency']),
+					'you_save_formatted'        => $has_call_for_price ? false : $this->currency->format(max(0, $unit_total - $bundle_total), $this->session->data['currency']),
 					'discount_type'             => $bundle['discount_type'],
 					'discount_value'            => $discount_value,
-					'discount_text'             => $discount_text,
+					'discount_text'             => $has_call_for_price ? false : $discount_text,
+					'call_for_price'            => $has_call_for_price,
+					// One CFP control per unpriced member (usually exactly one): the
+					// request modal is about a single product, so a shared "ask about
+					// the set" button would not say which price it asks for.
+					'cfp_products'              => $cfp_products,
 					'all_in_stock'              => $all_in_stock,
 				);
 			}

@@ -175,6 +175,46 @@ return [
 		Assert::contains('variant_label', $controller);
 	},
 
+	// A bundle member with «цена по запросу» must never advertise a number: the
+	// block shows the label instead of a price, drops the sum/discount/«you save»
+	// and offers the shared price-request control (`cart.addBundle` refuses such
+	// a bundle anyway). All of it comes from PricePresenter, so the guest/hidden
+	// price rules apply to the block too.
+	'storefront: bundle members go through PricePresenter, not a local price sum' => static function (): void {
+		$controller = repo_file('upload/catalog/controller/product/product.php');
+
+		Assert::contains('$price_presenter->present($bp_info, $amounts)', $controller);
+		Assert::contains("'call_for_price' => \$member_call_for_price", $controller);
+		Assert::contains("'cfp_products'", $controller);
+		Assert::contains('$has_call_for_price ? false :', $controller);
+	},
+
+	'storefront: bundle block renders the CFP label and control, never a total' => static function (): void {
+		$twig = repo_file('upload/catalog/view/theme/dockercart/template/product/product_bundle.twig');
+
+		Assert::contains('{% if product.call_for_price %}', $twig);
+		Assert::contains('{{ text_call_for_price }}', $twig);
+		Assert::contains('{% if bundle.call_for_price %}', $twig);
+		Assert::contains("'dockercart/template/product/partials/compare_cfp.twig'", $twig);
+
+		// The totals and the cart action live in the priced branch only: a CFP
+		// bundle cannot be summed and can never be added.
+		$cfp_branch = substr($twig, (int)strpos($twig, '{% if bundle.call_for_price %}'));
+		$cfp_branch = substr($cfp_branch, 0, (int)strpos($cfp_branch, '{% else %}'));
+
+		Assert::notContains('onclick="cart.addBundle(', $cfp_branch);
+		Assert::notContains('bundle.total_formatted', $cfp_branch);
+		Assert::notContains('bundle.original_total_formatted', $cfp_branch);
+		Assert::notContains('bundle.discount_text', $cfp_branch);
+	},
+
+	'partials: the CFP control can target a variant' => static function (): void {
+		$partial = repo_file('upload/catalog/view/theme/dockercart/template/product/partials/compare_cfp.twig');
+
+		Assert::contains('cfp_variant_id', $partial);
+		Assert::contains('data-variant-id="{{ cfp_variant_id }}"', $partial);
+	},
+
 	'storefront: addBundle pins variant_id and rejects invalid bundles' => static function (): void {
 		$controller = repo_file('upload/catalog/controller/checkout/cart.php');
 
