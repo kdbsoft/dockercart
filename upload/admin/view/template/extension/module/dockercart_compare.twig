@@ -1,0 +1,655 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="container-fluid">
+    <div class="page-header">
+      <div class="row">
+        <div class="col-lg-8 col-xl-offset-1 col-xl-7">
+          <a href="{{ cancel }}" class="page-header__link">
+            <span class="page-header__back"><i data-lucide="arrow-left" width="20" height="20"></i></span>
+            <span class="page-header__title">{{ heading_title }}</span>
+          </a>
+        </div>
+        <div class="col-lg-4 col-xl-3">
+          <div class="pull-right">
+            <button type="submit" form="form-module" class="btn btn-primary"><i data-lucide="save" width="16" height="16"></i> {{ button_save }}</button>
+            <a href="{{ cancel }}" class="btn btn-default"><i data-lucide="x" width="16" height="16"></i> {{ button_cancel }}</a>
+          </div>
+        </div>
+      </div>
+      {% if error_warning %}
+      <div class="row">
+        <div class="col-sm-12 col-lg-12 col-xl-offset-1 col-xl-10">
+          <div class="alert alert-danger alert-dismissible"><i data-lucide="circle-alert" width="16" height="16"></i> {{ error_warning }}
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      <div id="dc-compare-alert" class="row" style="display:none;">
+        <div class="col-sm-12 col-lg-12 col-xl-offset-1 col-xl-10">
+          <div class="alert alert-info" id="dc-compare-alert-text"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-module">
+      <div class="row">
+        <div class="col-md-12 col-sm-12 col-lg-8 col-xl-offset-1 col-xl-7">
+          <div class="dcx-shell">
+            <div class="dcx-panel">
+              <div class="dcx-panel-head">
+                <div class="dcx-panel-head__icon"><i data-lucide="scale" width="18" height="18"></i></div>
+                <div>
+                  <div class="dcx-panel-title">{{ text_edit }}</div>
+                  <div class="dcx-panel-subtitle">{{ text_edit_subtitle }}</div>
+                </div>
+              </div>
+              <div class="dcx-panel-body">
+                <div class="dcx-fields">
+                  <div class="dcx-field">
+                    <label class="dcx-label" for="input-columns">{{ entry_columns }} <span data-toggle="tooltip" title="{{ help_columns }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                    <select name="module_dockercart_compare_columns" id="input-columns" class="form-control">
+                      {% for value in [1, 2, 3] %}
+                      <option value="{{ value }}" {% if module_dockercart_compare_columns == value %}selected="selected"{% endif %}>{{ value }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="dcx-field">
+                    <label class="dcx-label" for="input-rows">{{ entry_rows }} <span data-toggle="tooltip" title="{{ help_rows }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                    <input type="number" name="module_dockercart_compare_rows" value="{{ module_dockercart_compare_rows }}" id="input-rows" class="form-control" min="4" max="30" />
+                  </div>
+                  <div class="dcx-field">
+                    <label class="dcx-label" for="input-min-score">{{ entry_min_score }} <span data-toggle="tooltip" title="{{ help_min_score }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                    <input type="number" step="0.01" min="0" max="1" name="module_dockercart_compare_min_score" value="{{ module_dockercart_compare_min_score }}" id="input-min-score" class="form-control" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dcx-panel" style="margin-top:16px;">
+              <div class="dcx-panel-head">
+                <div class="dcx-panel-head__icon"><i data-lucide="list" width="18" height="18"></i></div>
+                <div>
+                  <div class="dcx-panel-title">{{ text_service_rows }}</div>
+                  <div class="dcx-panel-subtitle">{{ help_service_rows }}</div>
+                </div>
+              </div>
+              <div class="dcx-panel-body">
+                <div class="dcx-fields">
+                  <div class="dcx-field">
+                    <label class="dcx-sidebar-card__checkbox">
+                      <input type="checkbox" name="module_dockercart_compare_show_price" value="1" {% if module_dockercart_compare_show_price %}checked="checked"{% endif %} />
+                      <span>{{ entry_show_price }}</span>
+                    </label>
+                  </div>
+                  <div class="dcx-field">
+                    <label class="dcx-sidebar-card__checkbox">
+                      <input type="checkbox" name="module_dockercart_compare_show_stock" value="1" {% if module_dockercart_compare_show_stock %}checked="checked"{% endif %} />
+                      <span>{{ entry_show_stock }}</span>
+                    </label>
+                  </div>
+                  <div class="dcx-field">
+                    <label class="dcx-sidebar-card__checkbox">
+                      <input type="checkbox" name="module_dockercart_compare_show_rating" value="1" {% if module_dockercart_compare_show_rating %}checked="checked"{% endif %} />
+                      <span>{{ entry_show_rating }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dcx-panel">
+              <div class="dcx-panel-head">
+                <div class="dcx-panel-head__icon"><i data-lucide="list-tree" width="18" height="18"></i></div>
+                <div>
+                  <div class="dcx-panel-title">{{ text_attributes_card }}</div>
+                  <div class="dcx-panel-subtitle">{{ help_attributes_card }}</div>
+                </div>
+              </div>
+              <div class="dcx-panel-body">
+                <div class="dcx-compare-rules">
+                  <div class="dcx-compare-rules__toolbar">
+                    <input type="search" id="dc-rules-search" class="form-control" placeholder="{{ entry_filter_name }}" />
+                    <select id="dc-rules-group" class="form-control">
+                      <option value="">{{ text_all_groups }}</option>
+                      {% for group in compare_groups|default([]) %}
+                      <option value="{{ group }}">{{ group }}</option>
+                      {% endfor %}
+                    </select>
+                    <a href="{{ compare_unused_url }}" class="btn btn-default">
+                      <i data-lucide="eye" width="14" height="14"></i>
+                      {% if compare_show_unused %}{{ text_hide_unused }}{% else %}{{ text_show_unused }}{% endif %}
+                      ({{ compare_rules_used }}/{{ compare_rules_total }})
+                    </a>
+                    <div class="dcx-compare-rules__bulk">
+                      <select id="dc-rules-bulk" class="form-control">
+                        {% for option in compare_direction_options %}
+                        <option value="{{ option.value }}">{{ option.label }}</option>
+                        {% endfor %}
+                      </select>
+                      <button type="button" class="btn btn-default" id="dc-rules-apply-selected" data-confirm="{{ text_bulk_confirm }}">{{ button_apply_selected }}</button>
+                      <button type="button" class="btn btn-default" id="dc-rules-apply-all" data-confirm="{{ text_bulk_confirm_all }}">{{ button_apply_all }}</button>
+                    </div>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-bordered table-hover dcx-compare-rules__table">
+                      <thead>
+                        <tr>
+                          <th style="width:28px;"><input type="checkbox" id="dc-rules-all" /></th>
+                          <th>{{ column_attribute }}</th>
+                          <th style="width:190px;">{{ entry_compare_direction }}</th>
+                        </tr>
+                      </thead>
+                      <tbody id="dc-rules-body">
+                        {% for rule in compare_rules %}
+                        <tr data-name="{{ rule.name|lower }}" data-group="{{ rule.group }}">
+                          <td><input type="checkbox" class="dc-rules-check" /></td>
+                          <td>
+                            <div class="dcx-compare-rules__name">{{ rule.name }}</div>
+                            <div class="dcx-compare-rules__meta">
+                              {% if rule.group %}{{ rule.group }}{% endif %}
+                              {% if rule.products %}<span class="dcx-compare-rules__dot">&middot;</span>{{ rule.products }} {{ text_products_short }}{% endif %}
+                            </div>
+                            <div class="dcx-compare-rules__hint">
+                              {% if rule.skipped %}{{ text_auto_skipped }}{% else %}{{ text_auto_resolves }}: {{ rule.auto_label }}{% endif %}
+                            </div>
+                          </td>
+                          <td>
+                            <select name="compare_rules[{{ rule.attribute_id }}]" class="form-control dc-rules-select">
+                              {% for option in compare_direction_options %}
+                              <option value="{{ option.value }}" {% if rule.direction == option.value %}selected="selected"{% endif %}>{{ option.label }}</option>
+                              {% endfor %}
+                            </select>
+                          </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-muted">{{ text_no_attributes }}</td></tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div id="dc-rules-empty" class="text-muted" style="display:none;">{{ text_rules_filter_empty }}</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="col-md-12 col-sm-12 col-lg-4 col-xl-3">
+          <div class="dcx-shell">
+            <div class="dcx-sidebar-card">
+              <div class="dcx-sidebar-card__header">
+                <div class="dcx-sidebar-card__header-icon"><i data-lucide="power" width="16" height="16"></i></div>
+                <h3 class="dcx-sidebar-card__title">{{ text_status_card }}</h3>
+              </div>
+              <div class="dcx-sidebar-card__body">
+                <div class="dcx-sidebar-card__field">
+                  <label class="dcx-sidebar-card__label" for="input-status">{{ entry_status }}</label>
+                  <select name="module_dockercart_compare_status" id="input-status" class="form-control">
+                    {% if module_dockercart_compare_status %}
+                    <option value="1" selected="selected">{{ text_enabled }}</option>
+                    <option value="0">{{ text_disabled }}</option>
+                    {% else %}
+                    <option value="1">{{ text_enabled }}</option>
+                    <option value="0" selected="selected">{{ text_disabled }}</option>
+                    {% endif %}
+                  </select>
+                </div>
+                <div class="dcx-sidebar-card__field">
+                  <a href="{{ category_url }}" class="btn btn-default btn-block"><i data-lucide="folder-tree" width="14" height="14"></i> {{ text_categories }}</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="dcx-sidebar-card" style="margin-top:16px;">
+              <div class="dcx-sidebar-card__header">
+                <div class="dcx-sidebar-card__header-icon"><i data-lucide="activity" width="16" height="16"></i></div>
+                <h3 class="dcx-sidebar-card__title">{{ text_index_card }}</h3>
+              </div>
+              <div class="dcx-sidebar-card__body">
+                <div class="dcx-sidebar-card__field">
+                  <span class="dcx-sidebar-card__label">{{ text_pairs }}</span>
+                  <strong>{{ stats.pairs }}</strong>
+                </div>
+                <div class="dcx-sidebar-card__field">
+                  <span class="dcx-sidebar-card__label">{{ text_payloads }}</span>
+                  <strong>{{ stats.payloads }}</strong>
+                </div>
+                <div class="dcx-sidebar-card__field">
+                  <span class="dcx-sidebar-card__label">{{ text_products }}</span>
+                  <strong>{{ stats.products }}</strong>
+                </div>
+                <div class="dcx-sidebar-card__field">
+                  <span class="dcx-sidebar-card__label">{{ text_no_attributes }}</span>
+                  <strong>{{ stats.no_attributes }}</strong>
+                  {# Why a product has no block: the last run counts the three
+                     reasons apart, because "no attributes", "nothing similar
+                     enough to compare with" and "only identity attributes"
+                     need completely different fixes. #}
+                  {% if stats.no_payload is defined %}
+                  <div class="text-muted" style="font-size:11px;margin-top:4px;">
+                    {{ text_no_payload_attributes }}: {{ stats.no_payload }}
+                    &middot; {{ text_no_payload_similar }}: {{ stats.no_similar }}
+                    &middot; {{ text_no_payload_rows }}: {{ stats.too_few_rows }}
+                  </div>
+                  {% endif %}
+                </div>
+                <div class="dcx-sidebar-card__field">
+                  <span class="dcx-sidebar-card__label">{{ text_category_off }}</span>
+                  <strong>{{ stats.category_off }}</strong>
+                </div>
+                <div class="dcx-sidebar-card__field">
+                  <span class="dcx-sidebar-card__label">{{ text_last_run }}</span>
+                  <strong>{{ stats.last_run ?: text_never }}</strong>
+                </div>
+                <div class="dcx-sidebar-card__field">
+                  <label class="dcx-sidebar-card__label" for="input-schedule">{{ entry_schedule }} <span data-toggle="tooltip" title="{{ help_schedule }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                  <select name="compare_schedule" id="input-schedule" class="form-control">
+                    {% for option in compare_schedules %}
+                    <option value="{{ option.value }}" {% if compare_schedule == option.value %}selected="selected"{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                  </select>
+                  {% if task.cron_enabled is not defined %}
+                  <div class="text-danger" style="margin-top:6px;">{{ text_task_missing }}</div>
+                  {% endif %}
+                </div>
+                <div class="dcx-sidebar-card__field">
+                  <button type="button" class="btn btn-primary btn-block" id="dc-compare-recalc">
+                    <i data-lucide="refresh-cw" width="14" height="14"></i> {{ button_recalc }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-12 col-xl-offset-1 col-xl-10">
+          <div class="dcx-shell">
+            <div class="dcx-panel">
+              <div class="dcx-panel-head">
+                <div class="dcx-panel-head__icon"><i data-lucide="ruler" width="18" height="18"></i></div>
+                <div>
+                  <div class="dcx-panel-title">{{ text_units_card }}</div>
+                  <div class="dcx-panel-subtitle">{{ help_units_card }}</div>
+                </div>
+              </div>
+              <div class="dcx-panel-body">
+                <div class="dcx-compare-units">
+                  <p class="text-muted">{{ text_units_hint }}</p>
+                  <div class="table-responsive">
+                    <table class="table table-bordered table-hover dcx-compare-units__table">
+                      <thead>
+                        <tr>
+                          <th style="width:28px;"></th>
+                          <th style="width:110px;">
+                            {{ column_unit }}
+                            <span data-toggle="tooltip" title="{{ help_unit_code }}"><i data-lucide="circle-question-mark" width="13" height="13" class="text-muted"></i></span>
+                          </th>
+                          <th style="width:210px;">{{ column_family }}</th>
+                          <th style="width:146px;">
+                            {{ column_factor }}
+                            <span data-toggle="tooltip" title="{{ help_factor }}"><i data-lucide="circle-question-mark" width="13" height="13" class="text-muted"></i></span>
+                          </th>
+                          <th>
+                            {{ column_synonyms }}
+                            <span data-toggle="tooltip" title="{{ help_synonyms }}"><i data-lucide="circle-question-mark" width="13" height="13" class="text-muted"></i></span>
+                          </th>
+                          <th style="width:70px;">{{ column_unit_status }}</th>
+                          <th style="width:34px;"></th>
+                        </tr>
+                      </thead>
+                      <tbody id="dc-units-body">
+                        {% for unit in compare_units %}
+                        <tr data-unit-row>
+                          <td>
+                            <input type="hidden" name="compare_units[{{ loop.index0 }}][unit_id]" value="{{ unit.unit_id }}" />
+                            <input type="hidden" name="compare_units[{{ loop.index0 }}][sort_order]" value="{{ unit.sort_order }}" />
+                          </td>
+                          <td><input type="text" name="compare_units[{{ loop.index0 }}][unit_code]" value="{{ unit.unit_code }}" class="form-control" maxlength="32" /></td>
+                          <td>
+                            <select name="compare_units[{{ loop.index0 }}][family_code]" class="form-control dc-unit-family">
+                              {% for family in compare_unit_families %}
+                              <option value="{{ family.code }}" {% if unit.family_code == family.code %}selected="selected"{% endif %}>{{ family.label }}</option>
+                              {% endfor %}
+                              <option value="__custom" {% if unit.family_code not in compare_unit_codes|default([]) %}selected="selected"{% endif %}>{{ text_unit_family_custom }}</option>
+                            </select>
+                            <input type="text" name="compare_units[{{ loop.index0 }}][family_code_custom]" value="{{ unit.family_code not in compare_unit_codes|default([]) ? unit.family_code : '' }}" class="form-control dc-unit-family-custom" placeholder="{{ entry_family_custom }}" maxlength="32" style="margin-top:6px;{% if unit.family_code in compare_unit_codes|default([]) %}display:none;{% endif %}" />
+                          </td>
+                          <td><input type="text" inputmode="decimal" name="compare_units[{{ loop.index0 }}][factor]" value="{{ unit.factor }}" class="form-control" /></td>
+                          <td><input type="text" name="compare_units[{{ loop.index0 }}][synonyms]" value="{{ unit.synonyms|join(', ') }}" class="form-control" /></td>
+                          <td class="text-center">
+                            <input type="hidden" name="compare_units[{{ loop.index0 }}][status]" value="0" />
+                            <input type="checkbox" name="compare_units[{{ loop.index0 }}][status]" value="1" {% if unit.status %}checked="checked"{% endif %} />
+                          </td>
+                          <td class="text-center">
+                            <button type="button" class="btn btn-link dc-unit-remove" title="{{ button_remove_unit }}"><i data-lucide="trash-2" width="14" height="14"></i></button>
+                          </td>
+                        </tr>
+                        {% else %}
+                        <tr data-unit-empty><td colspan="7" class="text-muted">{{ text_no_units }}</td></tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="dcx-compare-units__actions">
+                    <button type="button" class="btn btn-default" id="dc-units-add"><i data-lucide="plus" width="14" height="14"></i> {{ button_add_unit }}</button>
+                    <button type="submit" name="compare_units_reset" value="1" class="btn btn-default" data-confirm="{{ text_units_reset_confirm }}" id="dc-units-reset"><i data-lucide="rotate-ccw" width="14" height="14"></i> {{ button_reset_units }}</button>
+                  </div>
+                </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+<script type="text/javascript">
+(function () {
+  var button = document.getElementById('dc-compare-recalc');
+  var alertBox = document.getElementById('dc-compare-alert');
+  var alertText = document.getElementById('dc-compare-alert-text');
+
+  if (!button) {
+    return;
+  }
+
+  button.addEventListener('click', function () {
+    var original = button.innerHTML;
+
+    button.disabled = true;
+    button.innerHTML = '{{ text_recalc_running }}';
+
+    fetch('{{ recalc_url }}', { credentials: 'same-origin' })
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        alertBox.style.display = '';
+        alertText.textContent = json.message || '';
+
+        if (json.success && json.stats) {
+          window.setTimeout(function () { window.location.reload(); }, 1200);
+        }
+      })
+      .catch(function () {
+        alertBox.style.display = '';
+        alertText.textContent = '{{ error_recalc }}';
+      })
+      .finally(function () {
+        button.disabled = false;
+        button.innerHTML = original;
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      });
+  });
+})();
+
+// Unit catalogue: rows are keyed by index, so adding/removing must never reuse
+// an index — a removed row stays in the DOM (hidden, delete=1) for that reason.
+(function () {
+  var body = document.getElementById('dc-units-body');
+  var add = document.getElementById('dc-units-add');
+  var reset = document.getElementById('dc-units-reset');
+  var next = body ? body.querySelectorAll('tr[data-unit-row]').length : 0;
+
+  var families = {{ compare_unit_families|json_encode|raw }};
+
+  function customFamily(row) {
+    var select = row.querySelector('.dc-unit-family');
+    var input = row.querySelector('.dc-unit-family-custom');
+
+    if (!select || !input) {
+      return;
+    }
+
+    input.style.display = select.value === '__custom' ? '' : 'none';
+  }
+
+  function wire(row) {
+    var select = row.querySelector('.dc-unit-family');
+
+    if (select) {
+      select.addEventListener('change', function () {
+        customFamily(row);
+      });
+    }
+
+    customFamily(row);
+  }
+
+  function buildRow(index) {
+    var tr = document.createElement('tr');
+    tr.setAttribute('data-unit-row', '');
+
+    var options = families.map(function (family) {
+      return '<option value="' + family.code + '">' + family.label + '</option>';
+    }).join('') + '<option value="__custom">{{ text_unit_family_custom|escape('js') }}</option>';
+
+    tr.innerHTML =
+      '<td><input type="hidden" name="compare_units[' + index + '][unit_id]" value="0" />'
+      + '<input type="hidden" name="compare_units[' + index + '][sort_order]" value="' + (1000 + index) + '" /></td>'
+      + '<td><input type="text" name="compare_units[' + index + '][unit_code]" class="form-control" maxlength="32" /></td>'
+      + '<td><select name="compare_units[' + index + '][family_code]" class="form-control dc-unit-family">' + options + '</select>'
+      + '<input type="text" name="compare_units[' + index + '][family_code_custom]" class="form-control dc-unit-family-custom" style="margin-top:6px;display:none;" maxlength="32" /></td>'
+      + '<td><input type="text" inputmode="decimal" name="compare_units[' + index + '][factor]" value="1" class="form-control" /></td>'
+      + '<td><input type="text" name="compare_units[' + index + '][synonyms]" class="form-control" /></td>'
+      + '<td class="text-center"><input type="hidden" name="compare_units[' + index + '][status]" value="0" />'
+      + '<input type="checkbox" name="compare_units[' + index + '][status]" value="1" checked="checked" /></td>'
+      + '<td class="text-center"><button type="button" class="btn btn-link dc-unit-remove" title="{{ button_remove_unit|escape('js') }}">'
+      + '<i data-lucide="trash-2" width="14" height="14"></i></button></td>';
+
+    return tr;
+  }
+
+  if (body) {
+    body.addEventListener('click', function (event) {
+      var button = event.target.closest('.dc-unit-remove');
+
+      if (!button) {
+        return;
+      }
+
+      var row = button.closest('tr[data-unit-row]');
+
+      if (!row) {
+        return;
+      }
+
+      // A stored row keeps its index and posts delete=1; a row that was never
+      // saved (unit_id = 0) is simply dropped from the DOM.
+      var id = row.querySelector('input[name$="[unit_id]"]');
+
+      if (id && id.value !== '0') {
+        var flag = document.createElement('input');
+        flag.type = 'hidden';
+        flag.name = id.name.replace('[unit_id]', '[delete]');
+        flag.value = '1';
+        row.appendChild(flag);
+        row.classList.add('dc-unit-row--deleted');
+      } else {
+        row.parentNode.removeChild(row);
+      }
+    });
+
+    body.querySelectorAll('tr[data-unit-row]').forEach(wire);
+
+    if (add) {
+      add.addEventListener('click', function () {
+        var empty = body.querySelector('tr[data-unit-empty]');
+
+        if (empty) {
+          empty.parentNode.removeChild(empty);
+        }
+
+        var row = buildRow(next++);
+        body.appendChild(row);
+        wire(row);
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+
+        var code = row.querySelector('input[name$="[unit_code]"]');
+
+        if (code) {
+          code.focus();
+        }
+      });
+    }
+  }
+
+  if (reset && reset.dataset.confirm) {
+    reset.addEventListener('click', function (event) {
+      if (!window.confirm(reset.dataset.confirm)) {
+        event.preventDefault();
+      }
+    });
+  }
+})();
+
+// Attribute rules panel: client-side filtering (a catalogue can carry hundreds of
+// attributes — a round trip per keystroke would be silly) plus two bulk actions.
+// Everything ends up in the ordinary form submit, so there is exactly one save
+// path and the schedule/columns settings are written in the same POST.
+(function () {
+  var body = document.getElementById('dc-rules-body');
+
+  if (!body) {
+    return;
+  }
+
+  var rows = Array.prototype.slice.call(body.querySelectorAll('tr[data-name]'));
+  var search = document.getElementById('dc-rules-search');
+  var group = document.getElementById('dc-rules-group');
+  var all = document.getElementById('dc-rules-all');
+  var bulk = document.getElementById('dc-rules-bulk');
+  var empty = document.getElementById('dc-rules-empty');
+
+  function visibleRows() {
+    return rows.filter(function (row) { return !row.hidden; });
+  }
+
+  function applyFilter() {
+    var needle = (search && search.value ? search.value : '').toLowerCase().trim();
+    var wanted = group ? group.value : '';
+    var shown = 0;
+
+    rows.forEach(function (row) {
+      var matches = (needle === '' || (row.getAttribute('data-name') || '').indexOf(needle) !== -1)
+        && (wanted === '' || row.getAttribute('data-group') === wanted);
+
+      row.hidden = !matches;
+
+      if (matches) {
+        shown++;
+      }
+    });
+
+    if (empty) {
+      empty.style.display = shown === 0 ? '' : 'none';
+    }
+
+    if (all) {
+      all.checked = false;
+    }
+  }
+
+  if (search) {
+    search.addEventListener('input', applyFilter);
+  }
+
+  if (group) {
+    group.addEventListener('change', applyFilter);
+  }
+
+  if (all) {
+    all.addEventListener('change', function () {
+      visibleRows().forEach(function (row) {
+        var box = row.querySelector('.dc-rules-check');
+
+        if (box) {
+          box.checked = all.checked;
+        }
+      });
+    });
+  }
+
+  function setDirection(nextRows, value) {
+    nextRows.forEach(function (row) {
+      var select = row.querySelector('.dc-rules-select');
+
+      if (select) {
+        select.value = value;
+      }
+
+      var box = row.querySelector('.dc-rules-check');
+
+      if (box) {
+        box.checked = false;
+      }
+    });
+
+    if (all) {
+      all.checked = false;
+    }
+  }
+
+  function confirmRun(rowsCount, value, message) {
+    if (value !== 'hide' || rowsCount <= 1) {
+      return true;
+    }
+
+    return window.confirm(message.replace('%s', rowsCount));
+  }
+
+  var applySelected = document.getElementById('dc-rules-apply-selected');
+
+  if (applySelected && bulk) {
+    applySelected.addEventListener('click', function () {
+      var chosen = visibleRows().filter(function (row) {
+        var box = row.querySelector('.dc-rules-check');
+
+        return box && box.checked;
+      });
+
+      if (!chosen.length) {
+        return;
+      }
+
+      if (!confirmRun(chosen.length, bulk.value, applySelected.getAttribute('data-confirm'))) {
+        return;
+      }
+
+      setDirection(chosen, bulk.value);
+    });
+  }
+
+  var applyAll = document.getElementById('dc-rules-apply-all');
+
+  if (applyAll && bulk) {
+    applyAll.addEventListener('click', function () {
+      var found = visibleRows();
+
+      if (!found.length) {
+        return;
+      }
+
+      if (!confirmRun(found.length, bulk.value, applyAll.getAttribute('data-confirm'))) {
+        return;
+      }
+
+      setDirection(found, bulk.value);
+    });
+  }
+
+  applyFilter();
+})();
+</script>
+{{ footer }}

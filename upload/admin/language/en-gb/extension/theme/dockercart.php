@@ -19,7 +19,7 @@ $_['entry_image_category']             = 'Category Image Size (W x H)';
 $_['entry_image_product']              = 'Product Image List Size (W x H)';
 $_['entry_image_additional']           = 'Additional Product Image Size (W x H)';
 $_['entry_image_related']              = 'Related Product Image Size (W x H)';
-$_['entry_image_compare']              = 'Compare Image Size (W x H)';
+$_['entry_image_compare']              = 'Comparison Image Size (W x H)';
 $_['entry_image_cart']                 = 'Cart Image Size (W x H)';
 $_['entry_image_resize_mode']          = 'Image Resize Mode';
 $_['entry_image_webp_status']           = 'Convert cache images to WebP';
@@ -44,6 +44,7 @@ $_['help_product_description_length']  = 'In list view, short description charac
 $_['help_image_resize_mode']           = 'Cover: scales and crops from center to fill the exact dimensions — no white background, best for product photos. Contain: scales to fit within the box and pads with background. Hybrid: automatically detects whether the image has a white/transparent background (contain) or fills the frame (cover) by analyzing border pixels.';
 $_['help_image_webp_status']            = 'When enabled, resized files in image/cache are generated as WebP if server GD supports it.';
 $_['help_image_webp_quality']           = 'Compression quality for generated WebP cache files. Default: 90%.';
+$_['help_image_compare']                = 'Used by both the comparison block on the product page and the comparison page. The image is shown in a 96–112 px tile, so keep this at roughly twice the tile size (224 is the default) for a sharp retina screen.';
 
 // Error
 $_['error_permission']                 = 'Warning: You do not have permission to modify Store Theme DockerCart!';

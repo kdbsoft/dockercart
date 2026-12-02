@@ -4314,3 +4314,112 @@ body .dc-address-item__default > input[type="radio"] {
 		animation: none;
 	}
 }
+
+/* Attribute rules panel (Extensions → Modules → DockerCart Compare).
+   Many attributes, one row each: the toolbar carries the filters and the bulk
+   action, the table stays scannable and scrolls on narrow screens. */
+
+/* Same table treatment as the product list (`.table-bordered` in the theme):
+   one outer frame plus horizontal row separators, no vertical grid. The theme's
+   `.table-bordered` already draws exactly that, so only the spacing the panel
+   needs is added here — do not paint a per-cell border again, it turns a dense
+   settings grid into a spreadsheet. */
+.dcx-compare-rules__table {
+	margin-bottom: 0;
+}
+
+.dcx-compare-rules__table > tbody > tr > td {
+	vertical-align: middle;
+}
+
+.dcx-compare-rules__table .dc-rules-select {
+	min-width: 150px;
+}
+
+.dcx-compare-rules__toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin-bottom: 12px;
+}
+
+.dcx-compare-rules__toolbar .form-control {
+	width: auto;
+	min-width: 160px;
+	flex: 0 1 auto;
+}
+
+.dcx-compare-rules__toolbar #dc-rules-search {
+	min-width: 240px;
+	flex: 1 1 240px;
+}
+
+.dcx-compare-rules__bulk {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-left: auto;
+}
+
+.dcx-compare-rules__name {
+	font-weight: 600;
+}
+
+.dcx-compare-rules__meta {
+	font-size: 11px;
+	color: var(--dc-text-muted, #6b7280);
+}
+
+.dcx-compare-rules__dot {
+	margin: 0 4px;
+}
+
+.dcx-compare-rules__hint {
+	font-size: 11px;
+	color: var(--dc-text-muted, #6b7280);
+	opacity: .85;
+}
+
+@media (max-width: 767px) {
+	.dcx-compare-rules__bulk {
+		margin-left: 0;
+	}
+}
+
+.dcx-compare-units__table {
+	min-width: 620px;
+	table-layout: fixed;
+}
+
+.dcx-compare-units__table > tbody > tr > td {
+	vertical-align: middle;
+}
+
+.dcx-compare-units__table .form-control {
+	font-size: 12px;
+	padding: 6px 8px;
+	height: auto;
+}
+
+.dcx-compare-units__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.dcx-compare-units .dc-unit-remove {
+	padding: 0;
+	color: var(--dc-text-muted, #6b7280);
+	border: 0;
+	background: none;
+}
+
+.dcx-compare-units .dc-unit-remove:hover {
+	color: #dc2626;
+}
+
+.dcx-compare-units tr.dc-unit-row--deleted {
+	display: none;
+}

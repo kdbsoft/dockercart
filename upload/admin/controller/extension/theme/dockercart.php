@@ -38,8 +38,8 @@ class ControllerExtensionThemeDockercart extends Controller {
 				'theme_dockercart_image_additional_height'    => 74,
 				'theme_dockercart_image_related_width'        => 80,
 				'theme_dockercart_image_related_height'       => 80,
-				'theme_dockercart_image_compare_width'        => 90,
-				'theme_dockercart_image_compare_height'       => 90,
+				'theme_dockercart_image_compare_width'        => 224,
+				'theme_dockercart_image_compare_height'       => 224,
 				'theme_dockercart_image_cart_width'           => 47,
 				'theme_dockercart_image_cart_height'          => 47
 			), $dockercart_settings);
@@ -261,7 +261,7 @@ class ControllerExtensionThemeDockercart extends Controller {
 		} elseif (isset($setting_info['theme_dockercart_image_compare_width'])) {
 			$data['theme_dockercart_image_compare_width'] = $setting_info['theme_dockercart_image_compare_width'];
 		} else {
-			$data['theme_dockercart_image_compare_width'] = 90;
+			$data['theme_dockercart_image_compare_width'] = 224;
 		}
 
 		if (isset($this->request->post['theme_dockercart_image_compare_height'])) {
@@ -269,7 +269,7 @@ class ControllerExtensionThemeDockercart extends Controller {
 		} elseif (isset($setting_info['theme_dockercart_image_compare_height'])) {
 			$data['theme_dockercart_image_compare_height'] = $setting_info['theme_dockercart_image_compare_height'];
 		} else {
-			$data['theme_dockercart_image_compare_height'] = 90;
+			$data['theme_dockercart_image_compare_height'] = 224;
 		}
 
 		if (isset($this->request->post['theme_dockercart_image_cart_width'])) {

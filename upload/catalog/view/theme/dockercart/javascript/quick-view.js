@@ -862,7 +862,10 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'compare-btn wishlist-btn block mt-2 w-8 h-8 rounded-full bg-white shadow-md border border-gray-200 flex items-center justify-center hover:bg-blue-50 transition';
-    button.setAttribute('aria-label', 'Add to compare');
+    // Localised by the header (`window.dcCompareLabel` = the `button_compare`
+    // string): a screen reader on a translated storefront must not announce an
+    // English label.
+    button.setAttribute('aria-label', window.dcCompareLabel || 'Add to compare');
     button.dataset.inCompare = isActive ? '1' : '0';
     button.dataset.key = String(key);
     button.innerHTML = '<i data-lucide="chart-no-axes-column" class="w-3.5 h-3.5 text-gray-400"></i>';

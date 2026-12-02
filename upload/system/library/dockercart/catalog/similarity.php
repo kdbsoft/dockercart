@@ -1,0 +1,1235 @@
+<?php
+/**
+ * Similar-products index: scoring, precomputation and lookup.
+ *
+ * The product page never computes similarity itself. This class
+ *
+ *   - scores product pairs from six signals (spec overlap, price corridor,
+ *     category overlap, brand, co-view and co-purchase behaviour) plus the
+ *     manually pinned `oc_product_similar` pairs,
+ *   - keeps the top-N pairs per product in `oc_dockercart_product_similarity`,
+ *   - prebuilds the ready-to-render comparison payload per language in
+ *     `oc_dockercart_product_compare` (see Dockercart\Catalog\Comparison),
+ *   - and answers the storefront with one indexed SELECT (`forProduct()`).
+ *
+ * Candidates are bounded (per-product candidate cap, per-batch category
+ * partitioning) so a large catalogue degrades into more batches instead of one
+ * unbounded self-join. Weights are constants, exactly like Delivery::limits(),
+ * so the formula is testable and documented in one place.
+ *
+ * @package    DockerCart
+ * @subpackage Library
+ */
+
+declare(strict_types=1);
+
+namespace Dockercart\Catalog;
+
+final class Similarity {
+	/** Score weights; they sum to 1.0 (before bonuses/penalties). */
+	public const WEIGHTS = array(
+		'spec'     => 0.40,
+		'price'    => 0.20,
+		'category' => 0.10,
+		'brand'    => 0.10,
+		'views'    => 0.15,
+		'orders'   => 0.05,
+	);
+
+	/** Manually pinned pairs (`oc_product_similar`) are always worth showing. */
+	public const MANUAL_BONUS = 0.30;
+
+	/** Out-of-stock substitutes are worse; in-stock ones are better. */
+	public const STOCK_BONUS = 0.10;
+
+	public const OUT_OF_STOCK_PENALTY = 0.15;
+
+	/** Candidates considered per product when building pairs. */
+	public const CANDIDATES = 300;
+
+	/** Pairs written per product. */
+	public const TOP_N = 12;
+
+	/** Pairs below this score are not stored at all. */
+	public const MIN_STORE_SCORE = 0.30;
+
+	/** The storefront ignores rows older than this. */
+	public const STALE_DAYS = 14;
+
+	/**
+	 * Rows the worker has not refreshed for this many days are deleted at the
+	 * start of a run (a product that vanished from the catalogue, or one whose
+	 * whole category was switched off). Deliberately much shorter than
+	 * `STALE_DAYS`: this is the worker's own garbage collection, not the
+	 * storefront's staleness bound — the storefront falls back to the live build
+	 * for `STALE_DAYS`, while the worker simply removes what two runs should have
+	 * refreshed long ago.
+	 */
+	public const CLEANUP_DAYS = 2;
+
+	/** Products per payload-building chunk. */
+	public const PAYLOAD_CHUNK = 150;
+
+	/** @var \DB */
+	private $db;
+
+	/** @var \Config */
+	private $config;
+
+	/** @var \Log|null */
+	private $log;
+
+	public function __construct(\Registry $registry) {
+		$this->db = $registry->get('db');
+		$this->config = $registry->get('config');
+		$this->log = $registry->get('log');
+	}
+
+	// ────────────────────────────────────────────────────────────
+	//  Pure scoring helpers (unit-tested without a database)
+	// ────────────────────────────────────────────────────────────
+
+	/**
+	 * Jaccard index: shared / union, guarded against empty sets.
+	 *
+	 * @param float $shared
+	 * @param float $a_total
+	 * @param float $b_total
+	 * @return float
+	 */
+	public static function jaccard(float $shared, float $a_total, float $b_total): float {
+		$union = $a_total + $b_total - $shared;
+
+		if ($union <= 0) {
+			return 0.0;
+		}
+
+		return max(0.0, min(1.0, $shared / $union));
+	}
+
+	/**
+	 * Cosine-style similarity for behavioural counts.
+	 *
+	 * @param float $shared
+	 * @param float $a_total
+	 * @param float $b_total
+	 * @return float
+	 */
+	public static function cosine(float $shared, float $a_total, float $b_total): float {
+		if ($shared <= 0 || $a_total <= 0 || $b_total <= 0) {
+			return 0.0;
+		}
+
+		return max(0.0, min(1.0, $shared / sqrt($a_total * $b_total)));
+	}
+
+	/**
+	 * Price proximity: 1.0 for the same price, 0.0 at a 3× gap and beyond.
+	 *
+	 * @param float $a
+	 * @param float $b
+	 * @return float
+	 */
+	public static function priceScore(float $a, float $b): float {
+		if ($a <= 0 || $b <= 0) {
+			return 0.0;
+		}
+
+		$ratio = abs(log($a / $b));
+
+		return max(0.0, 1.0 - $ratio / log(3.0));
+	}
+
+	/**
+	 * Combine the component scores into the final 0..1 ranking.
+	 *
+	 * @param array<string, float> $parts spec, price, category, brand, views,
+	 *        orders (each 0..1), in_stock (bool), manual (bool)
+	 * @return float
+	 */
+	public static function score(array $parts): float {
+		$total = 0.0;
+
+		foreach (self::WEIGHTS as $key => $weight) {
+			$value = (float)($parts[$key] ?? 0.0);
+			$total += $weight * max(0.0, min(1.0, $value));
+		}
+
+		$total += !empty($parts['in_stock']) ? self::STOCK_BONUS : -self::OUT_OF_STOCK_PENALTY;
+		$total += !empty($parts['manual']) ? self::MANUAL_BONUS : 0.0;
+
+		return round(max(0.0, min(1.0, $total)), 4);
+	}
+
+	/**
+	 * Decide whether a cached/rendered payload has to be rebuilt.
+	 *
+	 * @param array $rows rows of `oc_dockercart_product_compare` (0 or 1 is enough)
+	 * @param int   $now
+	 * @return bool
+	 */
+	public static function isStale(array $rows, int $now = 0): bool {
+		if (!$rows) {
+			return true;
+		}
+
+		$now = $now ?: time();
+		$oldest = null;
+
+		foreach ($rows as $row) {
+			$stamp = isset($row['date_modified']) ? strtotime((string)$row['date_modified']) : false;
+
+			if ($stamp === false) {
+				return true;
+			}
+
+			if ($oldest === null || $stamp < $oldest) {
+				$oldest = $stamp;
+			}
+		}
+
+		return ($now - (int)$oldest) > self::STALE_DAYS * 86400;
+	}
+
+	/** Hard cap on competitor columns (the table is unusable beyond this). */
+	public const MAX_COLUMNS = 3;
+
+	/**
+	 * Normalised payload-shaping settings.
+	 *
+	 * The worker, the storefront fallback and the cache guard all read them from
+	 * here, so a value can never be normalised one way in one place and another
+	 * way elsewhere (that would make every fingerprint mismatch and silently
+	 * disable the fast path).
+	 *
+	 * @param \Config $config
+	 * @return array{columns:int,rows:int,min_score:float,fingerprint:string}
+	 */
+	public static function payloadSettings($config): array {
+		$columns = (int)($config->get('module_dockercart_compare_columns') ?? 0);
+
+		if ($columns <= 0) {
+			$columns = 2;
+		}
+
+		$columns = max(1, min(self::MAX_COLUMNS, $columns));
+
+		$rows = (int)($config->get('module_dockercart_compare_rows') ?? 0);
+
+		if ($rows <= 0) {
+			$rows = Comparison::VISIBLE_DEFAULT;
+		}
+
+		$rows = max(Comparison::MIN_SPEC_ROWS, $rows);
+
+		$min_score = $config->has('module_dockercart_compare_min_score')
+			? (float)$config->get('module_dockercart_compare_min_score')
+			: 0.35;
+
+		$min_score = max(0.0, min(1.0, $min_score));
+
+		return array(
+			'columns'     => $columns,
+			'rows'        => $rows,
+			'min_score'   => $min_score,
+			'fingerprint' => self::settingsFingerprint($columns, $rows, $min_score),
+		);
+	}
+
+	/**
+	 * Fingerprint of the settings that shape a payload (columns, visible rows,
+	 * minimum score). The worker stamps it into every payload; the storefront
+	 * discards a payload whose fingerprint no longer matches the configuration,
+	 * so a settings change takes effect immediately instead of at the next
+	 * nightly rebuild.
+	 *
+	 * @param int   $columns
+	 * @param int   $rows
+	 * @param float $min_score
+	 * @return string
+	 */
+	public static function settingsFingerprint(int $columns, int $rows, float $min_score): string {
+		return substr(md5($columns . '|' . $rows . '|' . number_format($min_score, 4, '.', '')), 0, 12);
+	}
+
+	/**
+	 * Drop the prepared payloads and bump the index stamp.
+	 *
+	 * Used when the module settings change shape (columns/rows/min score): the
+	 * storefront then falls back to the live build — still correct, a few queries
+	 * more — until the worker (or the "rebuild now" button) refills the table.
+	 *
+	 * @return void
+	 */
+	public function invalidate(): void {
+		$this->db->query("DELETE FROM `" . DB_PREFIX . "dockercart_product_compare`");
+
+		$this->touchStamp();
+	}
+
+	// ────────────────────────────────────────────────────────────
+	//  Storefront lookup
+	// ────────────────────────────────────────────────────────────
+
+	/**
+	 * Top similar products for one product, in-stock first.
+	 *
+	 * @param int   $product_id
+	 * @param int   $limit
+	 * @param float $min_score
+	 * @return array<int, array{product_id:int, score:float, reason:string}>
+	 */
+	public function forProduct(int $product_id, int $limit = self::TOP_N, float $min_score = 0.0): array {
+		$product_id = (int)$product_id;
+		$limit = max(1, (int)$limit);
+		$store_id = (int)($this->config->get('config_store_id') ?? 0);
+
+		if ($product_id <= 0) {
+			return array();
+		}
+
+		$query = $this->db->query(
+			"SELECT s.similar_id AS product_id, s.score, s.reason
+			 FROM `" . DB_PREFIX . "dockercart_product_similarity` s
+			 JOIN `" . DB_PREFIX . "product` p ON (p.product_id = s.similar_id AND p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0')
+			 JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = s.similar_id AND p2s.store_id = '" . $store_id . "')
+			 WHERE s.product_id = '" . $product_id . "'
+			   AND s.score >= '" . (float)max(0.0, min(1.0, $min_score)) . "'
+			   AND s.similar_id <> '" . $product_id . "'
+			 ORDER BY (p.quantity <= 0 AND p.preorder = '0') ASC, s.score DESC, s.similar_id ASC
+			 LIMIT " . $limit
+		);
+
+		$rows = array();
+
+		foreach ($query->rows as $row) {
+			$rows[] = array(
+				'product_id' => (int)$row['product_id'],
+				'score'      => (float)$row['score'],
+				'reason'     => (string)$row['reason'],
+			);
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Stored payload for one product/language (null when absent or stale).
+	 *
+	 * @param int $product_id
+	 * @param int $language_id
+	 * @return array{payload:array<string,mixed>,rows_total:int,source:string}|null
+	 */
+	public function payload(int $product_id, int $language_id) {
+		$query = $this->db->query(
+			"SELECT payload, rows_total, source, date_modified
+			 FROM `" . DB_PREFIX . "dockercart_product_compare`
+			 WHERE product_id = '" . (int)$product_id . "' AND language_id = '" . (int)$language_id . "'"
+		);
+
+		if (!$query->num_rows) {
+			return null;
+		}
+
+		$row = $query->row;
+
+		if (self::isStale(array($row))) {
+			return null;
+		}
+
+		$payload = json_decode((string)$row['payload'], true);
+
+		if (!is_array($payload) || empty($payload['rows']) || empty($payload['columns'])) {
+			return null;
+		}
+
+		return array(
+			'payload'    => $payload,
+			'rows_total' => (int)$row['rows_total'],
+			'source'     => (string)$row['source'],
+		);
+	}
+
+	/**
+	 * Index version, used in the storefront cache key.
+	 *
+	 * @return int
+	 */
+	public function stamp(): int {
+		return (int)($this->config->get('dockercart_compare_index_stamp') ?? 0);
+	}
+
+	/**
+	 * Counters for the admin statistics card.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function indexStats(): array {
+		$stats = array(
+			'pairs'          => 0,
+			'payloads'       => 0,
+			'products'       => 0,
+			'indexed'        => 0,
+			'no_attributes'  => 0,
+			'no_payload'     => 0,
+			'no_similar'     => 0,
+			'too_few_rows'   => 0,
+			'category_off'   => 0,
+			'last_run'       => '',
+			'last_seconds'   => 0,
+			'stamp'          => $this->stamp(),
+		);
+
+		$pairs = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "dockercart_product_similarity`");
+		$stats['pairs'] = (int)($pairs->row['total'] ?? 0);
+
+		$payloads = $this->db->query("SELECT COUNT(*) AS total, MAX(date_modified) AS last_run FROM `" . DB_PREFIX . "dockercart_product_compare`");
+		$stats['payloads'] = (int)($payloads->row['total'] ?? 0);
+		$stats['last_run'] = (string)($payloads->row['last_run'] ?? '');
+
+		$products = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` p JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '0') WHERE p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0'");
+		$stats['products'] = (int)($products->row['total'] ?? 0);
+
+		$indexed = $this->db->query("SELECT COUNT(DISTINCT product_id) AS total FROM `" . DB_PREFIX . "dockercart_product_compare`");
+		$stats['indexed'] = (int)($indexed->row['total'] ?? 0);
+
+		$stats['no_attributes'] = max(0, $stats['products'] - $stats['indexed']);
+
+		$meta = $this->db->query("SELECT `value` FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'dockercart_compare_last_run' ORDER BY setting_id DESC LIMIT 1");
+
+		if ($meta->num_rows) {
+			$decoded = json_decode((string)$meta->row['value'], true);
+
+			if (is_array($decoded)) {
+				$stats['category_off'] = (int)($decoded['category_off'] ?? 0);
+				// The last run knows *why* a product produced no payload; the
+				// arithmetic above can only say "some products have no block".
+				$stats['no_payload'] = (int)($decoded['no_attributes'] ?? 0);
+				$stats['no_similar'] = (int)($decoded['no_similar'] ?? 0);
+				$stats['too_few_rows'] = (int)($decoded['too_few_rows'] ?? 0);
+				$stats['last_seconds'] = (float)($decoded['seconds'] ?? 0);
+				$stats['last_run'] = (string)($decoded['date'] ?? $stats['last_run']);
+			}
+		}
+
+		return $stats;
+	}
+
+	// ────────────────────────────────────────────────────────────
+	//  Rebuild (scheduler worker)
+	// ────────────────────────────────────────────────────────────
+
+	/**
+	 * Rebuild pairs + payloads.
+	 *
+	 * @param array $options product_id (int), languages (int[]), verbose (callable|null)
+	 * @return array<string, mixed> run statistics
+	 */
+	public function rebuild(array $options = array()): array {
+		$started = microtime(true);
+		$product_id = (int)($options['product_id'] ?? 0);
+		$verbose = $options['verbose'] ?? null;
+
+		$language_id = (int)($this->config->get('config_language_id') ?? 1);
+
+		$stats = array(
+			'pairs'         => 0,
+			'products'      => 0,
+			'payloads'      => 0,
+			'no_attributes' => 0,
+			'no_similar'    => 0,
+			'too_few_rows'  => 0,
+			'category_off'  => 0,
+			'batches'       => 0,
+			'seconds'       => 0.0,
+		);
+
+		$this->createHelperTables($language_id);
+
+		$targets = $this->targetProductIds($product_id);
+
+		$stats['products'] = count($targets);
+
+		$this->say($verbose, 'targets: ' . count($targets));
+
+		if ($targets) {
+			$batches = $this->candidateBatches($targets);
+
+			foreach ($batches as $batch) {
+				$stats['batches']++;
+
+				$pairs = $this->scoreBatch($batch);
+				$stats['pairs'] += $pairs;
+
+				$this->say($verbose, 'batch ' . $stats['batches'] . ': ' . count($batch) . ' products, ' . $pairs . ' pairs');
+			}
+
+			$payload_stats = $this->buildPayloads($targets, $options, $verbose);
+
+			$stats['payloads'] = $payload_stats['payloads'];
+			$stats['no_attributes'] = $payload_stats['no_attributes'];
+			$stats['no_similar'] = $payload_stats['no_similar'];
+			$stats['too_few_rows'] = $payload_stats['too_few_rows'];
+			$stats['category_off'] = $payload_stats['category_off'];
+		}
+
+		$stats['seconds'] = round(microtime(true) - $started, 2);
+
+		// Cleanup runs *after* the rebuild, not before: it drops rows that two
+		// runs should already have refreshed, and deleting them up front made a
+		// rebuild that died half-way (a timeout on the admin's «Rebuild now», a
+		// killed CLI run) leave the storefront without prepared payloads until
+		// the next successful run. Everything written by this run carries NOW(),
+		// so it can never be swept by its own cleanup.
+		$this->cleanupOrphans();
+
+		$this->touchStamp();
+		$this->recordRun($stats);
+
+		return $stats;
+	}
+
+	/**
+	 * Visible product ids of the default store.
+	 *
+	 * @param int $product_id 0 = all
+	 * @return array<int, int>
+	 */
+	private function targetProductIds(int $product_id): array {
+		$sql = "SELECT p.product_id FROM `" . DB_PREFIX . "product` p
+			JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '0')
+			WHERE p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0'";
+
+		if ($product_id > 0) {
+			$sql .= " AND p.product_id = '" . $product_id . "'";
+		}
+
+		$sql .= " ORDER BY p.product_id ASC";
+
+		$ids = array();
+
+		foreach ($this->db->query($sql)->rows as $row) {
+			$ids[] = (int)$row['product_id'];
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Split targets into batches: one global batch for a small catalogue,
+	 * otherwise one batch per category so the pair self-join stays bounded.
+	 *
+	 * @param array<int, int> $targets
+	 * @return array<int, array<int, int>>
+	 */
+	private function candidateBatches(array $targets): array {
+		if (count($targets) <= self::CANDIDATES) {
+			return array($targets);
+		}
+
+		$in = implode(',', array_map('intval', $targets));
+
+		$query = $this->db->query(
+			"SELECT p2c.category_id, COUNT(*) AS total
+			 FROM `" . DB_PREFIX . "product_to_category` p2c
+			 JOIN `" . DB_PREFIX . "category` c ON (c.category_id = p2c.category_id)
+			 WHERE p2c.product_id IN (" . $in . ")
+			 GROUP BY p2c.category_id
+			 HAVING total > 1
+			 ORDER BY total DESC, p2c.category_id ASC"
+		);
+
+		$batches = array();
+
+		foreach ($query->rows as $row) {
+			$category_id = (int)$row['category_id'];
+
+			$products = $this->db->query(
+				"SELECT p2c.product_id FROM `" . DB_PREFIX . "product_to_category` p2c WHERE p2c.category_id = '" . $category_id . "' AND p2c.product_id IN (" . $in . ")"
+			);
+
+			$batch = array();
+
+			foreach ($products->rows as $product) {
+				$batch[] = (int)$product['product_id'];
+			}
+
+			$batch = array_values(array_unique($batch));
+
+			if (count($batch) > 1) {
+				$batches[] = $batch;
+			}
+		}
+
+		// Products without a category never share a category — no candidates.
+		return $batches;
+	}
+
+	/**
+	 * Score every candidate pair of one batch and write the top-N pairs of each
+	 * product to `oc_dockercart_product_similarity`.
+	 *
+	 * @param array<int, int> $batch
+	 * @return int pairs written
+	 */
+	private function scoreBatch(array $batch): int {
+		$in = implode(',', array_map('intval', $batch));
+
+		foreach (array('dc_sim_pairs', 'dc_sim_spec', 'dc_sim_view', 'dc_sim_order', 'dc_sim_cat') as $table) {
+			$this->db->query("DELETE FROM `" . $table . "`");
+		}
+
+		$this->db->query(
+			"INSERT IGNORE INTO `dc_sim_pairs` (product_id, similar_id)
+			 SELECT product_id, similar_id FROM (
+				SELECT a.product_id, b.product_id AS similar_id,
+				       ROW_NUMBER() OVER (PARTITION BY a.product_id ORDER BY t.view_total DESC, t.product_id ASC) AS rn
+				FROM `" . DB_PREFIX . "product_to_category` a
+				JOIN `" . DB_PREFIX . "product_to_category` b ON (b.category_id = a.category_id AND b.product_id <> a.product_id)
+				JOIN `dc_sim_totals` t ON (t.product_id = b.product_id)
+				JOIN `dc_sim_totals` own ON (own.product_id = a.product_id)
+				WHERE a.product_id IN (" . $in . ")
+			 ) ranked
+			 WHERE ranked.rn <= " . self::CANDIDATES
+		);
+
+		// Manually pinned pairs count even across categories.
+		$this->db->query(
+			"INSERT IGNORE INTO `dc_sim_pairs` (product_id, similar_id)
+			 SELECT m.product_id, m.similar_id FROM `dc_sim_manual` m
+			 JOIN `dc_sim_totals` t ON (t.product_id = m.similar_id)
+			 WHERE m.product_id IN (" . $in . ")"
+		);
+
+		$pair_count = (int)($this->db->query("SELECT COUNT(*) AS total FROM `dc_sim_pairs`")->row['total'] ?? 0);
+
+		if ($pair_count === 0) {
+			return 0;
+		}
+
+		$language_id = (int)($this->config->get('config_language_id') ?? 1);
+
+		$this->db->query(
+			"INSERT IGNORE INTO `dc_sim_spec` (product_id, similar_id, shared)
+			 SELECT p.product_id, p.similar_id,
+			        COUNT(DISTINCT CONCAT(pa1.attribute_id, '|', LOWER(TRIM(pa1.text)))) AS shared
+			 FROM `dc_sim_pairs` p
+			 JOIN `" . DB_PREFIX . "product_attribute` pa1 ON (pa1.product_id = p.product_id AND pa1.language_id = '" . $language_id . "')
+			 JOIN `" . DB_PREFIX . "product_attribute` pa2 ON (pa2.product_id = p.similar_id AND pa2.language_id = '" . $language_id . "'
+			      AND pa2.attribute_id = pa1.attribute_id AND LOWER(TRIM(pa2.text)) = LOWER(TRIM(pa1.text)))
+			 GROUP BY p.product_id, p.similar_id"
+		);
+
+		$this->db->query(
+			"INSERT IGNORE INTO `dc_sim_cat` (product_id, similar_id, shared)
+			 SELECT p.product_id, p.similar_id, COUNT(DISTINCT c2.category_id) AS shared
+			 FROM `dc_sim_pairs` p
+			 JOIN `" . DB_PREFIX . "product_to_category` c1 ON (c1.product_id = p.product_id)
+			 JOIN `" . DB_PREFIX . "product_to_category` c2 ON (c2.product_id = p.similar_id AND c2.category_id = c1.category_id)
+			 GROUP BY p.product_id, p.similar_id"
+		);
+
+		$this->db->query(
+			"INSERT IGNORE INTO `dc_sim_view` (product_id, similar_id, shared)
+			 SELECT p.product_id, p.similar_id, COUNT(*) AS shared
+			 FROM `dc_sim_pairs` p
+			 JOIN `dc_sim_viewer` v1 ON (v1.product_id = p.product_id)
+			 JOIN `dc_sim_viewer` v2 ON (v2.viewer_key = v1.viewer_key AND v2.product_id = p.similar_id)
+			 GROUP BY p.product_id, p.similar_id"
+		);
+
+		$this->db->query(
+			"INSERT IGNORE INTO `dc_sim_order` (product_id, similar_id, shared)
+			 SELECT p.product_id, p.similar_id, COUNT(*) AS shared
+			 FROM `dc_sim_pairs` p
+			 JOIN `dc_sim_ordered` o1 ON (o1.product_id = p.product_id)
+			 JOIN `dc_sim_ordered` o2 ON (o2.order_id = o1.order_id AND o2.product_id = p.similar_id)
+			 GROUP BY p.product_id, p.similar_id"
+		);
+
+		$weights = self::WEIGHTS;
+
+		$spec_expr = "IF(GREATEST(0, ta.spec_total + tb.spec_total - COALESCE(sp.shared, 0)) > 0,
+			COALESCE(sp.shared, 0) / GREATEST(0, ta.spec_total + tb.spec_total - COALESCE(sp.shared, 0)), 0)";
+
+		$price_expr = "IF(ta.base_price > 0 AND tb.base_price > 0,
+			GREATEST(0, 1 - ABS(LN(ta.base_price / tb.base_price)) / LN(3)), 0)";
+
+		$cat_expr = "IF(GREATEST(0, ta.cat_total + tb.cat_total - COALESCE(cs.shared, 0)) > 0,
+			COALESCE(cs.shared, 0) / GREATEST(0, ta.cat_total + tb.cat_total - COALESCE(cs.shared, 0)), 0)";
+
+		$brand_expr = "IF(ta.manufacturer_id > 0 AND ta.manufacturer_id = tb.manufacturer_id, 1, 0)";
+
+		$view_expr = "IF(ta.view_total > 0 AND tb.view_total > 0,
+			COALESCE(vs.shared, 0) / SQRT(ta.view_total * tb.view_total), 0)";
+
+		$order_expr = "IF(ta.order_total > 0 AND tb.order_total > 0,
+			COALESCE(os.shared, 0) / SQRT(ta.order_total * tb.order_total), 0)";
+
+		$score_expr = "
+			GREATEST(0, LEAST(1,
+				" . $weights['spec'] . " * (" . $spec_expr . ")
+				+ " . $weights['price'] . " * (" . $price_expr . ")
+				+ " . $weights['category'] . " * (" . $cat_expr . ")
+				+ " . $weights['brand'] . " * (" . $brand_expr . ")
+				+ " . $weights['views'] . " * (" . $view_expr . ")
+				+ " . $weights['orders'] . " * (" . $order_expr . ")
+				+ IF(tb.in_stock = 1, " . self::STOCK_BONUS . ", -" . self::OUT_OF_STOCK_PENALTY . ")
+			))";
+
+		$reason_expr = "CASE
+			WHEN m.similar_id IS NOT NULL THEN 'manual'
+			WHEN COALESCE(sp.shared, 0) > 0 THEN 'spec'
+			WHEN COALESCE(vs.shared, 0) > 0 OR COALESCE(os.shared, 0) > 0 THEN 'behavior'
+			ELSE 'category'
+		END";
+
+		$components = "
+			SELECT p.product_id, p.similar_id,
+			       " . $spec_expr . " AS spec_score,
+			       " . $price_expr . " AS price_score,
+			       " . $brand_expr . " AS brand_score,
+			       COALESCE(vs.shared, 0) AS co_view,
+			       COALESCE(os.shared, 0) AS co_purchase,
+			       " . $reason_expr . " AS reason,
+			       LEAST(1, (" . $score_expr . ") + IF(m.similar_id IS NOT NULL, " . self::MANUAL_BONUS . ", 0)) AS score
+			FROM `dc_sim_pairs` p
+			JOIN `dc_sim_totals` ta ON (ta.product_id = p.product_id)
+			JOIN `dc_sim_totals` tb ON (tb.product_id = p.similar_id)
+			LEFT JOIN `dc_sim_spec` sp ON (sp.product_id = p.product_id AND sp.similar_id = p.similar_id)
+			LEFT JOIN `dc_sim_cat` cs ON (cs.product_id = p.product_id AND cs.similar_id = p.similar_id)
+			LEFT JOIN `dc_sim_view` vs ON (vs.product_id = p.product_id AND vs.similar_id = p.similar_id)
+			LEFT JOIN `dc_sim_order` os ON (os.product_id = p.product_id AND os.similar_id = p.similar_id)
+			LEFT JOIN `dc_sim_manual` m ON (m.product_id = p.product_id AND m.similar_id = p.similar_id)";
+
+		// Stage the winners first: an INSERT..SELECT ... ON DUPLICATE KEY UPDATE
+		// counts updated rows twice, so the staged table is also what makes the
+		// run statistics truthful.
+		$this->db->query("DELETE FROM `dc_sim_top`");
+
+		$this->db->query(
+			"INSERT INTO `dc_sim_top`
+				(product_id, similar_id, score, spec_score, price_score, brand_score, co_view, co_purchase, reason)
+			 SELECT product_id, similar_id, score, spec_score, price_score, brand_score, co_view, co_purchase, reason
+			 FROM (
+				SELECT c.*, ROW_NUMBER() OVER (PARTITION BY c.product_id ORDER BY c.score DESC, c.similar_id ASC) AS rn
+				FROM (" . $components . ") c
+				WHERE c.score >= " . self::MIN_STORE_SCORE . "
+			 ) ranked
+			 WHERE ranked.rn <= " . self::TOP_N
+		);
+
+		$staged = (int)($this->db->query("SELECT COUNT(*) AS total FROM `dc_sim_top`")->row['total'] ?? 0);
+
+		if ($staged > 0) {
+			$this->db->query(
+				"INSERT INTO `" . DB_PREFIX . "dockercart_product_similarity`
+					(product_id, similar_id, score, spec_score, price_score, brand_score, co_view, co_purchase, reason, date_modified)
+				 SELECT product_id, similar_id, score, spec_score, price_score, brand_score, co_view, co_purchase, reason, NOW()
+				 FROM `dc_sim_top`
+				 ON DUPLICATE KEY UPDATE
+					score = VALUES(score),
+					spec_score = VALUES(spec_score),
+					price_score = VALUES(price_score),
+					brand_score = VALUES(brand_score),
+					co_view = VALUES(co_view),
+					co_purchase = VALUES(co_purchase),
+					reason = VALUES(reason),
+					date_modified = NOW()"
+			);
+		}
+
+		return $staged;
+	}
+
+	/**
+	 * Build the per-language comparison payloads for the given products.
+	 *
+	 * @param array<int, int> $targets
+	 * @param array           $options
+	 * @param callable|null   $verbose
+	 * @return array{payloads:int,no_attributes:int,category_off:int}
+	 */
+	private function buildPayloads(array $targets, array $options, $verbose): array {
+		$stats = array('payloads' => 0, 'no_attributes' => 0, 'no_similar' => 0, 'too_few_rows' => 0, 'category_off' => 0);
+
+		$languages = !empty($options['languages']) ? array_map('intval', (array)$options['languages']) : $this->activeLanguageIds();
+
+		$payload_settings = self::payloadSettings($this->config);
+
+		$min_score = (float)$payload_settings['min_score'];
+		$visible_rows = (int)$payload_settings['rows'];
+		$columns_limit = (int)$payload_settings['columns'];
+
+		$visibility = $this->productVisibilityMap();
+
+		// Comparison rules (`oc_attribute.compare_direction`) are loaded once per
+		// run, not per product: the storefront's live fallback reads the very same
+		// map, so a hidden or "bigger is better" attribute behaves identically in
+		// both paths.
+		$rules = AttributeRules::load($this->db);
+
+		// One read of the editable unit catalogue for the whole payload run:
+		// every language/product must use the same factors and spellings.
+		$units = UnitCatalog::load($this->db);
+
+		foreach (array_chunk($targets, self::PAYLOAD_CHUNK) as $chunk) {
+			$modified = $this->productModifiedAt(array_map('intval', $chunk));
+
+			foreach ($languages as $language_id) {
+				$attributes = $this->attributesByProduct(array_map('intval', $chunk), (int)$language_id);
+				$payloads = array();
+
+				foreach ($chunk as $product_id) {
+					$product_id = (int)$product_id;
+
+					if (empty($visibility[$product_id])) {
+						$stats['category_off']++;
+
+						continue;
+					}
+
+					if (empty($attributes[$product_id])) {
+						$stats['no_attributes']++;
+
+						continue;
+					}
+
+					$similars = $this->forProduct($product_id, $columns_limit, $min_score);
+
+					$column_ids = array();
+
+					foreach ($similars as $similar) {
+						$column_ids[] = (int)$similar['product_id'];
+					}
+
+					if (!$column_ids) {
+						$stats['no_similar']++;
+
+						continue;
+					}
+
+					$needed = array_merge(array($product_id), $column_ids);
+
+					$missing = array_diff($needed, array_keys($attributes));
+
+					if ($missing) {
+						foreach ($this->attributesByProduct(array_values($missing), (int)$language_id) as $pid => $rows) {
+							$attributes[$pid] = $rows;
+						}
+					}
+
+					$payload = Comparison::buildPayload($product_id, $column_ids, $attributes, $visible_rows, $rules, $units);
+
+					if (!$payload['rows']) {
+						// Only identity attributes (brand/model/colour), or fewer
+						// than Comparison::MIN_SPEC_ROWS comparable rows: nothing
+						// worth a table. Counted apart from `no_attributes` so the
+						// reason a product has no block is diagnosable.
+						$stats['too_few_rows']++;
+
+						continue;
+					}
+
+					// The storefront compares this stamp with the product's current
+					// date_modified: an edited product falls back to a live build, so
+					// the table can never advertise specs the admin already changed.
+					// The raw datetime travels next to the unix stamp so the check
+					// never depends on the time zone the database and PHP run in.
+					$payload['owner_modified'] = (int)($modified[$product_id]['stamp'] ?? 0);
+					$payload['owner_modified_raw'] = (string)($modified[$product_id]['raw'] ?? '');
+					$payload['settings'] = $payload_settings['fingerprint'];
+
+					$payloads[] = array(
+						'product_id'  => $product_id,
+						'language_id' => (int)$language_id,
+						'payload'     => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+						'rows_total'  => count($payload['rows']),
+					);
+				}
+
+				foreach ($payloads as $row) {
+					$this->db->query(
+						"INSERT INTO `" . DB_PREFIX . "dockercart_product_compare`
+							(product_id, language_id, payload, rows_total, source, date_modified)
+						 VALUES ('" . (int)$row['product_id'] . "', '" . (int)$row['language_id'] . "',
+							'" . $this->db->escape($row['payload']) . "', '" . (int)$row['rows_total'] . "', 'index', NOW())
+						 ON DUPLICATE KEY UPDATE
+							payload = VALUES(payload), rows_total = VALUES(rows_total), source = 'index', date_modified = NOW()"
+					);
+
+					$stats['payloads']++;
+				}
+
+				// Products of this chunk that produced no payload must not keep a
+				// stale one: they lost their attributes or their whole category
+				// was switched off.
+				$handled = array();
+
+				foreach ($payloads as $row) {
+					$handled[(int)$row['product_id']] = true;
+				}
+
+				$stale = array();
+
+				foreach ($chunk as $product_id) {
+					if (!isset($handled[(int)$product_id])) {
+						$stale[] = (int)$product_id;
+					}
+				}
+
+				if ($stale) {
+					$this->db->query(
+						"DELETE FROM `" . DB_PREFIX . "dockercart_product_compare`
+						 WHERE language_id = '" . (int)$language_id . "'
+						   AND product_id IN (" . implode(',', $stale) . ")"
+					);
+				}
+			}
+
+			$this->say($verbose, 'payloads: ' . $stats['payloads'] . ' (no attributes: ' . $stats['no_attributes']
+				. ', no similar products: ' . $stats['no_similar']
+				. ', too few comparable rows: ' . $stats['too_few_rows']
+				. ', category off: ' . $stats['category_off'] . ')');
+		}
+
+		return $stats;
+	}
+
+	/**
+	 * Flat attribute rows per product for one language.
+	 *
+	 * @param array<int, int> $product_ids
+	 * @param int             $language_id
+	 * @return array<int, array<int, array{attribute_id:int,name:string,text:string}>>
+	 */
+	private function attributesByProduct(array $product_ids, int $language_id): array {
+		if (!$product_ids) {
+			return array();
+		}
+
+		$query = $this->db->query(
+			"SELECT pa.product_id, pa.attribute_id, ad.name, pa.text
+			 FROM `" . DB_PREFIX . "product_attribute` pa
+			 JOIN `" . DB_PREFIX . "attribute` a ON (a.attribute_id = pa.attribute_id AND a.status = '1')
+			 JOIN `" . DB_PREFIX . "attribute_description` ad ON (ad.attribute_id = pa.attribute_id AND ad.language_id = '" . (int)$language_id . "')
+			 WHERE pa.product_id IN (" . implode(',', array_map('intval', $product_ids)) . ")
+			   AND pa.language_id = '" . (int)$language_id . "'
+			 ORDER BY a.sort_order ASC, ad.name ASC"
+		);
+
+		$result = array();
+
+		foreach ($query->rows as $row) {
+			$result[(int)$row['product_id']][] = array(
+				'attribute_id' => (int)$row['attribute_id'],
+				'name'         => (string)$row['name'],
+				'text'         => (string)$row['text'],
+			);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * `compare_block` decision for every visible product (one category path
+	 * read, no per-product query).
+	 *
+	 * @return array<int, bool>
+	 */
+	private function productVisibilityMap(): array {
+		$chains = array();
+
+		$path_query = $this->db->query(
+			"SELECT cp.category_id, cp.path_id, cp.level, c.compare_block
+			 FROM `" . DB_PREFIX . "category_path` cp
+			 LEFT JOIN `" . DB_PREFIX . "category` c ON (c.category_id = cp.path_id)
+			 ORDER BY cp.category_id ASC, cp.level ASC"
+		);
+
+		foreach ($path_query->rows as $row) {
+			$chains[(int)$row['category_id']][] = $row;
+		}
+
+		$product_query = $this->db->query(
+			"SELECT p.product_id, p.main_category_id,
+			        (SELECT MIN(p2c.category_id) FROM `" . DB_PREFIX . "product_to_category` p2c WHERE p2c.product_id = p.product_id) AS first_category_id
+			 FROM `" . DB_PREFIX . "product` p
+			 JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '0')
+			 WHERE p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0'"
+		);
+
+		$visibility = array();
+
+		foreach ($product_query->rows as $row) {
+			$category_id = (int)$row['main_category_id'];
+
+			if ($category_id <= 0) {
+				$category_id = (int)$row['first_category_id'];
+			}
+
+			$visibility[(int)$row['product_id']] = $category_id > 0 && CompareVisibility::resolve($chains[$category_id] ?? array());
+		}
+
+		return $visibility;
+	}
+
+	/**
+	 * `oc_product.date_modified` per product, as a unix timestamp.
+	 *
+	 * @param array<int, int> $product_ids
+	 * @return array<int, int>
+	 */
+	/**
+	 * `oc_product.date_modified` per product: the raw value (authority, time zone
+	 * independent) and its unix stamp (read by older payloads).
+	 *
+	 * @param array<int, int> $product_ids
+	 * @return array<int, array{stamp:int,raw:string}>
+	 */
+	private function productModifiedAt(array $product_ids): array {
+		if (!$product_ids) {
+			return array();
+		}
+
+		$query = $this->db->query(
+			"SELECT product_id, date_modified, UNIX_TIMESTAMP(date_modified) AS modified
+			 FROM `" . DB_PREFIX . "product`
+			 WHERE product_id IN (" . implode(',', array_map('intval', $product_ids)) . ")"
+		);
+
+		$result = array();
+
+		foreach ($query->rows as $row) {
+			$result[(int)$row['product_id']] = array(
+				'stamp' => (int)$row['modified'],
+				'raw'   => (string)$row['date_modified'],
+			);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Active language ids of the catalogue.
+	 *
+	 * @return array<int, int>
+	 */
+	private function activeLanguageIds(): array {
+		$ids = array();
+
+		foreach ($this->db->query("SELECT language_id FROM `" . DB_PREFIX . "language` WHERE status = '1' ORDER BY language_id ASC")->rows as $row) {
+			$ids[] = (int)$row['language_id'];
+		}
+
+		if (!$ids) {
+			$ids[] = (int)($this->config->get('config_language_id') ?? 1);
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Per-product totals the scoring joins reuse (price, brand, stock,
+	 * attribute/category/behaviour counts), plus the behavioural sources and the
+	 * pinned manual pairs.
+	 *
+	 * @param int $language_id
+	 * @return void
+	 */
+	private function createHelperTables(int $language_id): void {
+		$base_currency = (string)($this->config->get('config_currency') ?? '');
+		$base_value = 1.0;
+
+		if ($base_currency !== '') {
+			$query = $this->db->query("SELECT `value` FROM `" . DB_PREFIX . "currency` WHERE code = '" . $this->db->escape($base_currency) . "' AND status = '1'");
+
+			if ($query->num_rows) {
+				$base_value = (float)$query->row['value'];
+			}
+		}
+
+		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_totals`");
+		$this->db->query(
+			"CREATE TEMPORARY TABLE `dc_sim_totals` (
+				product_id INT NOT NULL,
+				base_price DECIMAL(20,8) NOT NULL DEFAULT 0,
+				manufacturer_id INT NOT NULL DEFAULT 0,
+				in_stock TINYINT(1) NOT NULL DEFAULT 0,
+				spec_total INT NOT NULL DEFAULT 0,
+				cat_total INT NOT NULL DEFAULT 0,
+				view_total INT NOT NULL DEFAULT 0,
+				order_total INT NOT NULL DEFAULT 0,
+				PRIMARY KEY (product_id)
+			 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+		);
+
+		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_viewer`");
+		$this->db->query("CREATE TEMPORARY TABLE `dc_sim_viewer` (product_id INT NOT NULL, viewer_key VARCHAR(140) NOT NULL, KEY idx_viewer (viewer_key), KEY idx_product (product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+		$this->db->query(
+			"INSERT INTO `dc_sim_viewer` (product_id, viewer_key)
+			 SELECT product_id, COALESCE(CONCAT('c', customer_id), CONCAT('s', session_id))
+			 FROM `" . DB_PREFIX . "dockercart_viewed_product`
+			 WHERE customer_id IS NOT NULL OR (session_id IS NOT NULL AND session_id <> '')"
+		);
+
+		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_ordered`");
+		$this->db->query("CREATE TEMPORARY TABLE `dc_sim_ordered` (product_id INT NOT NULL, order_id INT NOT NULL, KEY idx_order (order_id), KEY idx_product (product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+		$this->db->query(
+			"INSERT INTO `dc_sim_ordered` (product_id, order_id)
+			 SELECT product_id, order_id FROM `" . DB_PREFIX . "order_product`"
+		);
+
+		$this->db->query(
+			"INSERT INTO `dc_sim_totals` (product_id, base_price, manufacturer_id, in_stock, cat_total)
+			 SELECT p.product_id,
+			        CASE WHEN COALESCE(p.currency_id, 0) <= 0 THEN p.price
+			             ELSE p.price * (" . (float)$base_value . " / COALESCE((SELECT cur.`value` FROM `" . DB_PREFIX . "currency` cur WHERE cur.currency_id = p.currency_id), " . (float)$base_value . "))
+			        END,
+			        p.manufacturer_id,
+			        IF(p.quantity > 0 OR p.preorder = '1', 1, 0),
+			        (SELECT COUNT(*) FROM `" . DB_PREFIX . "product_to_category` p2c WHERE p2c.product_id = p.product_id)
+			 FROM `" . DB_PREFIX . "product` p
+			 JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '0')
+			 WHERE p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0'
+			 ON DUPLICATE KEY UPDATE base_price = VALUES(base_price)"
+		);
+
+		$this->db->query(
+			"UPDATE `dc_sim_totals` t
+			 SET t.spec_total = COALESCE((
+				SELECT COUNT(DISTINCT CONCAT(pa.attribute_id, '|', LOWER(TRIM(pa.text))))
+				FROM `" . DB_PREFIX . "product_attribute` pa
+				WHERE pa.product_id = t.product_id AND pa.language_id = '" . (int)$language_id . "'
+			 ), 0)"
+		);
+
+		$this->db->query(
+			"UPDATE `dc_sim_totals` t
+			 SET t.view_total = COALESCE((SELECT COUNT(DISTINCT v.viewer_key) FROM `dc_sim_viewer` v WHERE v.product_id = t.product_id), 0)"
+		);
+
+		$this->db->query(
+			"UPDATE `dc_sim_totals` t
+			 SET t.order_total = COALESCE((SELECT COUNT(DISTINCT o.order_id) FROM `dc_sim_ordered` o WHERE o.product_id = t.product_id), 0)"
+		);
+
+		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_manual`");
+		$this->db->query("CREATE TEMPORARY TABLE `dc_sim_manual` (product_id INT NOT NULL, similar_id INT NOT NULL, PRIMARY KEY (product_id, similar_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+		$this->db->query(
+			"INSERT IGNORE INTO `dc_sim_manual` (product_id, similar_id)
+			 SELECT ps.product_id, ps.similar_id
+			 FROM `" . DB_PREFIX . "product_similar` ps
+			 JOIN `dc_sim_totals` t ON (t.product_id = ps.similar_id)
+			 WHERE ps.similar_id <> ps.product_id"
+		);
+
+		foreach (array(
+			// Staging table for one batch's winners (see scoreBatch()).
+			'dc_sim_top' => "product_id INT NOT NULL, similar_id INT NOT NULL, score DECIMAL(6,4) NOT NULL DEFAULT 0,"
+				. " spec_score DECIMAL(6,4) NOT NULL DEFAULT 0, price_score DECIMAL(6,4) NOT NULL DEFAULT 0,"
+				. " brand_score DECIMAL(6,4) NOT NULL DEFAULT 0, co_view INT NOT NULL DEFAULT 0,"
+				. " co_purchase INT NOT NULL DEFAULT 0, reason VARCHAR(24) NOT NULL DEFAULT '',"
+				. " PRIMARY KEY (product_id, similar_id)",
+			'dc_sim_pairs' => 'product_id INT NOT NULL, similar_id INT NOT NULL, PRIMARY KEY (product_id, similar_id)',
+			'dc_sim_spec' => 'product_id INT NOT NULL, similar_id INT NOT NULL, shared INT NOT NULL DEFAULT 0, PRIMARY KEY (product_id, similar_id)',
+			'dc_sim_cat' => 'product_id INT NOT NULL, similar_id INT NOT NULL, shared INT NOT NULL DEFAULT 0, PRIMARY KEY (product_id, similar_id)',
+			'dc_sim_view' => 'product_id INT NOT NULL, similar_id INT NOT NULL, shared INT NOT NULL DEFAULT 0, PRIMARY KEY (product_id, similar_id)',
+			'dc_sim_order' => 'product_id INT NOT NULL, similar_id INT NOT NULL, shared INT NOT NULL DEFAULT 0, PRIMARY KEY (product_id, similar_id)') as $table => $definition) {
+			$this->db->query("DROP TEMPORARY TABLE IF EXISTS `" . $table . "`");
+			$this->db->query("CREATE TEMPORARY TABLE `" . $table . "` (" . $definition . ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+		}
+	}
+
+	/**
+	 * Drop pairs that point at products which no longer exist / are no longer
+	 * visible, and rows nobody refreshed for two runs.
+	 *
+	 * @return void
+	 */
+	private function cleanupOrphans(): void {
+		$this->db->query(
+			"DELETE s FROM `" . DB_PREFIX . "dockercart_product_similarity` s
+			 LEFT JOIN `" . DB_PREFIX . "product` p ON (p.product_id = s.similar_id)
+			 WHERE p.product_id IS NULL
+			    OR s.date_modified < (NOW() - INTERVAL " . (int)self::CLEANUP_DAYS . " DAY)"
+		);
+
+		$this->db->query(
+			"DELETE c FROM `" . DB_PREFIX . "dockercart_product_compare` c
+			 LEFT JOIN `" . DB_PREFIX . "product` p ON (p.product_id = c.product_id)
+			 WHERE p.product_id IS NULL
+			    OR c.date_modified < (NOW() - INTERVAL " . (int)self::CLEANUP_DAYS . " DAY)"
+		);
+	}
+
+	/**
+	 * Bump the index version so storefront block caches invalidate without any
+	 * key scanning.
+	 *
+	 * @return void
+	 */
+	private function touchStamp(): void {
+		$stamp = (string)time();
+
+		// Every row with this key is updated: `oc_setting` has no unique key on
+		// (store_id, key), so a duplicate would otherwise leave the storefront
+		// reading the stale value.
+		$this->db->query("UPDATE `" . DB_PREFIX . "setting` SET `value` = '" . $stamp . "', `code` = 'dockercart_compare' WHERE store_id = '0' AND `key` = 'dockercart_compare_index_stamp'");
+
+		if ($this->db->countAffected() === 0) {
+			$this->db->query(
+				"INSERT INTO `" . DB_PREFIX . "setting` (store_id, `code`, `key`, `value`, serialized)
+				 SELECT '0', 'dockercart_compare', 'dockercart_compare_index_stamp', '" . $stamp . "', '0'
+				 WHERE NOT EXISTS (SELECT 1 FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'dockercart_compare_index_stamp')"
+			);
+		}
+
+		$this->config->set('dockercart_compare_index_stamp', $stamp);
+	}
+
+	/**
+	 * Persist the last-run summary for the admin statistics card.
+	 *
+	 * @param array $stats
+	 * @return void
+	 */
+	private function recordRun(array $stats): void {
+		$value = json_encode(array(
+			'date'          => date('Y-m-d H:i:s'),
+			'singles'       => $stats['pairs'],
+			'payloads'      => $stats['payloads'],
+			'products'      => $stats['products'],
+			// Why a product has no block: no attributes at all, no similar
+			// products above the score floor, or too few comparable rows (only
+			// identity attributes). Counted apart instead of one lump number.
+			'no_attributes' => (int)($stats['no_attributes'] ?? 0),
+			'no_similar'    => (int)($stats['no_similar'] ?? 0),
+			'too_few_rows'  => (int)($stats['too_few_rows'] ?? 0),
+			'category_off'  => $stats['category_off'],
+			'seconds'       => $stats['seconds'],
+		), JSON_UNESCAPED_UNICODE);
+
+		$this->db->query("UPDATE `" . DB_PREFIX . "setting` SET `value` = '" . $this->db->escape($value) . "', `code` = 'dockercart_compare' WHERE store_id = '0' AND `key` = 'dockercart_compare_last_run'");
+
+		if ($this->db->countAffected() === 0) {
+			$this->db->query(
+				"INSERT INTO `" . DB_PREFIX . "setting` (store_id, `code`, `key`, `value`, serialized)
+				 SELECT '0', 'dockercart_compare', 'dockercart_compare_last_run', '" . $this->db->escape($value) . "', '0'
+				 WHERE NOT EXISTS (SELECT 1 FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'dockercart_compare_last_run')"
+			);
+		}
+	}
+
+	/**
+	 * @param callable|null $verbose
+	 * @param string        $message
+	 * @return void
+	 */
+	private function say($verbose, string $message): void {
+		if (is_callable($verbose)) {
+			call_user_func($verbose, $message);
+		}
+	}
+
+}

@@ -141,6 +141,7 @@ class DockercartRoles {
 			'extension/module/dockercart_blog_post',
 			'extension/module/dockercart_brand_carousel',
 			'extension/module/dockercart_category_tree',
+			'extension/module/dockercart_compare',
 			'extension/module/dockercart_shop_features',
 			'extension/module/dockercart_theme',
 			'extension/module/dockercart_viewed',
