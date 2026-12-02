@@ -644,11 +644,86 @@ fi
 echo -e "${BLUE}Starting containers...${NC}"
 echo ""
 
+# Container names follow the same defaulting chain as the compose files, so a
+# non-default COMPOSE_PROJECT_NAME / *_CONTAINER_NAME stays consistent between
+# the health checks below and the containers compose actually creates.
+PROJECT_NAME="$(sanitize_project_name "${COMPOSE_PROJECT_NAME:-$(basename "$PWD")}")"
+MARIADB_CT="${MARIADB_CONTAINER_NAME:-${PROJECT_NAME}_mariadb}"
+REDIS_CT="${REDIS_CONTAINER_NAME:-${PROJECT_NAME}_redis}"
+APACHE_CT="${APACHE_CONTAINER_NAME:-${PROJECT_NAME}_apache}"
+NGINX_CT="${NGINX_CONTAINER_NAME:-${PROJECT_NAME}_nginx}"
+MANTICORE_CT="${MANTICORE_CONTAINER_NAME:-${PROJECT_NAME}_manticore}"
+SCHEDULER_CT="${SCHEDULER_CONTAINER_NAME:-${PROJECT_NAME}_scheduler}"
+# Containers the stack cannot work without: the edge, the app, and every
+# depends_on target. Checked for *existence* after `up` — see the repair step.
+REQUIRED_CONTAINERS=("$MARIADB_CT" "$REDIS_CT" "$APACHE_CT" "$NGINX_CT" "$MANTICORE_CT" "$SCHEDULER_CT")
+
+container_exists() {
+    docker inspect --format '{{.Id}}' "$1" >/dev/null 2>&1
+}
+
+# Space-separated names of the required containers that do not exist at all
+# (empty when the stack is complete).
+missing_containers() {
+    local ct
+
+    for ct in "${REQUIRED_CONTAINERS[@]}"; do
+        container_exists "$ct" || printf '%s ' "$ct"
+    done
+
+    return 0
+}
+
 # No `down` here: up --build recreates only the services whose config/image
 # changed, so already-running services (mariadb, redis) stay up and the store
 # does not experience a full-stack outage on every start/deploy.
 # The chosen seed mode is passed for this run only — nothing is written to .env.
-DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans
+#
+# A non-zero exit is *not* fatal here: `set -e` would otherwise abort before the
+# repair step below, and a half-recreated stack (see the podman-compose note)
+# exits 125 while most containers are healthy. The readiness wait that follows
+# fails loudly when the stack really is unusable.
+if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then
+    echo -e "${YELLOW}⚠ 'up' exited with an error — checking whether the stack is complete anyway${NC}"
+fi
+
+# ============================================================================
+# REPAIR A HALF-RECREATED STACK (podman-compose bug)
+# ============================================================================
+# podman-compose 1.6 can delete a container and never recreate it. `up` tears
+# down only the services whose config hash changed (any edit to a compose file
+# or to an interpolated .env value changes it), and its `--remove-orphans` pass
+# then removes *every other container of the project* without comparing them
+# with the compose file — a dependency such as redis dies for good, because the
+# create loop skips anything that existed when `up` started. apache (and then
+# nginx) cannot be created afterwards: `depends_on` becomes
+# `--requires=<container>` and podman validates that flag at create time, so it
+# fails with
+#   Error: "dockercart_redis" is not a valid container, cannot be used as a
+#   dependency
+# and podman-compose exits 125. What survives is healthy, so the stack looks
+# half-green instead of broken. One plain `up` repairs it — the deleted
+# container no longer exists, so this run creates and starts it normally.
+MISSING="$(missing_containers)"
+if [ -n "$MISSING" ]; then
+    echo -e "${YELLOW}⚠ Missing container(s) after 'up': ${MISSING% }${NC}"
+    echo -e "${YELLOW}  Known podman-compose 1.6 bug: a partial recreate + '--remove-orphans'${NC}"
+    echo -e "${YELLOW}  deletes a dependency container and never recreates it. Repairing...${NC}"
+
+    if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --no-build; then
+        echo -e "${YELLOW}  the repair run failed too — see its output above${NC}"
+    fi
+
+    MISSING="$(missing_containers)"
+    if [ -n "$MISSING" ]; then
+        echo -e "${RED}❌ Still missing after the repair run: ${MISSING% }${NC}"
+        echo -e "${RED}   Run 'docker compose ${COMPOSE_FILES[*]} up -d' by hand and read its output.${NC}"
+        docker compose "${COMPOSE_FILES[@]}" ps || true
+        exit 1
+    fi
+
+    echo -e "${GREEN}✓ All containers are present again${NC}"
+fi
 
 # ============================================================================
 # BOUNDED READINESS WAIT
@@ -660,11 +735,6 @@ DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d -
 # mariadb stays unhealthy — which happens when .env contains nested ${VAR}
 # references that podman-compose does not expand; keep .env flat, see
 # .env.example). Tune with START_TIMEOUT (seconds, default 240).
-
-PROJECT_NAME="$(sanitize_project_name "${COMPOSE_PROJECT_NAME:-$(basename "$PWD")}")"
-MARIADB_CT="${MARIADB_CONTAINER_NAME:-${PROJECT_NAME}_mariadb}"
-APACHE_CT="${APACHE_CONTAINER_NAME:-${PROJECT_NAME}_apache}"
-NGINX_CT="${NGINX_CONTAINER_NAME:-${PROJECT_NAME}_nginx}"
 START_TIMEOUT="${START_TIMEOUT:-240}"
 # How long the edge may take to serve a real certificate (ACME is not instant).
 CERT_TIMEOUT="${CERT_TIMEOUT:-60}"

@@ -154,6 +154,29 @@ return [
 		Assert::contains('Cert:', $start, 'the start summary must show the certificate state');
 	},
 
+	'start.sh: a half-recreated stack is detected and repaired' => static function (): void {
+		$start = repo_file('start.sh');
+
+		// podman-compose 1.6 deletes a dependency container during a partial
+		// recreate (its `--remove-orphans` pass ignores the compose file) and never
+		// recreates it, so `up` exits 125 with most containers healthy. start.sh
+		// must notice the missing containers and re-run `up` instead of dying on
+		// the first non-zero exit (`set -e`) or waiting out the readiness timeout.
+		Assert::contains('REQUIRED_CONTAINERS=', $start, 'start.sh must name the containers the stack needs');
+		Assert::contains('missing_containers()', $start, 'start.sh must detect containers missing after up');
+		Assert::contains('up -d --no-build', $start, 'the repair must be a plain up (image is already built)');
+		Assert::contains(
+			'if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then',
+			$start,
+			'a failing up must not abort the script before the repair step'
+		);
+
+		// The repair only helps if it covers the containers users actually hit.
+		foreach (['_mariadb', '_redis', '_apache', '_nginx', '_manticore', '_scheduler'] as $suffix) {
+			Assert::contains('_CONTAINER_NAME:-${PROJECT_NAME}' . $suffix . '}', $start, 'REQUIRED_CONTAINERS must include ' . ltrim($suffix, '_'));
+		}
+	},
+
 	'health-check.sh: restart loops, resolver and edge certificate are checked' => static function (): void {
 		$health = repo_file('health-check.sh');
 
