@@ -39,3 +39,12 @@ $_['text_edit_attribute_subtitle'] = 'Редактировать названи�
 // Empty state
 $_['text_empty_title']       = 'Пока нет атрибутов';
 $_['text_empty_description'] = 'Атрибуты описывают характеристики товара — размер, цвет и т.п. Добавьте первый атрибут.';
+
+// Comparison rule (module: DockerCart Compare)
+$_['entry_compare_direction'] = 'В сравнении';
+$_['help_compare_direction'] = 'Как этот атрибут ведёт себя в таблице «Сравнить с похожими». «Авто» — правило по названию; «Не показывать» убирает строку из таблицы (на подбор похожих товаров не влияет).';
+$_['text_direction_auto'] = 'Авто';
+$_['text_direction_higher'] = 'Больше — лучше';
+$_['text_direction_lower'] = 'Меньше — лучше';
+$_['text_direction_neutral'] = 'Нейтрально';
+$_['text_direction_hide'] = 'Не показывать';

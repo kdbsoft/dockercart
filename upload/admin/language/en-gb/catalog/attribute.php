@@ -38,6 +38,15 @@ $_['entry_attribute_group']  = 'Attribute Group';
 $_['entry_sort_order']       = 'Sort Order';
 $_['entry_status']           = 'Status';
 
+// Comparison rule (module: DockerCart Compare)
+$_['entry_compare_direction'] = 'In comparison';
+$_['help_compare_direction'] = 'How this attribute behaves in the “Compare with similar products” table. “Auto” is the rule derived from the name; “Do not show” removes the row from the table (similarity scoring is not affected).';
+$_['text_direction_auto'] = 'Auto';
+$_['text_direction_higher'] = 'Bigger is better';
+$_['text_direction_lower'] = 'Smaller is better';
+$_['text_direction_neutral'] = 'Neutral';
+$_['text_direction_hide'] = 'Do not show';
+
 // Error
 $_['error_permission']       = 'Warning: You do not have permission to modify attributes!';
 $_['error_attribute_group']  = 'Attribute Group Required!';

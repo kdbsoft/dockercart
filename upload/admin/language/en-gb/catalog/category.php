@@ -74,6 +74,11 @@ $_['entry_review_criteria_group'] = 'Review Criteria Group';
  $_['help_review_criteria_group']  = 'Which "what is rated" group applies to product reviews in this category. Leave on "Inherit" to use the default group.';
  $_['text_review_criteria_inherit'] = 'Inherit default';
  $_['text_default']            = 'Default';
+$_['entry_compare_block']     = 'Compare with similar';
+$_['help_compare_block']      = 'Show the "compare with similar products" table on product pages of this category. "Inherit" follows the parent category, so setting a root category to "Off" hides the block for its whole subtree. The module master switch must be on as well.';
+$_['text_compare_block_inherit'] = 'Inherit from parent';
+$_['text_compare_block_on']   = 'Show';
+$_['text_compare_block_off']  = 'Hide';
 
 // Help
 $_['help_top']               = 'Display in the top menu bar. Only works for the top parent categories.';

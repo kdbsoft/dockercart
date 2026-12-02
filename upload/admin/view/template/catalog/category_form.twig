@@ -176,6 +176,14 @@
               </select>
             </div>
             <div class="dcx-sidebar-card__field">
+              <label class="dcx-sidebar-card__label" for="input-compare-block">{{ entry_compare_block }} <span data-toggle="tooltip" title="{{ help_compare_block }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <select name="compare_block" id="input-compare-block" class="form-control">
+                {% for option in compare_block_options %}
+                <option value="{{ option.value }}" {% if compare_block == option.value %}selected="selected"{% endif %}>{{ option.label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="dcx-sidebar-card__field">
               <label class="dcx-sidebar-card__checkbox">
                 <input type="checkbox" name="top" value="1" {% if top %}checked="checked"{% endif %} id="input-top" />
                 <span>{{ entry_top }}</span>

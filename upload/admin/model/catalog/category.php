@@ -25,6 +25,8 @@ class ModelCatalogCategory extends Model {
 			$this->db->query("UPDATE " . DB_PREFIX . "category SET review_criteria_group_id = '" . (int)$data['review_criteria_group_id'] . "' WHERE category_id = '" . (int)$category_id . "'");
 		}
 
+		$this->db->query("UPDATE " . DB_PREFIX . "category SET compare_block = '" . $this->db->escape(\Dockercart\Catalog\CompareVisibility::normalize($data['compare_block'] ?? '')) . "' WHERE category_id = '" . (int)$category_id . "'");
+
 		$this->saveCategoryBanner($category_id, $data);
 
 		foreach ($data['category_description'] as $language_id => $value) {
@@ -112,6 +114,8 @@ class ModelCatalogCategory extends Model {
 	if (isset($data['review_criteria_group_id'])) {
 		$this->db->query("UPDATE " . DB_PREFIX . "category SET review_criteria_group_id = '" . (int)$data['review_criteria_group_id'] . "' WHERE category_id = '" . (int)$category_id . "'");
 	}
+
+	$this->db->query("UPDATE " . DB_PREFIX . "category SET compare_block = '" . $this->db->escape(\Dockercart\Catalog\CompareVisibility::normalize($data['compare_block'] ?? '')) . "' WHERE category_id = '" . (int)$category_id . "'");
 
 	$this->saveCategoryBanner($category_id, $data);
 
@@ -294,6 +298,9 @@ class ModelCatalogCategory extends Model {
 		$data["image"] = $category["image"];
 		$data["background_image"] = $category["background_image"];
 		$data["banner_id"] = $category["banner_id"];
+		$data["compare_block"] =
+			$category["compare_block"] ??
+			\Dockercart\Catalog\CompareVisibility::INHERIT;
 		$data["category_description"] = $this->getCategoryDescriptions(
 			$category_id,
 		);
@@ -367,6 +374,9 @@ class ModelCatalogCategory extends Model {
 		$data["image"] = $category["image"];
 		$data["background_image"] = $category["background_image"];
 		$data["banner_id"] = $category["banner_id"];
+		$data["compare_block"] =
+			$category["compare_block"] ??
+			\Dockercart\Catalog\CompareVisibility::INHERIT;
 		$data["category_description"] = $this->getCategoryDescriptions(
 			$category_id,
 		);

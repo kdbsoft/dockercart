@@ -52,7 +52,21 @@ class ControllerCatalogAttribute extends Controller {
 		$this->load->model('catalog/attribute');
 
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validateForm()) {
-			$this->model_catalog_attribute->editAttribute($this->request->get['attribute_id'], $this->request->post);
+			$attribute_id = (int)$this->request->get['attribute_id'];
+			$previous_direction = $this->model_catalog_attribute->getCompareDirection($attribute_id);
+
+			$this->model_catalog_attribute->editAttribute($attribute_id, $this->request->post);
+
+			// The comparison table is prebuilt; a rule change makes those payloads
+			// stale (a hidden row changes the visible row set). Only on an actual
+			// change — saving a name should not throw the index away.
+			if (array_key_exists('compare_direction', $this->request->post)) {
+				$posted_direction = \Dockercart\Catalog\AttributeRules::normalize($this->request->post['compare_direction']);
+
+				if ($previous_direction !== $posted_direction) {
+					$this->invalidateCompareBlock();
+				}
+			}
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
@@ -403,6 +417,25 @@ class ControllerCatalogAttribute extends Controller {
 			$data['status'] = true;
 		}
 
+		// Comparison rule for this attribute (see Dockercart\Catalog\AttributeRules
+		// and the module panel, which edits the same column).
+		if (isset($this->request->post['compare_direction'])) {
+			$data['compare_direction'] = \Dockercart\Catalog\AttributeRules::normalize($this->request->post['compare_direction']);
+		} elseif (!empty($attribute_info)) {
+			$data['compare_direction'] = \Dockercart\Catalog\AttributeRules::normalize($attribute_info['compare_direction'] ?? null);
+		} else {
+			$data['compare_direction'] = \Dockercart\Catalog\AttributeRules::AUTO;
+		}
+
+		$data['compare_directions'] = array();
+
+		foreach (\Dockercart\Catalog\AttributeRules::VALID as $direction) {
+			$data['compare_directions'][] = array(
+				'value' => $direction,
+				'label' => $this->language->get(\Dockercart\Catalog\AttributeRules::LABELS[$direction]),
+			);
+		}
+
 		$data['text_status_card'] = $this->language->get('text_status_card');
 		$data['entry_status'] = $this->language->get('entry_status');
 		$data['text_enabled'] = $this->language->get('text_enabled');
@@ -415,6 +448,28 @@ class ControllerCatalogAttribute extends Controller {
 		$data['footer'] = $this->load->controller('common/footer');
 
 		$this->response->setOutput($this->load->view('catalog/attribute_form', $data));
+	}
+
+	/**
+	 * Drop the prepared comparison payloads after a rule change (no-op when the
+	 * compare module was never installed or is not present in this build).
+	 *
+	 * @return void
+	 */
+	private function invalidateCompareBlock() {
+		if (!is_file(DIR_APPLICATION . 'model/extension/module/dockercart_compare.php')) {
+			return;
+		}
+
+		try {
+			$this->load->model('extension/module/dockercart_compare');
+
+			$this->model_extension_module_dockercart_compare->invalidate();
+		} catch (\Throwable $e) {
+			// A store that upgraded the attribute form but not the compare index
+			// tables must still be able to save an attribute.
+			$this->log->write('[dockercart-compare] attribute rule change: could not drop payloads: ' . $e->getMessage());
+		}
 	}
 
 	private function decodeDescriptionFields($descriptions, $fields = array()) {

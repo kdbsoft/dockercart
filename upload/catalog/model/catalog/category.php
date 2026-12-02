@@ -199,4 +199,28 @@ class ModelCatalogCategory extends Model {
 
 		return $result;
 	}
+
+	/**
+	 * "Compare with similar products" visibility for one product.
+	 *
+	 * One indexed statement: the product's primary category (`main_category_id`,
+	 * else the lowest category it belongs to) is resolved inline and its
+	 * ancestor chain is read from `oc_category_path` (root first). The tri-state
+	 * rules themselves live in Dockercart\Catalog\CompareVisibility so they stay
+	 * testable without a database.
+	 *
+	 * @param int $product_id
+	 * @return bool
+	 */
+	public function getProductCompareVisibility($product_id) {
+		$product_id = (int)$product_id;
+
+		if ($product_id <= 0) {
+			return false;
+		}
+
+		$query = $this->db->query("SELECT cp.path_id AS category_id, cp.level, c.compare_block FROM " . DB_PREFIX . "category_path cp LEFT JOIN " . DB_PREFIX . "category c ON (c.category_id = cp.path_id) WHERE cp.category_id = COALESCE((SELECT NULLIF(p.main_category_id, 0) FROM " . DB_PREFIX . "product p WHERE p.product_id = '" . $product_id . "'), (SELECT MIN(p2c.category_id) FROM " . DB_PREFIX . "product_to_category p2c WHERE p2c.product_id = '" . $product_id . "')) ORDER BY cp.level ASC");
+
+		return \Dockercart\Catalog\CompareVisibility::resolve(\Dockercart\Catalog\CompareVisibility::fromPathRows($query->rows));
+	}
 }

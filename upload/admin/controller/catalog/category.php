@@ -651,6 +651,21 @@ class ControllerCatalogCategory extends Controller {
 
 		$this->load->model('catalog/review_criteria');
 
+		// "Compare with similar products" tri-state (inherit / on / off).
+		if (isset($this->request->post['compare_block'])) {
+			$data['compare_block'] = \Dockercart\Catalog\CompareVisibility::normalize($this->request->post['compare_block']);
+		} elseif (!empty($category_info['compare_block'])) {
+			$data['compare_block'] = \Dockercart\Catalog\CompareVisibility::normalize($category_info['compare_block']);
+		} else {
+			$data['compare_block'] = \Dockercart\Catalog\CompareVisibility::INHERIT;
+		}
+
+		$data['compare_block_options'] = array(
+			array('value' => \Dockercart\Catalog\CompareVisibility::INHERIT, 'label' => $this->language->get('text_compare_block_inherit')),
+			array('value' => \Dockercart\Catalog\CompareVisibility::ON, 'label' => $this->language->get('text_compare_block_on')),
+			array('value' => \Dockercart\Catalog\CompareVisibility::OFF, 'label' => $this->language->get('text_compare_block_off')),
+		);
+
 		$data['review_criteria_groups'] = array();
 		$data['review_criteria_groups'][] = array(
 			'criteria_group_id' => 0,

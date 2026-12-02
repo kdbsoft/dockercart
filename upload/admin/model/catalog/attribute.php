@@ -1,7 +1,12 @@
 <?php
 class ModelCatalogAttribute extends Model {
 	public function addAttribute($data) {
-		$this->db->query("INSERT INTO " . DB_PREFIX . "attribute SET attribute_group_id = '" . (int)$data['attribute_group_id'] . "', sort_order = '" . (int)$data['sort_order'] . "', status = '" . (isset($data['status']) ? (int)$data['status'] : 1) . "'");
+		// `compare_direction` is the comparison rule (see
+		// Dockercart\Catalog\AttributeRules); the column default is 'auto', so a
+		// caller that does not know about it keeps the current behaviour.
+		$direction = \Dockercart\Catalog\AttributeRules::normalize($data['compare_direction'] ?? null);
+
+		$this->db->query("INSERT INTO " . DB_PREFIX . "attribute SET attribute_group_id = '" . (int)$data['attribute_group_id'] . "', sort_order = '" . (int)$data['sort_order'] . "', status = '" . (isset($data['status']) ? (int)$data['status'] : 1) . "', compare_direction = '" . $this->db->escape($direction) . "'");
 
 		$attribute_id = $this->db->getLastId();
 
@@ -13,7 +18,16 @@ class ModelCatalogAttribute extends Model {
 	}
 
 	public function editAttribute($attribute_id, $data) {
-		$this->db->query("UPDATE " . DB_PREFIX . "attribute SET attribute_group_id = '" . (int)$data['attribute_group_id'] . "', sort_order = '" . (int)$data['sort_order'] . "', status = '" . (isset($data['status']) ? (int)$data['status'] : 1) . "' WHERE attribute_id = '" . (int)$attribute_id . "'");
+		$set = "attribute_group_id = '" . (int)$data['attribute_group_id'] . "', sort_order = '" . (int)$data['sort_order'] . "', status = '" . (isset($data['status']) ? (int)$data['status'] : 1) . "'";
+
+		// The rule is only touched when the caller knows about it: an import,
+		// a third-party form or an older OCMOD payload would otherwise silently
+		// reset every rule it does not post back to `auto`.
+		if (array_key_exists('compare_direction', $data)) {
+			$set .= ", compare_direction = '" . $this->db->escape(\Dockercart\Catalog\AttributeRules::normalize($data['compare_direction'])) . "'";
+		}
+
+		$this->db->query("UPDATE " . DB_PREFIX . "attribute SET " . $set . " WHERE attribute_id = '" . (int)$attribute_id . "'");
 
 		$this->db->query("DELETE FROM " . DB_PREFIX . "attribute_description WHERE attribute_id = '" . (int)$attribute_id . "'");
 
@@ -48,6 +62,9 @@ class ModelCatalogAttribute extends Model {
 		$data["attribute_group_id"] = $attribute["attribute_group_id"];
 		$data["sort_order"] = $attribute["sort_order"];
 		$data["status"] = $attribute["status"];
+		// A copy of "Вага: меньше — лучше" must stay a weight-like rule; copying
+		// the name without the rule would silently reset it to the dictionary.
+		$data["compare_direction"] = $attribute["compare_direction"] ?? "auto";
 		$data["attribute_description"] = $this->getAttributeDescriptions(
 			$attribute_id,
 		);
@@ -102,6 +119,19 @@ class ModelCatalogAttribute extends Model {
 		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "attribute a LEFT JOIN " . DB_PREFIX . "attribute_description ad ON (a.attribute_id = ad.attribute_id) WHERE a.attribute_id = '" . (int)$attribute_id . "' AND ad.language_id = '" . (int)$this->config->get('config_language_id') . "'");
 
 		return $query->row;
+	}
+
+	/**
+	 * Stored comparison rule for one attribute ('auto' when the column is absent
+	 * or holds an unknown value).
+	 *
+	 * @param int $attribute_id
+	 * @return string
+	 */
+	public function getCompareDirection($attribute_id) {
+		$query = $this->db->query("SELECT compare_direction FROM " . DB_PREFIX . "attribute WHERE attribute_id = '" . (int)$attribute_id . "'");
+
+		return $query->num_rows ? \Dockercart\Catalog\AttributeRules::normalize($query->row['compare_direction']) : \Dockercart\Catalog\AttributeRules::AUTO;
 	}
 
 	public function getAttributes($data = array()) {
