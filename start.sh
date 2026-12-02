@@ -903,7 +903,10 @@ print_admin_credentials
 echo -e "${BLUE}Database:${NC}"
 echo -e "  Host:     ${GREEN}${DB_HOSTNAME:-mariadb}${NC}"
 echo -e "  User:     ${GREEN}${DB_USERNAME:-dockercart}${NC}"
-echo -e "  Password: ${GREEN}${DB_PASSWORD:-dockercart_password}${NC}"
+# The password is never echoed here: this output ends up in terminal scrollback,
+# CI logs and pasted bug reports. It lives in .env (DB_PASSWORD) and is printed
+# once by the wizard on the installation run.
+echo -e "  Password: ${YELLOW}(see DB_PASSWORD in .env)${NC}"
 echo ""
 echo -e "${BLUE}Commands:${NC}"
 echo -e "  Stop:     ${GREEN}docker compose down${NC}"

@@ -60,6 +60,16 @@ return [
 		Assert::true(substr_count($start, 'print_admin_credentials') >= 3, 'both exit paths (summary + standalone LE) must print it');
 	},
 
+	'start.sh: the database password is never echoed' => static function (): void {
+		$start = repo_file('start.sh');
+
+		// The summary ends up in terminal scrollback, CI output and pasted bug
+		// reports; only host/user are safe to show there.
+		Assert::notContains('${DB_PASSWORD', $start, 'the DB password value must not be interpolated into the start summary');
+		Assert::notContains('${MARIADB_PASSWORD', $start, 'the MariaDB password value must not be interpolated into the start summary');
+		Assert::contains('(see DB_PASSWORD in .env)', $start, 'the summary must point at .env instead of printing the password');
+	},
+
 	'configure-env.sh: seed mode is asked when installing, not only after make clean' => static function (): void {
 		$wizard = repo_file('scripts/configure-env.sh');
 
