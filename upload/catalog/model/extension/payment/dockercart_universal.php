@@ -51,6 +51,7 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
                 'title'                          => $title,
                 'terms'                          => $description,
                 'sort_order'                     => $this->buildMethodSortOrder($method, $base_sort_order),
+                'is_online'                      => (int)($method['is_online'] ?? 0),
                 'dockercart_universal_method_id' => (int)$method['method_id'],
                 'dockercart_universal_description' => $description,
                 'dockercart_universal_parent_code' => 'dockercart_universal'

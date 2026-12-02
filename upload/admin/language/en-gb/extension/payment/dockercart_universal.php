@@ -61,6 +61,7 @@ $_['entry_status']                 = 'Status';
 $_['entry_method_status']          = 'Status';
 $_['entry_sort_order']             = 'Sort Order';
 $_['entry_reserve_minutes']        = 'Reserve Duration (minutes)';
+$_['entry_is_online']              = 'Online payment';
 
 // Help
 $_['help_description']             = 'Shown to customer during checkout as payment method details (optional)';
@@ -68,6 +69,7 @@ $_['help_shipping_methods']         = 'Select one or more shipping methods for w
 $_['help_order_status']            = 'Order status to set after customer confirms checkout';
 $_['help_sort_order']              = 'Display order among other payment extensions';
 $_['help_reserve_minutes']         = 'How long (in minutes) ordered items stay reserved at checkout for orders placed with this payment method. Leave empty to use the store-wide Reserve Duration setting; 0 disables reservation for this method.';
+$_['help_is_online']               = 'Tick when this method takes the money online (card, Apple Pay, gateway). Products marked “Disallow Online Payment” are sold without online methods, so such methods are hidden on their product page.';
 
 // Button
 $_['button_add_method']            = 'Add Payment Method';

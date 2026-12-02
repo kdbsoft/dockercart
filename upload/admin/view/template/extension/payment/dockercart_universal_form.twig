@@ -149,6 +149,11 @@
                 <input type="text" name="sort_order" value="{{ sort_order }}" placeholder="0" id="input-sort-order" class="form-control" />
               </div>
               <div class="dcx-sidebar-card__field">
+                <label class="dcx-sidebar-card__label" for="input-is-online">{{ entry_is_online }} <span data-toggle="tooltip" title="{{ help_is_online }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                <input type="checkbox" name="is_online" value="1" id="input-is-online"{% if is_online %} checked{% endif %} />
+                <div class="help-block">{{ help_is_online }}</div>
+              </div>
+              <div class="dcx-sidebar-card__field">
                 <label class="dcx-sidebar-card__label" for="input-reserve-minutes">{{ entry_reserve_minutes }} <span data-toggle="tooltip" title="{{ help_reserve_minutes }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                 <input type="number" name="reserve_minutes" value="{{ reserve_minutes }}" placeholder="{{ text_reserve_global }}" id="input-reserve-minutes" class="form-control" min="0" />
                 <div class="help-block">{{ help_reserve_minutes }}</div>

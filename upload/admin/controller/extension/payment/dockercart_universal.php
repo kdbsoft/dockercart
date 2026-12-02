@@ -159,6 +159,7 @@ class ControllerExtensionPaymentDockercartUniversal extends Controller {
             $data['max_total'] = $method_info['max_total'];
             $data['shipping_methods'] = !empty($method_info['shipping_methods']) ? (json_decode($method_info['shipping_methods'], true) ?: []) : [];
             $data['status'] = $method_info['status'];
+            $data['is_online'] = !empty($method_info['is_online']);
             $data['sort_order'] = $method_info['sort_order'];
             $data['reserve_minutes'] = $method_info['reserve_minutes'] ?? '';
         } else {
@@ -170,12 +171,17 @@ class ControllerExtensionPaymentDockercartUniversal extends Controller {
             $data['max_total'] = '';
             $data['shipping_methods'] = [];
             $data['status'] = 1;
+            $data['is_online'] = false;
             $data['sort_order'] = 0;
             $data['reserve_minutes'] = '';
         }
 
         if (isset($this->request->post['shipping_methods']) && is_array($this->request->post['shipping_methods'])) {
             $data['shipping_methods'] = $this->request->post['shipping_methods'];
+        }
+
+        if (isset($this->request->post['is_online'])) {
+            $data['is_online'] = (bool)$this->request->post['is_online'];
         }
 
         if (isset($this->request->post['reserve_minutes'])) {

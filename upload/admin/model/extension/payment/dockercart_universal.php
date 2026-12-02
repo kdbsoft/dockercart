@@ -17,6 +17,7 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
 
         $this->ensureShippingMethodsColumn();
         $this->ensureReserveMinutesColumn();
+        $this->ensureOnlineColumn();
     }
 
     /**
@@ -32,6 +33,7 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
                 `max_total` DECIMAL(15,4) DEFAULT NULL,
                 `shipping_methods` TEXT DEFAULT NULL,
                 `status` TINYINT(1) NOT NULL DEFAULT '1',
+                `is_online` TINYINT(1) NOT NULL DEFAULT '0',
                 `sort_order` INT(3) NOT NULL DEFAULT '0',
                 `date_added` DATETIME NOT NULL,
                 `date_modified` DATETIME NOT NULL,
@@ -77,6 +79,7 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
             `shipping_methods` = " . (!empty($shipping_methods) ? "'" . $this->db->escape(json_encode($shipping_methods)) . "'" : "NULL") . ",
             `reserve_minutes` = " . (isset($data['reserve_minutes']) && $data['reserve_minutes'] !== '' ? "'" . (int)$data['reserve_minutes'] . "'" : "NULL") . ",
             `status` = '" . (int)($data['status'] ?? 1) . "',
+            `is_online` = '" . (!empty($data['is_online']) ? 1 : 0) . "',
             `sort_order` = '" . (int)($data['sort_order'] ?? 0) . "',
             `date_added` = NOW(),
             `date_modified` = NOW()
@@ -114,6 +117,7 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
             `shipping_methods` = " . (!empty($shipping_methods) ? "'" . $this->db->escape(json_encode($shipping_methods)) . "'" : "NULL") . ",
             `reserve_minutes` = " . (isset($data['reserve_minutes']) && $data['reserve_minutes'] !== '' ? "'" . (int)$data['reserve_minutes'] . "'" : "NULL") . ",
             `status` = '" . (int)($data['status'] ?? 1) . "',
+            `is_online` = '" . (!empty($data['is_online']) ? 1 : 0) . "',
             `sort_order` = '" . (int)($data['sort_order'] ?? 0) . "',
             `date_modified` = NOW()
             WHERE `method_id` = '" . (int)$method_id . "'
@@ -250,6 +254,25 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
 
         if (!$column->num_rows) {
             $this->db->query("ALTER TABLE `" . $this->db->escape($table) . "` ADD `reserve_minutes` INT(11) NULL DEFAULT NULL AFTER `sort_order`");
+        }
+    }
+
+    /**
+     * Ensure is_online column exists for old installations.
+     */
+    protected function ensureOnlineColumn(): void {
+        $table = DB_PREFIX . 'dockercart_universal_payment';
+
+        $check = $this->db->query("SHOW TABLES LIKE '" . $this->db->escape($table) . "'");
+
+        if (!$check->num_rows) {
+            return;
+        }
+
+        $column = $this->db->query("SHOW COLUMNS FROM `" . $this->db->escape($table) . "` LIKE 'is_online'");
+
+        if (!$column->num_rows) {
+            $this->db->query("ALTER TABLE `" . $this->db->escape($table) . "` ADD `is_online` TINYINT(1) NOT NULL DEFAULT '0' AFTER `status`");
         }
     }
 
