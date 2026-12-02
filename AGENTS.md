@@ -117,6 +117,15 @@ Tailwind utilities so the built output stays in sync.
   (`upload/system/library/cart/currency.php`). `Currency::format()` treats its input as
   base currency. The storefront, the Manticore index (`dockercart_search`) and order line
   math (`ModelSaleOrder`) all follow this rule — do the same in new pricing code.
+- **A price on a storefront surface goes through `Dockercart\Catalog\PricePresenter`**
+  (`upload/system/library/dockercart/catalog/price_presenter.php`) — base currency, special,
+  tax, guest visibility (`config_customer_price`), «цена по запросу» and availability in one
+  tested place. Do not write `$tax->calculate(...)` into a controller: a test fails when the
+  count of raw calls grows (budget in `tools/tests/cases/price_presenter.php`). Note the
+  contract: a **product row** from `ModelCatalogProduct` is already normalised (never convert
+  it again — it still carries `currency_id`), while an **override** passed as
+  `['base' => …]` is in the product's currency and *is* converted (`currency_id => 0` says
+  "already base"). See `docs/guide.md` §29.
 - The admin REST API accepts `currency_id` on `POST`/`PUT`/`PATCH /v1/products` and returns
   it on every product resource (`Product` schema) and on `GET /v1/products/{id}/variants`
   (`VariantList`). `GET /v1/meta/currencies` maps the id to `code`/`value`. API prices are
@@ -155,6 +164,65 @@ Tailwind utilities so the built output stays in sync.
 - "Use as store home page" writes `config_landing_home_id` via
   `ModelSettingSetting::updateSetting()` (never `editSetting('config', …)`).
 - Full data model, builder protocol and verification steps: `docs/guide.md` §22.
+
+## Compare with similar (product page)
+
+- The comparison table is **precomputed**, never built on a page hit: the
+  scheduler task `dockercart_similar_index` writes scored pairs to
+  `oc_dockercart_product_similarity` and ready per-language payloads to
+  `oc_dockercart_product_compare`. `ControllerProductProduct` reads one payload
+  plus one bulk product query — do not add attribute parsing to the storefront
+  path (that is the whole point of the payload).
+- Ordering, value/unit parsing, direction dictionary and the `best` flags live in
+  `upload/system/library/dockercart/catalog/comparison.php`; scoring weights and
+  caps live in `.../similarity.php` as constants (like `Webhook\Delivery::limits()`).
+  The worker and the cold-path fallback both call the same classes.
+- Enable/disable is a **tri-state per category** (`oc_category.compare_block`:
+  `inherit|on|off`, deepest explicit value wins up `oc_category_path`) gated by
+  the module master switch. Rules: `Dockercart\Catalog\CompareVisibility`.
+- A product with no attributes (or only identity ones) shows **no block**; the
+  worker deletes such payloads.
+- Per-attribute rules live in `oc_attribute.compare_direction`
+  (`auto|higher|lower|neutral|hide`), written **only** through
+  `Dockercart\Catalog\AttributeRules` (module panel + attribute form). Pass them
+  to `Comparison::buildPayload()` as the 5th argument, loaded once per run /
+  page build (`AttributeRules::load()`), never per product. `hide` removes the
+  row from the table but **not** from similarity scoring, and saving a rule must
+  invalidate the payloads (a hidden row changes the visible row set).
+  `tools/tests/cases/compare_attribute_rules.php` guards the vocabulary and the
+  wiring.
+- "Сравнить все" **replaces** the session compare list in one request
+  (`product/compare/replace`), viewed product first. Never re-add the columns one
+  by one: `product/compare/add` evicts the oldest entry at its 4-item cap, which
+  silently drops the viewed product. Mixed categories are expected — the
+  comparison page groups columns into per-category sections.
+- A compared product without a price must render the call-for-price control
+  (`product/partials/compare_cfp.twig`), never `0 ₴` and never a cart button —
+  reuse `Controller::callForPriceViewData()` and the per-product
+  `oc_product.call_for_price` flag exactly like the product page and the cards.
+- Units are compared by **family** (`Comparison::UNIT_FAMILIES` +
+  `magnitude()`), not by unit string: `512 ГБ` vs `1 ТБ`, `1 рік` vs
+  `12 місяців`. Comparing raw unit strings made the smaller value look like the
+  best cell. The dictionary (`direction()`) is only the `auto` default — a wrong
+  guess is fixed by a rule, not by a bigger regex.
+- The block cache follows `config_product_cache_status`; its key carries
+  `dockercart_compare_index_stamp`, which the worker bumps (it lives under its own
+  `oc_setting.code`, so the module form's `editSetting` cannot wipe it). Payloads
+  also carry an `owner_modified` and a `settings` fingerprint (columns/rows/min
+  score, normalised once in `Similarity::payloadSettings()`) — a mismatch sends the
+  page through the live build, so never fork that normalisation.
+- Schedules are presets from `DockercartScheduler::SCHEDULES` (+ `SCHEDULE_LABELS`),
+  never raw cron strings in a form or a migration: the scheduler page and every
+  module form render the same list, and the task row
+  (`oc_dockercart_scheduler_task.cron_schedule`) is the only place the value
+  lives. `tools/tests/cases/compare_schedule.php` fails the build if the list and
+  the daemon's `PRESET_INTERVALS` drift apart.
+- `install()`/`uninstall()` must go through the shared scheduler
+  (`$registry->get('dockercart_scheduler')` → `registerTask()`/`unregisterTask()`).
+  `Model` has no `__isset`, so an `isset($this->dockercart_scheduler)` guard
+  silently skips the registration — use an `instanceof` check instead.
+- Contract, scoring formula and verification: `docs/guide.md` §28. Rebuild with
+  `docker compose exec -T apache php /var/www/html/bin/dockercart_similar_index.php`.
 
 ## Store settings (`oc_setting`) — save semantics
 
@@ -366,6 +434,23 @@ Preview with `npm run release:dry-run`.
 - `make logs-follow`, `make restart`, `make stop`, `make clean` (destructive: removes volumes)
 - Container names are prefixed `dockercart_` (e.g. `dockercart_apache`, `dockercart_mariadb`).
 
+## Behaviour snapshots (`tools/snapshots/`)
+
+Before/after page captures are how "nothing changed" is proven here — the price
+(§29) and quantity (§30) migrations were verified that way:
+
+```bash
+./tools/snapshots/storefront.sh /tmp/before        # guest pages + compare
+./tools/snapshots/account-fixture.sh /tmp/before-a # signed-in pages, blog rail
+./tools/snapshots/checkout-matrix.sh /tmp/before-c # one-page checkout, EUR
+python3 tools/snapshots/normalize.py /tmp/before /tmp/before-n   # then diff -r
+```
+
+Diff after the refactor and **explain every remaining line**; live counters, the
+cart badge and "Viewed on HH:MM" are the accepted noise. The scripts need the
+`golden@fixture.local` customer (see `tools/snapshots/README.md`) and a cleared
+`oc_cart` for comparable runs.
+
 ## Container logs — never tail stdout/stderr symlinks
 
 - `nginx` official image symlinks `/var/log/nginx/access.log` → `/dev/stdout` and
@@ -457,6 +542,15 @@ Preview with `npm run release:dry-run`.
   (`ensure_sitemap_matches_url`, state in `storage/.applied_store_url` — not in
   `oc_setting`, because the store-settings form saves via `editSetting('config', …)`,
   which deletes every `code='config'` row). Guarded by `tools/tests/cases/domain_move.php`.
+- **A half-recreated stack is repaired, not reported.** podman-compose 1.6 removes
+  **every other container of the project** during a partial recreate (`up --remove-orphans`
+  does not compare them with the compose file) and never recreates them, so `up` exits 125
+  while the surviving containers are healthy
+  (`Error: "<project>_redis" is not a valid container, cannot be used as a dependency`).
+  That is why the `up` call in `start.sh` must not be `set -e`-fatal and is followed by an
+  existence check of `REQUIRED_CONTAINERS` plus one `up -d --no-build` repair. Don't
+  "simplify" that back into a bare `up`; `tools/tests/cases/deploy_config.php` fails the
+  build when the check or the repair disappears. Same story in `docs/guide.md` §1.
 
 ## Notes
 

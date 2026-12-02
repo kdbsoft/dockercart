@@ -107,6 +107,6 @@ Always use HTTPS in production. See [README.md](README.md) and
 - Storage directory is outside the document root
 - PHP `open_basedir` restrictions applied via `php.ini`
 - File upload type validation in all DockerCart modules
-- SQL queries use PDO prepared statements throughout the codebase
+- DB access only via the OpenCart `$this->db->query()` layer with `$this->db->escape()` — no raw `mysqli_*`/PDO in application code (see `AGENTS.md`); new `Dockercart\*` code is covered by the `FakeDb` test suite, webhook endpoints add SSRF re-resolution at send time
 - Session files stored outside the webroot (`./storage/session/`)
 - OCMOD-free module architecture — no core file patching

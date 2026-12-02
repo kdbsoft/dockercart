@@ -30,6 +30,9 @@
 24. [Advanced Description](#24-advanced-description)
 25. [Currencies and Exchange Rates](#25-currencies-and-exchange-rates)
 26. [Invoices & Revisions](#26-invoices--revisions)
+27. [Product Page: Payment & Shipping Methods](#27-product-page-payment--shipping-methods)
+28. [Compare with Similar Products (product page)](#28-compare-with-similar-products-product-page)
+29. [Price Presentation (PricePresenter)](#29-price-presentation-pricepresenter)
 
 ---
 
@@ -55,6 +58,10 @@ On the first run `make start` generates `.env` from `.env.example`. The interact
 
 **`scheduler` / `backup-worker` must not pull their image.** Both reuse the image built by the `apache` service (`<project>_apache:latest`) and therefore carry `pull_policy: never`. compose pulls every service that has `image:` but no `build:` before building (podman-compose ≥ 1.6 explicitly, docker compose v2 in its pre-build pull step), and treats the resulting `pull access denied for <project>_apache` as fatal — on a first boot (no local image yet) `make start` aborted with that error. Services with a `build:` block only get a tolerated warning, which is why `apache` is unaffected. Don't drop `pull_policy: never` from those two services.
 
+**`up --remove-orphans` can delete a container it never recreates (podman-compose 1.6).** When a compose-file/`.env` edit changes the config hash of *some* services, `up` tears down only those — and then its `--remove-orphans` pass removes **every other container of the project**, without comparing them with the compose file (podman_compose.py `compose_down`). The victim (typically `redis`, the one service whose config did not change) is not recreated in the same run, because the create loop skips anything that already existed when `up` started. `apache` then cannot be created: `depends_on` is passed as `--requires=<container>` and podman validates it at create time, so `up` fails with
+`Error: "<project>_redis" is not a valid container, cannot be used as a dependency`
+(and `nginx` with the same message about `apache`) and exits 125 — while the surviving containers stay healthy, so `docker ps` looks half-green instead of broken. `start.sh` handles it: a failing `up` is no longer fatal, the six containers the stack needs are checked for **existence**, and one plain `up -d --no-build` repairs the stack before the readiness wait (which then runs as usual). If you drive compose by hand, just re-run `up`; `make stop && make start` never hits it (a full teardown recreates everything).
+
 ### First Boot
 
 ```bash
@@ -71,7 +78,7 @@ The entrypoint script (`docker/entrypoint.sh`) runs the following on first start
 
 No web installer is involved — there is no `/install` directory.
 
-The installation run is the only one that asks for the seed mode (it is consumed by the first schema init) and the only one that **prints the admin password**: it is generated into `.env` and echoed once in the start summary. Later starts stay silent — read it with `grep ADMIN_PASSWORD .env`. To install again with a different seed mode run `make clean` and then `make start`.
+The installation run is the only one that asks for the seed mode (it is consumed by the first schema init) and the only one that **prints the admin password**: it is generated into `.env` and echoed once in the start summary. Later starts stay silent — read it with `grep ADMIN_PASSWORD .env`. The **database password is never echoed** in the start summary (only host and user are shown, plus a pointer to `DB_PASSWORD` in `.env`); the wizard prints generated secrets once during the installation run. To install again with a different seed mode run `make clean` and then `make start`.
 
 ### Access
 
@@ -3585,3 +3592,840 @@ If a new value ends up in `sale/order_invoice.twig`, add it to
 will not reissue the invoice. Then extend
 `tools/tests/cases/invoice_revision.php`, which guards the numbering and the
 fingerprint's sensitivity (and its indifference to payments/status/settings).
+
+---
+
+## 27. Product Page: Payment & Shipping Methods
+
+The product page lists the payment and shipping methods a customer can use for
+**that** product, replacing the hand-written "delivery / warranty / returns"
+theme badges (`dockercart_theme_product_features`). The badges are no longer
+rendered by `product.twig`; the theme setting is still resolved by the
+controller so a custom template can keep using it.
+
+### Where the list comes from
+
+`ModelCatalogProductMethod` (`catalog/model/catalog/product_method.php`) is the
+only product-specific piece. It asks the checkout for the methods — the same
+`ModelCheckoutDockercartCheckout::getPaymentMethods()/getShippingMethods()` the
+checkout page uses — and applies two product rules:
+
+| Product state | Effect |
+| --- | --- |
+| `oc_product.shipping = 0` (downloads, services, gift cards) | the shipping extensions are not queried at all; the group is simply absent |
+| `oc_product.no_online_payment = 1` | methods that take the money online are dropped |
+| otherwise | every method the checkout would offer |
+
+A universal payment method declares its own nature through the `is_online` flag
+(Extensions → Payments → DockerCart Universal → *Online payment*), which its
+catalog model publishes in the method data; any other payment extension is a
+gateway and therefore always online.
+
+**No extension is hard-coded.** There is no SQL against
+`oc_dockercart_universal_*` in this path and no extension-code switch: adding a
+payment or shipping extension needs no change here, exactly like the checkout.
+The address handed to the extensions is the visitor's session address, or the
+store's own country with "any zone" for a guest who has not entered one; the
+order total is the price the page shows (a free product is passed as the
+smallest billable amount so the checkout model does not recompute the whole
+total pipeline on every product view).
+
+### Rendering
+
+`ControllerProductProduct::index()` publishes `payment_methods` and
+`shipping_methods` (code + title) plus the two labels `text_payment_methods`,
+`text_shipping_methods` (all three catalog locales). The block is
+`#dc-product-methods` in `product/product.twig`, under the buy button: a bold
+icon label per group (the same `text-sm font-semibold text-gray-800` the product
+option labels use), the methods as quiet pills underneath. The pills are
+information, not controls — no `.option-btn` (that class is the clickable product
+option), no hover state, regular weight. A product that is not shipped has no
+shipping group at all, not a placeholder line.
+
+The product row reaches the controller through
+`ModelCatalogProduct::normalizeProductRow()`, which exposes `shipping` and
+`no_online_payment`; the `product.get.v*` cache key was bumped when they were
+added, so cached rows cannot miss them.
+
+### Cost
+
+Measured on the demo store (universal payment + universal shipping + pickup
+enabled, 40 requests per variant):
+
+| | per product view |
+| --- | --- |
+| queries, block off | 414 |
+| queries, block on | 418 (**+4**) |
+| median TTFB, block off | 126.2 ms |
+| median TTFB, block on | 126.7 ms (+0.5 ms, i.e. noise) |
+
+The four queries are one `oc_extension` list per type plus one query per enabled
+universal module; the shipping extensions' own work (pickup quotes, cart load)
+mostly hits data the page has already loaded. A zero product price is passed as
+the smallest billable amount, otherwise the checkout model would recompute the
+whole total pipeline (coupons, taxes, shipping quotes — ~19 queries) on every
+view of a free item.
+
+No cache: the answer depends on the session address, the cart (pickup quotes)
+and the order total, so a cache would either thrash or serve stale methods after
+a settings change, and +4 of ~418 queries does not pay for that. If a store with
+many warehouses turns pickup on, measure again before adding one.
+
+### Verification
+
+`tools/tests/cases/product_methods.php` guards the product rules (shipping flag,
+online flag, price/special as total, address fallback), the pass-through to the
+checkout model, the "no hard-coded extension tables" rule, the template anchors
+(including the no-hover/no-bold rule) and the three locales. End-to-end: open a
+product with `shipping = 0` (no shipping group) and one with
+`no_online_payment = 1` (online methods gone).
+
+## 28. Compare with Similar Products (product page)
+
+The product page carries a comparison table: the viewed product in a pinned,
+accented first column and 2–3 similar products from the same category next to it.
+Rows are price, availability, rating and the product characteristics, ordered so
+the viewed product's advantages come first. Everything is precomputed by the
+scheduler — a page hit renders already-parsed, already-ordered rows.
+
+### Visibility: module master switch + per-category tri-state
+
+| Switch | Where | Effect |
+| --- | --- | --- |
+| `module_dockercart_compare_status` | Extensions → Modules → *Compare with similar products* | global gate; `0` hides the block everywhere |
+| `oc_category.compare_block` | category form, *Compare with similar* | `inherit` \| `on` \| `off` |
+
+`oc_category.compare_block` defaults to `inherit` for every existing category. A
+product is resolved through its primary category (`main_category_id`, else the
+lowest `product_to_category` row) and the ancestor chain in `oc_category_path`:
+the **deepest** explicit `on`/`off` wins, an all-`inherit` chain resolves to
+"shown" (the master switch is already the global gate). So one root category set
+to `off` silences its whole subtree, and one leaf set to `on` brings only that
+leaf back. A product without a category never shows the block.
+
+`Dockercart\Catalog\CompareVisibility` holds the rules (pure, unit-tested);
+`ModelCatalogCategory::getProductCompareVisibility()` does the two indexed reads
+(primary category + chain).
+
+### Similarity index (scheduler)
+
+`oc_dockercart_product_similarity` — top 12 scored pairs per product:
+
+```
+score = 0.40·spec + 0.20·price + 0.10·category + 0.10·brand
+      + 0.15·views + 0.05·orders  + 0.10 (in stock) | −0.15 (out of stock)
+      + 0.30 (manual `oc_product_similar` pair),  clamped to 0..1
+```
+
+* `spec` — Jaccard over distinct `(attribute_id, lower(trim(text)))` pairs in the
+  default language: "same characteristics", not "same words in the description".
+* `price` — `1 − |ln(price_a / price_b)| / ln 3`, prices normalised to the store
+  base currency (`oc_product.currency_id` → `oc_currency.value`), so a
+  multi-currency catalogue does not skew the corridor.
+* `category` — Jaccard of the products' category sets.
+* `brand` — same `manufacturer_id`.
+* `views` / `orders` — cosine over `oc_dockercart_viewed_product` (per
+  customer/session viewer) and `oc_order_product` (per order).
+
+Candidates come from a shared-category self-join, capped at 300 per product
+(most-viewed first) plus the pinned pairs; a catalogue larger than 300 visible
+products is processed one category at a time, so a big store degrades into more
+batches instead of one unbounded join. Pairs below `0.30` are not stored, and
+rows nobody refreshed for `Similarity::CLEANUP_DAYS` (2 days — much shorter than
+the storefront's `STALE_DAYS = 14`, because this is the worker's garbage
+collection, not the staleness bound) are deleted **at the end of a run**, never at
+the start: deleting them up front meant that a rebuild which died half-way (a
+`max_execution_time` hit on the admin's *Rebuild now*, a killed CLI run) left the
+storefront without prepared payloads until the next successful run. Everything a
+run writes carries `NOW()`, so it can never be swept by its own cleanup.
+
+**Weights, bonuses and caps are constants** in `Dockercart\Catalog\Similarity`
+(`WEIGHTS`, `CANDIDATES`, `TOP_N`, `MIN_STORE_SCORE`, `STALE_DAYS`, `CLEANUP_DAYS`) — the same
+"one place, testable" style as `Webhook\Delivery::limits()`.
+
+### Prepared payload (no N+1 on the page)
+
+`oc_dockercart_product_compare` holds one JSON payload per product **per
+language**: `{columns: [ids], rows: [{label, cells: [{text, best, state, delta}]}],
+visible, hidden_count, counts}`. `Dockercart\Catalog\Comparison` builds it
+(value parsing, unit canonicalisation, direction dictionary, ordering, best-cell
+flags) and the worker calls it — **not** the storefront.
+
+The payload deliberately contains **no prices and no availability**: those are
+added at render time from the product rows the page has already loaded, so
+specials, customer-group prices and the session currency stay correct without
+re-indexing. It carries two freshness stamps. `owner_modified_raw` is the
+`date_modified` string the worker saw when it built the block (and
+`owner_modified` its unix stamp, kept for payloads written by an older build):
+the controller compares the **raw string** with the product's current
+`date_modified` (`ControllerProductProduct::payloadMatchesProduct()`) and falls
+back to a live build on a mismatch, so an edited product never shows the previous
+specs (and a product whose attributes were removed between two runs stops showing
+the block immediately instead of at the next nightly rebuild). The raw value is
+the authority on purpose — comparing epochs derived on two sides
+(`UNIX_TIMESTAMP()` in SQL vs `strtotime()` in PHP) silently mismatches whenever
+the database and the web container disagree about the time zone, and the only
+symptom would be a permanent fallback to the live build. `settings` is a
+fingerprint of the payload-shaping settings (columns / visible rows / minimum
+score) from `Similarity::payloadSettings()`, shared by the worker, the storefront
+fallback and the cache guard — a payload built for a different shape is
+discarded, because its cells are positional.
+
+The block cache is read **before** those checks, and an admin product save cannot
+clear it (`cache->delete('product')` globs `cache.product.*`, not
+`cache.compare.block.*`). The product's own `date_modified` is therefore part of
+the cache key (`.m<stamp>`): an edited product gets a fresh key, the old entry
+expires on its own, and the freshness guarantee above holds with the block cache
+on as well.
+
+Saving the module form therefore invalidates the prepared payloads when one of
+those three settings changed (`Similarity::invalidate()` drops the table and bumps
+the index stamp). The block keeps working through the live build until the next
+scheduled run refills the table; the *Rebuild index now* button does it
+immediately.
+
+Row order inside a payload: viewed-product wins (largest relative gain first) →
+rows it ties → rows with no declared direction ("differs") → rows identical in
+every column → rows where it is behind (smallest deficit first). A win is never
+invented: `best` marks the actually best value and frequently belongs to a
+competitor; losses are still emitted, just moved to the bottom and behind
+*Show all differences*. `Comparison::MIN_SPEC_ROWS` (2) means a product with
+nothing to compare (no attributes, or only identity ones like Brand/Model) gets
+no block at all.
+
+Rows come from the viewed product's attributes **and from the competitors'**.
+Building them from the viewed product alone made the most valuable kind of
+difference invisible: a rival's exclusive feature ("NFC: Yes") never reached the
+table, although the opposite ("we have it, they don't", `state: missing`) was
+already a win for us. Such a row (`buildMissingRow()`) carries an empty own cell
+(`state: missing`, never `best`, `delta: 0`), rates the competitors against each
+other with the same engine, and lands in the "behind" bucket — `worse` when a
+direction is known, `differs` when it is not, so a neutral attribute still cannot
+claim a winner. This is also how a product with only identity attributes can
+still get a block: the rivals' rows carry it over the `MIN_SPEC_ROWS` floor.
+
+Direction comes from a multilingual keyword dictionary (`direction()`), units are
+canonicalised (`normalizeUnit()`: `місяців`/`months` → `month`, `ГБ`/`GB` → `gb`,
+`мАг` → `mah`, `2556x1179` → pixel count, `~1.5 h` / `до 23 год` keep their
+qualifier). Without that, `12 місяців` and `24 місяці` would look incomparable.
+
+**Units are compared by family, not by string.** `Dockercart\Catalog\UnitCatalog`
+maps every canonical unit to a family and a factor to that family's base unit
+(`mb`/`gb`/`tb` → `bytes`, `w`/`kw` → `power`, `mg`/`g`/`kg` → `mass`,
+`ml`/`l` → `volume`, `mm`/`cm`/`in` → `length`, `s`/`min`/`h` → `duration`,
+`month`/`year` → `warranty`, `hz…ghz` → `frequency`, `mah` stays on its own),
+and `Comparison::magnitude()` converts a parsed scalar into `{family, value}`.
+Two cells are comparable when their families match, so `512 ГБ` and `1 ТБ SSD`
+are 512 and 1024, and `1 рік` equals `12 місяців`.
+
+The catalogue is **editable in the module panel** — Extensions → *Compare with
+similar products* → **Units of measurement**. The table has one row per unit:
+`unit_code` (language-independent technical id, e.g. `gb`), family, factor to the
+family base unit, and a comma-separated synonym list. Rows can be **added**
+(«Add unit»), renamed in place (rows are keyed by `unit_id`, so a rename never
+leaves the old code behind), switched off (`status = 0` — the row stays in the
+table, so it can be switched back on) and **deleted** (trash icon posts
+`delete=1`; a row that was never saved is simply dropped client-side). «Restore
+presets» reinstates the factory catalogue. A blank code is skipped, so a
+half-filled new row never saves garbage, and `factor` accepts a comma decimal
+separator (`0,5`) because `(float)'0,5'` would otherwise be `0` and the row
+would be dropped silently.
+
+Families are a **code vocabulary** (`UnitCatalog::FAMILIES`) but a **localised
+label** in the panel: the select renders `text_unit_family_<code>` from the admin
+language file and posts the code, so a translated admin never sees an English
+word. The last option (`__custom` + `family_code_custom`) lets an operator add a
+family this build does not know yet; an unknown code already stored in a row is
+kept as an option too, so a save cannot silently drop it.
+
+Presets are seeded by the idempotent `20261207_compare_unit_catalog.sql` +
+same-name PHP data migration (`INSERT IGNORE`) and are identical to the former
+PHP constants; `Comparison` falls back to `UnitCatalog::defaults()` when no
+catalogue is passed, so pure tests stay pure. `UnitCatalog::load($db)` drops
+disabled rows but falls back to the presets only when the table is **completely
+empty** (never seeded) — switching every unit off means no conversions, not a
+silent resurrection. `allRows()` is the unfiltered read the admin table uses.
+
+The worker, the storefront live fallback and the page-enrichment event each load
+`UnitCatalog::load($db)` **once** per run and pass it into `buildPayload()` /
+`rateCells()`. Saving units or restoring presets calls `invalidate()` — payloads
+carry computed best/delta values and must be rebuilt. Unknown units still stay in
+their own family; the admin panel never guesses a conversion.
+
+Before that, a value in another unit was not comparable at all: it fell into
+`differs`, the extremum was computed over the remaining cells only, and the
+viewed product's smaller value could be flagged `best` (the reported
+"512 ГБ ⭐ next to 1 ТБ" bug). The displayed text is never rewritten — only
+`best`/`state`/`delta` change.
+
+### Per-attribute rules (admin)
+
+The dictionary is only a default. `oc_attribute.compare_direction` holds the
+owner's decision, `Dockercart\Catalog\AttributeRules` is the only writer:
+
+| Value | Meaning |
+| --- | --- |
+| `auto` | use the name dictionary (default — an untouched attribute behaves as before) |
+| `higher` | больше — лучше (capacity, warranty, battery life …) |
+| `lower` | меньше — лучше (weight, noise, charging time …) |
+| `neutral` | show the row, never claim a winner |
+| `hide` | do not show the row at all |
+
+Two editors, one column: the **Attributes panel on the module page**
+(Extensions → Modules → *Compare with similar products*) lists every attribute
+with its group, how many products use it, a five-option select and a hint showing
+what `auto` resolves to *right now*; filters (name / group / "used only") are
+client-side, and two bulk actions apply a value to the selected rows or to every
+row currently found. The second editor is the field on
+**Catalog → Attributes → Edit**, so a rule can be set where the attribute is
+created. `copyAttribute()` copies the rule with the name.
+
+The rules are passed to `Comparison::buildPayload()` as the 5th argument
+(`[attribute_id => rule]`), loaded once per index run
+(`AttributeRules::load()`) and once per live page build — never per product, so
+the page cost table below does not change. `hide` affects the **table only**:
+similarity scoring still uses every attribute, because hiding a row must not
+change which products are offered as substitutes.
+
+Saving a rule drops the prepared payloads and bumps the index stamp
+(`ModelExtensionModuleDockercartCompare::saveAttributeRules()` →
+`invalidate()`; the attribute form does the same only when the value actually
+changed). The storefront therefore falls back to the live build — which reads the
+rules from the database, so the new table is already correct — and the worker (or
+*Rebuild index now*) refills the fast path. A rule changed directly in SQL is
+picked up by the next scheduled run.
+
+### Cost on the product page
+
+| Path | Queries |
+| --- | --- |
+| `config_product_cache_status = 1`, payload present | 1 (the category visibility read) + a cache hit; one payload read on a miss |
+| `config_product_cache_status = 0`, payload present | 2 (`oc_dockercart_product_compare`, one bulk product read) |
+| payload missing/stale (new product, truncated index) | 3–4, then the worker refreshes it |
+
+The block cache is gated by the admin product cache (`config_product_cache_status`)
+and keyed by product, language, store, customer group, currency and the index
+stamp (`dockercart_compare_index_stamp`, written by the worker) — a rebuild
+invalidates every block without any key scanning. Note the stamp lives under its
+own `oc_setting.code` (`dockercart_compare`): the module form saves with
+`editSetting('module_dockercart_compare', …)`, which deletes the whole code first.
+
+### Worker
+
+`upload/bin/dockercart_similar_index.php` — scheduler task
+`dockercart_similar_index`, visible in System → Scheduler and seeded **enabled,
+`daily`** by the migration. The schedule is a preset (`DockercartScheduler::SCHEDULES`),
+never a raw cron string: the module form offers the same select as the scheduler
+page (labels from `admin/language/*/tool/dockercart_scheduler.php`) and writes the
+choice into the task row via `DockercartScheduler::updateTaskSchedule()`. The
+form field is `compare_schedule` — deliberately without the `module_` prefix, so
+`editSetting()` cannot persist a second copy of the value in `oc_setting`:
+`tbl_dockercart_scheduler_task.cron_schedule` is the only place it lives. A cron
+expression set outside the UI is kept and shown as *Custom cron*:
+
+```bash
+php /var/www/html/bin/dockercart_similar_index.php              # whole catalogue
+php /var/www/html/bin/dockercart_similar_index.php --product=5001 --verbose
+php /var/www/html/bin/dockercart_similar_index.php --language=2
+```
+
+It writes pairs, then the per-language payloads (skipping and *deleting* payloads
+for products with their category switched off), then bumps the stamp; the
+cleanup of stale rows runs **last** (see above). A product that produced no
+payload is counted under its own reason — `no_attributes` (nothing but brand/
+model/colour), `no_similar` (no pair above `min_score`), `too_few_rows` (fewer
+than `Comparison::MIN_SPEC_ROWS` comparable rows) — and the last run's breakdown
+is shown under *Without a prepared block* on the module page, because the three
+reasons need completely different fixes. The admin page has the same rebuild behind a button
+(Extensions → Modules → *Compare with similar products*) plus the index
+statistics (pairs, payloads, products, skipped, last run, schedule).
+
+### Storefront
+
+`product/product.twig` includes
+`product/partials/compare_similar.twig` between the attributes block and the
+reviews (just above `#product-reviews`).
+
+Column widths are fixed proportions, not `w-full` cells: the table is
+`table-fixed` and the first column gets `1.5 / (1.5 + competitors)` percent while
+every competitor column gets `1 / (1.5 + competitors)` — the viewed column is
+exactly 1.5× a competitor column and all competitors are equal. An auto-layout
+table with `w-full` cells (the obvious first attempt) hands the leftover width to
+a single column and produces one giant column plus slivers.
+
+The table has **one pinned column**, not two: it carries both the row label and
+the viewed product's own value (`Цена: 164 426 ₴`), and its header follows the
+same block order as the competitor columns — thumbnail above the name, then the
+price (with the struck-through original when a special applies), then the CTA.
+The viewed column is identified by its accent tint and the solid "Add to cart"
+button (anchor to the buy box) instead of a badge, so the header rows line up
+across the table. That button must use the product's **absolute** URL with the
+fragment (`ControllerProductProduct` passes `compare_own_href`): every storefront
+page carries `<base href="…/">`, so a bare `href="#product"` is resolved against
+the base and navigates to the home page. `dockercart_compare_similar.js` upgrades
+the click to a smooth `scrollIntoView()` on `[data-dc-scroll-to]`. Competitors keep an outlined link button. That removes the
+empty corner cell a separate label column used to leave and saves a whole column
+on mobile. The values themselves stay neutral; only the dynamics badges are
+coloured: a positive delta (`+40%`, that cell is better) is emerald, a negative
+one (`-40%`, it is behind) is rose. The pinned column now shows its own delta as
+well, so «we are behind by 40%» is visible without reading the rival's badge.
+The best cell keeps its green check and a winning row keeps its soft green tint.
+The remaining differences sit behind *Show all differences*, and *Compare all*
+**replaces** the comparison list in one request (`POST product/compare/replace`, the
+viewed product first, then every column) and opens the comparison page.
+`catalog/view/javascript/dockercart_compare_similar.js` only toggles the extra
+rows, performs that one POST and fires `dc:compare_view` / `dc:compare_cta` for
+analytics — no request on load.
+
+The pinned column follows the selected configurable variant. `getCompareBlock()`
+receives the variant id, option label and image (and the block cache key carries
+the variant), the CTA keeps `variant_id`, and «Compare all» posts the viewed key
+as `product_id:variant_id`; `replace()` parses and validates that suffix with the
+same helpers as `add()`. Switching options on the product page calls
+`window.dcRefreshCompareVariant()` from the options matrix, so the thumbnail,
+price, option pill, availability and CTA change without a reload. The comparison
+page already resolves those keys to variant-specific price/image/weight data.
+
+When an option and a product attribute have the **same localised name**, the
+variant's option value replaces the attribute value everywhere — no admin field,
+no extra choice for the customer (`Dockercart\Catalog\VariantAttributes`). Exact
+name matching is the whole contract; identity names (colour, model) are left to
+`Comparison::isSkippedName()`. The widget builds one effective attribute set for
+the selected variant and sends it through `Comparison::buildPayload()`, so the
+best/worse verdicts are recomputed instead of merely relabelled; the block cache
+is skipped for those variants. The comparison page feeds the same effective
+values into both its plain and module-enriched rows. On the product page, when
+such an option changes, `product/product/compareBlock` re-renders the partial and
+`dcInitCompareSimilar()` re-syncs it — everything else stays a local DOM update.
+
+**The block never binds per-element listeners.** `dockercart_compare_similar.js`
+delegates the «show all differences» toggle, the CTA and «Compare all» from
+`document`, and every handler reads rows, `data-compare-visible` and
+`data-compare-ids` from the live DOM at click time. `dcInitCompareSimilar()` is
+re-entrant but binds nothing: it only re-applies the state the block carries in
+`data-compare-expanded`. This is deliberate — with per-element binding, two quick
+option changes raced: both calls captured the same node, the first swap replaced
+it, the second `replaceWith()` was a silent no-op on a detached node, and the
+second init then added a *second* click listener to the live toggle, so one click
+flipped the state twice and the button looked dead (`DOMDebugger.getEventListeners`
+showed `click,click`). The product page now also guards the swap with a request
+token (`window.dcCompareRequest`) so a stale `compareBlock` response cannot
+replace a newer block, replaces whatever `#dc-compare` is live instead of the
+captured node, and copies `data-compare-expanded` onto the fresh markup so a
+variant switch does not collapse a table the visitor just opened.
+
+Adding the columns one by one would be wrong: `product/compare/add` keeps at most
+four entries and evicts the oldest (`array_shift`), so a list that already held
+anything lost the *first* posted product — the viewed one — and the comparison
+page showed a set the table never displayed. `ControllerProductCompare::replace()`
+therefore writes the whole list atomically (`MAX_COMPARE = 8` ceiling, invalid
+ids skipped, `error_not_found` when nothing survives). Columns from different
+categories are not a problem: the comparison page groups them into per-category
+sections (`compare_sections`, one tab per category) and renders only the
+attributes those products actually share. That page deliberately speaks the
+same visual language as the block: rounded white cards, tinted pinned label
+column, compact rows, pill chips and Lucide icons — it is not a copy of the
+block's markup (it has category tabs and more columns). There are no section
+dividers, no «Product» caption in the pinned corner and no description row:
+long marketing copy made the table unreadable.
+
+**Product images are tiles, not thumbnails.** Both surfaces render the shot in a
+rounded full-bleed tile (`object-cover`, no inner padding, 96 px on a phone up to
+128 px on desktop for the viewed product, 80 → 112 px for competitors): a
+cropped 56 px square made the block read like a spec sheet, and a first pass with
+`object-contain` + padding left a white frame around the product. Both read the
+same `theme_dockercart_image_compare_*` pair through
+`ControllerProductProduct::compareImageSize()` / the comparison page's
+`$compare_image`, so one admin field («Comparison Image Size», theme settings)
+drives them, and the block cache key carries the pair (`.i<w>x<h>`) — otherwise
+a size change would keep serving the old resized URLs. The default is 224 px
+(≈2× the largest tile); `20261208_compare_image_size.sql` bumps a store that is
+still on the old 90 px factory default and leaves a size the operator chose.
+
+The page controller stays module-agnostic. When `module_dockercart_compare_status`
+is on, the OpenCart event `catalog/view/product/compare/before` (registered as
+`dockercart_compare_page`) calls
+`extension/module/dockercart_compare/eventCompareView`, which adds the same
+honest best/worse verdict the product-page block gives. The rating lives in
+`Dockercart\Catalog\Comparison::rateCells()` — the N-column sibling of
+`buildPayload()`, reusing the same dictionary, unit families and token rules
+but pivoting on the best cell instead of a viewed product. Worse cells show a
+negative percentage against that best value (`-25%`), best cells get a green
+check, and neutral/list rows with no strict winner only get a blue dot. Numeric
+comparison includes **unitless** values: `magnitude()` reports their family as
+`''` and two unitless values share it, so `Year of release 2023 | 2023 | 2024`
+names 2024 the winner exactly like the product-page block does. (Requiring a
+non-empty unit family here sent every unitless row into the string branch and the
+page could never mark it.) Admin
+rules are loaded once (`AttributeRules::all()`) and `hide` removes the row there
+too. With the module off, no handler output is produced and the plain table is
+rendered; the event row is registered both by `ModelExtensionModuleDockercartCompare::install()`
+and by an idempotent migration for stores seeded directly.
+
+**Columns are identified by their compare key, not by product id.** A column may
+be a concrete variant (`product_id:variant_id`), and two columns may even be two
+variants of the same product. The page therefore keys both the attribute
+`values` and the module's rated `cells` by that key (`$key` from
+`compare_sections[*]['products']`) and `compare.twig` iterates
+`{% for section_key, product in section_products %}`. Keying by `product_id`
+looked identical for plain products (PHP normalises `"5003"` to int) but made a
+variant column's key unreachable: the lookup missed silently and the column lost
+every best/delta badge.
+
+The identity vocabulary is shared with the block: the page drops a row when
+`Comparison::isSkippedName()` matches (brand, model, colour, country of origin),
+so both surfaces hide the same rows — a local list here drifted once and the page
+kept showing «Color» and «Country of origin» while the block hid them.
+
+A column whose product has **no price** (per-product `oc_product.call_for_price`, or
+the theme switch `dockercart_theme_call_for_price_status` treating a zero price as
+"ask us") never shows `0` and never offers a cart button: the price row reads
+*Цена по запросу* (`text_compare_call_for_price`) and the column's action is the
+`partials/compare_cfp.twig` control — the same three variants as the product page
+(`tel:` link when the store chose "call" and has a phone, the write-to-us menu when
+it has channels, otherwise the request-price button that `cfp-request.js` opens as a
+modal). The viewed product's own column uses it instead of the *Add to cart* anchor;
+every column ends with *Подробнее*, and a competitor's control is added above it.
+The comparison page follows the same rule and defines its own
+`text_compare_call_for_price` in `catalog/language/*/product/compare.php`.
+
+On the comparison page each column's actions are one bounded stack
+(`<div class="mt-2 space-y-2">`): the buy control (`В корзину` when the product is
+buyable, the CFP control when the price is on request) and then **always** the
+*Подробнее* link, which is a sibling of the `if/elseif`, not a branch of it. The
+table exists to inspect products, so the way into the product page must not
+depend on whether the product happens to be in stock — a buyable column used to
+have no details action at all, and the two branches used different margins
+(`mt-1.5` vs `mt-2`), which misaligned neighbouring columns.
+`tools/tests/cases/compare_list.php` fails if the link drifts back inside the
+buy branch.
+
+Locale keys live in `catalog/language/*/product/product.php`
+(`text_compare_*`, `button_compare_buy`) and the admin strings in
+`admin/language/*/extension/module/dockercart_compare.php` +
+`admin/language/*/catalog/category.php` (`entry_compare_block`, `help_compare_block`,
+`text_compare_block_*`) — all three locales.
+
+### Verification
+
+```bash
+make test                                   # product_comparison, product_similarity
+docker compose exec -T apache php /var/www/html/bin/dockercart_similar_index.php --verbose
+```
+
+`tools/tests/cases/product_comparison.php` guards parsing/units/direction
+(including cross-unit families: `512 ГБ` vs `1 ТБ`, `1 рік` vs `12 місяців`),
+honest `best` flags, ordering, the visible/hidden split, the attribute rules
+(`hide`, forced direction, `neutral` beating the dictionary), JSON round-trip and
+the "no attributes → no block" rule. `tools/tests/cases/compare_attribute_rules.php`
+guards the rule vocabulary/normalisation and the wiring (migration, panel,
+worker, live fallback). `tools/tests/cases/product_similarity.php`
+guards the tri-state inheritance, the scoring guards, staleness, the cache stamp
+and the migration schema.
+
+## 29. Price Presentation (PricePresenter)
+
+Every surface that shows a price made the same six decisions by hand: normalise
+`oc_product.currency_id` to the base currency, prefer `special`, hide the price
+from guests under `config_customer_price`, add tax under `config_tax`, fall back
+to "call for price", and describe availability. Written out 98 times
+(`$tax->calculate(...)` in 22 catalogue controllers), the copies drifted: the
+landing product cards ignored `dockercart_theme_call_for_price_status` and could
+advertise `0` with a cart button, and `ProductCards` converted an
+already-normalised amount a second time.
+
+They now live in **`Dockercart\Catalog\PricePresenter`**
+(`upload/system/library/dockercart/catalog/price_presenter.php`):
+
+```php
+$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product);
+// ['base_price', 'unit_price', 'has_special', 'discount_percent',
+//  'price', 'special', 'tax_amount', 'call_for_price', 'price_hidden',
+//  'stock_quantity', 'stock_state', 'buyable']
+```
+
+The rules are **pure static functions** — `hasSpecial()`, `discountPercent()`,
+`isVisible()`, `callForPrice()`, `stockState()`, `isBuyable()`, `showRating()`,
+`stockLabel()` — so the whole truth table is pinned by
+`tools/tests/cases/price_presenter.php` without a database or a registry. Only
+`present()` touches the framework, and it delegates every decision back to those
+statics; a caller maps the result to its own view data and never re-implements a
+rule.
+
+### The currency contract (the trap)
+
+`ModelCatalogProduct::normalizeProductRow()` returns `price`/`special` **already
+normalised to the base currency** and still returns the raw `currency_id`.
+Converting such a row again halves or doubles the price of every product stored
+in another currency. So:
+
+* a **product row** is used as it is — `present($product)` never converts it;
+* an **override** (`base` / `special` in `$amounts`) is in the currency named by
+  `currency_id` (default: the product's own) and *is* normalised —
+  `ProductPricingCalculator` returns amounts in the product's currency;
+* pass `currency_id => 0` with an override when those amounts are already base
+  (that is what `getProductsByIds()` returns, so the comparison block does).
+
+### Migrated so far
+
+| Surface | Where |
+| --- | --- |
+| Comparison page columns | `catalog/controller/product/compare.php` |
+| Comparison block (pinned + competitor columns, AJAX re-render) | `ControllerProductProduct::getCompareBlock()` / `compareBlock()` |
+| Landing product cards | `Dockercart\Catalog\ProductCards::card()` |
+| Home/landing product modules (featured, bestseller, latest, special) | `catalog/controller/extension/module/{featured,bestseller,latest,special}.php` |
+| Catalogue listings (grid + second list loop, JSON-LD price) | `catalog/controller/product/{category,search,manufacturer,special,new_arrivals}.php` |
+| Product page **buy box** (price, special, `you_save`, sale timer base, ex-tax line) | `ControllerProductProduct::index()` |
+| Cart drawer, account lists, blog product rail | `common/cart.php`, `account/{wishlist,viewed}.php`, `blog/post.php`, `extension/module/dockercart_search.php` |
+
+Nothing in the storefront computes a price by hand any more: `MAX_RAW_PRICE_CALLS`
+is **0** and the test fails on the first new `$tax->calculate()` call. See the debt budget below before
+touching any of them.
+
+### Cart lines: a sibling method, not a flag
+
+`checkout/{cart,confirm,dockercart_checkout}.php` and `common/cart.php` call
+`lineAmounts()` on a **cart line** rather than `present()` on a product. The
+difference matters: a line amount is final (option costs, quantity discounts and
+BXGY are already inside it) and is denominated in the session currency, so only
+tax and formatting apply — the catalogue rules (base-currency normalisation,
+special, «цена по запросу», availability) must not run on it.
+
+```php
+$line = (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts($product, (float)$product['quantity']);
+// ['unit_raw', 'unit_taxed', 'total_taxed', 'unit', 'total']
+```
+
+`checkout/confirm.php` was **unreachable in this theme** — no template, JS or
+controller linked to it (the storefront uses the one-page
+`checkout/dockercart_checkout`) — so the page and its Twig template were
+**deleted**. Its three `lineAmounts()` sites went with it; nothing else moved.
+
+Gift prices use the same helper (`unit` of `['price' => $gift['price'], 'tax_class_id' => …]`).
+Migrating these four files (8 calls) is covered by the cart page **and** the cart
+drawer snapshots (both render on every page); `confirm`/`dockercart_checkout`
+have no page-level snapshot (they need a completed order), so their behaviour is
+pinned by the `lineAmounts()` truth table in `tools/tests/cases/price_presenter.php`.
+
+### The account pages and the blog rail — the last six calls
+
+`account/{viewed,wishlist}.php` and `blog/post.php` now go through `present()`.
+Two behaviour fixes came out of it, both verified against a **logged-in**
+fixture (`account/viewed` and `account/wishlist` render the empty state for a
+guest, so a guest snapshot proves nothing — the fixture registers a customer,
+visits products and adds wishlist rows):
+
+- **`blog/post.php` taxed every recommended product with the *store* tax class
+  (`config_tax_class_id`) and formatted it in the *store* currency.** A visitor
+  browsing in another currency saw blog-rail prices in the wrong currency, and a
+  product with its own tax class was taxed as the global one. The controller now
+  uses the product's own `tax_class_id` (added to
+  `ModelExtensionModuleDockercartBlogPost::getPostProducts()`) and the session
+  currency. In the demo configuration (single currency, no global tax class) the
+  rendered page is unchanged — the fix shows only when the two differ, so do not
+  expect the snapshot to move.
+- **`account/viewed` no longer prints a discount badge on a request-only
+  product.** Product 5001 is `call_for_price = 1`; the old code formatted a price
+  and a `-6%` badge next to the «Request price» control. The presenter returns
+  `price = false` for CFP, and the template's badge guard (`product.special and
+  product.discount > 0`) drops it. That is the same rule as the product page and
+  the cards — a request-only product never shows a number.
+
+`account/wishlist.php` is **not** pinned in the guard: it normalises variant
+prices to the base currency itself (`convertProductPrice`) before calling
+`present()` with `currency_id => 0`, which is the documented contract, not a copy
+of the price rules.
+
+**No raw `$tax->calculate()` calls remain in the storefront.** The last two —
+option prices — go through the helper with the rate type spelled out:
+
+```php
+$option_amount = $price_presenter->taxedAmount(
+    $this->currency->convertProductPrice($option_value['price'], $currency_id),
+    (int)$product_info['tax_class_id'],
+    'P'   // percentage rates only — see below
+);
+```
+
+An option value is a **delta**, and OpenCart's `Tax::calculate()` accepts a rate
+*type* instead of a boolean: `'P'` = percentage rates only, `'F'` = fixed only.
+The legacy option code used `'P'`, so a fixed-rate tax (a per-order duty) is
+**not** applied to option prices while it *is* applied to the product price.
+That inconsistency is preserved deliberately — changing it is a pricing
+decision, not a refactor — and `taxedAmount()` documents it. The store really
+does have both rate types (3 fixed, 6 percentage), so this is not theoretical.
+
+### Debt budget
+
+`price_presenter.php` (the test case) fails the build when the number of raw
+`$tax->calculate(` calls under `upload/catalog/controller` **grows**, and also
+when it shrinks without the `PricePresenterTestBudget::MAX_RAW_PRICE_CALLS`
+constant being lowered — and it is now **0**: the storefront may not call
+`$tax->calculate()` at all. Every new price surface goes through `PricePresenter`. Migrating one surface means: swap the inline block for `present()`,
+delete the local `$currency->convertProductPrice()` call, then lower the constant
+by the number of calls you removed.
+
+Surfaces that must never re-derive the rule are also asserted by name
+(`PricePresenter::…` in the file, no `tax->calculate(` / `convertProductPrice(` in
+it): the comparison page, the comparison block, the four product modules and the
+five catalogue listings. A new inline copy is caught immediately.
+
+Golden-coverage caveat: the demo data renders `featured` and `latest` on the home
+page (so those two are compared page-level), but has **no** `bestseller`/`special`
+instance placed on a layout — that is why they are pinned by name in the test
+instead of by a snapshot.
+
+### Verification
+
+```bash
+make test                       # price_presenter: 12 cases, truth table + debt guard
+```
+
+When touching a price surface, compare the rendered output before and after:
+`curl` the affected pages twice (they must be byte-identical apart from
+per-request ids) — an accidental `0 ₴`, lost struck-through special or a
+double-converted currency is visible there immediately, and is invisible to a
+structural test.
+## 30. Quantity rules (minimum / step / rounding)
+
+`Dockercart\Catalog\QuantityPolicy` (`upload/system/library/dockercart/catalog/quantity_policy.php`)
+is the single implementation of "how many can the customer order". It was
+copy-pasted into eight places — the one-page checkout, the cart page, the cart
+drawer, the product page, the wishlist, the CFP request form and the two API
+surfaces — each with its own idea of what `1,5` means and whether `1.25` is a
+valid multiple of `0.5`.
+
+| Method | Rule |
+|---|---|
+| `normalize($value, $default = 1.0)` | comma → dot **before** the numeric check (`is_numeric('1,5')` is false), junk → default, two decimals |
+| `minimum(array $product)` / `step(array $product)` | missing or ≤ 0 → 1; a customer must never be blocked by bad data |
+| `isByStep($qty, $step)` | compares **cents**, because `1.5 % 0.1` is not `0` in floats |
+| `format($qty)` | `2`, `1.5`, `0.25` — no trailing zeros (this replaced two differently named copies) |
+| `clamp($qty, array $product)` | raises to the minimum and snaps **up** to the step grid; when the minimum is off the grid the grid wins (3 units of a product sold in 2s is not orderable → 4) |
+| `validate($qty, array $product)` | `['ok' => bool, 'minimum' => float, 'step' => float]` — reports, never rewrites the request |
+
+`clamp()` vs `validate()` is the intended split: an interactive form must show an
+error, while a one-click add or an API call cannot ask and therefore rounds up.
+
+`tools/tests/cases/quantity_policy.php` pins the truth table **and** guards the
+migrated files: they may read `quantity`/`minimum`/`quantity_step` from the
+database, but they may not normalise, clamp, step-check or format a quantity
+themselves (`number_format((float)$value, 2`, `$step_cents = (int)round` and
+friends fail the build).
+
+Note for future work: the one-page checkout **delegates its totals** to
+`ModelExtensionTotal::getTotal()` — the duplication there was quantity rules and
+validation, not money math. Do not "extract" a totals class; it would be a third
+implementation next to the total modules.
+
+## 31. Page snapshots (regression harness)
+
+`tools/snapshots/` holds the harness behind every "behaviour did not change"
+claim in §29 and §30:
+
+| Script | Captures |
+|---|---|
+| `storefront.sh <dir>` | home, product (plain / special / CFP), category, search, cart, compare (empty + filled) as a guest |
+| `account-fixture.sh <dir>` | account/viewed, account/wishlist, blog post rail — signed in, because the guest state renders "no products" |
+| `checkout-matrix.sh <dir> [CUR]` | login → currency switch → add to cart → cart → `checkout/dockercart_checkout` → compare |
+| `normalize.py <src> <dst>` | strips CSRF, ids, timestamps, newsletter nonces, bundle carousel, "Buy Together Cheaper" |
+
+Workflow: capture → refactor → capture → normalize both → `diff -r`. Anything
+left in the diff must be explained, not tolerated; live counters, the cart badge
+and "Viewed on HH:MM" are the only accepted noise. `README.md` in that directory
+documents the fixture customer and the `DELETE FROM oc_cart` step needed for
+comparable runs.
+
+Target is `http://127.0.0.1:8080` + `Host: dockercart.local:8080` by default,
+overridable with `DOCKERCART_URL` / `DOCKERCART_HOST`.
+
+There is no `checkout/confirm` page any more (§29) — the one-page checkout is what
+a shopper uses, and `checkout-matrix.sh` covers it.
+
+## 32. Product page structure (`ControllerProductProduct`)
+
+`upload/catalog/controller/product/product.php` is ~3.5k lines and the whole page
+is one `index()` — the largest single method in the storefront. Reducing it is a
+one-block-per-change job, not a rewrite: move a contiguous block into a private
+method that takes `$product_info`/`$product_id` and **returns** its slice of
+`$data`, then assign it at the call site. Verify each move with
+`tools/snapshots/storefront.sh` (§31).
+
+Done so far:
+
+| Method | Block it replaced |
+|---|---|
+| `trackProductView(int $product_id)` | bot detection (`config_robots`) + `addViewedProduct()`/`updateViewed()`; the only DB write on a product GET |
+| `isBotUserAgent(string $ua)` | the `config_robots` matcher, now testable on its own |
+| `productFiles(int $product_id)` | public downloads (instructions, datasheets) |
+| `buildRelatedRail(array $data, int $product_id, array $wishlist_ids)` | the **related products** rail — returns its own slice of `$data` instead of mutating it, so the caller cannot lean on loop-local state |
+| `buildUpsellRail(array $data, int $product_id, array $wishlist_ids)` | the upsell rail, same shape as `buildRelatedRail()` |
+| `buildAccessoryRail(array $data, int $product_id, array $wishlist_ids)` | accessories rail, same shape |
+| `buildFbtRail(array $data, int $product_id, array $wishlist_ids)` | frequent-bought-together rail, same shape |
+| `buildCompareBlock(array $data, array $product_info, int $product_id, array $pricing, $selected_variant)` | the compare-with-similar table; takes `$selected_variant` because the table is keyed to the variant the customer is looking at |
+| `buildSimilarRail(array $data, array $product_info, int $product_id)` | similar products grid (it writes only `similar_products`, `text_similar_products`, `is_in_stock`) |
+| `buildMediaBlock(array $product_info, int $product_id)` | gallery, video, 360° spin and 3D model — the biggest presentational block, and the only one parsing three external URL formats (YouTube id, absolute mp4 URL, file under `image/`) |
+
+Still inline and worth extracting next, in order of isolation:
+
+1. the variant blocks (`$variant_pricing`, tier discounts) — the price side is
+   already delegated (§29), what remains is mapping;
+2. the compare block (~200 lines around `Comparison`/`Similarity`) — reads one
+   prebuilt payload, so it can move verbatim;
+3. the five product rails — near-identical loops, measured so the next session
+   does not have to search for them:
+
+   | Loop starts | Model call | Writes |
+   |---|---|---|
+   | 1628 | `getProductRelated()` | `$data['related_products']` |
+   | 1714 | `getProductUpsell()` | `$data['upsell_products']` |
+   | 1800 | `getProductAccessory()` | `$data['accessories']` |
+   | 1886 | `getProductFbt()` | frequent-bought-together |
+   | 1974 | `getProductSimilar()` | similar grid |
+
+   All five build the same product array (`thumb`, `price`, `special`, `tax`,
+   `discount`, `stock`, `rating`, `call_for_price`, `href`) from the same
+   per-`$result` locals, and all five now take price from `present()` and
+   availability from `stockLabel()`. They differ only in the extras
+   (`manufacturer`, `category`, `description` length, wishlist flag).
+
+   **`related` is done** (see the table above): it is the pattern the other four
+   should follow — pass the precomputed locals in, return the `$data` slice, never
+   mutate. It moved with a zero-line diff on product 5008 (four related products,
+   so `storefront.sh` covers it).
+
+   **Both are done now.** The compare block takes `$selected_variant` as a
+   parameter (the table is keyed to the variant the customer is looking at) and
+   the similar grid writes only three keys, so it moved as a plain rail.
+
+   Two rules learned the hard way while doing this:
+
+   - **Detect external variables generically** — collect every `$variable` used in
+     the block, subtract the ones assigned inside (including `foreach … as`). A
+     hardcoded list of "likely" names silently produced `data-variant-id="0"` and
+     dropped the variant label from the compare column.
+   - **Run `phpstan` before the snapshot.** `phpstan` names the undefined
+     variable; the snapshot only says "the page changed".
+
+   **The `similar` section is NOT a rail.** Its block also writes
+   `compare_option_names`, `dc_base_price_value`, `text_similar_products` and
+   `is_in_stock` — it feeds the compare-with-similar table (§28) and is entangled
+   with the buy box, so a `buildSimilarRail()` would have to carry half the page.
+   Leave it where it is until the compare block itself is extracted.
+
+   **Do not move the rest verbatim.** The shared shape needs a signature like
+   `railProduct(array $result, array $ctx): array` with the precomputed locals
+   (`$image`, `$category_name`, `$pricing`, `$stock`, `$wishlist_ids`) — that is a
+   small rewrite with a snapshot after each rail, not a cut-and-paste. Start with
+   the **related** rail: product 5008 carries 4 related products, so
+   `storefront.sh` covers it byte for byte.
+
+`buildMediaBlock()` moved with **zero** diff: product 5013 renders both an mp4
+video and a `<model-viewer>` 3D model, so that branch is covered by a real page
+(no demo product carries one by default — set `oc_product.model_3d` to an
+existing file under `image/` to reproduce, and RESTORE IT afterwards).
+
+Rule that made the price migration safe and applies here too: extract **one**
+block, run the snapshot harness, explain the diff, then continue. Bundling three
+extractions into one change is how a 3.5k-line method gets worse instead of
+better.
