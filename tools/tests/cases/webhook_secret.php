@@ -55,6 +55,20 @@ return [
 		Assert::same(null, Secret::decrypt($stored, str_repeat('d', 64)));
 	},
 
+	'secret: a legacy (pre-GCM) ciphertext still decrypts, a rotated key never does' => static function (): void {
+		// Rows written before the AES-256-GCM migration use the deterministic
+		// legacy cipher. A wrong key can still produce a padding-valid plaintext
+		// (about 1 time in 4000), which used to be returned as a decrypted secret;
+		// `Encryption::decryptLegacy()` now re-encrypts and compares, so the
+		// failure is deterministic — and legacy rows must keep working.
+		$key = str_repeat('l', 64);
+		$inner = @openssl_encrypt('legacy-secret', 'aes-128-cbc', hash('sha256', $key, true));
+		$stored = strtr(base64_encode((string)$inner), '+/=', '-_,');
+
+		Assert::same('legacy-secret', Secret::decrypt($stored, $key), 'rows written before the GCM migration still decrypt');
+		Assert::same(null, Secret::decrypt($stored, str_repeat('m', 64)), 'a rotated key refuses them');
+	},
+
 	'secret: corrupt ciphertext decrypts to null (never to a bogus secret)' => static function (): void {
 		Assert::same(null, Secret::decrypt('not-a-valid-ciphertext', str_repeat('e', 64)));
 		Assert::same(null, Secret::decrypt('', str_repeat('e', 64)));

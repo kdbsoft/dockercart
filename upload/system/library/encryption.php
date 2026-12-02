@@ -43,6 +43,30 @@ final class Encryption {
 	}
 
 	private function decryptLegacy($key, $value) {
-		return trim(openssl_decrypt(base64_decode(strtr($value, '-_,', '+/=')), 'aes-128-cbc', $this->deriveKey($key)));
+		$inner = base64_decode(strtr($value, '-_,', '+/='));
+
+		if ($inner === false || $inner === '') {
+			return false;
+		}
+
+		$plain = @openssl_decrypt($inner, 'aes-128-cbc', $this->deriveKey($key));
+
+		if ($plain === false) {
+			return false;
+		}
+
+		// A wrong key still yields a padding-valid plaintext with low probability
+		// (~1 in 4000), and this value used to be handed back as a correctly
+		// decrypted secret — a rotated `config_encryption` could decrypt a webhook
+		// secret into garbage instead of failing. The legacy cipher is deterministic
+		// (no IV option, no tag), so re-encrypting must reproduce the stored bytes
+		// exactly; anything else means the key is not the one that wrote the row.
+		$reencrypted = @openssl_encrypt($plain, 'aes-128-cbc', $this->deriveKey($key));
+
+		if (!is_string($reencrypted) || !hash_equals((string)$inner, $reencrypted)) {
+			return false;
+		}
+
+		return trim($plain);
 	}
 }
