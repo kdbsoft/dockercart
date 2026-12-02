@@ -1,0 +1,46 @@
+{#
+  «Цена по запросу» control for the comparison table.
+
+  The table must offer the same three ways to ask for a price as the product page
+  and the product cards, otherwise a column without a price has no action at all:
+
+    1. mode = call and a store phone  → a `tel:` link;
+    2. mode = call and writing channels (messengers/e-mail) → one compact link per
+       channel;
+    3. otherwise → the request-price button that cfp-request.js turns into a modal
+       with the product already attached.
+
+  Variant 2 renders the channels inline instead of reusing the `cfp_write.twig`
+  dropdown: the table lives in `#dc-compare-scroller`, which is `overflow-x: auto`
+  — an absolutely positioned menu would be clipped by that scroll container (and
+  `overflow-x` forces `overflow-y` to `auto` as well). Channel *data* still comes
+  from the same `call_for_price_channels` (`Controller::callForPriceViewData()`),
+  so the surfaces cannot disagree about which contact options exist.
+
+  Context:
+    cfp_product_id — product the request is about (required)
+    cfp_btn_class  — button/link classes (the caller sizes it: header vs row)
+#}
+{% set cfp_btn_class = cfp_btn_class|default('inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700') %}
+{% set cfp_channels = call_for_price_channels|default([]) %}
+
+{% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}
+  <a href="tel:{{ call_for_price_phone|e('html_attr') }}" class="{{ cfp_btn_class }}">
+    <i data-lucide="phone" width="13" height="13"></i>
+    <span>{{ text_call_for_price|default('Contact for price') }}</span>
+  </a>
+{% elseif call_for_price_mode is defined and call_for_price_mode == 'call' and cfp_channels|length > 0 %}
+  <div class="flex flex-col gap-1">
+    {% for channel in cfp_channels %}
+    <a href="{{ channel.href|e('html_attr') }}" class="{{ cfp_btn_class }}"{% if channel.type == 'messenger' %} target="_blank" rel="noopener nofollow"{% endif %}>
+      <i data-lucide="{{ channel.type == 'email' ? 'mail' : 'message-circle' }}" width="13" height="13"></i>
+      <span class="truncate">{{ channel.name ?: (channel.type == 'email' ? text_cfp_write_email|default('E-mail') : text_cfp_write_messenger|default('Messenger')) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <button type="button" class="{{ cfp_btn_class }} dc-cfp-request-btn" data-dc-cfp-request data-product-id="{{ cfp_product_id }}">
+    <i data-lucide="message-circle-question" width="13" height="13"></i>
+    <span>{{ text_call_for_price_request|default('Request price') }}</span>
+  </button>
+{% endif %}

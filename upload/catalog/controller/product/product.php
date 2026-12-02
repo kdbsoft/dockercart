@@ -3,6 +3,7 @@ class ControllerProductProduct extends Controller {
 	private $error = array();
 
 	public function index() {
+		$price_presenter = new \Dockercart\Catalog\PricePresenter($this->registry);
 		$this->load->language('product/product');
 		$this->load->language('product/reviews');
 
@@ -316,20 +317,12 @@ class ControllerProductProduct extends Controller {
 			$data['config_stock_display'] = $this->config->get('config_stock_display');
 			$data['base_meta_title'] = $product_info['meta_title'];
 
-			$minimum_quantity = isset($product_info['minimum']) ? (float)$product_info['minimum'] : 1;
-
-			if ($minimum_quantity <= 0) {
-				$minimum_quantity = 1;
-			}
+			$minimum_quantity = \Dockercart\Catalog\QuantityPolicy::minimum($product_info);
 
 			$data['minimum'] = $this->formatQuantityValue($minimum_quantity);
 			$data['text_minimum'] = sprintf($this->language->get('text_minimum'), $data['minimum']);
 
-			$quantity_step = isset($product_info['quantity_step']) ? (float)$product_info['quantity_step'] : 1;
-
-			if ($quantity_step <= 0) {
-				$quantity_step = 1;
-			}
+			$quantity_step = \Dockercart\Catalog\QuantityPolicy::step($product_info);
 
 			$data['quantity_step'] = $this->formatQuantityValue($quantity_step);
 			$data['text_quantity_step'] = sprintf($this->language->get('text_quantity_step'), $data['quantity_step']);
@@ -411,6 +404,16 @@ class ControllerProductProduct extends Controller {
 			$data['reward'] = $product_info['reward'];
 			$data['points'] = $product_info['points'];
 			$data['description'] = html_entity_decode($product_info['description'], ENT_QUOTES, 'UTF-8');
+
+			// Payment and shipping methods a customer can use for this product —
+			// asked from the checkout model, so the product page and the checkout
+			// cannot disagree about which extensions are available.
+			$this->load->model('catalog/product_method');
+
+			$data['payment_methods'] = $this->model_catalog_product_method->getPaymentMethods($product_info);
+			$data['shipping_methods'] = $this->model_catalog_product_method->getShippingMethods($product_info);
+			$data['text_payment_methods'] = $this->language->get('text_payment_methods');
+			$data['text_shipping_methods'] = $this->language->get('text_shipping_methods');
 
 			// Advanced Description sections replace the classic copy in the
 			// description tab when the product's mode is switched on; the classic
@@ -566,115 +569,40 @@ class ControllerProductProduct extends Controller {
 				$data['image_orientation'] = 'landscape';
 			}
 
-			$data['images'] = array();
+			$data = array_merge($data, $this->buildMediaBlock($product_info, (int)$product_id));
 
-			$results = $this->model_catalog_product->getProductImages($product_id, $this->config->get('config_language_id'));
+			// The buy box takes its prices from PricePresenter: base currency, special,
+			// tax, guest visibility and «цена по запросу» are decided there (docs §29).
+			// The extra local values (`dc_base_price_value`, `you_save_amount`, the
+			// sale timer) are derived from the numbers it exposes.
+			$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product_info);
+			$session_currency = $this->session->data['currency'];
 
-			foreach ($results as $result) {
-				$orientation = 'landscape';
-				$image_size = @getimagesize(DIR_IMAGE . $result['image']);
-				if ($image_size && $image_size[0] > 0 && $image_size[1] > 0) {
-					$ratio = $image_size[1] / $image_size[0];
-					if ($ratio > 1.15) {
-						$orientation = 'portrait';
-					} elseif ($ratio < 0.85) {
-						$orientation = 'landscape';
-					} else {
-						$orientation = 'square';
-					}
-				}
-
-				$display_w = 600;
-				$display_h = 450;
-				if ($orientation === 'portrait') {
-					$display_w = 450;
-					$display_h = 600;
-				} elseif ($orientation === 'square') {
-					$display_w = 600;
-					$display_h = 600;
-				}
-
-			$data['images'][] = array(
-				'image'       => $result['image'],
-				'popup' => ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . $result['image'],
-				'display' => $this->model_tool_image->resize($result['image'], $display_w, $display_h),
-				'thumb' => $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_additional_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_additional_height')),
-				'orientation' => $orientation
-			);
-			}
-
-			// Video
-			$video_data = $this->model_catalog_product->getProductVideos($product_id, $this->config->get('config_language_id'));
-			$data['video_type'] = !empty($video_data) ? $video_data[0]['video_type'] : '';
-			$data['video'] = !empty($video_data) ? $video_data[0]['video'] : '';
-			$data['video_url'] = '';
-
-			if ($data['video_type'] === 'youtube' && $data['video']) {
-				$video_id = $data['video'];
-				if (preg_match('/[A-Za-z0-9_-]{11}/', $video_id, $m)) {
-					$video_id = $m[0];
-				}
-				$data['video_url'] = 'https://www.youtube.com/embed/' . urlencode($video_id) . '?autoplay=1&mute=1&loop=1&playlist=' . urlencode($video_id) . '&controls=0&showinfo=0&rel=0&enablejsapi=1';
-			} elseif ($data['video_type'] === 'mp4' && $data['video']) {
-				if (filter_var($data['video'], FILTER_VALIDATE_URL)) {
-					$data['video_url'] = $data['video'];
-				} elseif (is_file(DIR_IMAGE . $data['video'])) {
-					$data['video_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['video'], '/');
-				}
-			}
-
-			// 3D Model
-			$data['model_3d'] = !empty($product_info['model_3d']) ? $product_info['model_3d'] : '';
-			$data['model_3d_url'] = '';
-
-			if ($data['model_3d'] && is_file(DIR_IMAGE . $data['model_3d'])) {
-				$data['model_3d_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['model_3d'], '/');
-			}
-
-			// 360° Image
-			$data['image_360'] = !empty($product_info['image_360']) ? $product_info['image_360'] : '';
-			$data['image_360_url'] = '';
-
-			if ($data['image_360'] && is_file(DIR_IMAGE . $data['image_360'])) {
-				$data['image_360_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['image_360'], '/');
-			}
-
-			$data['image_360_enabled'] = (bool)$this->config->get('config_product_image_360_enable');
-
-			if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-				$data['price'] = $this->currency->format($this->tax->calculate($product_info['price'], $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-			} else {
-				$data['price'] = false;
-			}
-
+			$data['price'] = $pricing['price'];
+			$data['special'] = $pricing['special'];
 			$data['you_save_amount'] = false;
 			$data['discount_percent'] = 0;
 
-			if (!is_null($product_info['special']) && (float)$product_info['special'] >= 0) {
-				$data['special'] = $this->currency->format($this->tax->calculate($product_info['special'], $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				$tax_price = (float)$product_info['special'];
-				$data['dc_base_price_value'] = (float)$this->currency->format($this->tax->calculate($product_info['special'], $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency'], '', false);
-				$data['dc_full_price_value'] = (float)$this->currency->format($this->tax->calculate($product_info['price'], $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency'], '', false);
+			// The buy-box template wraps the whole price area in `{% if price %}` and
+			// decides *inside* it whether to show the amount or the «цена по запросу»
+			// control (`show_call_for_price`). So a request-only product still needs
+			// the area to render — only a hidden price (guest, `config_customer_price`)
+			// leaves it out.
+			if ($data['price'] === false && !$pricing['price_hidden']) {
+				$data['price'] = $this->currency->format($pricing['unit_price_taxed'], $session_currency);
+			}
 
-				if ($data['price'] !== false && (float)$product_info['special'] < (float)$product_info['price']) {
-					$data['you_save_amount'] = $this->currency->format(
-						$this->tax->calculate($product_info['price'], $product_info['tax_class_id'], $this->config->get('config_tax')) -
-						$this->tax->calculate($product_info['special'], $product_info['tax_class_id'], $this->config->get('config_tax')),
-						$this->session->data['currency']
-					);
+			// Amounts the theme reads as numbers (quantity stepper, payment scripts):
+			// the charged amount and the original, both in the display currency.
+			$data['dc_base_price_value'] = (float)$this->currency->format($pricing['unit_price_taxed'], $session_currency, '', false);
+			$data['dc_full_price_value'] = (float)$this->currency->format($pricing['base_price_taxed'], $session_currency, '', false);
 
-					if ((float)$product_info['price'] > 0) {
-						$data['discount_percent'] = (int)round((1 - ((float)$product_info['special'] / (float)$product_info['price'])) * 100);
-						if ($data['discount_percent'] < 0) {
-							$data['discount_percent'] = 0;
-						}
-					}
-				}
-			} else {
-				$data['special'] = false;
-				$tax_price = (float)$product_info['price'];
-				$data['dc_base_price_value'] = (float)$this->currency->format($this->tax->calculate($product_info['price'], $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency'], '', false);
-				$data['dc_full_price_value'] = $data['dc_base_price_value'];
+			if ($pricing['price'] !== false && $pricing['has_special'] && (float)$product_info['special'] < (float)$product_info['price']) {
+				$data['you_save_amount'] = $this->currency->format(
+					$pricing['base_price_taxed'] - $pricing['unit_price_taxed'],
+					$session_currency
+				);
+				$data['discount_percent'] = $pricing['discount_percent'];
 			}
 
 			if ($data['price'] === false) {
@@ -682,7 +610,7 @@ class ControllerProductProduct extends Controller {
 				$data['dc_full_price_value'] = 0.0;
 			}
 
-			if (!empty($product_info['call_for_price']) || ($this->config->get('dockercart_theme_call_for_price_status') && ($data['price'] === false || (float)$data['dc_base_price_value'] <= 0))) {
+			if ($pricing['call_for_price']) {
 				$data['you_save_amount'] = false;
 				$data['special'] = false;
 			}
@@ -690,8 +618,11 @@ class ControllerProductProduct extends Controller {
 			// "Ex Tax" is only meaningful when the product actually has a tax
 			// class; for tax-free products (tax_class_id = 0) the price already
 			// has no tax, so the label would just echo the price back.
+			// "Ex Tax" is only meaningful when the product actually has a tax
+			// class; for tax-free products (tax_class_id = 0) the price already
+			// has no tax, so the label would just echo the price back.
 			if ($this->config->get('config_tax') && (int)$product_info['tax_class_id'] > 0) {
-				$data['tax'] = $this->currency->format($tax_price, $this->session->data['currency']);
+				$data['tax'] = $this->currency->format($pricing['unit_price'], $this->session->data['currency']);
 			} else {
 				$data['tax'] = false;
 			}
@@ -721,7 +652,7 @@ class ControllerProductProduct extends Controller {
 
 				$data['discounts'][] = array(
 					'quantity' => $discount['quantity'],
-					'price'    => $this->currency->format($this->tax->calculate($discount_price, $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency'])
+					'price'    => $this->currency->format($price_presenter->taxedAmount($discount_price, (int)$product_info['tax_class_id']), $this->session->data['currency'])
 				);
 			}
 
@@ -745,7 +676,7 @@ class ControllerProductProduct extends Controller {
 					'gift_product_id'  => $gift['gift_product_id'],
 					'name'             => $gift['name'],
 					'image'            => $gift_image,
-					'price'            => $this->currency->format($this->tax->calculate($this->currency->convertProductPrice($gift['price'], isset($gift['currency_id']) ? (int)$gift['currency_id'] : 0), $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
+					'price'            => $this->currency->format($price_presenter->taxedAmount($this->currency->convertProductPrice($gift['price'], isset($gift['currency_id']) ? (int)$gift['currency_id'] : 0), (int)$product_info['tax_class_id']), $this->session->data['currency']),
 					'price_zero'       => $this->currency->format(0, $this->session->data['currency']),
 					'href'             => $this->url->link('product/product', 'product_id=' . $gift['gift_product_id']),
 					'minimum_quantity' => (int)$gift['minimum_quantity']
@@ -795,8 +726,8 @@ class ControllerProductProduct extends Controller {
 					'reward_product_id' => $rule['reward_product_id'],
 					'name'              => $reward_info['name'],
 					'image'             => $reward_image,
-					'original_price'    => $this->currency->format($this->tax->calculate($original_price, $reward_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
-					'discounted_price'  => $this->currency->format($this->tax->calculate($discounted_price, $reward_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
+					'original_price'    => $this->currency->format($price_presenter->taxedAmount($original_price, (int)$reward_info['tax_class_id']), $this->session->data['currency']),
+					'discounted_price'  => $this->currency->format($price_presenter->taxedAmount($discounted_price, (int)$reward_info['tax_class_id']), $this->session->data['currency']),
 					'discount_text'     => $discount_text,
 					'trigger_quantity'  => (int)$rule['trigger_quantity'],
 					'href'              => $this->url->link('product/product', 'product_id=' . $rule['reward_product_id']),
@@ -832,8 +763,16 @@ class ControllerProductProduct extends Controller {
 						continue;
 					}
 
+					// An option adjustment is a **delta**, and it is taxed on percentage
+					// rates only (`'P'`) — a fixed rate would be counted once per value.
+					$option_amount = $price_presenter->taxedAmount(
+						$this->currency->convertProductPrice($option_value['price'], isset($product_info['currency_id']) ? (int)$product_info['currency_id'] : 0),
+						(int)$product_info['tax_class_id'],
+						'P'
+					);
+
 					if (($this->config->get('config_customer_price') && $this->customer->isLogged()) || !$this->config->get('config_customer_price')) {
-						$price = $this->currency->format($this->tax->calculate($this->currency->convertProductPrice($option_value['price'], isset($product_info['currency_id']) ? (int)$product_info['currency_id'] : 0), $product_info['tax_class_id'], $this->config->get('config_tax') ? 'P' : false), $this->session->data['currency']);
+						$price = $this->currency->format($option_amount, $this->session->data['currency']);
 					} else {
 						$price = false;
 					}
@@ -844,7 +783,7 @@ class ControllerProductProduct extends Controller {
 					'name'                    => $option_value['name'],
 					'color_code'              => $option_value['color_code'],
 					'price'                   => $price,
-					'price_value'             => (float)$this->currency->format($this->tax->calculate($this->currency->convertProductPrice($option_value['price'], isset($product_info['currency_id']) ? (int)$product_info['currency_id'] : 0), $product_info['tax_class_id'], $this->config->get('config_tax') ? 'P' : false), $this->session->data['currency'], '', false),
+					'price_value'             => (float)$this->currency->format($option_amount, $this->session->data['currency'], '', false),
 					'price_prefix'            => $option_value['price_prefix'],
 				'is_hit'                  => !empty($option_value['is_hit']),
 				);
@@ -994,8 +933,8 @@ class ControllerProductProduct extends Controller {
 
 						$variant['discounts'][] = array(
 							'quantity'    => (int)$vd['quantity'],
-							'price'       => $this->currency->format($this->tax->calculate($this->currency->convertProductPrice((float)$vd['price'] * $cg_multiplier, $product_currency_id), $tax_class_id, $tax), $this->session->data['currency']),
-							'price_value' => (float)$this->currency->format($this->tax->calculate($this->currency->convertProductPrice((float)$vd['price'] * $cg_multiplier, $product_currency_id), $tax_class_id, $tax), $this->session->data['currency'], '', false)
+							'price'       => $this->currency->format($price_presenter->taxedAmount($this->currency->convertProductPrice((float)$vd['price'] * $cg_multiplier, $product_currency_id), $tax_class_id), $this->session->data['currency']),
+							'price_value' => (float)$this->currency->format($price_presenter->taxedAmount($this->currency->convertProductPrice((float)$vd['price'] * $cg_multiplier, $product_currency_id), $tax_class_id), $this->session->data['currency'], '', false)
 						);
 					}
 				}
@@ -1030,18 +969,18 @@ class ControllerProductProduct extends Controller {
 
 				if (isset($variant['price']) && $variant['price'] !== '') {
 					$variant['price'] = (float)$this->currency->format(
-						$this->tax->calculate((float)$variant['price'], $tax_class_id, $tax),
+						$price_presenter->taxedAmount((float)$variant['price'], $tax_class_id),
 						$currency_code, '', false
 					);
 				}
 
 				if (isset($variant['special'])) {
 					$variant['special'] = (float)$this->currency->format(
-						$this->tax->calculate((float)$variant['special'], $tax_class_id, $tax),
+						$price_presenter->taxedAmount((float)$variant['special'], $tax_class_id),
 						$currency_code, '', false
 					);
 					$variant['special_from'] = (float)$this->currency->format(
-						$this->tax->calculate((float)$variant['special_from'], $tax_class_id, $tax),
+						$price_presenter->taxedAmount((float)$variant['special_from'], $tax_class_id),
 						$currency_code, '', false
 					);
 				}
@@ -1100,26 +1039,26 @@ class ControllerProductProduct extends Controller {
 
 						$default_variant['discounts'][] = array(
 							'quantity'    => (int)$vd['quantity'],
-							'price'       => $this->currency->format($this->tax->calculate($this->currency->convertProductPrice((float)$vd['price'] * $cg_multiplier, $product_currency_id), $tax_class_id, $tax), $this->session->data['currency']),
-							'price_value' => (float)$this->currency->format($this->tax->calculate($this->currency->convertProductPrice((float)$vd['price'] * $cg_multiplier, $product_currency_id), $tax_class_id, $tax), $this->session->data['currency'], '', false)
+							'price'       => $this->currency->format($price_presenter->taxedAmount($this->currency->convertProductPrice((float)$vd['price'] * $cg_multiplier, $product_currency_id), $tax_class_id), $this->session->data['currency']),
+							'price_value' => (float)$this->currency->format($price_presenter->taxedAmount($this->currency->convertProductPrice((float)$vd['price'] * $cg_multiplier, $product_currency_id), $tax_class_id), $this->session->data['currency'], '', false)
 						);
 					}
 				}
 
 				if (isset($default_variant['price'])) {
 					$default_variant['price'] = (float)$this->currency->format(
-						$this->tax->calculate((float)$default_variant['price'], $tax_class_id, $tax),
+						$price_presenter->taxedAmount((float)$default_variant['price'], $tax_class_id),
 						$currency_code, '', false
 					);
 				}
 
 				if (isset($default_variant['special'])) {
 					$default_variant['special'] = (float)$this->currency->format(
-						$this->tax->calculate((float)$default_variant['special'], $tax_class_id, $tax),
+						$price_presenter->taxedAmount((float)$default_variant['special'], $tax_class_id),
 						$currency_code, '', false
 					);
 					$default_variant['special_from'] = (float)$this->currency->format(
-						$this->tax->calculate((float)$default_variant['special_from'], $tax_class_id, $tax),
+						$price_presenter->taxedAmount((float)$default_variant['special_from'], $tax_class_id),
 						$currency_code, '', false
 					);
 				}
@@ -1186,11 +1125,11 @@ class ControllerProductProduct extends Controller {
 
 				if ($price_range['min'] > 0 || $price_range['max'] > 0) {
 					$data['schema_variant_low_price'] = (float)$this->currency->format(
-						$this->tax->calculate($this->currency->convertProductPrice($price_range['min'], $product_currency_id), $tax_class_id, $tax),
+						$price_presenter->taxedAmount($this->currency->convertProductPrice($price_range['min'], $product_currency_id), $tax_class_id),
 						$currency_code, '', false
 					);
 					$data['schema_variant_high_price'] = (float)$this->currency->format(
-						$this->tax->calculate($this->currency->convertProductPrice($price_range['max'], $product_currency_id), $tax_class_id, $tax),
+						$price_presenter->taxedAmount($this->currency->convertProductPrice($price_range['max'], $product_currency_id), $tax_class_id),
 						$currency_code, '', false
 					);
 				} else {
@@ -1329,7 +1268,7 @@ class ControllerProductProduct extends Controller {
 								&& !is_null($product_info['special']) && (float)$product_info['special'] >= 0
 								&& (float)$product_info['special'] < $sv_price) {
 								$data['dc_base_price_value'] = (float)$this->currency->format(
-									$this->tax->calculate((float)$product_info['special'], $tax_class_id, $tax),
+									$price_presenter->taxedAmount((float)$product_info['special'], $tax_class_id),
 									$this->session->data['currency'], '', false
 								);
 							} else {
@@ -1581,6 +1520,10 @@ class ControllerProductProduct extends Controller {
 					'sort_order' => 2
 				)
 			);
+			// Product-page badges (delivery / warranty / returns) are no longer
+			// rendered by product.twig — the real payment and shipping methods
+			// replaced them. The theme setting is still resolved so stores that
+			// render the badges in a custom template keep working.
 			$data['product_features'] = $this->resolveThemeFeatures('dockercart_theme_product_features', $product_feature_defaults);
 
 			// Messenger contact links (for product page under features)
@@ -1680,490 +1623,17 @@ class ControllerProductProduct extends Controller {
 				);
 			}
 
-			$data['products'] = array();
+			$data = $this->buildRelatedRail($data, (int)$product_id, $wishlist_ids);
 
-			$results = $this->model_catalog_product->getProductRelated($product_id);
+			$data = $this->buildUpsellRail($data, (int)$product_id, $wishlist_ids);
 
-			$related_category_map = array();
+			$data = $this->buildAccessoryRail($data, (int)$product_id, $wishlist_ids);
 
-			if ($results) {
-				$related_category_map = $this->model_catalog_category->getProductCategoryNames(array_keys($results));
-			}
+			$data = $this->buildFbtRail($data, (int)$product_id, $wishlist_ids);
 
-			foreach ($results as $result) {
-				if ($result['image']) {
-					$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				} else {
-					$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				}
+			$data = $this->buildSimilarRail($data, $product_info, (int)$product_id);
 
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($result['price'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
-
-				if (!is_null($result['special']) && (float)$result['special'] >= 0) {
-					$special = $this->currency->format($this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-					$tax_price = (float)$result['special'];
-				} else {
-					$special = false;
-					$tax_price = (float)$result['price'];
-				}
-
-				if ($this->config->get('config_tax')) {
-					$tax = $this->currency->format($tax_price, $this->session->data['currency']);
-				} else {
-					$tax = false;
-				}
-
-				if ($this->config->get('config_review_status')) {
-					$rating = (float)$result['rating'];
-				} else {
-					$rating = false;
-				}
-
-				$stock_quantity = (int)($result['quantity'] ?? 0);
-
-				if ($stock_quantity <= 0) {
-					$stock = !empty($result['preorder'])
-						? $this->language->get('text_preorder')
-						: $this->language->get('text_out_of_stock');
-				} elseif ($this->config->get('config_stock_display')) {
-					$stock = $stock_quantity;
-				} else {
-					$stock = $this->language->get('text_instock');
-				}
-
-				$discount_percent = 0;
-				if (!is_null($result['special']) && $result['price'] > 0) {
-					$discount_percent = (int)round((1 - ((float)$result['special'] / (float)$result['price'])) * 100);
-					if ($discount_percent < 0) {
-						$discount_percent = 0;
-					}
-				}
-
-				$category_name = '';
-				$rel_main_cat = !empty($result['main_category_id']) ? (int)$result['main_category_id'] : 0;
-				if ($rel_main_cat > 0) {
-					$category_info = $this->model_catalog_category->getCategory($rel_main_cat);
-					if ($category_info && !empty($category_info['name'])) {
-						$category_name = $category_info['name'];
-					}
-				}
-				if (empty($category_name)) {
-					if (isset($related_category_map[(int)$result['product_id']])) {
-						$category_name = $related_category_map[(int)$result['product_id']]['name'];
-					}
-				}
-
-				$data['products'][] = array(
-					'product_id'  => $result['product_id'],
-					'thumb'       => $image,
-					'name'        => $result['name'],
-					'model'       => $result['model'],
-					'manufacturer'=> isset($result['manufacturer']) ? $result['manufacturer'] : '',
-					'category'    => $category_name,
-					'description' => utf8_substr(trim(strip_tags(html_entity_decode($result['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
-					'price'       => $price,
-					'price_raw'   => (float)$result['price'],
-					'special'     => $special,
-					'discount'    => $discount_percent,
-					'tax'         => $tax,
-					'minimum'     => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
-					'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
-					'stock'       => $stock,
-					'is_in_stock' => ($stock_quantity > 0) || !empty($result['preorder']),
-					'is_preorder' => empty($stock_quantity) && !empty($result['preorder']),
-					'rating'      => $rating,
-					'reviews'     => isset($result['reviews']) ? (int)$result['reviews'] : 0,
-					'in_wishlist' => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
-					'call_for_price' => !empty($result['call_for_price']),
-					'href'        => $this->url->link('product/product', 'product_id=' . $result['product_id'])
-				);
-			}
-
-			$data['upsell_products'] = array();
-
-			$results = $this->model_catalog_product->getProductUpsell($product_id);
-
-			$upsell_category_map = array();
-
-			if ($results) {
-				$upsell_category_map = $this->model_catalog_category->getProductCategoryNames(array_keys($results));
-			}
-
-			foreach ($results as $result) {
-				if ($result['image']) {
-					$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				} else {
-					$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				}
-
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($result['price'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
-
-				if (!is_null($result['special']) && (float)$result['special'] >= 0) {
-					$special = $this->currency->format($this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-					$tax_price = (float)$result['special'];
-				} else {
-					$special = false;
-					$tax_price = (float)$result['price'];
-				}
-
-				if ($this->config->get('config_tax')) {
-					$tax = $this->currency->format($tax_price, $this->session->data['currency']);
-				} else {
-					$tax = false;
-				}
-
-				if ($this->config->get('config_review_status')) {
-					$rating = (float)$result['rating'];
-				} else {
-					$rating = false;
-				}
-
-				$stock_quantity = (int)($result['quantity'] ?? 0);
-
-				if ($stock_quantity <= 0) {
-					$stock = !empty($result['preorder'])
-						? $this->language->get('text_preorder')
-						: $this->language->get('text_out_of_stock');
-				} elseif ($this->config->get('config_stock_display')) {
-					$stock = $stock_quantity;
-				} else {
-					$stock = $this->language->get('text_instock');
-				}
-
-				$discount_percent = 0;
-				if (!is_null($result['special']) && $result['price'] > 0) {
-					$discount_percent = (int)round((1 - ((float)$result['special'] / (float)$result['price'])) * 100);
-					if ($discount_percent < 0) {
-						$discount_percent = 0;
-					}
-				}
-
-				$category_name = '';
-				$rel_main_cat = !empty($result['main_category_id']) ? (int)$result['main_category_id'] : 0;
-				if ($rel_main_cat > 0) {
-					$category_info = $this->model_catalog_category->getCategory($rel_main_cat);
-					if ($category_info && !empty($category_info['name'])) {
-						$category_name = $category_info['name'];
-					}
-				}
-				if (empty($category_name)) {
-					if (isset($upsell_category_map[(int)$result['product_id']])) {
-						$category_name = $upsell_category_map[(int)$result['product_id']]['name'];
-					}
-				}
-
-				$data['upsell_products'][] = array(
-					'product_id'  => $result['product_id'],
-					'thumb'       => $image,
-					'name'        => $result['name'],
-					'model'       => $result['model'],
-					'manufacturer'=> isset($result['manufacturer']) ? $result['manufacturer'] : '',
-					'category'    => $category_name,
-					'description' => utf8_substr(trim(strip_tags(html_entity_decode($result['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
-					'price'       => $price,
-					'price_raw'   => (float)$result['price'],
-					'special'     => $special,
-					'discount'    => $discount_percent,
-					'tax'         => $tax,
-					'minimum'     => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
-					'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
-					'stock'       => $stock,
-					'is_in_stock' => ($stock_quantity > 0) || !empty($result['preorder']),
-					'is_preorder' => empty($stock_quantity) && !empty($result['preorder']),
-					'rating'      => $rating,
-					'reviews'     => isset($result['reviews']) ? (int)$result['reviews'] : 0,
-					'in_wishlist' => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
-					'call_for_price' => !empty($result['call_for_price']),
-					'href'        => $this->url->link('product/product', 'product_id=' . $result['product_id'])
-				);
-			}
-
-			$data['accessory_products'] = array();
-
-			$results = $this->model_catalog_product->getProductAccessory($product_id);
-
-			$accessory_category_map = array();
-
-			if ($results) {
-				$accessory_category_map = $this->model_catalog_category->getProductCategoryNames(array_keys($results));
-			}
-
-			foreach ($results as $result) {
-				if ($result['image']) {
-					$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				} else {
-					$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				}
-
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($result['price'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
-
-				if (!is_null($result['special']) && (float)$result['special'] >= 0) {
-					$special = $this->currency->format($this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-					$tax_price = (float)$result['special'];
-				} else {
-					$special = false;
-					$tax_price = (float)$result['price'];
-				}
-
-				if ($this->config->get('config_tax')) {
-					$tax = $this->currency->format($tax_price, $this->session->data['currency']);
-				} else {
-					$tax = false;
-				}
-
-				if ($this->config->get('config_review_status')) {
-					$rating = (float)$result['rating'];
-				} else {
-					$rating = false;
-				}
-
-				$stock_quantity = (int)($result['quantity'] ?? 0);
-
-				if ($stock_quantity <= 0) {
-					$stock = !empty($result['preorder'])
-						? $this->language->get('text_preorder')
-						: $this->language->get('text_out_of_stock');
-				} elseif ($this->config->get('config_stock_display')) {
-					$stock = $stock_quantity;
-				} else {
-					$stock = $this->language->get('text_instock');
-				}
-
-				$discount_percent = 0;
-				if (!is_null($result['special']) && $result['price'] > 0) {
-					$discount_percent = (int)round((1 - ((float)$result['special'] / (float)$result['price'])) * 100);
-					if ($discount_percent < 0) {
-						$discount_percent = 0;
-					}
-				}
-
-				$category_name = '';
-				$rel_main_cat = !empty($result['main_category_id']) ? (int)$result['main_category_id'] : 0;
-				if ($rel_main_cat > 0) {
-					$category_info = $this->model_catalog_category->getCategory($rel_main_cat);
-					if ($category_info && !empty($category_info['name'])) {
-						$category_name = $category_info['name'];
-					}
-				}
-				if (empty($category_name)) {
-					if (isset($accessory_category_map[(int)$result['product_id']])) {
-						$category_name = $accessory_category_map[(int)$result['product_id']]['name'];
-					}
-				}
-
-				$data['accessory_products'][] = array(
-					'product_id'  => $result['product_id'],
-					'thumb'       => $image,
-					'name'        => $result['name'],
-					'model'       => $result['model'],
-					'manufacturer'=> isset($result['manufacturer']) ? $result['manufacturer'] : '',
-					'category'    => $category_name,
-					'description' => utf8_substr(trim(strip_tags(html_entity_decode($result['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
-					'price'       => $price,
-					'price_raw'   => (float)$result['price'],
-					'special'     => $special,
-					'discount'    => $discount_percent,
-					'tax'         => $tax,
-					'minimum'     => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
-					'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
-					'stock'       => $stock,
-					'is_in_stock' => ($stock_quantity > 0) || !empty($result['preorder']),
-					'is_preorder' => empty($stock_quantity) && !empty($result['preorder']),
-					'rating'      => $rating,
-					'reviews'     => isset($result['reviews']) ? (int)$result['reviews'] : 0,
-					'in_wishlist' => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
-					'call_for_price' => !empty($result['call_for_price']),
-					'href'        => $this->url->link('product/product', 'product_id=' . $result['product_id'])
-				);
-			}
-
-			$data['fbt_products'] = array();
-
-			$results = $this->model_catalog_product->getProductFbt($product_id);
-
-			$fbt_category_map = array();
-
-			if ($results) {
-				$fbt_category_map = $this->model_catalog_category->getProductCategoryNames(array_keys($results));
-			}
-
-			foreach ($results as $result) {
-				if ($result['image']) {
-					$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				} else {
-					$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				}
-
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($result['price'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
-
-				if (!is_null($result['special']) && (float)$result['special'] >= 0) {
-					$special = $this->currency->format($this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-					$tax_price = (float)$result['special'];
-				} else {
-					$special = false;
-					$tax_price = (float)$result['price'];
-				}
-
-				$discount_percent = 0;
-				if (!is_null($result['special']) && $result['price'] > 0) {
-					$discount_percent = (int)round((1 - ((float)$result['special'] / (float)$result['price'])) * 100);
-					if ($discount_percent < 0) {
-						$discount_percent = 0;
-					}
-				}
-
-				$stock_quantity = (int)($result['quantity'] ?? 0);
-
-				if ($stock_quantity <= 0) {
-					$stock = !empty($result['preorder'])
-						? $this->language->get('text_preorder')
-						: $this->language->get('text_out_of_stock');
-				} elseif ($this->config->get('config_stock_display')) {
-					$stock = $stock_quantity;
-				} else {
-					$stock = $this->language->get('text_instock');
-				}
-
-				if ($this->config->get('config_tax')) {
-					$tax = $this->currency->format($tax_price, $this->session->data['currency']);
-				} else {
-					$tax = false;
-				}
-
-				$category_name = '';
-				$fbt_main_cat = !empty($result['main_category_id']) ? (int)$result['main_category_id'] : 0;
-				if ($fbt_main_cat > 0) {
-					$category_info = $this->model_catalog_category->getCategory($fbt_main_cat);
-					if ($category_info && !empty($category_info['name'])) {
-						$category_name = $category_info['name'];
-					}
-				}
-				if (empty($category_name)) {
-					if (isset($fbt_category_map[(int)$result['product_id']])) {
-						$category_name = $fbt_category_map[(int)$result['product_id']]['name'];
-					}
-				}
-
-				if ($this->config->get('config_review_status')) {
-					$rating = (float)$result['rating'];
-				} else {
-					$rating = false;
-				}
-
-				$data['fbt_products'][] = array(
-					'product_id'    => $result['product_id'],
-					'thumb'         => $image,
-					'name'          => $result['name'],
-					'model'         => $result['model'],
-					'manufacturer'  => isset($result['manufacturer']) ? $result['manufacturer'] : '',
-					'category'      => $category_name,
-					'description'   => utf8_substr(trim(strip_tags(html_entity_decode($result['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
-					'price'         => $price,
-					'price_raw'     => (float)$result['price'],
-					'special'       => $special,
-					'discount'      => $discount_percent,
-					'tax'            => $tax,
-					'minimum'       => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
-					'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
-					'stock'         => $stock,
-					'is_in_stock'   => ($stock_quantity > 0) || !empty($result['preorder']),
-					'is_preorder'   => empty($stock_quantity) && !empty($result['preorder']),
-					'rating'        => $rating,
-					'reviews'       => isset($result['reviews']) ? (int)$result['reviews'] : 0,
-					'in_wishlist'   => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
-					'call_for_price'=> !empty($result['call_for_price']),
-					'href'          => $this->url->link('product/product', 'product_id=' . $result['product_id'])
-				);
-			}
-
-			$data['similar_products'] = array();
-
-		// Similar products are offered when the viewed product is out of stock
-		if (!$data['is_in_stock']) {
-			$results = $this->model_catalog_product->getProductSimilar($product_id);
-
-			foreach ($results as $result) {
-				if ($result['image']) {
-					$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				} else {
-					$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
-				}
-
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($result['price'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
-
-				if (!is_null($result['special']) && (float)$result['special'] >= 0) {
-					$special = $this->currency->format($this->tax->calculate($result['special'], $result['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-					$tax_price = (float)$result['special'];
-				} else {
-					$special = false;
-					$tax_price = (float)$result['price'];
-				}
-
-				$discount_percent = 0;
-				if (!is_null($result['special']) && $result['price'] > 0) {
-					$discount_percent = (int)round((1 - ((float)$result['special'] / (float)$result['price'])) * 100);
-					if ($discount_percent < 0) {
-						$discount_percent = 0;
-					}
-				}
-
-				$stock_quantity = (int)($result['quantity'] ?? 0);
-
-				if ($stock_quantity <= 0) {
-					$stock = !empty($result['preorder'])
-						? $this->language->get('text_preorder')
-						: $this->language->get('text_out_of_stock');
-				} elseif ($this->config->get('config_stock_display')) {
-					$stock = $stock_quantity;
-				} else {
-					$stock = $this->language->get('text_instock');
-				}
-
-				$tax = $this->config->get('config_tax')
-					? $this->currency->format($tax_price, $this->session->data['currency'])
-					: false;
-
-				$data['similar_products'][] = array(
-					'product_id'    => $result['product_id'],
-					'thumb'         => $image,
-					'name'          => $result['name'],
-					'price'         => $price,
-					'price_raw'     => (float)$result['price'],
-					'special'       => $special,
-					'discount'      => $discount_percent,
-					'tax'           => $tax,
-					'minimum'       => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
-					'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
-					'stock'         => $stock,
-					'is_in_stock'   => ($stock_quantity > 0) || !empty($result['preorder']),
-					'is_preorder'   => empty($stock_quantity) && !empty($result['preorder']),
-					'call_for_price'=> !empty($result['call_for_price']),
-					'href'          => $this->url->link('product/product', 'product_id=' . $result['product_id'])
-				);
-			}
-		}
-
-		$data['text_similar_products'] = $this->language->get('text_similar_products');
+			$data = $this->buildCompareBlock($data, $product_info, (int)$product_id, $pricing, $selected_variant);
 
 		$data['tags'] = array();
 
@@ -2261,7 +1731,7 @@ class ControllerProductProduct extends Controller {
 					'name'         => $bp_info['name'] . ($variant_label !== '' ? ' — ' . $variant_label : ''),
 					'variant_label'=> $variant_label,
 					'thumb'        => $this->model_tool_image->resize($bp_info['image'], 100, 100),
-					'price'        => $this->currency->format($this->tax->calculate($bp_price, $bp_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
+					'price'        => $this->currency->format($price_presenter->taxedAmount($bp_price, (int)$bp_info['tax_class_id']), $this->session->data['currency']),
 					'price_value'  => $bp_price,
 					'href'         => $bundle_href
 				);
@@ -2331,41 +1801,9 @@ class ControllerProductProduct extends Controller {
 		$data['text_bundle_number'] = $this->language->get('text_bundle_number');
 		$data['button_bundle_add'] = $this->language->get('button_bundle_add');
 
-		// Skip view tracking for known bots/crawlers
-		$is_bot = false;
-		$user_agent = $this->request->server['HTTP_USER_AGENT'] ?? '';
+		$this->trackProductView($product_id);
 
-		if ($user_agent === '') {
-			$is_bot = true;
-		} else {
-			$robots = explode("\n", str_replace(["\r\n", "\r"], "\n", trim((string)$this->config->get('config_robots'))));
-
-			foreach ($robots as $robot) {
-				$robot = trim($robot);
-
-				if ($robot !== '' && mb_stripos($user_agent, $robot) !== false) {
-					$is_bot = true;
-					break;
-				}
-			}
-		}
-
-		if (!$is_bot) {
-			$this->load->model('account/viewed');
-			$this->model_account_viewed->addViewedProduct($product_id);
-			$this->model_catalog_product->updateViewed($product_id);
-		}
-
-		// Public product files (instructions, datasheets, ...)
-		$this->load->model('catalog/product_file');
-
-		$data['product_files'] = array();
-
-		foreach ($this->model_catalog_product_file->getFiles($product_id) as $product_file) {
-			$product_file['href'] = $this->url->link('product/product_file/download', 'product_file_id=' . $product_file['product_file_id'], true);
-
-			$data['product_files'][] = $product_file;
-		}
+		$data['product_files'] = $this->productFiles($product_id);
 
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['column_right'] = $this->load->controller('common/column_right');
@@ -2448,10 +1886,1221 @@ class ControllerProductProduct extends Controller {
 	}
 }
 
-	private function formatQuantityValue($value) {
-		$formatted = number_format((float)$value, 2, '.', '');
+	/**
+	 * accessory products rail — same shape as `buildRelatedRail()` (docs §32).
+	 *
+	 * @param array<int, int> $wishlist_ids
+	 * @return array<string, mixed>
+	 */
+	private function buildAccessoryRail(array $data, int $product_id, array $wishlist_ids): array {
+		$data['accessory_products'] = array();
 
-		return rtrim(rtrim($formatted, '0'), '.');
+		$results = $this->model_catalog_product->getProductAccessory($product_id);
+
+		$accessory_category_map = array();
+
+		if ($results) {
+			$accessory_category_map = $this->model_catalog_category->getProductCategoryNames(array_keys($results));
+		}
+
+		foreach ($results as $result) {
+			if ($result['image']) {
+				$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			} else {
+				$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			}
+
+			// Price rules live in PricePresenter (docs §29): base/special, tax,
+			// guest visibility and «цена по запросу» are decided there — the rail only maps fields.
+			$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($result);
+
+			$price   = $pricing['price'];
+			$special = $pricing['special'];
+
+			$tax = $pricing['tax_amount'];
+
+			if ($this->config->get('config_review_status')) {
+				$rating = (float)$result['rating'];
+			} else {
+				$rating = false;
+			}
+
+			$stock_quantity = (int)($result['quantity'] ?? 0);
+
+			if ($stock_quantity <= 0) {
+				$stock = !empty($result['preorder'])
+					? $this->language->get('text_preorder')
+					: $this->language->get('text_out_of_stock');
+			} elseif ($this->config->get('config_stock_display')) {
+				$stock = $stock_quantity;
+			} else {
+				$stock = $this->language->get('text_instock');
+			}
+
+			$discount_percent = $pricing['discount_percent'];
+
+			$category_name = '';
+			$rel_main_cat = !empty($result['main_category_id']) ? (int)$result['main_category_id'] : 0;
+			if ($rel_main_cat > 0) {
+				$category_info = $this->model_catalog_category->getCategory($rel_main_cat);
+				if ($category_info && !empty($category_info['name'])) {
+					$category_name = $category_info['name'];
+				}
+			}
+			if (empty($category_name)) {
+				if (isset($accessory_category_map[(int)$result['product_id']])) {
+					$category_name = $accessory_category_map[(int)$result['product_id']]['name'];
+				}
+			}
+
+			$data['accessory_products'][] = array(
+				'product_id'  => $result['product_id'],
+				'thumb'       => $image,
+				'name'        => $result['name'],
+				'model'       => $result['model'],
+				'manufacturer'=> isset($result['manufacturer']) ? $result['manufacturer'] : '',
+				'category'    => $category_name,
+				'description' => utf8_substr(trim(strip_tags(html_entity_decode($result['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
+				'price'       => $price,
+				'price_raw'   => (float)$result['price'],
+				'special'     => $special,
+				'discount'    => $discount_percent,
+				'tax'         => $tax,
+				'minimum'     => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
+				'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
+				'stock'       => $stock,
+				'is_in_stock' => ($stock_quantity > 0) || !empty($result['preorder']),
+				'is_preorder' => empty($stock_quantity) && !empty($result['preorder']),
+				'rating'      => $rating,
+				'reviews'     => isset($result['reviews']) ? (int)$result['reviews'] : 0,
+				'in_wishlist' => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
+				'call_for_price' => !empty($result['call_for_price']),
+				'href'        => $this->url->link('product/product', 'product_id=' . $result['product_id'])
+			);
+		}
+
+
+		return $data;
+	}
+
+	/**
+	 * fbt products rail — same shape as `buildRelatedRail()` (docs §32).
+	 *
+	 * @param array<int, int> $wishlist_ids
+	 * @return array<string, mixed>
+	 */
+	private function buildFbtRail(array $data, int $product_id, array $wishlist_ids): array {
+		$data['fbt_products'] = array();
+
+		$results = $this->model_catalog_product->getProductFbt($product_id);
+
+		$fbt_category_map = array();
+
+		if ($results) {
+			$fbt_category_map = $this->model_catalog_category->getProductCategoryNames(array_keys($results));
+		}
+
+		foreach ($results as $result) {
+			if ($result['image']) {
+				$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			} else {
+				$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			}
+
+			// Price rules live in PricePresenter (docs §29): base/special, tax,
+			// guest visibility and «цена по запросу» are decided there — the rail only maps fields.
+			$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($result);
+
+			$price   = $pricing['price'];
+			$special = $pricing['special'];
+
+			$discount_percent = $pricing['discount_percent'];
+
+			$stock_quantity = (int)($result['quantity'] ?? 0);
+
+			if ($stock_quantity <= 0) {
+				$stock = !empty($result['preorder'])
+					? $this->language->get('text_preorder')
+					: $this->language->get('text_out_of_stock');
+			} elseif ($this->config->get('config_stock_display')) {
+				$stock = $stock_quantity;
+			} else {
+				$stock = $this->language->get('text_instock');
+			}
+
+			$tax = $pricing['tax_amount'];
+
+			$category_name = '';
+			$fbt_main_cat = !empty($result['main_category_id']) ? (int)$result['main_category_id'] : 0;
+			if ($fbt_main_cat > 0) {
+				$category_info = $this->model_catalog_category->getCategory($fbt_main_cat);
+				if ($category_info && !empty($category_info['name'])) {
+					$category_name = $category_info['name'];
+				}
+			}
+			if (empty($category_name)) {
+				if (isset($fbt_category_map[(int)$result['product_id']])) {
+					$category_name = $fbt_category_map[(int)$result['product_id']]['name'];
+				}
+			}
+
+			if ($this->config->get('config_review_status')) {
+				$rating = (float)$result['rating'];
+			} else {
+				$rating = false;
+			}
+
+			$data['fbt_products'][] = array(
+				'product_id'    => $result['product_id'],
+				'thumb'         => $image,
+				'name'          => $result['name'],
+				'model'         => $result['model'],
+				'manufacturer'  => isset($result['manufacturer']) ? $result['manufacturer'] : '',
+				'category'      => $category_name,
+				'description'   => utf8_substr(trim(strip_tags(html_entity_decode($result['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
+				'price'         => $price,
+				'price_raw'     => (float)$result['price'],
+				'special'       => $special,
+				'discount'      => $discount_percent,
+				'tax'            => $tax,
+				'minimum'       => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
+				'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
+				'stock'         => $stock,
+				'is_in_stock'   => ($stock_quantity > 0) || !empty($result['preorder']),
+				'is_preorder'   => empty($stock_quantity) && !empty($result['preorder']),
+				'rating'        => $rating,
+				'reviews'       => isset($result['reviews']) ? (int)$result['reviews'] : 0,
+				'in_wishlist'   => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
+				'call_for_price'=> !empty($result['call_for_price']),
+				'href'          => $this->url->link('product/product', 'product_id=' . $result['product_id'])
+			);
+		}
+
+
+		return $data;
+	}
+	/**
+	 * Upsell rail — same shape as `buildRelatedRail()` (docs §32).
+	 *
+	 * @param array<int, int> $wishlist_ids
+	 * @return array<string, mixed>
+	 */
+	private function buildUpsellRail(array $data, int $product_id, array $wishlist_ids): array {
+		$data['upsell_products'] = array();
+
+		$results = $this->model_catalog_product->getProductUpsell($product_id);
+
+		$upsell_category_map = array();
+
+		if ($results) {
+			$upsell_category_map = $this->model_catalog_category->getProductCategoryNames(array_keys($results));
+		}
+
+		foreach ($results as $result) {
+			if ($result['image']) {
+				$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			} else {
+				$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			}
+
+			// Price rules live in PricePresenter (docs §29): base/special, tax,
+			// guest visibility and «цена по запросу» are decided there — the rail only maps fields.
+			$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($result);
+
+			$price   = $pricing['price'];
+			$special = $pricing['special'];
+
+			$tax = $pricing['tax_amount'];
+
+			if ($this->config->get('config_review_status')) {
+				$rating = (float)$result['rating'];
+			} else {
+				$rating = false;
+			}
+
+			$stock_quantity = (int)($result['quantity'] ?? 0);
+
+			if ($stock_quantity <= 0) {
+				$stock = !empty($result['preorder'])
+					? $this->language->get('text_preorder')
+					: $this->language->get('text_out_of_stock');
+			} elseif ($this->config->get('config_stock_display')) {
+				$stock = $stock_quantity;
+			} else {
+				$stock = $this->language->get('text_instock');
+			}
+
+			$discount_percent = $pricing['discount_percent'];
+
+			$category_name = '';
+			$rel_main_cat = !empty($result['main_category_id']) ? (int)$result['main_category_id'] : 0;
+			if ($rel_main_cat > 0) {
+				$category_info = $this->model_catalog_category->getCategory($rel_main_cat);
+				if ($category_info && !empty($category_info['name'])) {
+					$category_name = $category_info['name'];
+				}
+			}
+			if (empty($category_name)) {
+				if (isset($upsell_category_map[(int)$result['product_id']])) {
+					$category_name = $upsell_category_map[(int)$result['product_id']]['name'];
+				}
+			}
+
+			$data['upsell_products'][] = array(
+				'product_id'  => $result['product_id'],
+				'thumb'       => $image,
+				'name'        => $result['name'],
+				'model'       => $result['model'],
+				'manufacturer'=> isset($result['manufacturer']) ? $result['manufacturer'] : '',
+				'category'    => $category_name,
+				'description' => utf8_substr(trim(strip_tags(html_entity_decode($result['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
+				'price'       => $price,
+				'price_raw'   => (float)$result['price'],
+				'special'     => $special,
+				'discount'    => $discount_percent,
+				'tax'         => $tax,
+				'minimum'     => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
+				'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
+				'stock'       => $stock,
+				'is_in_stock' => ($stock_quantity > 0) || !empty($result['preorder']),
+				'is_preorder' => empty($stock_quantity) && !empty($result['preorder']),
+				'rating'      => $rating,
+				'reviews'     => isset($result['reviews']) ? (int)$result['reviews'] : 0,
+				'in_wishlist' => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
+				'call_for_price' => !empty($result['call_for_price']),
+				'href'        => $this->url->link('product/product', 'product_id=' . $result['product_id'])
+			);
+		}
+
+
+		return $data;
+	}
+	/**
+	 * Related products rail.
+	 *
+	 * Extracted from `index()` (docs §32). The rail returns its own slice of
+	 * `$data` instead of mutating it, so the caller cannot accidentally depend on
+	 * loop-local state — the mistake that made the copy-pasted rails drift apart.
+	 *
+	 * @param array<int, int> $wishlist_ids
+	 * @return array<string, mixed>
+	 */
+	private function buildRelatedRail(array $data, int $product_id, array $wishlist_ids): array {
+		$data['products'] = array();
+
+		$results = $this->model_catalog_product->getProductRelated($product_id);
+
+		$related_category_map = array();
+
+		if ($results) {
+			$related_category_map = $this->model_catalog_category->getProductCategoryNames(array_keys($results));
+		}
+
+		foreach ($results as $result) {
+			if ($result['image']) {
+				$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			} else {
+				$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			}
+
+			// Price rules live in PricePresenter (docs §29): base/special, tax,
+			// guest visibility and «цена по запросу» are decided there — the rail only maps fields.
+			$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($result);
+
+			$price   = $pricing['price'];
+			$special = $pricing['special'];
+
+			$tax = $pricing['tax_amount'];
+
+			if ($this->config->get('config_review_status')) {
+				$rating = (float)$result['rating'];
+			} else {
+				$rating = false;
+			}
+
+			$stock_quantity = (int)($result['quantity'] ?? 0);
+
+			if ($stock_quantity <= 0) {
+				$stock = !empty($result['preorder'])
+					? $this->language->get('text_preorder')
+					: $this->language->get('text_out_of_stock');
+			} elseif ($this->config->get('config_stock_display')) {
+				$stock = $stock_quantity;
+			} else {
+				$stock = $this->language->get('text_instock');
+			}
+
+			$discount_percent = $pricing['discount_percent'];
+
+			$category_name = '';
+			$rel_main_cat = !empty($result['main_category_id']) ? (int)$result['main_category_id'] : 0;
+			if ($rel_main_cat > 0) {
+				$category_info = $this->model_catalog_category->getCategory($rel_main_cat);
+				if ($category_info && !empty($category_info['name'])) {
+					$category_name = $category_info['name'];
+				}
+			}
+			if (empty($category_name)) {
+				if (isset($related_category_map[(int)$result['product_id']])) {
+					$category_name = $related_category_map[(int)$result['product_id']]['name'];
+				}
+			}
+
+			$data['products'][] = array(
+				'product_id'  => $result['product_id'],
+				'thumb'       => $image,
+				'name'        => $result['name'],
+				'model'       => $result['model'],
+				'manufacturer'=> isset($result['manufacturer']) ? $result['manufacturer'] : '',
+				'category'    => $category_name,
+				'description' => utf8_substr(trim(strip_tags(html_entity_decode($result['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
+				'price'       => $price,
+				'price_raw'   => (float)$result['price'],
+				'special'     => $special,
+				'discount'    => $discount_percent,
+				'tax'         => $tax,
+				'minimum'     => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
+				'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
+				'stock'       => $stock,
+				'is_in_stock' => ($stock_quantity > 0) || !empty($result['preorder']),
+				'is_preorder' => empty($stock_quantity) && !empty($result['preorder']),
+				'rating'      => $rating,
+				'reviews'     => isset($result['reviews']) ? (int)$result['reviews'] : 0,
+				'in_wishlist' => in_array((int)$result['product_id'], $wishlist_ids) ? 1 : 0,
+				'call_for_price' => !empty($result['call_for_price']),
+				'href'        => $this->url->link('product/product', 'product_id=' . $result['product_id'])
+			);
+		}
+
+
+		return $data;
+	}
+	/**
+	 * Gallery, video, 360° spin and 3D model for the buy box.
+	 *
+	 * Extracted from `index()` (docs §32): it is the biggest purely presentational
+	 * block left there, and the only one that parses three external URL formats
+	 * (YouTube id, absolute mp4 URL, file under `image/`).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function buildMediaBlock(array $product_info, int $product_id): array {
+		$data['images'] = array();
+
+		$results = $this->model_catalog_product->getProductImages($product_id, $this->config->get('config_language_id'));
+
+		foreach ($results as $result) {
+			$orientation = 'landscape';
+			$image_size = @getimagesize(DIR_IMAGE . $result['image']);
+			if ($image_size && $image_size[0] > 0 && $image_size[1] > 0) {
+				$ratio = $image_size[1] / $image_size[0];
+				if ($ratio > 1.15) {
+					$orientation = 'portrait';
+				} elseif ($ratio < 0.85) {
+					$orientation = 'landscape';
+				} else {
+					$orientation = 'square';
+				}
+			}
+
+			$display_w = 600;
+			$display_h = 450;
+			if ($orientation === 'portrait') {
+				$display_w = 450;
+				$display_h = 600;
+			} elseif ($orientation === 'square') {
+				$display_w = 600;
+				$display_h = 600;
+			}
+
+		$data['images'][] = array(
+			'image'       => $result['image'],
+			'popup' => ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . $result['image'],
+			'display' => $this->model_tool_image->resize($result['image'], $display_w, $display_h),
+			'thumb' => $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_additional_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_additional_height')),
+			'orientation' => $orientation
+		);
+		}
+
+		// Video
+		$video_data = $this->model_catalog_product->getProductVideos($product_id, $this->config->get('config_language_id'));
+		$data['video_type'] = !empty($video_data) ? $video_data[0]['video_type'] : '';
+		$data['video'] = !empty($video_data) ? $video_data[0]['video'] : '';
+		$data['video_url'] = '';
+
+		if ($data['video_type'] === 'youtube' && $data['video']) {
+			$video_id = $data['video'];
+			if (preg_match('/[A-Za-z0-9_-]{11}/', $video_id, $m)) {
+				$video_id = $m[0];
+			}
+			$data['video_url'] = 'https://www.youtube.com/embed/' . urlencode($video_id) . '?autoplay=1&mute=1&loop=1&playlist=' . urlencode($video_id) . '&controls=0&showinfo=0&rel=0&enablejsapi=1';
+		} elseif ($data['video_type'] === 'mp4' && $data['video']) {
+			if (filter_var($data['video'], FILTER_VALIDATE_URL)) {
+				$data['video_url'] = $data['video'];
+			} elseif (is_file(DIR_IMAGE . $data['video'])) {
+				$data['video_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['video'], '/');
+			}
+		}
+
+		// 3D Model
+		$data['model_3d'] = !empty($product_info['model_3d']) ? $product_info['model_3d'] : '';
+		$data['model_3d_url'] = '';
+
+		if ($data['model_3d'] && is_file(DIR_IMAGE . $data['model_3d'])) {
+			$data['model_3d_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['model_3d'], '/');
+		}
+
+		// 360° Image
+		$data['image_360'] = !empty($product_info['image_360']) ? $product_info['image_360'] : '';
+		$data['image_360_url'] = '';
+
+		if ($data['image_360'] && is_file(DIR_IMAGE . $data['image_360'])) {
+			$data['image_360_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['image_360'], '/');
+		}
+
+		$data['image_360_enabled'] = (bool)$this->config->get('config_product_image_360_enable');
+
+		return $data;
+	}
+	/**
+	 * Similar products rail (docs §32).
+	 *
+	 * Same shape as the other rails; `is_in_stock` comes from `stockLabel()` so
+	 * the grid cannot disagree with the card.
+	 *
+	 * @param array<string, mixed> $product_info
+	 * @param array<string, mixed> $pricing
+	 * @return array<string, mixed>
+	 * */
+	private function buildSimilarRail(array $data, array $product_info, int $product_id): array {
+		$data['similar_products'] = array();
+
+	// Similar products are offered when the viewed product is out of stock
+	if (!$data['is_in_stock']) {
+		$results = $this->model_catalog_product->getProductSimilar($product_id);
+
+		foreach ($results as $result) {
+			if ($result['image']) {
+				$image = $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			} else {
+				$image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_related_height'));
+			}
+
+			// Price rules live in PricePresenter (docs §29): base/special, tax,
+			// guest visibility and «цена по запросу» are decided there — the rail only maps fields.
+			$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($result);
+
+			$price   = $pricing['price'];
+			$special = $pricing['special'];
+
+			$discount_percent = $pricing['discount_percent'];
+
+			$stock_quantity = (int)($result['quantity'] ?? 0);
+
+			if ($stock_quantity <= 0) {
+				$stock = !empty($result['preorder'])
+					? $this->language->get('text_preorder')
+					: $this->language->get('text_out_of_stock');
+			} elseif ($this->config->get('config_stock_display')) {
+				$stock = $stock_quantity;
+			} else {
+				$stock = $this->language->get('text_instock');
+			}
+
+			$tax = $pricing['tax_amount'];
+
+			$data['similar_products'][] = array(
+				'product_id'    => $result['product_id'],
+				'thumb'         => $image,
+				'name'          => $result['name'],
+				'price'         => $price,
+				'price_raw'     => (float)$result['price'],
+				'special'       => $special,
+				'discount'      => $discount_percent,
+				'tax'           => $tax,
+				'minimum'       => $this->formatQuantityValue(($result['minimum'] > 0 ? $result['minimum'] : 1)),
+				'quantity_step' => (isset($result['quantity_step']) && (float)$result['quantity_step'] > 0) ? $result['quantity_step'] : 1,
+				'stock'         => $stock,
+				'is_in_stock'   => ($stock_quantity > 0) || !empty($result['preorder']),
+				'is_preorder'   => empty($stock_quantity) && !empty($result['preorder']),
+				'call_for_price'=> !empty($result['call_for_price']),
+				'href'          => $this->url->link('product/product', 'product_id=' . $result['product_id'])
+			);
+		}
+	}
+
+	$data['text_similar_products'] = $this->language->get('text_similar_products');
+
+
+		return $data;
+	}
+	/**
+	 * "Compare with similar products" table (docs §28, §32).
+	 *
+	 * Reads the payload the scheduler worker prebuilt — one indexed SELECT plus one
+	 * bulk product query — and falls back to a live build for a new product. It also
+	 * exports `dc_base_price_value` for the buy-box scripts.
+	 *
+	 * @param array<string, mixed> $product_info
+	 * @param array<string, mixed> $pricing
+	 * @param array<string, mixed> $selected_variant
+	 * @return array<string, mixed>
+	 */
+	private function buildCompareBlock(array $data, array $product_info, int $product_id, array $pricing, $selected_variant): array {
+		// "Compare with similar products" table. Reads the payload the scheduler
+		// worker prebuilt (one indexed SELECT) plus one bulk product query; the
+		// attribute parsing/ordering never runs on a page hit. Falls back to a
+		// live build for a brand-new product or an empty index.
+		// Same expression as the price block in product.twig: a product is
+		// "цена по запросу" when it is flagged, or when the theme switch treats a
+		// zero/hidden price as "ask us".
+		// Same rule as the price block in product.twig — asked once, in
+		// PricePresenter, so the block and the buy box cannot disagree.
+		$compare_own_call_for_price = \Dockercart\Catalog\PricePresenter::callForPrice(
+			$product_info,
+			$data['price'] === false,
+			(float)($data['dc_base_price_value'] ?? 0),
+			$this->config->get('dockercart_theme_call_for_price_status')
+		);
+
+		// The comparison block is keyed to the variant the customer is actually
+		// looking at: thumbnail, price, CTA and «compare all» must not silently
+		// fall back to the base product.
+		$compare_variant = (array)$selected_variant;
+		$compare_variant_id = (int)($compare_variant['variant_id'] ?? 0);
+		$compare_options = $this->model_catalog_product->getProductOptions($product_id);
+		$compare_option_names = array();
+
+		foreach ($compare_options as $compare_option) {
+			$compare_option_names[(int)$compare_option['option_id']] = (string)$compare_option['name'];
+		}
+
+		$data['compare_option_names'] = json_encode($compare_option_names, JSON_UNESCAPED_UNICODE);
+		$compare_variant_image = ($compare_variant_id > 0 && !empty($compare_variant['image']))
+			? (string)$compare_variant['image']
+			: (string)$product_info['image'];
+		$compare_variant_names = array();
+
+		foreach (($compare_variant['values'] ?? array()) as $variant_value) {
+			if (!empty($variant_value['name'])) {
+				$compare_variant_names[] = (string)$variant_value['name'];
+			}
+		}
+
+		$data = array_merge($data, $this->getCompareBlock(
+			$product_id,
+			(string)$product_info['date_modified'],
+			$compare_variant_image,
+			$compare_own_call_for_price,
+			$compare_variant_id,
+			implode(' / ', $compare_variant_names),
+			(array)($compare_variant['values'] ?? array()),
+			$compare_options
+		));
+
+
+
+
+		return $data;
+	}
+	/**
+	 * Record a page view — unless the user agent looks like a crawler.
+	 *
+	 * Split out of `index()` (docs §32): the bot list comes from the store's
+	 * `config_robots`, a customer can paste anything into it, and this is the only
+	 * place in the product page that writes to the database on a GET.
+	 */
+	private function trackProductView(int $product_id): void {
+		$user_agent = (string)($this->request->server['HTTP_USER_AGENT'] ?? '');
+
+		if ($user_agent !== '' && $this->isBotUserAgent($user_agent)) {
+			return;
+		}
+
+		$this->load->model('account/viewed');
+		$this->model_account_viewed->addViewedProduct($product_id);
+		$this->model_catalog_product->updateViewed($product_id);
+	}
+
+	/**
+	 * Does the user agent match any line of `config_robots`? An empty agent counts
+	 * as a bot (no browser sends one).
+	 */
+	private function isBotUserAgent(string $user_agent): bool {
+		if ($user_agent === '') {
+			return true;
+		}
+
+		$robots = explode("\n", str_replace(array("\r\n", "\r"), "\n", trim((string)$this->config->get('config_robots'))));
+
+		foreach ($robots as $robot) {
+			$robot = trim($robot);
+
+			if ($robot !== '' && mb_stripos($user_agent, $robot) !== false) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Public downloads attached to the product (instructions, datasheets).
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function productFiles(int $product_id): array {
+		$this->load->model('catalog/product_file');
+
+		$files = array();
+
+		foreach ($this->model_catalog_product_file->getFiles($product_id) as $product_file) {
+			$product_file['href'] = $this->url->link('product/product_file/download', 'product_file_id=' . $product_file['product_file_id'], true);
+
+			$files[] = $product_file;
+		}
+
+		return $files;
+	}
+
+	private function formatQuantityValue($value) {
+		// Formatting lives in QuantityPolicy (docs §30) — `format()` is the one
+		// implementation of "2", "1.5", "0.25" for every quantity on the site.
+		return \Dockercart\Catalog\QuantityPolicy::format((float)$value);
+	}
+
+	/**
+	 * AJAX: re-render the comparison block for another selected variant.
+	 *
+	 * The options matrix already knows the variant; only the server has the
+	 * comparison engine, so it renders the same partial the product page used
+	 * and the client swaps the node. Read-only, no CSRF token needed.
+	 *
+	 * @return void
+	 */
+	public function compareBlock() {
+		$this->load->language('product/product');
+		$this->load->model('catalog/product');
+		$this->load->model('tool/image');
+
+		$product_id = (int)($this->request->get['product_id'] ?? 0);
+		$variant_id = (int)($this->request->get['variant_id'] ?? 0);
+
+		$product_info = $this->model_catalog_product->getProduct($product_id);
+
+		if (!$product_info) {
+			$this->response->addHeader('Content-Type: text/plain');
+			$this->response->setOutput('');
+
+			return;
+		}
+
+		$variant = array();
+
+		if ($variant_id > 0) {
+			$pc = new ProductConfigurable($this->registry);
+			$variant = $pc->getVariant($variant_id);
+
+			if (empty($variant) || (int)$variant['product_id'] !== $product_id) {
+				$variant = array();
+				$variant_id = 0;
+			}
+		}
+
+		// Variant amounts come from the shared calculator (in the product's own
+		// currency) and are normalised, taxed and gated by PricePresenter — the
+		// same rules the buy box uses, so the block cannot drift from it.
+		$amounts = array();
+
+		if ($variant_id > 0 && !empty($variant['price']) && (float)$variant['price'] > 0) {
+			$calculator = new ProductPricingCalculator($this->registry);
+			$pricing = $calculator->calculate($product_id, $variant_id, 1);
+
+			if ($pricing['special'] !== null) {
+				$amounts['base'] = (float)$pricing['base_price'];
+				$amounts['special'] = (float)$pricing['special'];
+			} else {
+				$amounts['base'] = (float)$pricing['price'];
+				// `null`, not 0: a zero would read as a real (100% off) special.
+				$amounts['special'] = null;
+			}
+
+			$amounts['quantity'] = (float)$variant['quantity'];
+		}
+
+		$presented = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product_info, $amounts);
+
+		$price_raw = (float)$presented['base_price'];
+		$price = $presented['price'];
+		$special = $presented['special'];
+		$call_for_price = (bool)$presented['call_for_price'];
+
+		$quantity = (float)$presented['stock_quantity'];
+
+		$variant_names = array();
+
+		foreach (($variant['values'] ?? array()) as $value) {
+			if (!empty($value['name'])) {
+				$variant_names[] = (string)$value['name'];
+			}
+		}
+
+		$image = !empty($variant['image']) ? (string)$variant['image'] : (string)$product_info['image'];
+
+		$data = array_merge($this->callForPriceViewData(), $this->compareTexts(), array(
+			'product_id'        => $product_id,
+			'heading_title'     => $product_info['name'],
+			'price'             => $price,
+			'special'           => $special,
+			'is_in_stock'       => (bool)$presented['buyable'],
+			'is_preorder'       => (string)$presented['stock_state'] === \Dockercart\Catalog\PricePresenter::STOCK_PREORDER,
+			'rating'            => (float)($product_info['rating'] ?? 0),
+			'reviews'           => (int)($product_info['reviews'] ?? 0),
+			'text_call_for_price'        => $this->language->get('text_call_for_price'),
+			'text_call_for_price_request'=> $this->language->get('text_call_for_price_request'),
+		));
+
+		$data = array_merge($data, $this->getCompareBlock(
+			$product_id,
+			(string)$product_info['date_modified'],
+			$image,
+			$call_for_price,
+			$variant_id,
+			implode(' / ', $variant_names),
+			(array)($variant['values'] ?? array()),
+			$this->model_catalog_product->getProductOptions($product_id)
+		));
+
+		if (empty($data['compare_block'])) {
+			$this->response->setOutput('');
+
+			return;
+		}
+
+		$this->response->setOutput($this->load->view('product/partials/compare_similar', $data));
+	}
+
+	/**
+	 * Thumbnail size shared by the comparison block and the comparison page.
+	 *
+	 * Both surfaces render the same padded tile, so they read the same theme
+	 * pair (`theme_dockercart_image_compare_*`). The fallback only covers a store
+	 * whose theme settings were never saved.
+	 *
+	 * @return array{0:int,1:int}
+	 */
+	private function compareImageSize(): array {
+		$theme = (string)$this->config->get('config_theme');
+		$width = (int)$this->config->get('theme_' . $theme . '_image_compare_width');
+		$height = (int)$this->config->get('theme_' . $theme . '_image_compare_height');
+
+		return array($width > 0 ? $width : 224, $height > 0 ? $height : 224);
+	}
+
+	/**
+	 * "Compare with similar products" block data for the product page.
+	 *
+	 * Visibility: module master switch + the category tri-state
+	 * (`oc_category.compare_block`, inherited). Payload: prebuilt by
+	 * bin/dockercart_similar_index.php, cached here only when the admin product
+	 * cache is on — the cache key carries the index stamp, so a rebuild
+	 * invalidates every block without any key scanning.
+	 *
+	 * @param int    $product_id
+	 * @param string $product_modified product's current `date_modified`
+	 * @param string $product_image    viewed variant/product image (header thumbnail)
+	 * @param bool   $own_call_for_price
+	 * @param int    $variant_id       selected configurable variant, 0 for a plain product
+	 * @param string $variant_name     selected variant's option values, joined
+	 * @param array  $variant_values   selected variant's option values (option_id + name)
+	 * @param array  $option_names    localised product options (id + name)
+	 * @return array<string, mixed>
+	 */
+	private function getCompareBlock($product_id, $product_modified = '', $product_image = '', $own_call_for_price = false, $variant_id = 0, $variant_name = '', $variant_values = array(), $option_names = array()) {
+		$empty = array(
+			'compare_block'    => false,
+			'compare_own_call_for_price' => (bool)$own_call_for_price,
+			'compare_all_url'  => $this->url->link('product/compare/replace'),
+			'compare_page_url' => $this->url->link('product/compare'),
+			'compare_products' => array(),
+			'compare_rows'     => array(),
+			'compare_visible'  => 0,
+			'compare_counts'   => array('better' => 0, 'equal' => 0, 'worse' => 0, 'differs' => 0),
+			'compare_hidden'   => 0,
+			'compare_source'   => '',
+			'compare_own_variant_id'   => 0,
+			'compare_own_variant_name' => '',
+			'compare_own_base_href'    => '',
+			'compare_show_price'  => (bool)$this->config->get('module_dockercart_compare_show_price'),
+			'compare_show_stock'  => (bool)$this->config->get('module_dockercart_compare_show_stock'),
+			'compare_show_rating' => (bool)$this->config->get('module_dockercart_compare_show_rating'),
+			'compare_own_thumb'   => '',
+		);
+
+		if (!(int)$this->config->get('module_dockercart_compare_status')) {
+			return $empty;
+		}
+
+		$this->load->model('catalog/category');
+
+		if (!$this->model_catalog_category->getProductCompareVisibility($product_id)) {
+			return $empty;
+		}
+
+		// A variant can carry a concrete value for an attribute that otherwise
+		// describes only the default variant (RAM: 16 GB vs 12 GB). Matching is
+		// exact by localised name and needs no admin setup; when something
+		// changed we let Comparison recompute best/worse instead of editing text
+		// in an already-scored payload.
+		$overlay = array('attributes' => array(), 'changed' => false);
+
+		if ($variant_id > 0 && $variant_values) {
+			$product_options = $option_names ?: $this->model_catalog_product->getProductOptions((int)$product_id);
+			$own_groups = $this->model_catalog_product->getProductAttributesByIds(array((int)$product_id));
+			$own_attributes = \Dockercart\Catalog\Comparison::flattenAttributes($own_groups);
+			$own_attributes = $own_attributes[(int)$product_id] ?? array();
+			$map = \Dockercart\Catalog\VariantAttributes::mapByName($product_options, $own_attributes);
+			$overlay = \Dockercart\Catalog\VariantAttributes::overlay($own_attributes, $variant_values, $map);
+		}
+
+		$language_id = (int)$this->config->get('config_language_id');
+		$cache_enabled = (int)$this->config->get('config_product_cache_status');
+
+		$similarity = new \Dockercart\Catalog\Similarity($this->registry);
+
+		// The variant is part of the identity of the pinned column (image, href
+		// and «compare all» key), so it belongs in the cache key too.
+		// The comparison thumbnail size is part of the cached payload (it carries the
+		// resized URLs), so a theme change must not keep serving the old resolution.
+		$compare_image_size = $this->compareImageSize();
+
+		$cache_key = 'compare.block.v1.' . (int)$product_id . '.v' . (int)$variant_id . '.' . $language_id . '.' . (int)$this->config->get('config_store_id') . '.' . (int)$this->config->get('config_customer_group_id') . '.' . (string)($this->session->data['currency'] ?? '') . '.i' . $compare_image_size[0] . 'x' . $compare_image_size[1] . '.' . $similarity->stamp();
+
+		// The product's own `date_modified` belongs in the key as well. The block
+		// is read from the cache *before* the payload freshness checks below, so
+		// without it an edited product kept serving the previous specs for the
+		// full cache TTL — an admin product save cannot clear this key
+		// (`cache->delete('product')` globs `cache.product.*`, not
+		// `cache.compare.block.*`). A new key per edit makes the stale entry
+		// unreachable, and the old one expires on its own.
+		$cache_key .= '.m' . (int)strtotime((string)$product_modified);
+
+		if ($cache_enabled && !$overlay['changed']) {
+			$cached = $this->cache->get($cache_key);
+
+			if (is_array($cached) && isset($cached['expires_at'], $cached['data']) && (int)$cached['expires_at'] > time()) {
+				return $cached['data'];
+			}
+		}
+
+		$stored = $similarity->payload((int)$product_id, $language_id);
+
+		// A payload built before the product was edited is stale even when the
+		// index itself is young: the worker stores the `date_modified` it saw, so
+		// an edited product goes through the live build until the next rebuild.
+		// The stamp is compared as a raw datetime when the payload carries one:
+		// comparing epochs derived on two sides (SQL `UNIX_TIMESTAMP()` vs PHP
+		// `strtotime()`) silently fails whenever the database and the web
+		// container disagree about the time zone, and the only symptom would be a
+		// permanent fallback to the live build.
+		if ($stored && !self::payloadMatchesProduct($stored['payload'], (string)$product_modified)) {
+			$stored = null;
+		}
+
+		// Same for the settings that shape the block: a payload built with a
+		// different columns/rows/threshold set is not just cosmetic — its cells
+		// are positional. Mismatch → live build with the current configuration.
+		if ($stored && (string)($stored['payload']['settings'] ?? '') !== $this->compareSettingsFingerprint()) {
+			$stored = null;
+		}
+
+		// An overlaid value invalidates the worker's verdicts: the row's best
+		// cell and delta were computed from the default attribute value.
+		if ($overlay['changed']) {
+			$stored = null;
+		}
+
+		if ($stored) {
+			$payload = $stored['payload'];
+			$source = $stored['source'];
+		} else {
+			$payload = $this->buildComparePayloadLive((int)$product_id, $overlay['changed'] ? $overlay['attributes'] : array());
+			$source = $overlay['changed'] ? 'variant' : 'fallback';
+		}
+
+		if (!$payload || empty($payload['rows']) || empty($payload['columns'])) {
+			return $empty;
+		}
+
+		$column_ids = array_map('intval', (array)$payload['columns']);
+		$products_info = $this->model_catalog_product->getProductsByIds($column_ids, array('use_cache' => true));
+
+		$columns = array();
+		$kept_indexes = array();
+
+		$price_presenter = new \Dockercart\Catalog\PricePresenter($this->registry);
+
+		foreach ($column_ids as $index => $column_id) {
+			$result = $products_info[(int)$column_id] ?? null;
+
+			// A column may have been deleted/unpublished since the worker built
+			// the payload. Cells are positional, so the rows are re-mapped below
+			// instead of shifting a competitor's values under another header.
+			if (!$result) {
+				continue;
+			}
+
+			$kept_indexes[] = $index;
+
+			// One size for both comparison surfaces (theme → «Compare Image Size»):
+			// the block and the comparison page must show the same tile, not a
+			// related-products thumbnail on one of them.
+			$image = $this->model_tool_image->resize(
+				$result['image'] ?: 'placeholder.png',
+				$compare_image_size[0],
+				$compare_image_size[1]
+			);
+
+			// One presenter for every column: the rules for base currency, tax,
+			// guest visibility and «цена по запросу» are the same ones the product
+			// page and the cards use. `getProductsByIds()` already normalises
+			// price/special to the base currency, so the amounts are passed with
+			// `currency_id => 0` and must not be converted again.
+			$presented = $price_presenter->present($result, array(
+				'base'        => (float)$result['price'],
+				'special'     => $result['special'] ?? null,
+				'currency_id' => 0,
+			));
+
+			$call_for_price = (bool)$presented['call_for_price'];
+
+			$columns[] = array(
+				'product_id'     => (int)$result['product_id'],
+				'thumb'          => $image,
+				'name'           => $result['name'],
+				'price'          => $presented['price'],
+				'special'        => $presented['special'],
+				'call_for_price' => $call_for_price,
+				'price_raw'      => (float)$presented['base_price'],
+				'is_in_stock'    => (bool)$presented['buyable'],
+				'is_preorder'    => (string)$presented['stock_state'] === \Dockercart\Catalog\PricePresenter::STOCK_PREORDER,
+				'rating'         => \Dockercart\Catalog\PricePresenter::showRating($this->config->get('config_review_status')) ? (float)($result['rating'] ?? 0) : false,
+				'reviews'        => (int)($result['reviews'] ?? 0),
+				'href'           => $this->url->link('product/product', 'product_id=' . (int)$result['product_id']),
+			);
+		}
+
+		if (!$columns) {
+			return $empty;
+		}
+
+		if (count($kept_indexes) !== count($column_ids)) {
+			$rows = array();
+
+			foreach ((array)$payload['rows'] as $row) {
+				$cells = array($row['cells'][0]);
+
+				foreach ($kept_indexes as $index) {
+					$cells[] = $row['cells'][$index + 1] ?? array('text' => '', 'best' => false, 'state' => 'missing', 'delta' => 0);
+				}
+
+				$row['cells'] = $cells;
+				$rows[] = $row;
+			}
+
+			$payload['rows'] = $rows;
+
+			// Re-derive the row standing and the badges from the cells that
+			// actually survived, so a vanished competitor cannot keep a "worse"
+			// tint (or a "better" count) on a row it no longer competes in.
+			$counts = array('better' => 0, 'equal' => 0, 'worse' => 0, 'differs' => 0);
+
+			foreach ($payload['rows'] as &$row) {
+				$other_states = array();
+
+				foreach (array_slice($row['cells'], 1) as $cell) {
+					$other_states[] = $cell['state'];
+				}
+
+				if (in_array('better', $other_states, true)) {
+					$row['state'] = 'worse';
+				} elseif (in_array('worse', $other_states, true) || in_array('missing', $other_states, true)) {
+					$row['state'] = 'better';
+				} elseif (in_array('differs', $other_states, true)) {
+					$row['state'] = 'differs';
+				} else {
+					$row['state'] = 'equal';
+				}
+
+				$counts[$row['state']]++;
+			}
+
+			unset($row);
+
+			$payload['counts'] = $counts;
+		}
+
+		// The merged first column carries the viewed product's identity, so the
+		// thumbnail is sized like the competitor ones (same theme dimensions).
+		$own_thumb = $this->model_tool_image->resize(
+			$product_image !== '' ? $product_image : 'placeholder.png',
+			$compare_image_size[0],
+			$compare_image_size[1]
+		);
+
+		$block = array_merge($this->compareTexts(), array(
+			'compare_block'    => true,
+			'compare_own_call_for_price' => (bool)$own_call_for_price,
+			// "Сравнить все" replaces the session list in one request (see
+			// ControllerProductCompare::replace()) — the table's columns must be
+			// exactly what the comparison page shows.
+			'compare_all_url'  => $this->url->link('product/compare/replace'),
+			'compare_page_url' => $this->url->link('product/compare'),
+			'compare_own_thumb' => $own_thumb,
+			'compare_own_variant_id'   => (int)$variant_id,
+			'compare_own_variant_name' => (string)$variant_name,
+			// The page has <base href="…/">, so a bare "#product" anchor resolves to
+			// the home page. The CTA needs the product's own URL (SEO keyword when
+			// enabled) with the selected variant and the fragment appended.
+			'compare_own_href'  => $this->url->link('product/product', 'product_id=' . (int)$product_id . ((int)$variant_id > 0 ? '&variant_id=' . (int)$variant_id : '')) . '#product',
+			'compare_own_base_href' => $this->url->link('product/product', 'product_id=' . (int)$product_id),
+			'compare_products' => $columns,
+			'compare_rows'     => $payload['rows'],
+			'compare_visible'  => (int)($payload['visible'] ?? count($payload['rows'])),
+			'compare_counts'   => $payload['counts'] ?? array('better' => 0, 'equal' => 0, 'worse' => 0, 'differs' => 0),
+			'compare_hidden'   => (int)($payload['hidden_count'] ?? 0),
+			'compare_source'   => $source,
+			'compare_show_price'  => (bool)$this->config->get('module_dockercart_compare_show_price'),
+			'compare_show_stock'  => (bool)$this->config->get('module_dockercart_compare_show_stock'),
+			'compare_show_rating' => (bool)$this->config->get('module_dockercart_compare_show_rating'),
+		));
+
+		if ($cache_enabled && !$overlay['changed']) {
+			$this->cache->set($cache_key, array(
+				'expires_at' => time() + 1800,
+				'data'       => $block,
+			));
+		}
+
+		return $block;
+	}
+
+	/**
+	 * Language strings the compare table needs (loaded only when it renders).
+	 *
+	 * @return array<string, string>
+	 */
+	private function compareTexts() {
+		$keys = array(
+			'text_compare_heading',
+			'text_compare_better_label', 'text_compare_worse_label', 'text_compare_all',
+			'text_compare_details', 'button_compare_buy', 'text_compare_price',
+			'text_compare_stock', 'text_compare_rating', 'text_compare_in_stock',
+			'text_compare_out_of_stock', 'text_compare_preorder', 'text_compare_best',
+			'text_compare_show_all_start', 'text_compare_show_all_end', 'text_compare_hide_all',
+			'text_compare_call_for_price',
+		);
+
+		$texts = array();
+
+		foreach ($keys as $key) {
+			$texts[$key] = $this->language->get($key);
+		}
+
+		return $texts;
+	}
+
+	/**
+	 * Fingerprint of the payload-shaping settings (see Similarity::settingsFingerprint()).
+	 *
+	 * @return string
+	 */
+	private function compareSettingsFingerprint() {
+		$settings = \Dockercart\Catalog\Similarity::payloadSettings($this->config);
+
+		return (string)$settings['fingerprint'];
+	}
+
+	/**
+	 * Does a prepared payload belong to the product's current state?
+	 *
+	 * `owner_modified_raw` (the `date_modified` string the worker saw) is the
+	 * authority; `owner_modified` (its unix stamp) is the fallback for payloads
+	 * written by an older build. Comparing the raw values keeps the check
+	 * independent of the time zone the database and PHP happen to run in.
+	 *
+	 * @param array  $payload
+	 * @param string $product_modified current `oc_product.date_modified`
+	 * @return bool
+	 */
+	private static function payloadMatchesProduct(array $payload, string $product_modified): bool {
+		$raw = $payload['owner_modified_raw'] ?? null;
+
+		if (is_string($raw) && $raw !== '') {
+			return $raw === $product_modified;
+		}
+
+		return (int)($payload['owner_modified'] ?? 0) === (int)strtotime($product_modified);
+	}
+
+	/**
+	 * Live payload build (index cold / payload stale). Same engine the worker
+	 * uses, so the cold path can never disagree with the prebuilt one.
+	 *
+	 * @param int   $product_id
+	 * @param array $own_attributes optional variant-overlaid attributes for the viewed product
+	 * @return array<string, mixed>|null
+	 */
+	private function buildComparePayloadLive($product_id, $own_attributes = array()) {
+		$settings = \Dockercart\Catalog\Similarity::payloadSettings($this->config);
+
+		$columns_limit = (int)$settings['columns'];
+		$min_score = (float)$settings['min_score'];
+		$visible_rows = (int)$settings['rows'];
+
+		$similarity = new \Dockercart\Catalog\Similarity($this->registry);
+
+		$column_ids = array();
+
+		foreach ($similarity->forProduct((int)$product_id, $columns_limit, $min_score) as $similar) {
+			$column_ids[] = (int)$similar['product_id'];
+		}
+
+		if (!$column_ids) {
+			// No index at all: fall back to the manually pinned similar products
+			// and the same-category top-up the product page already used.
+			$fallback = $this->model_catalog_product->getProductSimilar((int)$product_id);
+
+			$column_ids = array_slice(array_map('intval', array_keys($fallback)), 0, $columns_limit);
+		}
+
+		if (!$column_ids) {
+			return null;
+		}
+
+		$attributes = $this->model_catalog_product->getProductAttributesByIds(array_merge(array((int)$product_id), $column_ids));
+		$flat = \Dockercart\Catalog\Comparison::flattenAttributes($attributes);
+
+		if ($own_attributes) {
+			$flat[(int)$product_id] = $own_attributes;
+		}
+
+		// Admin rules for this catalogue (`oc_attribute.compare_direction`): the
+		// worker passes the same map, so a hidden row or a forced direction looks
+		// the same on the cold path as on the prebuilt one.
+		$rules = (new \Dockercart\Catalog\AttributeRules($this->registry))->all();
+		$units = \Dockercart\Catalog\UnitCatalog::load($this->db);
+
+		$payload = \Dockercart\Catalog\Comparison::buildPayload(
+			(int)$product_id,
+			$column_ids,
+			$flat,
+			$visible_rows > 0 ? $visible_rows : \Dockercart\Catalog\Comparison::VISIBLE_DEFAULT,
+			$rules,
+			$units
+		);
+
+		return $payload['rows'] ? $payload : null;
 	}
 
 	/**

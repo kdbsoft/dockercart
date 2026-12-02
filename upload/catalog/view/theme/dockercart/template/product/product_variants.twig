@@ -657,6 +657,7 @@
 		syncAxisActiveClasses();
 		if (typeof window.dcRefreshWishlistState === 'function') { window.dcRefreshWishlistState(); }
 		if (typeof window.dcRefreshCompareState === 'function') { window.dcRefreshCompareState(); }
+		if (!isInitPhase && typeof window.dcRefreshCompareVariant === 'function') { window.dcRefreshCompareVariant(variant); }
 		if (!isInitPhase) {
 			updateVariantUrl(variant ? variant.variant_id : null);
 		}

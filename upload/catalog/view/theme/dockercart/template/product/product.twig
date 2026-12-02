@@ -541,6 +541,40 @@
 
         </div>{# end #product #}
 
+        {% if payment_methods or shipping_methods %}
+        {# The store's real methods for this product replace the hand-written
+           "delivery / warranty / returns" badges. A product that is not shipped
+           has no shipping list at all — no placeholder text either. The methods
+           are read-only information, so they carry no hover affordance. #}
+        <div id="dc-product-methods" class="mt-5 rounded-2xl border border-gray-100 bg-gray-50 p-4 space-y-4">
+          {% if payment_methods %}
+          <div>
+            <p class="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-1.5">
+              <i data-lucide="wallet" class="w-4 h-4 text-blue-600"></i>{{ text_payment_methods }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              {% for method in payment_methods %}
+              <span class="inline-flex items-center px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-700">{{ method.title }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if shipping_methods %}
+          <div>
+            <p class="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-1.5">
+              <i data-lucide="truck" class="w-4 h-4 text-blue-600"></i>{{ text_shipping_methods }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              {% for method in shipping_methods %}
+              <span class="inline-flex items-center px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-700">{{ method.title }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
         {% if messenger_links and messenger_fab_status %}
         <div class="mt-6">
           <p class="text-sm font-bold text-gray-900 mb-3">{{ text_we_are_in_messengers }}</p>
@@ -554,23 +588,6 @@
             {% endif %}
           {% endfor %}
           </div>
-        </div>
-        {% endif %}
-
-        {% if product_features %}
-        <!-- Badges row -->
-        <div class="grid grid-cols-1 sm:grid-cols-{{ product_features|length > 1 ? '2' : '1' }} lg:grid-cols-{{ product_features|length > 2 ? '3' : (product_features|length > 1 ? '2' : '1') }} gap-3 mt-6">
-          {% for feature in product_features %}
-          <div class="rounded-2xl border border-gray-100 p-3 bg-gray-50">
-            <p class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-1 flex items-center gap-1">
-              <i data-lucide="{{ feature.icon|default('truck') }}" class="w-3.5 h-3.5"></i>
-              {{ feature.title }}
-            </p>
-            {% if feature.text %}
-            <p class="text-sm font-semibold text-gray-800">{{ feature.text }}</p>
-            {% endif %}
-          </div>
-          {% endfor %}
         </div>
         {% endif %}
       </div>
@@ -761,6 +778,11 @@
         text_all_brand_products: text_all_brand_products
       } %}
     </section>
+    {% endif %}
+
+    {% if compare_block %}
+    {% include 'dockercart/template/product/partials/compare_similar.twig' %}
+    <script src="catalog/view/javascript/dockercart_compare_similar.js"></script>
     {% endif %}
 
     {% if review_status %}
@@ -1717,6 +1739,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script type="text/javascript">
 (function() {
+  // Localised option names, used to decide whether switching a variant can
+  // change a comparison row (the row label is the attribute name).
+  window.dcCompareOptionNames = {{ compare_option_names|default('{}')|raw }};
+
   function clearNodes(selector) {
     document.querySelectorAll(selector).forEach(function(node) { node.remove(); });
   }
@@ -1804,6 +1830,146 @@ document.addEventListener('DOMContentLoaded', function() {
         console.error('Compare remove error:', error);
       });
     }
+  };
+
+  /**
+   * Keep the comparison block in step with the selected configurable variant.
+   * The options matrix owns the variant state; the block only mirrors the
+   * identity cells (thumbnail, option label, price, availability, CTA and the
+   * first key sent by «Compare all»). No request — the data is already in
+   * window.dcCurrentVariant.
+   */
+  window.dcRefreshCompareVariant = function(variant) {
+    var block = document.getElementById('dc-compare');
+    if (!block) return;
+
+    var own = block.querySelector('[data-dc-compare-own]');
+    if (!own) return;
+
+    var productId = own.getAttribute('data-product-id');
+    var variantId = variant ? (parseInt(variant.variant_id, 10) || 0) : 0;
+
+    own.setAttribute('data-variant-id', String(variantId));
+
+    var thumb = own.querySelector('[data-dc-compare-own-thumb]');
+    if (thumb) {
+      thumb.src = (variant && variant.image) ? variant.image : (own.getAttribute('data-default-thumb') || thumb.src);
+    }
+
+    var variantLabel = own.querySelector('[data-dc-compare-own-variant]');
+    if (variantLabel) {
+      var names = (variant && Array.isArray(variant.values))
+        ? variant.values.map(function(value) { return value.name || ''; }).filter(Boolean)
+        : [];
+      variantLabel.textContent = names.join(' / ');
+      variantLabel.classList.toggle('hidden', names.length === 0);
+      variantLabel.classList.toggle('mt-1', names.length > 0);
+      variantLabel.classList.toggle('inline-flex', names.length > 0);
+    }
+
+    var priceNode = document.getElementById('dc-unit-price');
+    var symbol = priceNode ? (priceNode.dataset.currencySymbol || '') : '';
+    var money = function(value) {
+      return typeof window.dcFormatMoney === 'function' ? window.dcFormatMoney(value, symbol) : String(value);
+    };
+
+    var price = variant && variant.price !== undefined && variant.price !== null ? parseFloat(variant.price) : 0;
+    var specialFrom = variant && variant.special_from !== undefined && variant.special_from !== null ? parseFloat(variant.special_from) : 0;
+    var special = variant && variant.special !== undefined && variant.special !== null ? parseFloat(variant.special) : 0;
+    var hasSpecial = isFinite(special) && isFinite(specialFrom) && special > 0 && specialFrom > special;
+    var effective = hasSpecial ? special : (isFinite(price) ? price : 0);
+    var shown = effective > 0 ? money(effective) : '—';
+
+    var headerPrice = own.querySelector('[data-dc-compare-own-price-wrap]');
+    if (headerPrice) headerPrice.textContent = shown;
+
+    var rowPrice = block.querySelector('[data-dc-compare-own-row-price]');
+    if (rowPrice) rowPrice.textContent = shown;
+
+    var oldPrice = own.querySelector('[data-dc-compare-own-oldprice]');
+    if (oldPrice) {
+      oldPrice.textContent = hasSpecial ? money(specialFrom) : '';
+      oldPrice.classList.toggle('hidden', !hasSpecial);
+    }
+
+    var stock = block.querySelector('[data-dc-compare-own-stock]');
+    if (stock) {
+      var inStock = (variant && parseFloat(variant.quantity) > 0) || own.getAttribute('data-preorder') === '1';
+      var stockText = stock.querySelector('[data-dc-compare-own-stock-text]');
+      if (stockText) {
+        stockText.textContent = inStock ? (stock.dataset.inStockText || '') : (stock.dataset.outOfStockText || '');
+      }
+      stock.className = 'ml-1.5 inline-flex items-center gap-1 font-semibold ' + (inStock ? 'text-emerald-600' : 'text-amber-600');
+      var icon = stock.querySelector('[data-lucide]');
+      if (icon) icon.setAttribute('data-lucide', inStock ? 'circle-check' : 'clock');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    var cta = own.querySelector('[data-dc-compare-cta="own"]');
+    if (cta) {
+      var base = cta.getAttribute('data-dc-compare-base-href') || '';
+      cta.href = base + (variantId > 0 ? (base.indexOf('?') >= 0 ? '&' : '?') + 'variant_id=' + variantId : '') + '#product';
+    }
+
+    var compareAll = document.getElementById('dc-compare-all');
+    if (compareAll) {
+      var ids = (compareAll.getAttribute('data-compare-ids') || '').split(',').filter(Boolean);
+      if (ids.length) {
+        ids[0] = variantId > 0 ? productId + ':' + variantId : productId;
+        compareAll.setAttribute('data-compare-ids', ids.join(','));
+      }
+    }
+
+    // An option whose name equals a comparison row label changes a scored
+    // value (RAM: 12 GB -> 16 GB). The verdict must be recomputed by the same
+    // engine the page uses, so ask the server for that variant's block rather
+    // than editing text in the DOM. Everything else stays a local update.
+    var rowLabels = {};
+    block.querySelectorAll('[data-dc-compare-row] th span:first-child').forEach(function(node) {
+      rowLabels[String(node.textContent || '').replace(/:$/, '').trim().toLowerCase()] = true;
+    });
+
+    var optionNames = window.dcCompareOptionNames || {};
+    var affectsRow = !!(variant && Array.isArray(variant.values) && variant.values.some(function(value) {
+      var name = optionNames[value.option_id] || '';
+
+      return name && rowLabels[String(name).trim().toLowerCase()];
+    }));
+
+    if (!affectsRow) return;
+
+    // Two quick option changes can overlap: only the newest response may touch
+    // the DOM, and it replaces whatever block is current — the node captured
+    // above is already detached by then, and replaceWith() on a detached node
+    // is a silent no-op that then re-binds listeners to the live block.
+    window.dcCompareRequest = (window.dcCompareRequest || 0) + 1;
+
+    var requestId = window.dcCompareRequest;
+    var expandedBefore = block.getAttribute('data-compare-expanded') === '1';
+
+    fetch('index.php?route=product/product/compareBlock&product_id=' + encodeURIComponent(productId) + '&variant_id=' + encodeURIComponent(variantId), { credentials: 'same-origin' })
+      .then(function(response) { return response.text(); })
+      .then(function(html) {
+        if (!html || !html.trim()) return;
+        if (requestId !== window.dcCompareRequest) return;
+
+        var holder = document.createElement('div');
+        holder.innerHTML = html;
+
+        var fresh = holder.querySelector('#dc-compare');
+        var current = document.getElementById('dc-compare');
+
+        if (!fresh || !current) return;
+
+        // A variant switch must not collapse a table the visitor just opened.
+        if (expandedBefore) fresh.setAttribute('data-compare-expanded', '1');
+
+        current.replaceWith(fresh);
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        if (typeof window.dcInitCompareSimilar === 'function') window.dcInitCompareSimilar();
+      })
+      .catch(function() { /* the mirrored cells stay in place on a network error */ });
   };
 
   function clearOptionErrorState() {
