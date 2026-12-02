@@ -85,7 +85,10 @@ final class PaymentResponse extends \Response {
 		$this->captured_output = (string)$output;
 	}
 
-	public function getOutput() {
+	/**
+	 * @return string|null
+	 */
+	public function getOutput(): ?string {
 		return $this->captured_output;
 	}
 

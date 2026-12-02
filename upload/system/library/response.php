@@ -49,7 +49,7 @@ class Response {
 	/**
 	 * 
 	 *
-	 * @return	array
+	 * @return	string|null
  	*/
 	public function getOutput() {
 		return $this->output;
