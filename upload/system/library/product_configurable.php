@@ -1073,7 +1073,9 @@ class ProductConfigurable {
 			$result['specials'][(int)$row['variant_id']][] = $row;
 		}
 
-		$discounts_query = $this->db->query("SELECT vd.*, pv.product_id FROM " . DB_PREFIX . "dockercart_product_variant_discount vd INNER JOIN " . DB_PREFIX . "product_variant pv ON (vd.variant_id = pv.variant_id) WHERE pv.product_id IN (" . $in . ") ORDER BY vd.quantity ASC, vd.priority ASC");
+		// Тир «самый глубокий сверху» — как в product_discount и в
+		// ProductPricingCalculator::pickVariantDiscount().
+		$discounts_query = $this->db->query("SELECT vd.*, pv.product_id FROM " . DB_PREFIX . "dockercart_product_variant_discount vd INNER JOIN " . DB_PREFIX . "product_variant pv ON (vd.variant_id = pv.variant_id) WHERE pv.product_id IN (" . $in . ") ORDER BY vd.quantity DESC, vd.priority ASC");
 
 		foreach ($discounts_query->rows as $row) {
 			$result['discounts'][(int)$row['variant_id']][] = $row;

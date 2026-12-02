@@ -687,28 +687,52 @@ class ProductPricingCalculator
 
     private function pickVariantDiscount(array $variant_pricing, $variant_id, $quantity)
     {
-        foreach ($variant_pricing['discounts'] as $vid => $rows) {
-            if ((int) $vid !== (int) $variant_id) {
+        if (empty($variant_pricing['discounts'][(int) $variant_id])) {
+            return null;
+        }
+
+        // Глубочайший подходящий тир, а не первая попавшаяся строка: порядок
+        // строк в bulk-карте — деталь реализации (quantity DESC), а цена
+        // корзины обязана совпадать с getVariantDiscountPrice()
+        // (ORDER BY quantity DESC ... LIMIT 1) и с тем, что показывает
+        // страница товара. Иначе тир «5+» молча заменялся тиром «2+».
+        $now = date('Y-m-d H:i:s');
+        $best = null;
+
+        foreach ($variant_pricing['discounts'][(int) $variant_id] as $row) {
+            if ((int) $row['customer_group_id'] !== $this->customer_group_id) {
                 continue;
             }
 
-            // Первый подходящий тир в порядке строк (quantity DESC из bulk-запроса).
-            foreach ($rows as $row) {
-                if ((int) $row['customer_group_id'] !== $this->customer_group_id) {
+            if (!(($row['date_start'] === '0000-00-00' || $row['date_start'] < $now) && ($row['date_end'] === '0000-00-00' || $row['date_end'] > $now))) {
+                continue;
+            }
+
+            if ((float) $row['quantity'] > $quantity) {
+                continue;
+            }
+
+            if ($best !== null) {
+                // Тот же порядок, что в SQL: quantity DESC, priority ASC, price ASC.
+                if ((float) $row['quantity'] < (float) $best['quantity']) {
                     continue;
                 }
 
-                if (!(($row['date_start'] === '0000-00-00' || $row['date_start'] < date('Y-m-d H:i:s')) && ($row['date_end'] === '0000-00-00' || $row['date_end'] > date('Y-m-d H:i:s')))) {
-                    continue;
-                }
+                if ((float) $row['quantity'] === (float) $best['quantity']) {
+                    if ((int) $row['priority'] > (int) $best['priority']) {
+                        continue;
+                    }
 
-                if ((float) $row['quantity'] <= $quantity) {
-                    return (float) $row['price'];
+                    if ((int) $row['priority'] === (int) $best['priority'] && (float) $row['price'] >= (float) $best['price']) {
+                        continue;
+                    }
                 }
             }
+
+            $best = $row;
         }
 
-        return null;
+        return $best !== null ? (float) $best['price'] : null;
     }
 
     private function pickVariantSpecial(array $variant_pricing, $variant_id)

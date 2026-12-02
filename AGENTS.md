@@ -117,6 +117,13 @@ Tailwind utilities so the built output stays in sync.
   (`upload/system/library/cart/currency.php`). `Currency::format()` treats its input as
   base currency. The storefront, the Manticore index (`dockercart_search`) and order line
   math (`ModelSaleOrder`) all follow this rule — do the same in new pricing code.
+- **Quantity tiers resolve to the deepest satisfied tier on every path**, never to the
+  first row of a bulk map: a shop that advertises «5+ — 442 730 ₴» on the product page
+  must charge 442 730 ₴ in the cart and the order (a 5-unit line once got the 2+ tier
+  because the bulk map is ordered `quantity ASC`). The single-line lookup
+  (`ProductConfigurable::getVariantDiscountPrice()`), the bulk picker
+  (`ProductPricingCalculator::pickVariantDiscount()`), the storefront subtotal JS and the
+  admin order recalculation are one rule, pinned by `tools/tests/cases/pricing_tiers.php`.
 - **A price on a storefront surface goes through `Dockercart\Catalog\PricePresenter`**
   (`upload/system/library/dockercart/catalog/price_presenter.php`) — base currency, special,
   tax, guest visibility (`config_customer_price`), «цена по запросу» and availability in one
