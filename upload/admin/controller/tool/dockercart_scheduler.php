@@ -133,18 +133,20 @@ class ControllerToolDockercartScheduler extends Controller {
 			];
 		}
 
+		// One list for every schedule picker: DockercartScheduler::SCHEDULES
+		// (what the daemon runs) + its label keys. Adding a preset is a change in
+		// the library, not in each UI.
 		$data['schedule_labels'] = [
-			''             => $this->language->get('text_cron_disabled'),
-			'every_15m'    => $this->language->get('text_every_15m'),
-			'every_30m'    => $this->language->get('text_every_30m'),
-			'hourly'       => $this->language->get('text_hourly'),
-			'every_6h'     => $this->language->get('text_every_6h'),
-			'every_12h'    => $this->language->get('text_every_12h'),
-			'daily'        => $this->language->get('text_daily'),
-			'weekly'       => $this->language->get('text_every_week'),
-			'monthly'      => $this->language->get('text_every_month'),
-			'custom'       => $this->language->get('text_custom'),
+			'' => $this->language->get('text_cron_disabled'),
 		];
+
+		foreach (\DockercartScheduler::SCHEDULES as $preset) {
+			$data['schedule_labels'][$preset] = $this->language->get(\DockercartScheduler::SCHEDULE_LABELS[$preset]);
+		}
+
+		// "custom" is not a value, only the label for a raw cron expression that
+		// was set outside this UI (the template appends it when needed).
+		$data['text_custom'] = $this->language->get('text_custom');
 
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');

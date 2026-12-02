@@ -26,6 +26,7 @@ $_['text_every_30m']        = 'Кожні 30 хв';
 $_['text_hourly']           = 'Щогодинно';
 $_['text_every_6h']         = 'Кожні 6 годин';
 $_['text_every_12h']        = 'Кожні 12 годин';
+$_['text_every_3d']         = 'Кожні 3 дні';
 $_['text_daily']            = 'Щоденно';
 $_['text_every_week']       = 'Щотижня';
 $_['text_every_month']      = 'Щомісяця';

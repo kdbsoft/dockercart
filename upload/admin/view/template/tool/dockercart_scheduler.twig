@@ -45,16 +45,15 @@
               </td>
               <td><span class="label label-info">{{ task.task_type }}</span></td>
               <td>
+                {# Options come from DockercartScheduler::SCHEDULES (controller), the
+                   same list module forms use — no hard-coded presets here. #}
                 <select class="form-control scheduler-schedule-select" data-task_id="{{ task.task_id }}" style="width:auto;display:inline-block;">
-                  <option value="" {% if task.cron_schedule == '' %}selected{% endif %}>{{ text_cron_disabled }}</option>
-                  <option value="every_15m" {% if task.cron_schedule == 'every_15m' %}selected{% endif %}>{{ text_every_15m }}</option>
-                  <option value="every_30m" {% if task.cron_schedule == 'every_30m' %}selected{% endif %}>{{ text_every_30m }}</option>
-                  <option value="hourly" {% if task.cron_schedule == 'hourly' %}selected{% endif %}>{{ text_hourly }}</option>
-                  <option value="every_6h" {% if task.cron_schedule == 'every_6h' %}selected{% endif %}>{{ text_every_6h }}</option>
-                  <option value="every_12h" {% if task.cron_schedule == 'every_12h' %}selected{% endif %}>{{ text_every_12h }}</option>
-                  <option value="daily" {% if task.cron_schedule == 'daily' %}selected{% endif %}>{{ text_daily }}</option>
-                  <option value="weekly" {% if task.cron_schedule == 'weekly' %}selected{% endif %}>{{ text_every_week }}</option>
-                  <option value="monthly" {% if task.cron_schedule == 'monthly' %}selected{% endif %}>{{ text_every_month }}</option>
+                  {% for value, label in schedule_labels %}
+                  <option value="{{ value }}" {% if task.cron_schedule == value %}selected="selected"{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                  {% if task.cron_schedule and task.cron_schedule not in schedule_labels|keys %}
+                  <option value="{{ task.cron_schedule }}" selected="selected">{{ text_custom }}: {{ task.cron_schedule }}</option>
+                  {% endif %}
                 </select>
               </td>
               <td>{{ task.last_run ? task.last_run : text_never }}</td>

@@ -26,6 +26,7 @@ $_['text_every_30m']        = 'Every 30 min';
 $_['text_hourly']           = 'Hourly';
 $_['text_every_6h']         = 'Every 6 hours';
 $_['text_every_12h']        = 'Every 12 hours';
+$_['text_every_3d']         = 'Every 3 days';
 $_['text_daily']            = 'Daily';
 $_['text_every_week']       = 'Weekly';
 $_['text_every_month']      = 'Monthly';
