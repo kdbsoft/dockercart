@@ -329,6 +329,8 @@ class ControllerProductProduct extends Controller {
 			$data['text_login'] = sprintf($this->language->get('text_login'), $this->url->link('account/login', '', true), $this->url->link('account/register', '', true));
 			$data['tab_description'] = $this->language->get('tab_description');
 			$data['tab_attribute'] = $this->language->get('tab_attribute');
+			$data['tab_compare'] = $this->language->get('tab_compare');
+			$data['tab_files'] = $this->language->get('tab_files');
 			$data['text_attributes_show_more'] = $this->language->get('text_attributes_show_more');
 			$data['text_attributes_show_less'] = $this->language->get('text_attributes_show_less');
 			// Localized label for the image zoom hint

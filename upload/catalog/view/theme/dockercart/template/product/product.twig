@@ -608,6 +608,13 @@
     {% if attribute_groups %}
       {% set _tabs = _tabs|merge([{ key: 'attributes', label: tab_attribute, target: 'product-attributes' }]) %}
     {% endif %}
+    {# The «Сравнение с похожими» table is a page section like any other: it
+       joins the sticky scrollspy tabs only when the similarity payload actually
+       produced columns (`compare_block`), so the tab never points at a section
+       that is not rendered. #}
+    {% if compare_block %}
+      {% set _tabs = _tabs|merge([{ key: 'compare', label: tab_compare, target: 'dc-compare' }]) %}
+    {% endif %}
     {% if review_status %}
       {% set _tabs = _tabs|merge([{ key: 'reviews', label: tab_review, target: 'product-reviews' }]) %}
     {% endif %}
@@ -1383,11 +1390,20 @@ document.addEventListener('DOMContentLoaded', function() {
   var tabs = Array.prototype.slice.call(tabsNav.querySelectorAll('.dc-product-tab'));
   if (tabs.length < 2) return;
 
-  var sections = tabs.map(function(tab) {
-    return document.querySelector(tab.getAttribute('data-target'));
-  }).filter(Boolean);
+  // Sections are resolved on demand, never cached in an array: the comparison
+  // block re-renders itself on a variant switch (the node with `#dc-compare`
+  // is replaced), so a captured reference goes stale — a detached node
+  // measures 0×0, and the tab would scroll to the top of the page.
+  function sectionOf(tab) {
+    var selector = tab.getAttribute('data-target');
+    return selector ? document.querySelector(selector) : null;
+  }
 
-  if (!sections.length) return;
+  function liveSections() {
+    return tabs.map(sectionOf);
+  }
+
+  if (!liveSections().filter(Boolean).length) return;
 
   var header = document.getElementById('navbar');
 
@@ -1422,8 +1438,9 @@ document.addEventListener('DOMContentLoaded', function() {
     var hash = window.location.hash;
     if (!hash) return;
     var section = document.querySelector(hash);
-    if (!section || sections.indexOf(section) === -1) return;
-    var idx = sections.indexOf(section);
+    if (!section) return;
+    var idx = tabs.map(function(tab) { return tab.getAttribute('data-target'); }).indexOf(hash);
+    if (idx === -1) return;
     pinnedTab = tabs[idx];
     setActive(tabs[idx]);
     var top = section.getBoundingClientRect().top + window.pageYOffset - tabOffset();
@@ -1460,24 +1477,24 @@ document.addEventListener('DOMContentLoaded', function() {
   function onScroll() {
     if (pinnedTab) return; // programmatic scroll in flight — keep hash/click choice
     var offset = tabOffset();
+    var sections = liveSections();
     var last = sections[sections.length - 1];
     // Past the last section — no tab is active.
     if (last && last.getBoundingClientRect().bottom < offset) {
       setActive(null);
       return;
     }
-    var current = null;
+    var activeTab = null;
     sections.forEach(function(section, i) {
-      if (section.getBoundingClientRect().top <= offset) current = section;
+      if (section && section.getBoundingClientRect().top <= offset) activeTab = tabs[i];
     });
-    var idx = current ? sections.indexOf(current) : -1;
-    setActive(idx >= 0 ? tabs[idx] : null);
+    setActive(activeTab);
   }
 
-  tabs.forEach(function(tab, i) {
+  tabs.forEach(function(tab) {
     tab.addEventListener('click', function(e) {
       e.preventDefault();
-      var section = sections[i];
+      var section = sectionOf(tab);
       if (!section) return;
       var top = section.getBoundingClientRect().top + window.pageYOffset - tabOffset();
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });

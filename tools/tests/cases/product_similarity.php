@@ -415,6 +415,33 @@ return array(
 		Assert::notContains("cell.state == 'worse' %>font-semibold text-rose-500", $table, 'a weaker value is not red');
 	},
 
+	'the comparison block joins the sticky product tabs' => static function (): void {
+		$product = (string)file_get_contents(UPLOAD_DIR . '/catalog/view/theme/dockercart/template/product/product.twig');
+		$table = (string)file_get_contents(UPLOAD_DIR . '/catalog/view/theme/dockercart/template/product/partials/compare_similar.twig');
+		$controller = (string)file_get_contents(UPLOAD_DIR . '/catalog/controller/product/product.php');
+
+		// The tab lives in the scrollspy nav, so its `target` must be the id the
+		// block actually renders — a renamed anchor would leave a tab that
+		// scrolls nowhere.
+		Assert::contains("key: 'compare', label: tab_compare, target: 'dc-compare'", $product, 'the compare tab points at the block');
+		Assert::contains('{% if compare_block %}', $product, 'the tab exists only when the block was built');
+		Assert::contains('id="dc-compare"', $table, 'the anchor the tab scrolls to');
+		Assert::contains("\$data['tab_compare'] = \$this->language->get('tab_compare');", $controller, 'the label reaches the view');
+		Assert::contains("\$data['tab_files'] = \$this->language->get('tab_files');", $controller, 'the files tab label is passed too');
+
+		foreach (array('en-gb', 'ru-ua', 'uk-ua') as $locale) {
+			$file = (string)file_get_contents(UPLOAD_DIR . '/catalog/language/' . $locale . '/product/product.php');
+
+			Assert::contains("\$_['tab_compare']", $file, 'tab_compare missing in ' . $locale);
+		}
+
+		// The block re-renders itself on a variant switch (`#dc-compare` is
+		// replaced), so the scrollspy must resolve sections on demand: a cached
+		// node is detached and measures 0, which scrolled the page to the top.
+		Assert::contains('function sectionOf(tab)', $product, 'sections are resolved lazily');
+		Assert::notContains('var sections = tabs.map', $product, 'no cached section list');
+	},
+
 	'README: the worker and the storefront share one engine' => static function (): void {
 		$worker = (string)file_get_contents(UPLOAD_DIR . '/bin/dockercart_similar_index.php');
 		$controller = (string)file_get_contents(UPLOAD_DIR . '/catalog/controller/product/product.php');
