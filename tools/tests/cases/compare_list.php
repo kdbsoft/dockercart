@@ -120,9 +120,54 @@ return array(
 		foreach (array('en-gb', 'ru-ua', 'uk-ua') as $locale) {
 			$file = (string)file_get_contents(UPLOAD_DIR . '/catalog/language/' . $locale . '/product/compare.php');
 
-			foreach (array('text_compare_intro', 'text_in_comparison', 'text_compare_call_for_price', 'text_key_details', 'text_specifications', 'text_differs', 'text_no_products', 'text_best_short', 'text_behind') as $key) {
+			foreach (array('text_compare_intro', 'text_in_comparison', 'text_category_count', 'text_compare_call_for_price', 'text_key_details', 'text_specifications', 'text_differs', 'text_no_products', 'text_best_short', 'text_behind') as $key) {
 				Assert::contains('$_[' . "'" . $key . "']", $file, $key . ' missing in ' . $locale);
 			}
+		}
+	},
+
+	/*
+	 * Counted labels on the page are declined: «3 товара в сравнении»,
+	 * «2 категории сравнения». A bare number next to a plural label rendered
+	 * «3 товаров в сравнении» — the «many» form for a count that needs «few».
+	 * The noun is built by the shared plural helper, the phrase around it comes
+	 * from the locale, so both languages stay in step.
+	 */
+	'counted labels on the page are declined' => static function (): void {
+		require_once DIR_SYSTEM . 'helper/plural.php';
+
+		Assert::same('1 товар', product_count_label(1, 'ru-ua'), 'ru one');
+		Assert::same('3 товара', product_count_label(3, 'ru-ua'), 'ru few');
+		Assert::same('5 товаров', product_count_label(5, 'ru-ua'), 'ru many');
+		Assert::same('11 товаров', product_count_label(11, 'ru-ua'), 'ru teen edge case');
+		Assert::same('21 товар', product_count_label(21, 'ru-ua'), 'ru one again');
+		Assert::same('3 товари', product_count_label(3, 'uk-ua'), 'uk few');
+		Assert::same('5 товарів', product_count_label(5, 'uk-ua'), 'uk many');
+		Assert::same('2 products', product_count_label(2, 'en-gb'), 'en plural');
+
+		Assert::same('1 категория', category_count_label(1, 'ru-ua'), 'ru category one');
+		Assert::same('2 категории', category_count_label(2, 'ru-ua'), 'ru category few');
+		Assert::same('5 категорий', category_count_label(5, 'ru-ua'), 'ru category many');
+		Assert::same('2 категорії', category_count_label(2, 'uk-ua'), 'uk category few');
+		Assert::same('5 категорій', category_count_label(5, 'uk-ua'), 'uk category many');
+		Assert::same('1 category', category_count_label(1, 'en-gb'), 'en category one');
+		Assert::same('2 categories', category_count_label(2, 'en-gb'), 'en category plural');
+
+		$controller = (string)file_get_contents(UPLOAD_DIR . '/catalog/controller/product/compare.php');
+		$template = (string)file_get_contents(UPLOAD_DIR . '/catalog/view/theme/dockercart/template/product/compare.twig');
+
+		Assert::contains("'compare_count_label'", $controller, 'the page declines the product count');
+		Assert::contains("'compare_category_count_label'", $controller, 'and the category count');
+		Assert::contains('text_in_comparison|format(compare_count_label)', $template, 'the product chip is a phrase, not a bare number');
+		Assert::contains('text_category_count|format(compare_category_count_label)', $template, 'same for the category chip');
+		Assert::notContains('products|length }} {{ text_in_comparison', $template, 'no bare count glued to a plural label');
+
+		foreach (array('en-gb', 'ru-ua', 'uk-ua') as $locale) {
+			$strings = read_language_file(UPLOAD_DIR . '/catalog/language/' . $locale . '/product/compare.php');
+
+			Assert::contains('%s', (string)($strings['text_in_comparison'] ?? ''), 'text_in_comparison carries the count placeholder in ' . $locale);
+			Assert::contains('%s', (string)($strings['text_category_count'] ?? ''), 'text_category_count carries the count placeholder in ' . $locale);
+			Assert::contains('$_[' . "'text_category_nav'", (string)file_get_contents(UPLOAD_DIR . '/catalog/language/' . $locale . '/product/compare.php'), 'the section heading label survives in ' . $locale);
 		}
 	},
 
@@ -193,6 +238,39 @@ return array(
 
 			Assert::contains('$_[' . "'error_csrf'" . ']', $file, 'error_csrf missing in ' . $locale);
 			Assert::contains('$_[' . "'error_not_found'" . ']', $file, 'error_not_found missing in ' . $locale);
+		}
+	},
+
+	'the pinned corner is a control panel and the list can be cleared' => static function (): void {
+		$controller = (string)file_get_contents(UPLOAD_DIR . '/catalog/controller/product/compare.php');
+		$template = (string)file_get_contents(UPLOAD_DIR . '/catalog/view/theme/dockercart/template/product/compare.twig');
+
+		// The product cards set the header height, so a bare legend left a tall
+		// void in the corner. The filter + clear + legend stack fills the top of
+		// the cell instead, and the label column stays narrower than a product one.
+		Assert::contains('data-compare-diff-only', $template, 'the corner filters to differing rows');
+		Assert::contains('clear_compare', $template, 'the corner posts the clear action');
+		Assert::contains('text_only_differences', $template, 'the filter is labelled');
+		Assert::contains('text_clear_compare', $template, 'the clear button is labelled');
+		Assert::contains('closest(\'[data-compare-diff-only]\')', $template, 'the toggle is delegated, not bound per element');
+		Assert::contains('tr.hidden = toggle.checked', $template, 'equal rows hide through the property, keeping divide-y honest');
+		Assert::contains('0.85 + section_products|length', $template, 'the label column is narrower than a product column');
+		Assert::notContains('align-bottom', $template, 'nothing is pinned to the bottom of the tall corner cell');
+
+		// One POST empties every section at once and lands back on the page.
+		Assert::contains('clear_compare', $controller, 'the clear action exists');
+		Assert::contains("\$this->session->data['compare'] = array();", $controller, 'clearing empties the list');
+		$clear_at = strpos($controller, "isset(\$this->request->post['clear_compare']) ");
+		Assert::true($clear_at !== false, 'the clear branch is found');
+		$clear_branch = substr($controller, $clear_at, 400);
+		Assert::contains('validateCsrf()', $clear_branch, 'clearing is CSRF protected');
+		Assert::contains('redirect($this->url->link(\'product/compare\'))', $clear_branch, 'clearing lands back on the comparison page');
+
+		foreach (array('en-gb', 'ru-ua', 'uk-ua') as $locale) {
+			$file = (string)file_get_contents(UPLOAD_DIR . '/catalog/language/' . $locale . '/product/compare.php');
+
+			Assert::contains('$_[' . "'text_only_differences'" . ']', $file, 'text_only_differences missing in ' . $locale);
+			Assert::contains('$_[' . "'text_clear_compare'" . ']', $file, 'text_clear_compare missing in ' . $locale);
 		}
 	},
 );

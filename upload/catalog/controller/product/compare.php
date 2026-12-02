@@ -51,6 +51,15 @@ class ControllerProductCompare extends Controller {
 			$this->session->data['compare'] = array();
 		}
 
+		// The corner panel of every compare section posts here: one click empties
+		// the whole list (all sections at once) and lands back on the empty state.
+		// Rebuilding the list is one click per product, so no confirm step.
+		if (($this->request->server['REQUEST_METHOD'] == 'POST') && isset($this->request->post['clear_compare']) && $this->validateCsrf()) {
+			$this->session->data['compare'] = array();
+
+			$this->response->redirect($this->url->link('product/compare'));
+		}
+
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && isset($this->request->post['remove']) && $this->validateCsrf()) {
 			$remove = $this->parseCompareKey($this->request->post['remove']);
 
@@ -332,6 +341,16 @@ class ControllerProductCompare extends Controller {
 
 			$data['compare_sections'][$cat_id]['products'][$key] = $product;
 		}
+
+		// Counted phrases on this page are declined, never a fixed plural:
+		// «3 товара в сравнении», «2 категории сравнения». The declined noun comes
+		// from the shared plural helper (the same one the product lists use), the
+		// phrase around it (`%s в сравнении`) from the locale. A bare number next
+		// to a plural label reads «3 товаров в сравнении» in Russian and Ukrainian.
+		$language_code = $this->language->get('code');
+
+		$data['compare_count_label'] = product_count_label(count($data['products']), $language_code);
+		$data['compare_category_count_label'] = category_count_label(count($data['compare_sections']), $language_code);
 
 		// Flatten attribute name map (attribute_id => name) for the template
 		$data['attribute_names'] = array();

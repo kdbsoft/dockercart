@@ -4027,6 +4027,12 @@ same visual language as the block: rounded white cards, tinted pinned label
 column, compact rows, pill chips and Lucide icons — it is not a copy of the
 block's markup (it has category tabs and more columns). There are no section
 dividers, no «Product» caption in the pinned corner and no description row:
+the corner is a control panel instead — an «Only differences» toggle (hides
+body rows whose cells all read the same, per section, no persistence) and a
+«Clear comparison» button (`POST clear_compare`, CSRF-guarded, empties every
+section at once), with the best/behind legend underneath. The label column is
+narrower than a product column (0.85 vs 1.0): row names are short, and a wide
+label column only enlarged the empty corner the header cards leave behind.
 long marketing copy made the table unreadable.
 
 **Product images are tiles, not thumbnails.** Both surfaces render the shot in a

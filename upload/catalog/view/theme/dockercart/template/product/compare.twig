@@ -29,7 +29,7 @@
           {% if products %}
           <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
             <i data-lucide="git-compare" width="14" height="14"></i>
-            {{ text_in_comparison|default('Products') }}: {{ products|length }}
+            {{ text_in_comparison|format(compare_count_label) }}
           </span>
           {% endif %}
         </div>
@@ -53,7 +53,7 @@
           <i data-lucide="columns-3" width="20" height="20"></i>
         </div>
         <div class="mr-auto">
-          <div class="text-sm font-bold text-gray-900">{{ products|length }} {{ text_in_comparison|default('Products in comparison')|lower }}</div>
+          <div class="text-sm font-bold text-gray-900">{{ text_in_comparison|format(compare_count_label) }}</div>
           <div class="mt-0.5 inline-flex items-center gap-1.5 text-xs text-gray-500">
             <span class="h-1.5 w-1.5 rounded-full bg-blue-400"></span>
             {{ text_differs|default('Values differ') }}
@@ -63,7 +63,7 @@
           {% if compare_sections|length > 1 %}
           <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">
             <i data-lucide="folder" width="13" height="13" class="text-gray-400"></i>
-            {{ compare_sections|length }} {{ text_category_nav|default('Categories')|lower }}
+            {{ text_category_count|format(compare_category_count_label) }}
           </span>
           {% endif %}
           {% if compare_stock_count %}
@@ -98,8 +98,11 @@
       <div class="space-y-6">
         {% for section in compare_sections %}
         {% set section_products = section.products %}
-        {% set compare_units = 1.2 + section_products|length %}
-        {% set compare_label_width = (1.2 / compare_units * 100)|round(3) %}
+        {# The label column is deliberately narrower than a product column
+           (0.85 vs 1.0): row names are short, and a wide label column only
+           enlarged the empty corner cell the header cards leave behind. #}
+        {% set compare_units = 0.85 + section_products|length %}
+        {% set compare_label_width = (0.85 / compare_units * 100)|round(3) %}
         {% set compare_column_width = (1 / compare_units * 100)|round(3) %}
         <section id="compare-section-{{ section.category_id }}" class="scroll-mt-24 {% if compare_sections|length > 1 and not loop.first %}hidden{% endif %}" aria-label="{{ section.category_name ?: text_products_fallback|default('Products') }}">
           <div class="mb-3 flex flex-wrap items-center gap-2">
@@ -120,14 +123,31 @@
                   {# No «Product» caption: the corner is a compact legend, not a
                      heading competing with the product cards. With the module
                      off it is just the comparison glyph. #}
-                  <th scope="col" class="sticky left-0 z-20 border-b-2 border-blue-500 bg-blue-50/60 px-3 py-3 text-left align-bottom" style="width: {{ compare_label_width }}%">
+                  {# The corner is a control panel, not an empty cell. The product
+                     cards set the header height, so a bare legend left a tall void
+                     above it; the filter + clear + legend stack fills the top of
+                     the cell and the space reads as a toolbar. Still no visible
+                     caption: the pinned column needs no heading competing with
+                     the cards, only the screen-reader label. #}
+                  <th scope="col" class="sticky left-0 z-20 border-b-2 border-blue-500 bg-blue-50/60 px-3 py-3 text-left align-top" style="width: {{ compare_label_width }}%">
                     <span class="sr-only">{{ text_name }}</span>
-                    <div class="space-y-2">
+                    <div class="flex flex-col items-start gap-2.5">
                       <span class="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
                         <i data-lucide="git-compare" width="14" height="14"></i>
                       </span>
+                      <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-gray-600">
+                        <input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" data-compare-diff-only />
+                        {{ text_only_differences|default('Only differences') }}
+                      </label>
+                      <form action="{{ compare_url }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                        <input type="hidden" name="clear_compare" value="1" />
+                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-gray-500 transition hover:border-red-300 hover:text-red-600">
+                          <i data-lucide="trash-2" width="12" height="12"></i> {{ text_clear_compare|default('Clear') }}
+                        </button>
+                      </form>
                       {% if compare_enriched|default(false) %}
-                      <div class="space-y-1 text-[10px] font-semibold normal-case text-gray-400">
+                      <div class="w-full space-y-1 border-t border-blue-100 pt-2 text-[10px] font-semibold normal-case text-gray-400">
                         <div class="inline-flex items-center gap-1"><i data-lucide="check" width="12" height="12" class="text-emerald-600"></i> {{ text_best_short|default('Best') }}</div>
                         <div class="inline-flex items-center gap-1"><i data-lucide="trending-down" width="12" height="12" class="text-rose-500"></i> {{ text_behind|default('Behind') }}</div>
                       </div>
@@ -356,6 +376,30 @@
       activateTab(hash);
     }
   })();
+
+  // "Only differences" per section: hides body rows whose cells all read the
+  // same (whitespace-normalised), so equal specs drop out of the table while the
+  // key rows stay. Delegated from document — the pattern the similar block
+  // uses — so tab switches never leave a stale listener behind. The `hidden`
+  // property (not the class) keeps the `divide-y` `[hidden]` selectors honest.
+  document.addEventListener('change', function(e) {
+    var toggle = e.target && e.target.closest ? e.target.closest('[data-compare-diff-only]') : null;
+    if (!toggle) {
+      return;
+    }
+    var section = toggle.closest('section');
+    if (!section) {
+      return;
+    }
+    section.querySelectorAll('tbody tr').forEach(function(tr) {
+      var cells = tr.querySelectorAll('td');
+      var texts = Array.prototype.map.call(cells, function(td) {
+        return td.textContent.replace(/\s+/g, ' ').trim();
+      });
+      var same = texts.length > 0 && texts.every(function(t) { return t === texts[0]; });
+      tr.hidden = toggle.checked && same;
+    });
+  });
 </script>
 
 {{ footer }}
