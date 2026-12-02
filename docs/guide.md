@@ -2891,6 +2891,15 @@ panel and inherit the wrapper text colour (`wrapper_text_class`, derived from th
 image overlay or the background luminance) instead of painting a frame inside a
 frame.
 
+**A blank block is dropped on the storefront.** The section shell keeps its
+wrapper padding (`padding: lg` = 2 × 4rem) plus the native-block padding
+(`.lp-native` → `--lp-pad-y`, 4rem by default) even when its template prints
+nothing, so a freshly added, never filled block used to show up as a ~256 px
+hole between two real sections (Shipping shipped with exactly that).
+`Blocks::isBlank()` (markup without text or media, no wrapper background, no
+anchor) is checked in both `renderBlock()` and `renderBlockInner()`; the builder
+(`$builder`) keeps rendering such a block so it can be filled in or deleted.
+
 `chrome = bare` hides `#navbar`, the mobile drawer, `.dc-header-spacer` and
 `#footer` with a small CSS override in `landing/page.twig` — the theme header is
 still rendered, so all theme JS (cart, quick view, wishlist) keeps working. No

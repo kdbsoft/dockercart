@@ -566,6 +566,33 @@ final class Blocks {
 	}
 
 	/**
+	 * Whether a rendered block is visually blank and may be dropped from the
+	 * storefront.
+	 *
+	 * A section keeps its wrapper (`padding`, `bg_*`) even when its template
+	 * prints nothing - so a freshly added, never filled block used to paint
+	 * 2 × its padding as an unexplained gap between two real sections. Blank
+	 * means: no visible text and no media, and nothing the block paints on its
+	 * own - a background or an anchor is an intentional spacer / jump target and
+	 * keeps the block alive. The builder always renders such a block so the
+	 * operator can fill it in.
+	 *
+	 * @param string $html body markup the block template produced
+	 * @param array<string, mixed> $settings normalised wrapper settings
+	 */
+	public static function isBlank(string $html, array $settings): bool {
+		if (self::hasWrapperBackground($settings) || trim((string)($settings['anchor'] ?? '')) !== '') {
+			return false;
+		}
+
+		// Allowed tags are media/controls: they are content without text.
+		$visible = strip_tags($html, '<img><picture><source><video><audio><iframe><svg><canvas><hr><input><button><select><textarea>');
+		$visible = html_entity_decode($visible, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+		return trim((string)preg_replace('/[\s\x{00A0}\x{200B}]+/u', '', $visible)) === '';
+	}
+
+	/**
 	 * All block codes in palette order.
 	 *
 	 * @return array<int, string>

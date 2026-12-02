@@ -375,6 +375,13 @@ class ControllerLandingPage extends Controller {
 			$body = $this->load->view('landing/blocks/' . $code, $block_data);
 		}
 
+		// Never leave a section's padding behind as an unexplained gap: a block
+		// that rendered no content is invisible on the storefront (the builder
+		// still shows it, so it can be filled in).
+		if (!$builder && \Dockercart\Landing\Blocks::isBlank($body, $settings)) {
+			return '';
+		}
+
 		$container = ((string)($settings['container'] ?? 'boxed') === 'full')
 			? 'w-full'
 			: 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
@@ -569,6 +576,10 @@ class ControllerLandingPage extends Controller {
 		$block_data = $this->enrichBlock($block_data);
 
 		$body = $this->load->view('landing/blocks/' . $code, $block_data);
+
+		if (!$builder && \Dockercart\Landing\Blocks::isBlank($body, $settings)) {
+			return '';
+		}
 
 		$classes = ['lp-widget', 'lp-widget--' . $code];
 

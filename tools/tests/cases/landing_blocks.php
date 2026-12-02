@@ -684,4 +684,27 @@ return [
 
 		Assert::contains('hidden md:block', Blocks::wrapperClasses('hero', ['hide_mobile' => 1], false));
 	},
+
+	'blank block: a section without content is dropped from the storefront' => static function (): void {
+		$empty_steps = "\n\t<div class=\"lp-native lp-native--steps lp-native--plain\">\n\t\t<div class=\"lp-native__inner\">\n\t\t\t\n\t\t</div>\n\t</div>\n";
+
+		// A freshly added, never filled block: the wrapper keeps its 4rem
+		// padding, so rendering it leaves a 2 × 4rem gap between two real
+		// sections (the Shipping page shipped with exactly that hole).
+		Assert::true(Blocks::isBlank($empty_steps, ['padding' => 'lg']), 'whitespace-only markup is blank');
+		Assert::true(Blocks::isBlank('&nbsp;<div>&#160;</div>', []), 'entities and nbsp are blank');
+		Assert::false(Blocks::isBlank('<h2>Путь вашего заказа</h2>', []), 'text is content');
+		Assert::false(Blocks::isBlank('<img src="image/catalog/a.jpg" alt="">', []), 'media is content');
+		Assert::false(Blocks::isBlank('<picture><source srcset="a.webp"></picture>', []), 'picture sources are content');
+		Assert::false(Blocks::isBlank('<svg><path d="M0 0"></path></svg>', []), 'inline svg is content');
+		Assert::false(Blocks::isBlank('', ['bg_image' => 'catalog/demo/a.jpg']), 'an image-only band is a deliberate spacer');
+		Assert::false(Blocks::isBlank('', ['bg_color' => '#ffffff']), 'a coloured band is a deliberate spacer');
+		Assert::false(Blocks::isBlank('', ['anchor' => 'order-path']), 'an anchor target keeps its block');
+
+		$controller = (string)file_get_contents(REPO_ROOT . '/upload/catalog/controller/landing/page.php');
+
+		Assert::contains('Blocks::isBlank($body, $settings)', $controller, 'the renderer must drop blank blocks');
+		Assert::true(substr_count($controller, 'Blocks::isBlank(') >= 2, 'the section shell and the inner widget shell both need the guard');
+		Assert::contains('!$builder && \Dockercart\Landing\Blocks::isBlank', $controller, 'the builder must keep rendering blank blocks');
+	},
 ];
