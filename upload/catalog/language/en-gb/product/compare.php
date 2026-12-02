@@ -23,7 +23,17 @@ $_['text_compare']      = 'Product Compare (%s)';
 $_['text_success']      = 'Success: You have added <a href="%s">%s</a> to your <a href="%s">product comparison</a>!';
 $_['text_remove']       = 'Success: You have removed <a href="%s">%s</a> from your <a href="%s">product comparison</a>!';
 $_['text_empty']        = 'You have not chosen any products to compare.';
+$_['text_no_products']  = 'Add products to the comparison list from a category or product page.';
 $_['text_products_fallback'] = 'Products';
 $_['text_category_nav'] = 'Compare categories';
+$_['text_compare_intro'] = 'Line products up side by side: price, availability and the specs that matter.';
+$_['text_in_comparison'] = 'Products in comparison';
+$_['text_compare_call_for_price'] = 'Price on request';
+$_['text_key_details'] = 'At a glance';
+$_['text_specifications'] = 'Specifications';
+$_['text_differs'] = 'Values differ';
+$_['text_best_short'] = 'Best';
+$_['text_behind'] = 'Behind';
 // Error
 $_['error_csrf'] = 'Invalid security token, please try again.';
+$_['error_not_found'] = 'Could not build the comparison list — the products are no longer available.';

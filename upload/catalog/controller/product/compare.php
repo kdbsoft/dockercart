@@ -1,5 +1,16 @@
 <?php
 class ControllerProductCompare extends Controller {
+	/** Interactive "add to compare" keeps the classic four-column list. */
+	private const MAX_ADD = 4;
+
+	/**
+	 * Hard ceiling for a list built in one step. "Сравнить все" on a product page
+	 * posts the viewed product plus the compared columns, and that set must
+	 * arrive whole — see replace(). Eight is well above what the table can show
+	 * (1 + 3 columns) and still protects the session from a hostile payload.
+	 */
+	private const MAX_COMPARE = 8;
+
 	private function parseCompareKey($key) {
 		$parts = explode(':', (string)$key);
 
@@ -17,6 +28,9 @@ class ControllerProductCompare extends Controller {
 
 	public function index() {
 		$this->load->language('product/compare');
+		// The call-for-price control in the table reuses the product page strings
+		// and the shared presentation data (phone, channels, button labels).
+		$this->load->language('product/product');
 		$this->load->helper('plural');
 
 		$this->load->model('catalog/product');
@@ -24,6 +38,14 @@ class ControllerProductCompare extends Controller {
 		$this->load->model('catalog/category');
 
 		$this->load->model('tool/image');
+
+		// One comparison thumbnail size for the page and the product-page block.
+		$compare_image = array(
+			(int)$this->config->get('theme_' . $this->config->get('config_theme') . '_image_compare_width') ?: 224,
+			(int)$this->config->get('theme_' . $this->config->get('config_theme') . '_image_compare_height') ?: 224,
+		);
+
+		$data = $this->callForPriceViewData();
 
 		if (!isset($this->session->data['compare'])) {
 			$this->session->data['compare'] = array();
@@ -77,6 +99,17 @@ class ControllerProductCompare extends Controller {
 
 		$compare_keys = array_values($this->session->data['compare']);
 
+		// One presenter for every price on this page: base-currency normalisation,
+		// tax, guest visibility, «цена по запросу» and availability are decided in
+		// `Dockercart\Catalog\PricePresenter`, never re-implemented here.
+		$price_presenter = new \Dockercart\Catalog\PricePresenter($this->registry);
+
+		$stock_texts = array(
+			'text_instock'     => $this->language->get('text_instock'),
+			'text_out_of_stock' => $this->language->get('text_out_of_stock'),
+			'text_preorder'    => $this->language->get('text_preorder'),
+		);
+
 		$product_ids = array();
 
 		foreach ($compare_keys as $key) {
@@ -91,7 +124,10 @@ class ControllerProductCompare extends Controller {
 			$attributes_by_product = $this->model_catalog_product->getProductAttributesByIds(array_keys($products_info));
 		}
 
-		foreach ($compare_keys as $key) {
+		// Iterate the session array with its own indexes: a ghost column is
+		// dropped by unsetting the entry it came from (see below), and the list
+		// keeps numeric holes after a removal, so a value-only loop cannot.
+		foreach ($this->session->data['compare'] as $index => $key) {
 			$parsed = $this->parseCompareKey($key);
 			$product_id = $parsed['product_id'];
 			$variant_id = $parsed['variant_id'];
@@ -113,7 +149,7 @@ class ControllerProductCompare extends Controller {
 
 				// A stored variant that no longer exists is a ghost column — drop it
 				if ($variant_id > 0 && empty($variant)) {
-					unset($this->session->data['compare'][array_search($key, $this->session->data['compare'])]);
+					unset($this->session->data['compare'][$index]);
 					continue;
 				}
 
@@ -123,62 +159,55 @@ class ControllerProductCompare extends Controller {
 				}
 
 				if ($image) {
-					$image = $this->model_tool_image->resize($image, $this->config->get('theme_' . $this->config->get('config_theme') . '_image_compare_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_compare_height'));
+					// Same pair the product-page block reads (`compareImageSize()`):
+					// one «Comparison Image Size» setting, two surfaces. The fallback
+					// covers a store whose theme settings were never saved.
+					$image = $this->model_tool_image->resize($image, $compare_image[0], $compare_image[1]);
 				} else {
 					$image = false;
 				}
 
-				// Specific variant price/special via the shared calculator
-				$price_raw = (float)$product_info['price'];
-				$special_raw = isset($product_info['special']) && $product_info['special'] !== null ? (float)$product_info['special'] : 0;
+				// A concrete variant carries its own price/special: the calculator
+				// resolves them, the presenter applies the store-wide rules (base
+				// currency, tax, guest visibility, «цена по запросу»). Passing the
+				// amounts as `base`/`special` means they are already in the base
+				// currency, exactly as the calculator returns them.
+				$amounts = array();
 
 				if (!empty($variant['price']) && (float)$variant['price'] > 0) {
 					$calculator = new ProductPricingCalculator($this->registry);
 					$variant_pricing = $calculator->calculate($product_id, $variant_id, 1);
-					$currency_id = isset($product_info['currency_id']) ? (int)$product_info['currency_id'] : 0;
 
 					if ($variant_pricing['special'] !== null) {
-						$price_raw = (float)$this->currency->convertProductPrice($variant_pricing['base_price'], $currency_id);
-						$special_raw = (float)$this->currency->convertProductPrice($variant_pricing['special'], $currency_id);
+						$amounts['base'] = (float)$variant_pricing['base_price'];
+						$amounts['special'] = (float)$variant_pricing['special'];
 					} else {
-						$price_raw = (float)$this->currency->convertProductPrice($variant_pricing['price'], $currency_id);
-						$special_raw = 0;
+						$amounts['base'] = (float)$variant_pricing['price'];
+						// `null`, not 0: a zero would read as a real (100% off) special.
+						$amounts['special'] = null;
 					}
+
+					$amounts['quantity'] = (float)$variant['quantity'];
 				}
 
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
-					$price = $this->currency->format($this->tax->calculate($price_raw, $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$price = false;
-				}
+				$presented = $price_presenter->present($product_info, $amounts);
 
-				if ((float)$special_raw > 0) {
-					$special = $this->currency->format($this->tax->calculate($special_raw, $product_info['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-				} else {
-					$special = false;
-				}
+				$price = $presented['price'];
+				$special = $presented['special'];
+				// The comparison table must never render a «0» price or an
+				// add-to-cart button for a call-for-price product — same rule as
+				// the card and the comparison block on the product page.
+				$call_for_price = (bool)$presented['call_for_price'];
 
-				$quantity = (float)$product_info['quantity'];
-				if (!empty($variant['quantity'])) {
-					$quantity = (float)$variant['quantity'];
-				}
+				$quantity = (float)$presented['stock_quantity'];
+				$availability = \Dockercart\Catalog\PricePresenter::stockLabel((string)$presented['stock_state'], $stock_texts, $quantity);
 
-				if ($quantity <= 0) {
-					$availability = $product_info['preorder']
-						? $this->language->get('text_preorder')
-						: $this->language->get('text_out_of_stock');
-				} elseif ($this->config->get('config_stock_display')) {
-					$availability = $quantity;
-				} else {
-					$availability = $this->language->get('text_instock');
-				}
-
-				// Correct stock flag for the add-to-cart button
-				if (!empty($variant['quantity'])) {
-					$is_in_stock = (float)$variant['quantity'] > 0 || !empty($product_info['preorder']);
-				} else {
-					$is_in_stock = !ProductStockSorter::isOutOfStock($product_info);
-				}
+				// A configurable product with live variants counts as available even
+				// when the default variant has no quantity (`ProductStockSorter`),
+				// so only a concrete variant is decided by its own state here.
+				$is_in_stock = $variant_id > 0
+					? (bool)$presented['buyable']
+					: !ProductStockSorter::isOutOfStock($product_info);
 
 				// Variant label: "Value1 / Value2" from the variant's option values
 				$variant_name = '';
@@ -192,14 +221,26 @@ class ControllerProductCompare extends Controller {
 					$variant_name = implode(' / ', $names);
 				}
 
+				$attribute_groups = isset($attributes_by_product[$product_id]) ? $attributes_by_product[$product_id] : array();
+				// flattenAttributes() expects the [product_id => groups] map; here
+				// the groups were already fetched for one product.
+				$flat_attributes = \Dockercart\Catalog\Comparison::flattenAttributes(array((int)$product_id => $attribute_groups));
+				$flat_attributes = $flat_attributes[(int)$product_id] ?? array();
+
+				// The concrete variant wins where its option has the same localised
+				// name as a product attribute (RAM: 16 GB over a stored 12 GB).
+				// No admin mapping: an exact name match is the whole contract.
+				if ($variant_id > 0 && !empty($variant['values'])) {
+					$option_names = $this->model_catalog_product->getProductOptions($product_id);
+					$map = \Dockercart\Catalog\VariantAttributes::mapByName($option_names, $flat_attributes);
+					$overlay = \Dockercart\Catalog\VariantAttributes::overlay($flat_attributes, $variant['values'], $map);
+					$flat_attributes = $overlay['attributes'];
+				}
+
 				$attribute_data = array();
 
-				$attribute_groups = isset($attributes_by_product[$product_id]) ? $attributes_by_product[$product_id] : array();
-
-				foreach ($attribute_groups as $attribute_group) {
-					foreach ($attribute_group['attribute'] as $attribute) {
-						$attribute_data[$attribute['attribute_id']] = $attribute['text'];
-					}
+				foreach ($flat_attributes as $attribute) {
+					$attribute_data[(int)$attribute['attribute_id']] = (string)$attribute['text'];
 				}
 
 				$product_url = 'product_id=' . $product_id;
@@ -228,6 +269,7 @@ class ControllerProductCompare extends Controller {
 					'thumb'         => $image,
 					'price'         => $price,
 					'special'       => $special,
+					'call_for_price'=> $call_for_price,
 					'description'   => utf8_substr(strip_tags(html_entity_decode($product_info['description'], ENT_QUOTES, 'UTF-8')), 0, 200) . '..',
 					'model'         => !empty($variant['model']) ? $variant['model'] : $product_info['model'],
 					'manufacturer'  => $product_info['manufacturer'],
@@ -256,7 +298,20 @@ class ControllerProductCompare extends Controller {
 					}
 				}
 			} else {
-				unset($this->session->data['compare'][array_search($key, $this->session->data['compare'])]);
+				unset($this->session->data['compare'][$index]);
+			}
+		}
+
+		$data['compare_stock_count'] = 0;
+		$data['compare_cfp_count'] = 0;
+
+		foreach ($data['products'] as $product) {
+			if (!empty($product['is_in_stock'])) {
+				$data['compare_stock_count']++;
+			}
+
+			if (!empty($product['call_for_price'])) {
+				$data['compare_cfp_count']++;
 			}
 		}
 
@@ -288,30 +343,40 @@ class ControllerProductCompare extends Controller {
 		}
 
 		// Base-column labels that must not repeat as attribute rows
-		// (brand/model/weight, in all supported languages).
+		// (brand/model/weight, in all supported languages). The identity names
+		// (colour, country of origin, …) are decided by
+		// `Comparison::isSkippedName()` below — the same vocabulary the
+		// product-page block uses, so both surfaces hide the same rows. A local
+		// list here drifted once already (the block hid «Color», this page did
+		// not), so only the base rows this page renders itself live here.
 		$base_labels = array(
-			'brand', 'manufacturer', 'model', 'product code', 'weight',
-			'бренд', 'производитель', 'модель', 'код товара', 'артикул', 'вес',
-			'бренд', 'виробник', 'модель', 'код товару', 'артикул', 'вага'
+			'product code', 'weight',
+			'код товара', 'артикул', 'вес',
+			'код товару', 'артикул', 'вага'
 		);
 
 		$base_labels[] = strtolower($this->language->get('text_manufacturer'));
 		$base_labels[] = strtolower($this->language->get('text_model'));
 		$base_labels[] = strtolower($this->language->get('text_weight'));
 
-		// Build per-section attribute rows: attribute_id, name and per-product
+		// Build per-section attribute rows: attribute_id, name and per-column
 		// values. Only attributes present (non-empty) in at least one product
 		// of the section are included.
+		//
+		// Values are keyed by the **column key** (`product_id` or
+		// `product_id:variant_id`), never by product id: two columns may be two
+		// variants of the same product, and the module's view event keys its
+		// best/worse verdicts the same way. Keying by product id here made the
+		// verdicts of a variant column unreachable from the template (the lookup
+		// missed, so the column silently lost every badge).
 		foreach ($data['compare_sections'] as &$section) {
 			$attr_map = array();
 
-			foreach ($section['products'] as $product) {
-				$pid = (int)$product['product_id'];
-
+			foreach ($section['products'] as $key => $product) {
 				foreach ($product['attribute'] as $attr_id => $text) {
 					$label = isset($data['attribute_names'][$attr_id]) ? $data['attribute_names'][$attr_id] : (string)$attr_id;
 
-					if (in_array(strtolower($label), $base_labels, true)) {
+					if (in_array(strtolower($label), $base_labels, true) || \Dockercart\Catalog\Comparison::isSkippedName($label)) {
 						continue;
 					}
 
@@ -323,24 +388,31 @@ class ControllerProductCompare extends Controller {
 						);
 					}
 
-					$attr_map[$attr_id]['values'][$pid] = $text;
+					$attr_map[$attr_id]['values'][$key] = $text;
 				}
 			}
 
-			// Drop attributes that are empty for every product in the section
+			// Drop attributes that are empty for every product in the section.
+			// `differs` is presentation-only: the page tints a row whose columns
+			// hold more than one distinct value, without claiming a winner.
 			foreach ($attr_map as $attr_id => $attr) {
-				$has_value = false;
+				$values = array();
 
-				foreach ($section['products'] as $product) {
-					if (!empty($attr['values'][(int)$product['product_id']])) {
-						$has_value = true;
-						break;
+				foreach ($section['products'] as $key => $product) {
+					$value = isset($attr['values'][$key]) ? trim((string)$attr['values'][$key]) : '';
+
+					if ($value !== '') {
+						$values[mb_strtolower($value)] = true;
 					}
 				}
 
-				if (!$has_value) {
+				if (!$values) {
 					unset($attr_map[$attr_id]);
+
+					continue;
 				}
+
+				$attr_map[$attr_id]['differs'] = count($values) > 1;
 			}
 
 			$section['attributes'] = array_values($attr_map);
@@ -402,7 +474,7 @@ class ControllerProductCompare extends Controller {
 			$key = $this->buildCompareKey($product_id, $variant_id);
 
 			if (!in_array($key, $this->session->data['compare'])) {
-				if (count($this->session->data['compare']) >= 4) {
+				if (count($this->session->data['compare']) >= self::MAX_ADD) {
 					array_shift($this->session->data['compare']);
 				}
 
@@ -416,6 +488,103 @@ class ControllerProductCompare extends Controller {
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * Replace the session comparison list with exactly the posted products.
+	 *
+	 * "Сравнить все" in the comparison block means "compare the columns I am
+	 * looking at". Doing that with N calls to add() was wrong twice:
+	 *
+	 *  - add() keeps at most MAX_ADD entries and evicts the oldest
+	 *    (`array_shift`), so a list that already held anything silently lost the
+	 *    first posted product — the viewed one — and the comparison page showed
+	 *    a set the table never displayed;
+	 *  - a loop that fails halfway leaves a random combination behind.
+	 *
+	 * One atomic request makes the result deterministic: the viewed product
+	 * first, then every compared column, in order. Products from different
+	 * categories are fine — the comparison page groups columns into per-category
+	 * sections (`compare_sections`) anyway.
+	 *
+	 * @return void
+	 */
+	public function replace() {
+		$this->load->language('product/compare');
+
+		$json = array('success' => false);
+
+		if (!$this->validateCsrf()) {
+			$json['error'] = $this->language->get('error_csrf');
+
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
+
+		$this->load->model('catalog/product');
+
+		$posted = $this->request->post['product_ids'] ?? array();
+
+		if (!is_array($posted)) {
+			$posted = explode(',', (string)$posted);
+		}
+
+		$keys = array();
+
+		foreach ($posted as $value) {
+			// The comparison block sends the viewed column as `product_id:variant_id`
+			// (the same key format add() has always used), so the whole list can be
+			// replaced without losing the selected variant.
+			$parsed = $this->parseCompareKey((string)$value);
+			$product_id = $parsed['product_id'];
+			$variant_id = $parsed['variant_id'];
+
+			if ($product_id <= 0) {
+				continue;
+			}
+
+			$key = $this->buildCompareKey($product_id, $variant_id);
+
+			if (in_array($key, $keys, true)) {
+				continue;
+			}
+
+			// Only products that are actually purchasable/visible may enter the
+			// list; a stale id in the table must not break the whole action.
+			if (!$this->model_catalog_product->getProduct($product_id)) {
+				continue;
+			}
+
+			if ($variant_id > 0 && !$this->isValidVariant($product_id, $variant_id)) {
+				continue;
+			}
+
+			$keys[] = $key;
+
+			if (count($keys) >= self::MAX_COMPARE) {
+				break;
+			}
+		}
+
+		if (!$keys) {
+			$json['error'] = $this->language->get('error_not_found');
+
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+
+			return;
+		}
+
+		$this->session->data['compare'] = $keys;
+
+		$json['success'] = true;
+		$json['total'] = count($keys);
+		$json['ids'] = $keys;
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
 	}
 
 	public function remove() {
