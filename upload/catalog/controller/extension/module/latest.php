@@ -92,11 +92,11 @@ class ControllerExtensionModuleLatest extends Controller {
 					'text_preorder'     => $this->language->get('text_preorder'),
 				), (float)$stock_quantity);
 
-				$discount_percent = 0;
-				if (!is_null($product_info['special']) && $product_info['price'] > 0) {
-					$discount_percent = (int) round((1 - ((float)$product_info['special'] / (float)$product_info['price'])) * 100);
-					if ($discount_percent < 0) { $discount_percent = 0; }
-				}
+				// Discount percent: the shared rule (clamped 0..100), not a local copy.
+				$discount_percent = \Dockercart\Catalog\PricePresenter::discountPercent(
+					(float)$product_info['price'],
+					!is_null($product_info['special']) ? (float)$product_info['special'] : (float)$product_info['price']
+				);
 
 				$category_name = '';
 				$category_id = 0;

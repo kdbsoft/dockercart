@@ -202,10 +202,11 @@ class Bxgy {
 						'units'    => $best_distribution[$key]['units'],
 						'text'     => $best_text,
 						'original_price' => $line['price'],
-						'original_price_formatted' => $this->currency->format(
-							$this->tax->calculate($line['price'], $line['tax_class_id'], $this->config->get('config_tax')),
-							$this->session->data['currency']
-						),
+						// A cart line is a final amount: only tax + formatting apply, which
+						// is exactly `PricePresenter::lineAmounts()` (docs §29). Doing the
+						// tax by hand here was the last copy of that rule in a library.
+						'original_price_formatted' => (new \Dockercart\Catalog\PricePresenter($this->registry))
+							->lineAmounts($line, 1.0)['unit'],
 					];
 				}
 			}

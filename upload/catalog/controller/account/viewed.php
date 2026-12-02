@@ -100,7 +100,10 @@ class ControllerAccountViewed extends Controller {
 				'rating'      => !empty($product_info['rating']) ? (float)$product_info['rating'] : 0,
 				'reviews'     => !empty($product_info['reviews']) ? (int)$product_info['reviews'] : 0,
 				'price_raw'   => (float)$product_info['price'],
-				'call_for_price' => !empty($product_info['call_for_price']),
+				// The whole «цена по запросу» decision (flag + theme switch on a zero
+				// price) comes from the presenter; the template must not re-derive it
+				// from `price_raw` (docs §29).
+				'call_for_price' => (bool)$pricing['call_for_price'],
 				'is_in_stock' => $is_in_stock,
 				'is_preorder' => !empty($product_info['preorder']),
 				'minimum'     => ($product_info['minimum'] > 0 ? (float)$product_info['minimum'] : 1),

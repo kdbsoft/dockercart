@@ -358,7 +358,6 @@ return array(
 			'catalog/controller/product/special.php',
 			'catalog/controller/product/new_arrivals.php',
 			'catalog/controller/checkout/cart.php',
-			'catalog/controller/checkout/confirm.php',
 			'catalog/controller/common/cart.php',
 			'catalog/controller/extension/module/dockercart_search.php',
 			'catalog/controller/checkout/dockercart_checkout.php',
@@ -394,6 +393,185 @@ return array(
 
 		// Should the budget ever go down, fail loudly so the constant is updated.
 		Assert::true($debt >= PricePresenterTestBudget::MAX_RAW_PRICE_CALLS - 2, 'budget is stale: ' . $debt . ' raw calls left, budget ' . PricePresenterTestBudget::MAX_RAW_PRICE_CALLS);
+	},
+
+	'no library or model re-computes a product price' => static function (): void {
+		// The budget above only scans `catalog/controller`. Libraries and the
+		// catalogue models were the hole: `bxgy.php` and the one-page checkout
+		// model taxed cart lines by hand, invisible to it. This guard is a plain
+		// zero-debt rule with two documented exceptions.
+		$allowed = array(
+			// The rule itself.
+			'system/library/dockercart/catalog/price_presenter.php',
+			// A cart **total** (the sum of already-priced lines), not a product price.
+			'system/library/cart/cart.php',
+		);
+
+		$offenders = array();
+
+		foreach (array('system/library', 'catalog/model') as $dir) {
+			foreach (glob(UPLOAD_DIR . '/' . $dir . '/{,*/,*/*/,*/*/*/}*.php', GLOB_BRACE) as $file) {
+				$relative = str_replace(UPLOAD_DIR . '/', '', $file);
+
+				if (in_array($relative, $allowed, true)) {
+					continue;
+				}
+
+				// A shipping quote taxes its own cost — a total, not a product price.
+				if (strpos($relative, 'catalog/model/extension/shipping/') === 0) {
+					continue;
+				}
+
+				if (strpos((string)file_get_contents($file), 'tax->calculate(') !== false) {
+					$offenders[] = $relative;
+				}
+			}
+		}
+
+		Assert::same(array(), $offenders, 'product prices must be computed by PricePresenter');
+
+		// The BXGY promo formats a cart line's original price: it must ask the
+		// presenter, not tax the amount itself.
+		Assert::contains('lineAmounts(', (string)file_get_contents(UPLOAD_DIR . '/system/library/bxgy.php'));
+		Assert::contains('lineAmounts(', (string)file_get_contents(UPLOAD_DIR . '/catalog/model/checkout/dockercart_checkout.php'));
+	},
+
+	'the buy box takes availability from the presenter' => static function (): void {
+		// The label and the buy/「out of stock」flags used to be re-derived from
+		// `quantity > 0 || preorder` (and from `config_stock_display` by hand) while
+		// `present()` had already returned `stock_state`/`buyable`.
+		$controller = (string)file_get_contents(UPLOAD_DIR . '/catalog/controller/product/product.php');
+
+		Assert::contains('PricePresenter::stockState(', $controller);
+		Assert::contains('PricePresenter::stockLabel(', $controller);
+		Assert::contains('PricePresenter::isBuyable(', $controller);
+
+		// No hand-written stock decision may survive next to them.
+		Assert::notContains("\$data['is_in_stock'] = (\$display_quantity > 0)", $controller, "the in-stock flag is the rule's verdict");
+		Assert::notContains("\$data['is_in_stock'] = ((int)\$selected_variant['quantity'] > 0)", $controller, 'nor for the selected variant');
+	},
+
+	'the guest visibility rule is asked once' => static function (): void {
+		// `isVisible()` = "logged in, or the store shows prices to guests". The
+		// catalogue controllers used to spell it out per call site (11 copies in
+		// the cart, the mini-cart and the option prices).
+		$patterns = array(
+			"|| !\$this->config->get('config_customer_price')",
+			"config_customer_price') && !\$this->customer->isLogged()",
+		);
+
+		$offenders = array();
+
+		foreach (glob(UPLOAD_DIR . '/catalog/controller/{,*/,*/*/}*.php', GLOB_BRACE) as $file) {
+			$source = (string)file_get_contents($file);
+
+			foreach ($patterns as $pattern) {
+				if (strpos($source, $pattern) !== false) {
+					$offenders[] = str_replace(UPLOAD_DIR . '/', '', $file);
+				}
+			}
+		}
+
+		Assert::same(array(), $offenders, 'use PricePresenter::isVisible() instead of re-writing the rule');
+	},
+
+	'a hidden price never reaches the client in the variant matrix' => static function (): void {
+		// `dc_variant_json` and `data-option-price` are the JS's copy of the price.
+		// Hiding the UI but shipping the numbers lets anyone read them in the page
+		// source (a guest under `config_customer_price`, or a request-only product).
+		if (!class_exists('ControllerProductProduct', false)) {
+			require_once DIR_SYSTEM . 'engine/controller.php';
+			require_once DIR_CATALOG . 'controller/product/product.php';
+		}
+
+		$controller = (new ReflectionClass('ControllerProductProduct'))->newInstanceWithoutConstructor();
+		$method = new ReflectionMethod('ControllerProductProduct', 'withoutVariantPrices');
+		$method->setAccessible(true);
+
+		$variant = $method->invoke($controller, array(
+			'variant_id'   => 654,
+			'price'        => 11275.07,
+			'special'      => 9809.31,
+			'special_from' => 11275.07,
+			'tax_text'     => ' $2,000.00',
+			'discounts'    => array(array('quantity' => 5, 'price' => '$9,809.31', 'price_value' => 9809.31)),
+			'quantity'     => '57.0000',
+		));
+
+		Assert::same(0.0, $variant['price'], 'the amount is not shipped');
+		Assert::same(0.0, $variant['special'], 'nor the special');
+		Assert::same(0.0, $variant['special_from'], 'nor the crossed-out price');
+		Assert::same('', $variant['tax_text'], 'the tax line is an amount too');
+		Assert::same(array(), $variant['discounts'], 'nor the tier prices');
+
+		// The shape the variant switcher relies on has to survive.
+		Assert::same(654, $variant['variant_id'], 'the id stays');
+		Assert::same('57.0000', $variant['quantity'], 'the stock figure stays');
+
+		// And the page must gate the server-rendered tier list the same way.
+		$twig = repo_file('upload/catalog/view/theme/dockercart/template/product/product.twig');
+		Assert::contains('{% if discounts and not show_call_for_price %}', $twig, 'a request-only product has no tiers to show');
+
+		$controller_source = repo_file('upload/catalog/controller/product/product.php');
+		Assert::contains("\$prices_hidden = (bool)\$pricing['price_hidden'] || (bool)\$pricing['call_for_price'];", $controller_source);
+	},
+
+	'no storefront template re-derives «цена по запросу»' => static function (): void {
+		// `product.call_for_price` is the presenter's answer and already includes
+		// the theme switch on a zero/hidden price. The templates used to repeat the
+		// second half of that rule against `price_raw`, so a surface that forgot to
+		// pass the switch value silently showed a price.
+		$offenders = [];
+
+		foreach (glob(UPLOAD_DIR . '/catalog/view/theme/dockercart/template/{,*/,*/*/,*/*/*/}*.twig', GLOB_BRACE) as $file) {
+			$source = (string)file_get_contents($file);
+
+			if (preg_match('/price_raw\s+is\s+defined\s+and\s+product\.price_raw\s*<=\s*0/', $source)) {
+				$offenders[] = str_replace(UPLOAD_DIR . '/', '', $file);
+			}
+		}
+
+		Assert::same([], $offenders, 'use product.call_for_price instead of a copy of the rule');
+	},
+
+	'call for price resets what the selected variant re-derives' => static function (): void {
+		// The buy box present()s the product, but the ?variant_id block below it
+		// re-derives price/special/you-save from the variant's own amounts. A
+		// CFP reset placed before that block is silently undone, so it must come
+		// after it — with the theme switch off, `call_for_price` never shows up in
+		// the template guard otherwise.
+		$controller = (string)file_get_contents(UPLOAD_DIR . '/catalog/controller/product/product.php');
+
+		$variant_block = strpos($controller, "\$data['variant_model'] = \$selected_variant['sku'];");
+
+		$reset = strpos(
+			$controller,
+			"\$data['special'] = false;\n\t\t\t\t\t\$data['you_save_amount'] = false;\n\t\t\t\t\t\$data['discount_percent'] = 0;"
+		);
+
+		Assert::true($variant_block !== false, 'the selected-variant override is still present');
+		Assert::true($reset !== false, 'the call-for-price reset still clears special/you-save/discount');
+		Assert::true($reset > $variant_block, 'the CFP reset must run after the selected-variant override');
+	},
+
+	'structured data never publishes a price the storefront hides' => static function (): void {
+		// JSON-LD is a price surface too: Google/shopping feeds read `offers`, so a
+		// «цена по запросу» product must not carry one. The product page keeps a
+		// numeric `price` (the template needs the block to render the CFP control),
+		// which is exactly why the guard has to be explicit.
+		$twig = repo_file('upload/catalog/view/theme/dockercart/template/common/partials/schema_product.twig');
+
+		Assert::contains('schema_price_visible', $twig, 'the schema partial needs one price guard');
+		Assert::contains('schema_call_for_price', $twig, 'the guard must consult the call-for-price flag');
+		Assert::notContains('{% if price is defined and price %}', $twig, 'a bare "has a price" test is not enough');
+
+		$controller = repo_file('upload/catalog/controller/product/product.php');
+
+		Assert::contains(
+			'$data[\'schema_call_for_price\'] = (bool)$pricing[\'call_for_price\'];',
+			$controller,
+			'the product page must publish the presenter\'s call-for-price decision'
+		);
 	},
 );
 

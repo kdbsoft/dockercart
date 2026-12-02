@@ -18,7 +18,7 @@ class ControllerCommonCart extends Controller {
 		);
 
 		// Display prices
-		if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+		if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 			$sort_order = array();
 
 			$results = $this->model_setting_extension->getExtensions('total');
@@ -100,7 +100,7 @@ class ControllerCommonCart extends Controller {
 			}
 
 			// Display prices
-			if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+			if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 				// Tax + formatting only: a cart line is already final (options, quantity
 				// discounts, BXGY) and already in the session currency (docs §29).
 				$line_amounts = (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts($product, (float)$product['quantity']);

@@ -287,7 +287,9 @@
           <i data-lucide="coins" class="w-4 h-4 text-blue-500"></i> {{ text_points }} {{ points }}
         </div>
         {% endif %}
-        {% if discounts %}
+        {# «Цена по запросу» has no tiers to advertise: the request-only product
+           shows the CFP control above, so a price list here would contradict it. #}
+        {% if discounts and not show_call_for_price %}
         <div class="mt-2 grid grid-cols-[auto_auto_1fr] gap-x-2 gap-y-1.5 text-sm items-baseline">
           {% for discount in discounts %}
             <span class="text-gray-600 whitespace-nowrap">{{ discount.quantity }}{{ text_discount }}</span>

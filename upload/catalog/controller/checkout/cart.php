@@ -28,7 +28,7 @@ class ControllerCheckoutCart extends Controller {
 				$data['error_warning'] = '';
 			}
 
-			if ($this->config->get('config_customer_price') && !$this->customer->isLogged()) {
+			if (!\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 				$data['attention'] = sprintf($this->language->get('text_login'), $this->url->link('account/login'), $this->url->link('account/register'));
 			} else {
 				$data['attention'] = '';
@@ -106,7 +106,7 @@ class ControllerCheckoutCart extends Controller {
 				}
 
 				// Display prices
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+				if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 					// Tax + formatting only: a cart line is already final (options, quantity
 				// discounts, BXGY) and already in the session currency (docs §29).
 				$line_amounts = (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts($product, (float)$product['quantity']);
@@ -229,7 +229,7 @@ class ControllerCheckoutCart extends Controller {
 			);
 
 			// Display prices
-			if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+			if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 				$sort_order = array();
 
 				$results = $this->model_setting_extension->getExtensions('total');
@@ -493,7 +493,7 @@ class ControllerCheckoutCart extends Controller {
 				);
 
 				// Display prices
-				if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+				if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 					$sort_order = array();
 
 					$results = $this->model_setting_extension->getExtensions('total');
@@ -632,7 +632,7 @@ class ControllerCheckoutCart extends Controller {
 							'total'  => &$total
 						);
 
-						if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+						if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 							$sort_order = array();
 
 							$results = $this->model_setting_extension->getExtensions('total');
@@ -760,7 +760,7 @@ class ControllerCheckoutCart extends Controller {
 			);
 
 			// Display prices
-			if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+			if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 				$sort_order = array();
 
 				$results = $this->model_setting_extension->getExtensions('total');
@@ -850,7 +850,7 @@ class ControllerCheckoutCart extends Controller {
 			);
 
 			// Display prices
-			if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+			if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 				$sort_order = array();
 
 				$results = $this->model_setting_extension->getExtensions('total');

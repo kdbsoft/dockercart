@@ -203,7 +203,8 @@ class ControllerAccountWishList extends Controller {
 
 				// Specific variant price/special via the shared calculator
 				$price_raw = (float)$product_info['price'];
-				$special_raw = isset($product_info['special']) && $product_info['special'] !== null ? (float)$product_info['special'] : 0;
+				$special_is_set = isset($product_info['special']) && $product_info['special'] !== null;
+				$special_raw = $special_is_set ? (float)$product_info['special'] : 0.0;
 
 				if (!empty($variant['price']) && (float)$variant['price'] > 0) {
 					$calculator = new ProductPricingCalculator($this->registry);
@@ -213,17 +214,22 @@ class ControllerAccountWishList extends Controller {
 					if ($variant_pricing['special'] !== null) {
 						$price_raw = (float)$this->currency->convertProductPrice($variant_pricing['base_price'], $currency_id);
 						$special_raw = (float)$this->currency->convertProductPrice($variant_pricing['special'], $currency_id);
+						$special_is_set = true;
 					} else {
 						$price_raw = (float)$this->currency->convertProductPrice($variant_pricing['price'], $currency_id);
-						$special_raw = 0;
+						$special_raw = 0.0;
+						$special_is_set = false;
 					}
 				}
 
 				// `$price_raw` / `$special_raw` are already normalised to the base currency,
 				// so only tax, visibility and formatting apply (docs §29).
+				// `PricePresenter::hasSpecial()` treats 0 as a real special (a free
+				// item), so the flag decides — not `> 0`, which silently showed the
+				// full price for a 100% discount.
 				$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present(array(
 					'price'        => $price_raw,
-					'special'      => $special_raw > 0 ? $special_raw : null,
+					'special'      => $special_is_set ? $special_raw : null,
 					'currency_id'  => 0,
 					'tax_class_id' => $product_info['tax_class_id'],
 					'call_for_price' => !empty($product_info['call_for_price']),
@@ -257,16 +263,10 @@ class ControllerAccountWishList extends Controller {
 					$product_url .= '&variant_id=' . $variant_id;
 				}
 
-				// Discount percent (same formula as listing pages)
-				$discount_percent = 0;
-
-				if ($special_raw > 0 && $price_raw > 0) {
-					$discount_percent = (int)round((1 - ($special_raw / $price_raw)) * 100);
-
-					if ($discount_percent < 0) {
-						$discount_percent = 0;
-					}
-				}
+				// Discount percent: the shared rule (clamped 0..100) — no local copy.
+				$discount_percent = $special_is_set
+					? \Dockercart\Catalog\PricePresenter::discountPercent($price_raw, $special_raw)
+					: 0;
 
 				// Short description for the card (same truncation as listings)
 				$description = '';

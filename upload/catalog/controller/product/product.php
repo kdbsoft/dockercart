@@ -445,21 +445,26 @@ class ControllerProductProduct extends Controller {
 				$display_quantity = max(0.0, $display_quantity - $reserved_qty);
 			}
 
-			if ($display_quantity <= 0) {
-				$data['stock'] = $product_info['preorder']
-					? $this->language->get('text_preorder')
-					: $this->language->get('text_out_of_stock');
-			} elseif ($this->config->get('config_stock_display')) {
-				$data['stock'] = $display_quantity;
-			} else {
-				$data['stock'] = $this->language->get('text_instock');
-			}
+			// Availability is the presenter's decision (docs §29) — only the quantity
+			// is local, because the badge must not promise stock locked in other
+			// buyers' checkouts (adjusted above).
+			$stock_state = \Dockercart\Catalog\PricePresenter::stockState(
+				$product_info,
+				(float)$display_quantity,
+				(bool)$this->config->get('config_stock_display')
+			);
+
+			$data['stock'] = \Dockercart\Catalog\PricePresenter::stockLabel($stock_state, array(
+				'text_instock'      => $this->language->get('text_instock'),
+				'text_preorder'     => $this->language->get('text_preorder'),
+				'text_out_of_stock' => $this->language->get('text_out_of_stock'),
+			), (float)$display_quantity);
 
 			// "In stock" label for the JS variant switcher
 			$data['stock_status_instock'] = $this->language->get('text_instock');
 
-			$data['is_in_stock'] = ($display_quantity > 0) || !empty($product_info['preorder']);
-			$data['is_preorder'] = empty($display_quantity) && !empty($product_info['preorder']);
+			$data['is_in_stock'] = \Dockercart\Catalog\PricePresenter::isBuyable($stock_state);
+			$data['is_preorder'] = $stock_state === \Dockercart\Catalog\PricePresenter::STOCK_PREORDER;
 
 			$data['is_discontinued'] = !empty($product_info['discontinued'])
 				&& (float)$product_info['quantity'] <= 0
@@ -580,6 +585,9 @@ class ControllerProductProduct extends Controller {
 
 			$data['price'] = $pricing['price'];
 			$data['special'] = $pricing['special'];
+			// Consumed by `common/partials/schema_product.twig`: structured data must
+			// not advertise a price the storefront hides (docs §29).
+			$data['schema_call_for_price'] = (bool)$pricing['call_for_price'];
 			$data['you_save_amount'] = false;
 			$data['discount_percent'] = 0;
 
@@ -610,10 +618,12 @@ class ControllerProductProduct extends Controller {
 				$data['dc_full_price_value'] = 0.0;
 			}
 
-			if ($pricing['call_for_price']) {
-				$data['you_save_amount'] = false;
-				$data['special'] = false;
-			}
+			// A visitor who may not see a price, and a «цена по запросу» product, must
+			// not receive amounts in the page source either: variant/option price data
+			// feeds JS datasets (`dc_variant_json`, `data-option-price`) and the tier
+			// lists. The visible UI is gated by the template — this flag is the same
+			// decision for the numbers behind it (docs §29).
+			$prices_hidden = (bool)$pricing['price_hidden'] || (bool)$pricing['call_for_price'];
 
 			// "Ex Tax" is only meaningful when the product actually has a tax
 			// class; for tax-free products (tax_class_id = 0) the price already
@@ -771,7 +781,7 @@ class ControllerProductProduct extends Controller {
 						'P'
 					);
 
-					if (($this->config->get('config_customer_price') && $this->customer->isLogged()) || !$this->config->get('config_customer_price')) {
+					if (\Dockercart\Catalog\PricePresenter::isVisible($this->customer->isLogged(), $this->config->get('config_customer_price'))) {
 						$price = $this->currency->format($option_amount, $this->session->data['currency']);
 					} else {
 						$price = false;
@@ -783,7 +793,9 @@ class ControllerProductProduct extends Controller {
 					'name'                    => $option_value['name'],
 					'color_code'              => $option_value['color_code'],
 					'price'                   => $price,
-					'price_value'             => (float)$this->currency->format($option_amount, $this->session->data['currency'], '', false),
+					// A hidden amount stays 0 in the dataset too — `data-option-price` is
+					// the JS's copy of this number.
+					'price_value'             => $prices_hidden ? 0.0 : (float)$this->currency->format($option_amount, $this->session->data['currency'], '', false),
 					'price_prefix'            => $option_value['price_prefix'],
 				'is_hit'                  => !empty($option_value['is_hit']),
 				);
@@ -1080,6 +1092,23 @@ class ControllerProductProduct extends Controller {
 			}
 
 				$data['is_configurable'] = true;
+
+				// Same decision for the numbers behind the UI: a visitor who may not see a
+				// price (or a «цена по запросу» product) gets no amounts in the matrix that
+				// the variant switcher reads (`dc_variant_json`). Keys keep their shape —
+				// the JS treats 0/[] as "nothing to show" — so switching variants still
+				// works where there is no price to switch.
+				if ($prices_hidden) {
+					foreach ($variants as &$variant) {
+						$variant = $this->withoutVariantPrices($variant);
+					}
+					unset($variant);
+
+					if (!empty($default_variant)) {
+						$default_variant = $this->withoutVariantPrices($default_variant);
+					}
+				}
+
 				$data['dc_variant_json'] = json_encode(array(
 					'axes'               => $formatted_axes,
 					'variants'           => $variants,
@@ -1180,15 +1209,24 @@ class ControllerProductProduct extends Controller {
 				$data['variant_selected'] = !empty($variant_selected_pov_ids) ? array_keys($variant_selected_pov_ids) : array();
 				$data['variant_id'] = !empty($selected_variant) ? (int)$selected_variant['variant_id'] : 0;
 
-				// Override stock status based on selected variant
+				// Override stock status based on selected variant — same rule, the
+				// variant's quantity. The label follows it too, so a store showing
+				// numbers shows the selected variant's stock, not the product's.
 				if (!empty($selected_variant)) {
-					$data['is_in_stock'] = ((int)$selected_variant['quantity'] > 0) || !empty($product_info['preorder']);
-					$data['is_preorder'] = ((int)$selected_variant['quantity'] <= 0) && !empty($product_info['preorder']);
-					if (!$data['is_in_stock']) {
-						$data['stock'] = $this->language->get('text_out_of_stock');
-					} elseif ($data['is_preorder']) {
-						$data['stock'] = $this->language->get('text_preorder');
-					}
+					$variant_stock_state = \Dockercart\Catalog\PricePresenter::stockState(
+						$product_info,
+						(float)$selected_variant['quantity'],
+						(bool)$this->config->get('config_stock_display')
+					);
+
+					$data['is_in_stock'] = \Dockercart\Catalog\PricePresenter::isBuyable($variant_stock_state);
+					$data['is_preorder'] = $variant_stock_state === \Dockercart\Catalog\PricePresenter::STOCK_PREORDER;
+
+					$data['stock'] = \Dockercart\Catalog\PricePresenter::stockLabel($variant_stock_state, array(
+						'text_instock'      => $this->language->get('text_instock'),
+						'text_preorder'     => $this->language->get('text_preorder'),
+						'text_out_of_stock' => $this->language->get('text_out_of_stock'),
+					), (float)$selected_variant['quantity']);
 
 					// Override heading and meta title with variant suffix
 					if (!empty($selected_variant['values'])) {
@@ -1217,8 +1255,8 @@ class ControllerProductProduct extends Controller {
 						// sale) is what option adjustments are applied on top of.
 						$sv_base_price = $sv_price;
 
-						if (isset($selected_variant['special']) && (float)$selected_variant['special'] > 0
-							&& (float)$selected_variant['special'] < $sv_price) {
+						// 0 is a real special (a free variant), not "no special".
+						if (isset($selected_variant['special']) && (float)$selected_variant['special'] < $sv_price) {
 							$sv_base_price = (float)$selected_variant['special'];
 						}
 
@@ -1248,18 +1286,9 @@ class ControllerProductProduct extends Controller {
 							);
 
 							// Скидка выбранного варианта (спеццена против полной
-							// цены) — тот же процент, что показывают карточки.
-							// Оба значения уже с налогом, поэтому соотношение
-							// совпадает с расчётом по базовым ценам.
-							$data['discount_percent'] = 0;
-
-							if ($sv_full_price > 0) {
-								$data['discount_percent'] = (int)round((1 - ($sv_special / $sv_full_price)) * 100);
-
-								if ($data['discount_percent'] < 0) {
-									$data['discount_percent'] = 0;
-								}
-							}
+							// цены) — общее правило с клампом 0..100, как у карточек
+							// (оба значения уже с налогом, соотношение совпадает).
+							$data['discount_percent'] = \Dockercart\Catalog\PricePresenter::discountPercent($sv_full_price, $sv_special);
 						} else {
 							// Variant without its own special: keep the product-level
 							// special only for the default variant (the product's own
@@ -1288,6 +1317,19 @@ class ControllerProductProduct extends Controller {
 					}
 				}
 			}
+
+				// «Цена по запросу» wins over everything the buy box derived above:
+				// the selected-variant block re-sets price/special/you-save from the
+				// variant's own amounts, so this reset has to run *after* it — a
+				// request-only product must never advertise a discount or a «you save»
+				// amount. `price` itself stays truthy (the template needs the area to
+				// render the request control) and structured data is gated separately
+				// (`schema_call_for_price`, docs §29).
+				if ($pricing['call_for_price']) {
+					$data['special'] = false;
+					$data['you_save_amount'] = false;
+					$data['discount_percent'] = 0;
+				}
 
 				// Prevent a "flash" of unavailable option values: the server pre-hides
 				// (class="hidden") every axis value that the JS matrix will disable on
@@ -3115,6 +3157,35 @@ class ControllerProductProduct extends Controller {
 		$pc = new ProductConfigurable($this->registry);
 
 		return $pc->getEnabledVariantValueIds($product_id);
+	}
+
+	/**
+	 * Strip the monetary amounts from one variant row of `dc_variant_json`.
+	 *
+	 * `PricePresenter::present()` decides whether this visitor may see a price
+	 * (guest + `config_customer_price`) and whether the product is «цена по
+	 * запросу»; the template hides those numbers, but the variant matrix still
+	 * shipped them to the browser. Zeroing the amounts keeps the switcher working
+	 * (the JS skips 0 and treats an empty tier list as "no tiers") while the page
+	 * source stops leaking what the buy box refuses to show (docs §29).
+	 *
+	 * @param array<string, mixed> $variant
+	 * @return array<string, mixed>
+	 */
+	private function withoutVariantPrices(array $variant) {
+		foreach (array('price', 'special', 'special_from') as $key) {
+			if (array_key_exists($key, $variant)) {
+				$variant[$key] = 0.0;
+			}
+		}
+
+		// The tax line is a formatted amount as well.
+		$variant['tax_text'] = '';
+
+		// Tier prices are amounts too; an empty list hides the tier block in the JS.
+		$variant['discounts'] = array();
+
+		return $variant;
 	}
 
 	public function review() {

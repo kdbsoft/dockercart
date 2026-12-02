@@ -212,9 +212,10 @@ class ModelCheckoutDockerCartCheckout extends Model {
                 );
             }
 
-            // Price
-            $price = $this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax'));
-            $total = $this->tax->calculate($product['total'], $product['tax_class_id'], $this->config->get('config_tax'));
+            // Price — a cart line is a final amount, so only tax and formatting
+            // apply; that is `PricePresenter::lineAmounts()` (docs §29), not a
+            // hand-written tax call per column.
+            $line_amounts = (new \Dockercart\Catalog\PricePresenter($this->registry))->lineAmounts($product, (float)$product['quantity']);
 
             $items[] = array(
                 'cart_id'   => $product['cart_id'],
@@ -223,8 +224,8 @@ class ModelCheckoutDockerCartCheckout extends Model {
                 'model'     => $product['model'],
                 'quantity'  => $product['quantity'],
                 'option'    => $option_data,
-                'price'     => $this->currency->format($price, $this->session->data['currency']),
-                'total'     => $this->currency->format($total, $this->session->data['currency']),
+                'price'     => $line_amounts['unit'],
+                'total'     => $line_amounts['total'],
                 'thumb'     => $thumb,
                 'href'      => $this->url->link('product/product', 'product_id=' . $product['product_id'])
             );

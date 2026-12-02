@@ -63,7 +63,7 @@
               </div>
               {% endif %}
               <div class="flex flex-wrap items-center justify-between gap-2">
-                {% set cfp = (product.call_for_price is defined and product.call_for_price) or ((call_for_price_status is defined and call_for_price_status) and product.price_raw is defined and product.price_raw <= 0) %}
+                {% set cfp = product.call_for_price %}
                 <div class="flex items-baseline gap-1 flex-wrap">
                   {% if cfp %}
                   {% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}

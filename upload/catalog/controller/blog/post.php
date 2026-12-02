@@ -235,10 +235,12 @@ class ControllerBlogPost extends Controller {
 					'description'=> utf8_substr(strip_tags(html_entity_decode($product['description'], ENT_QUOTES, 'UTF-8')), 0, 100) . '..',
 					'price'      => $price,
 					'price_raw'  => (float)$product['price'],
-					// The CFP flag now comes from the same decision as the price.
+					// The CFP flag now comes from the same decision as the price —
+					// including the theme switch that treats a zero price as
+					// "ask us" (docs §29).
 					'price_hidden' => $pricing['price_hidden'],
 					'special'    => $special,
-					'call_for_price' => !empty($product['call_for_price']),
+					'call_for_price' => (bool)$pricing['call_for_price'],
 					'rating'     => $product['rating'],
 					'href'       => $this->url->link('product/product', 'product_id=' . $product['product_id'])
 				);

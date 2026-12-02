@@ -87,7 +87,7 @@
               </a>
               <div class="p-3">
                 <a href="{{ product.href }}" class="block text-sm font-semibold text-gray-900 hover:text-blue-600 line-clamp-2">{{ product.name }}</a>
-                {% set cfp = (product.call_for_price is defined and product.call_for_price) or ((call_for_price_status is defined and call_for_price_status) and product.price_raw is defined and product.price_raw <= 0) %}
+                {% set cfp = product.call_for_price %}
                 {% if cfp %}
                 <div class="mt-2">
                   {% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}

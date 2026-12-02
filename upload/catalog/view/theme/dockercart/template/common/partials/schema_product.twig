@@ -1,4 +1,9 @@
 {% if heading_title is defined and heading_title %}
+{# A «цена по запросу» product must not publish a price: Google/shopping feeds read
+   `offers`, and the storefront deliberately refuses to show one (`call_for_price`
+   in PricePresenter, docs §29). The Product node itself stays valid schema.org
+   markup without offers, so name/image/sku/brand/rating/reviews are kept. #}
+{% set schema_price_visible = (price is defined and price) and not (schema_call_for_price|default(false)) %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -10,7 +15,7 @@
   "brand": {
     "@type": "Brand",
     "name": "{{ manufacturer|striptags|trim|e('js') }}"
-  }{% endif %}{% if price is defined and price %}{% if is_configurable is defined and is_configurable and schema_variants is defined and schema_variants %},
+  }{% endif %}{% if schema_price_visible %}{% if is_configurable is defined and is_configurable and schema_variants is defined and schema_variants %},
   "offers": {
     "@type": "AggregateOffer",
     "url": "{{ schema_product_url is defined and schema_product_url ? schema_product_url|e('js') : '' }}",

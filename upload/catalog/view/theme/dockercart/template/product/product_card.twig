@@ -30,7 +30,7 @@
 </style>
 {% if view_mode == 'table' %}
 {% set dc_card_href = product.matched_variant_id is defined and product.matched_variant_id ? product.href|split('?')|first ~ '/variant-' ~ product.matched_variant_id ~ (product.href|split('?')|length > 1 ? '?' ~ product.href|split('?')|last : '') : product.href %}
-<div class="product-card dc-table-row" data-id="{{ product.product_id }}" data-href="{{ dc_card_href }}" data-description="{{ product.description }}" data-model="{{ product.model|default('') }}" data-in-wishlist="{{ product.in_wishlist|default(0) }}" data-rating="{{ product.rating|default(0) }}" data-stock="{{ (product.stock is defined ? product.stock : '')|e('html_attr') }}" data-is-in-stock="{{ product.is_in_stock ? 1 : 0 }}" data-minimum="{{ product.minimum|default(1) }}" data-call-for-price="{{ (product.call_for_price is defined and product.call_for_price) or (call_for_price_status is defined and call_for_price_status and product.price_raw is defined and product.price_raw <= 0) ? 1 : 0 }}">
+<div class="product-card dc-table-row" data-id="{{ product.product_id }}" data-href="{{ dc_card_href }}" data-description="{{ product.description }}" data-model="{{ product.model|default('') }}" data-in-wishlist="{{ product.in_wishlist|default(0) }}" data-rating="{{ product.rating|default(0) }}" data-stock="{{ (product.stock is defined ? product.stock : '')|e('html_attr') }}" data-is-in-stock="{{ product.is_in_stock ? 1 : 0 }}" data-minimum="{{ product.minimum|default(1) }}" data-call-for-price="{{ product.call_for_price ? 1 : 0 }}">
   <div class="w-[50px] h-[50px] rounded-lg overflow-hidden bg-gray-50 flex-shrink-0">
     <a href="{{ dc_card_href }}">
       <img src="{{ product.thumb }}" alt="{{ product.name }}" class="w-full h-full object-cover" loading="lazy" />
@@ -45,7 +45,7 @@
     </h3>
   </div>
   <div class="flex items-baseline gap-1 whitespace-nowrap">
-    {% set cfp = (product.call_for_price is defined and product.call_for_price) or ((call_for_price_status is defined and call_for_price_status) and product.price_raw is defined and product.price_raw <= 0) %}
+    {% set cfp = product.call_for_price %}
     {% if cfp %}
       {% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}
       <a href="tel:{{ call_for_price_phone|e('html_attr') }}" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-600 text-white text-[11px] font-bold rounded-lg hover:bg-blue-700 transition">
@@ -129,7 +129,7 @@
 
 {% elseif view_mode == 'list' %}
 {% set dc_card_href = product.matched_variant_id is defined and product.matched_variant_id ? product.href|split('?')|first ~ '/variant-' ~ product.matched_variant_id ~ (product.href|split('?')|length > 1 ? '?' ~ product.href|split('?')|last : '') : product.href %}
-<div class="product-card dc-list-card group bg-white rounded-2xl overflow-visible border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-row" data-id="{{ product.product_id }}" data-href="{{ dc_card_href }}" data-description="{{ product.description }}" data-model="{{ product.model|default('') }}" data-in-wishlist="{{ product.in_wishlist|default(0) }}" data-rating="{{ product.rating|default(0) }}" data-stock="{{ (product.stock is defined ? product.stock : '')|e('html_attr') }}" data-is-in-stock="{{ product.is_in_stock ? 1 : 0 }}" data-minimum="{{ product.minimum|default(1) }}" data-call-for-price="{{ (product.call_for_price is defined and product.call_for_price) or (call_for_price_status is defined and call_for_price_status and product.price_raw is defined and product.price_raw <= 0) ? 1 : 0 }}">
+<div class="product-card dc-list-card group bg-white rounded-2xl overflow-visible border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-row" data-id="{{ product.product_id }}" data-href="{{ dc_card_href }}" data-description="{{ product.description }}" data-model="{{ product.model|default('') }}" data-in-wishlist="{{ product.in_wishlist|default(0) }}" data-rating="{{ product.rating|default(0) }}" data-stock="{{ (product.stock is defined ? product.stock : '')|e('html_attr') }}" data-is-in-stock="{{ product.is_in_stock ? 1 : 0 }}" data-minimum="{{ product.minimum|default(1) }}" data-call-for-price="{{ product.call_for_price ? 1 : 0 }}">
   <div class="relative w-40 sm:w-48 flex-shrink-0 bg-gray-50 overflow-hidden">
     <a href="{{ dc_card_href }}" class="block w-full h-full">
       <img src="{{ product.thumb }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -237,7 +237,7 @@
     {% endif %}
       <div class="mt-auto pt-3 flex flex-wrap items-end justify-between gap-3">
         <div class="flex items-baseline gap-1 flex-wrap">
-          {% set cfp = (product.call_for_price is defined and product.call_for_price) or ((call_for_price_status is defined and call_for_price_status) and product.price_raw is defined and product.price_raw <= 0) %}
+          {% set cfp = product.call_for_price %}
           {% if cfp %}
             {% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}
             <a href="tel:{{ call_for_price_phone|e('html_attr') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 transition shadow-sm">
@@ -282,7 +282,7 @@
 
 {# --- grid view (default) --- #}
 {% set dc_card_href = product.matched_variant_id is defined and product.matched_variant_id ? product.href|split('?')|first ~ '/variant-' ~ product.matched_variant_id ~ (product.href|split('?')|length > 1 ? '?' ~ product.href|split('?')|last : '') : product.href %}
-<div class="product-card group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col relative hover:z-30 overflow-visible" data-id="{{ product.product_id }}" data-href="{{ dc_card_href }}" data-description="{{ product.description }}" data-model="{{ product.model|default('') }}" data-in-wishlist="{{ product.in_wishlist|default(0) }}" data-rating="{{ product.rating|default(0) }}" data-stock="{{ (product.stock is defined ? product.stock : '')|e('html_attr') }}" data-is-in-stock="{{ product.is_in_stock ? 1 : 0 }}" data-minimum="{{ product.minimum|default(1) }}" data-call-for-price="{{ (product.call_for_price is defined and product.call_for_price) or (call_for_price_status is defined and call_for_price_status and product.price_raw is defined and product.price_raw <= 0) ? 1 : 0 }}">
+<div class="product-card group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col relative hover:z-30 overflow-visible" data-id="{{ product.product_id }}" data-href="{{ dc_card_href }}" data-description="{{ product.description }}" data-model="{{ product.model|default('') }}" data-in-wishlist="{{ product.in_wishlist|default(0) }}" data-rating="{{ product.rating|default(0) }}" data-stock="{{ (product.stock is defined ? product.stock : '')|e('html_attr') }}" data-is-in-stock="{{ product.is_in_stock ? 1 : 0 }}" data-minimum="{{ product.minimum|default(1) }}" data-call-for-price="{{ product.call_for_price ? 1 : 0 }}">
   <div class="relative overflow-hidden aspect-square bg-gray-50 rounded-t-2xl">
     <a href="{{ dc_card_href }}">
       <img src="{{ product.thumb }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -368,7 +368,7 @@
     {% endif %}
     <div class="flex items-end justify-between gap-2">
       <div class="flex items-baseline gap-1 flex-wrap">
-        {% set cfp = (product.call_for_price is defined and product.call_for_price) or ((call_for_price_status is defined and call_for_price_status) and product.price_raw is defined and product.price_raw <= 0) %}
+        {% set cfp = product.call_for_price %}
         {% if cfp %}
           {% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}
           <a href="tel:{{ call_for_price_phone|e('html_attr') }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition shadow-sm">
