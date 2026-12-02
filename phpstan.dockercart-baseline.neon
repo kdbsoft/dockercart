@@ -1,0 +1,727 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \$config of method Dockercart\\Admin\\Autosave\:\:enabled\(\) has invalid type Config\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/admin/autosave.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CartScope\:\:forCustomer\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/cart_scope.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CartScope\:\:read\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/cart_scope.php
+
+		-
+			message: '#^Function modification not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_controllers.php
+
+		-
+			message: '#^Instantiated class Url not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_controllers.php
+
+		-
+			message: '#^PHPDoc tag @var above a method has no effect\.$#'
+			identifier: varTag.misplaced
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_controllers.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CatalogControllers\:\:run\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_controllers.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_language.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CatalogLanguage\:\:all\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_language.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CatalogLanguage\:\:code\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_language.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CatalogLanguage\:\:get\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_language.php
+
+		-
+			message: '#^Function modification not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: upload/system/library/dockercart/api/catalog_loader.php
+
+		-
+			message: '#^Instantiated class Language not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_loader.php
+
+		-
+			message: '#^Instantiated class Template not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_loader.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CatalogLoader\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_loader.php
+
+		-
+			message: '#^Function modification not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_models.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CatalogModels\:\:load\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_models.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CatalogModels\:\:preloadForOrder\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_models.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CatalogModels\:\:totalCodes\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/catalog_models.php
+
+		-
+			message: '#^Access to an undefined property Dockercart\\Api\\Controller\:\:\$config\.$#'
+			identifier: property.notFound
+			count: 2
+			path: upload/system/library/dockercart/api/controller.php
+
+		-
+			message: '#^Access to an undefined property Dockercart\\Api\\Controller\:\:\$registry\.$#'
+			identifier: property.notFound
+			count: 6
+			path: upload/system/library/dockercart/api/controller.php
+
+		-
+			message: '#^Access to an undefined property Dockercart\\Api\\Controller\:\:\$request\.$#'
+			identifier: property.notFound
+			count: 2
+			path: upload/system/library/dockercart/api/controller.php
+
+		-
+			message: '#^Offset ''scopes'' on array\{scopes\: array\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/api/customer_access.php
+
+		-
+			message: '#^Class Registry not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/customer_principal.php
+
+		-
+			message: '#^Method Dockercart\\Api\\CustomerPrincipal\:\:registry\(\) has invalid return type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/customer_principal.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\CustomerPrincipal\:\:setRegistry\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/customer_principal.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Idempotency\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/idempotency.php
+
+		-
+			message: '#^Property Dockercart\\Api\\Context\:\:\$idempotency_header \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: upload/system/library/dockercart/api/idempotency.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Journal\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/journal.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\KeyRepository\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/key_repository.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\LanguageMap\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/language_map.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Payload\\BlogCategory\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/payload/blog_category.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Payload\\BlogPost\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/payload/blog_post.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Payload\\Category\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/payload/category.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Payload\\Manufacturer\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/payload/manufacturer.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Payload\\Product\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/payload/product.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Response\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/response.php
+
+		-
+			message: '#^Offset ''postcode'' on array\{\}\|array\{firstname\?\: array\{''required''\}, lastname\?\: array\{''required''\}, country_id\?\: array\{''unknown or disabled…''\}\}\|array\{firstname\?\: array\{''required''\}, lastname\?\: array\{''required''\}, zone_id\: array\{''does not belong to…''\}\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: upload/system/library/dockercart/api/store_address.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\StoreAddress\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_address.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: upload/system/library/dockercart/api/store_address.php
+
+		-
+			message: '#^Instantiated class DockercartStockReservation not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_cart.php
+
+		-
+			message: '#^Instantiated class ProductConfigurable not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_cart.php
+
+		-
+			message: '#^Method Dockercart\\Api\\StoreCart\:\:cart\(\) has invalid return type Cart\\Cart\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_cart.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\StoreCart\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_cart.php
+
+		-
+			message: '#^Instantiated class DockercartStockReservation not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_catalog.php
+
+		-
+			message: '#^Instantiated class ProductConfigurable not found\.$#'
+			identifier: class.notFound
+			count: 2
+			path: upload/system/library/dockercart/api/store_catalog.php
+
+		-
+			message: '#^Instantiated class ProductPricingCalculator not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_catalog.php
+
+		-
+			message: '#^Method Dockercart\\Api\\StoreCatalog\:\:calculator\(\) has invalid return type ProductPricingCalculator\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_catalog.php
+
+		-
+			message: '#^Parameter \$pc of method Dockercart\\Api\\StoreCatalog\:\:summary\(\) has invalid type ProductConfigurable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_catalog.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\StoreCatalog\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_catalog.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: upload/system/library/dockercart/api/store_catalog.php
+
+		-
+			message: '#^Instantiated class DockercartStockReservation not found\.$#'
+			identifier: class.notFound
+			count: 3
+			path: upload/system/library/dockercart/api/store_checkout.php
+
+		-
+			message: '#^Instantiated class DockercartWarehouse not found\.$#'
+			identifier: class.notFound
+			count: 2
+			path: upload/system/library/dockercart/api/store_checkout.php
+
+		-
+			message: '#^Instantiated class ProductConfigurable not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_checkout.php
+
+		-
+			message: '#^Method Dockercart\\Api\\StoreCheckout\:\:cart\(\) has invalid return type Cart\\Cart\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_checkout.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\StoreCheckout\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_checkout.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: upload/system/library/dockercart/api/store_checkout.php
+
+		-
+			message: '#^Instantiated class DockercartStockReservation not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_methods.php
+
+		-
+			message: '#^Method Dockercart\\Api\\StoreMethods\:\:cart\(\) has invalid return type Cart\\Cart\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_methods.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\StoreMethods\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_methods.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\StoreOrder\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_order.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\StorePayment\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_payment.php
+
+		-
+			message: '#^Method Dockercart\\Api\\StoreTotals\:\:cart\(\) has invalid return type Cart\\Cart\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_totals.php
+
+		-
+			message: '#^Method Dockercart\\Api\\StoreTotals\:\:currency\(\) has invalid return type Cart\\Currency\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_totals.php
+
+		-
+			message: '#^Offset ''code'' on array\{code\: string, title\: string, value\: float\|string, sort_order\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: upload/system/library/dockercart/api/store_totals.php
+
+		-
+			message: '#^Offset ''sort_order'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: upload/system/library/dockercart/api/store_totals.php
+
+		-
+			message: '#^Offset ''sort_order'' on array\{code\: string, title\: string, value\: float\|string, sort_order\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/api/store_totals.php
+
+		-
+			message: '#^Offset ''title'' on array\{code\: string, title\: string, value\: float\|string, sort_order\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/api/store_totals.php
+
+		-
+			message: '#^Offset ''value'' on array\{code\: string, title\: string, value\: float\|string, sort_order\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: upload/system/library/dockercart/api/store_totals.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\StoreTotals\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/store_totals.php
+
+		-
+			message: '#^Method Dockercart\\Api\\Validator\:\:applyRules\(\) never assigns null to &\$failed so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: upload/system/library/dockercart/api/validator.php
+
+		-
+			message: '#^Instantiated class ProductConfigurable not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/variants.php
+
+		-
+			message: '#^Instantiated class ProductPricingCalculator not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/variants.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Api\\Variants\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/api/variants.php
+
+		-
+			message: '#^Parameter \$db of method Dockercart\\Catalog\\AttributeRules\:\:load\(\) has invalid type DB\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/attribute_rules.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Catalog\\AttributeRules\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/attribute_rules.php
+
+		-
+			message: '#^Property Dockercart\\Catalog\\AttributeRules\:\:\$registry is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: upload/system/library/dockercart/catalog/attribute_rules.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: upload/system/library/dockercart/catalog/compare_visibility.php
+
+		-
+			message: '#^Method Dockercart\\Catalog\\Comparison\:\:buildRow\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: upload/system/library/dockercart/catalog/comparison.php
+
+		-
+			message: '#^Offset 2 on array\{non\-empty\-string, non\-empty\-string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/catalog/comparison.php
+
+		-
+			message: '#^PHPDoc tag @var above a method has no effect\.$#'
+			identifier: varTag.misplaced
+			count: 1
+			path: upload/system/library/dockercart/catalog/comparison.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between float and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: upload/system/library/dockercart/catalog/comparison.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between float and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: upload/system/library/dockercart/catalog/comparison.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Catalog\\ContactChannels\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/contact_channels.php
+
+		-
+			message: '#^Call to function is_null\(\) with mixed will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: upload/system/library/dockercart/catalog/price_presenter.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Catalog\\PricePresenter\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/price_presenter.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Catalog\\ProductCards\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/product_cards.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: upload/system/library/dockercart/catalog/product_cards.php
+
+		-
+			message: '#^Offset ''no_similar'' does not exist on array\{payloads\: int, no_attributes\: int, category_off\: int\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/similarity.php
+
+		-
+			message: '#^Offset ''too_few_rows'' does not exist on array\{payloads\: int, no_attributes\: int, category_off\: int\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/similarity.php
+
+		-
+			message: '#^Parameter \$config of method Dockercart\\Catalog\\Similarity\:\:payloadSettings\(\) has invalid type Config\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/similarity.php
+
+		-
+			message: '#^Parameter \$registry of method Dockercart\\Catalog\\Similarity\:\:__construct\(\) has invalid type Registry\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/similarity.php
+
+		-
+			message: '#^Property Dockercart\\Catalog\\Similarity\:\:\$log has unknown class Log as its type\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/similarity.php
+
+		-
+			message: '#^Property Dockercart\\Catalog\\Similarity\:\:\$log is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: upload/system/library/dockercart/catalog/similarity.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: upload/system/library/dockercart/catalog/unit_catalog.php
+
+		-
+			message: '#^Parameter \$db of method Dockercart\\Catalog\\UnitCatalog\:\:allRows\(\) has invalid type DB\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/unit_catalog.php
+
+		-
+			message: '#^Parameter \$db of method Dockercart\\Catalog\\UnitCatalog\:\:load\(\) has invalid type DB\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/catalog/unit_catalog.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: upload/system/library/dockercart/description/sections.php
+
+		-
+			message: '#^Offset ''settings'' on array\{type\: ''features'', settings\: array\{columns\: ''3''\}, rows\: array\{array\{icon\: ''gift''\}, array\{icon\: ''heart''\}, array\{icon\: ''package\-check''\}\}\}\|array\{type\: ''features'', settings\: array\{columns\: ''4''\}, rows\: array\{array\{icon\: ''cpu''\}, array\{icon\: ''zap''\}, array\{icon\: ''battery\-charging''\}, array\{icon\: ''shield\-check''\}\}\|array\{array\{icon\: ''sparkles''\}, array\{icon\: ''zap''\}, array\{icon\: ''shield\-check''\}, array\{icon\: ''gift''\}\}\}\|array\{type\: ''gallery''\|''stats'', settings\: array\{columns\: ''2''\}\|array\{columns\: ''3''\}\|array\{columns\: ''4''\}, rows\: list\{0\: array\{\}, 1\: array\{\}, 2\?\: array\{\}, 3\?\: array\{\}\}\}\|array\{type\: ''statement'', settings\: array\{\}\}\|array\{type\: ''text'', settings\: array\{align\: ''center''\}\}\|array\{type\: ''text_image'', settings\: array\{position\: ''left''\}\|array\{position\: ''right''\}\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/description/sections.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between SimpleXMLElement and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: upload/system/library/dockercart/extension_store.php
+
+		-
+			message: '#^Offset ''mime'' on array\{0\: int\<1, max\>, 1\: int\<1, max\>, 2\: int, 3\: string, mime\: string, channels\?\: int, bits\?\: int\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: upload/system/library/dockercart/image_contrast.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<int\|string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: upload/system/library/dockercart/landing/blocks.php
+
+		-
+			message: '#^Offset ''000''\|''001''\|''010''\|''011''\|''100''\|''101''\|''110''\|''111'' on array\{111\: '''', ''000''\: ''hidden'', 110\: ''lg\:hidden'', 101\: ''md\:hidden lg\:block'', ''011''\: ''hidden md\:block'', 100\: ''md\:hidden'', ''010''\: ''hidden md\:block lg…'', ''001''\: ''hidden md\:hidden lg…''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/landing/blocks.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: upload/system/library/dockercart/landing/blocks.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: upload/system/library/dockercart/landing/blocks.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: upload/system/library/dockercart/landing/blocks.php
+
+		-
+			message: '#^Function utf8_substr not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: upload/system/library/dockercart/landing/text.php
+
+		-
+			message: '#^Instantiated class DockercartLogger not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/licensing.php
+
+		-
+			message: '#^Property DockercartLicensing\:\:\$config is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: upload/system/library/dockercart/licensing.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: upload/system/library/dockercart/licensing.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: upload/system/library/dockercart/manticore_client.php
+
+		-
+			message: '#^Trait DockercartModuleUpdater is used zero times and is not analysed\.$#'
+			identifier: trait.unused
+			count: 1
+			path: upload/system/library/dockercart/module_updater.php
+
+		-
+			message: '#^Function utf8_strlen not found\.$#'
+			identifier: function.notFound
+			count: 6
+			path: upload/system/library/dockercart/product_rules.php
+
+		-
+			message: '#^Property DockercartProductRules\:\:\$registry is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: upload/system/library/dockercart/product_rules.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: upload/system/library/dockercart/roles.php
+
+		-
+			message: '#^Offset ''access'' on array\{access\: array\<string\>, modify\: array\<string\>, capabilities\: array\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/roles.php
+
+		-
+			message: '#^Offset ''capabilities'' on array\{access\: array\<string\>, modify\: array\<string\>, capabilities\: array\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/roles.php
+
+		-
+			message: '#^Offset ''modify'' on array\{access\: array\<string\>, modify\: array\<string\>, capabilities\: array\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: upload/system/library/dockercart/roles.php
+
+		-
+			message: '#^Instantiated class Log not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/webhook/dispatcher.php
+
+		-
+			message: '#^Property Dockercart\\Webhook\\Dispatcher\:\:\$logger has unknown class Log as its type\.$#'
+			identifier: class.notFound
+			count: 1
+			path: upload/system/library/dockercart/webhook/dispatcher.php
+
+		-
+			message: '#^Instantiated class Encryption not found\.$#'
+			identifier: class.notFound
+			count: 2
+			path: upload/system/library/dockercart/webhook/secret.php

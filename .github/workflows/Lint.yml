@@ -74,6 +74,72 @@ jobs:
       - name: Run PHPStan
         run: ./storage/vendor/bin/phpstan analyze -a ./storage/vendor/autoload.php --no-progress --memory-limit=512M
 
+  migration-smoke:
+    name: Migration Smoke (no DB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+
+      - name: SQL migrations must be idempotent and utf8mb4
+        run: |
+          set -e
+          fail=0
+          for f in docker/mysql/migrations/*.sql; do
+            [ -e "$f" ] || continue
+            if grep -qiE '^\s*CREATE\s+TABLE' "$f" && ! grep -qiE 'CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS' "$f"; then
+              echo "NOT IDEMPOTENT (missing IF NOT EXISTS): $f"; fail=1
+            fi
+            if grep -qiE '^\s*ADD\s+(COLUMN|INDEX|KEY|CONSTRAINT)' "$f" && ! grep -qiE 'ADD\s+(COLUMN|INDEX|KEY|CONSTRAINT)\s+IF\s+NOT\s+EXISTS' "$f"; then
+              echo "NOT IDEMPOTENT (missing IF NOT EXISTS): $f"; fail=1
+            fi
+            if grep -qiE '^\s*CREATE\s+TABLE' "$f" && ! grep -qi 'utf8mb4_unicode_ci' "$f"; then
+              echo "MISSING CHARSET utf8mb4_unicode_ci: $f"; fail=1
+            fi
+          done
+          exit $fail
+
+      - name: PHP data migrations lint
+        run: |
+          set -e
+          for f in docker/mysql/migrations/*.php; do
+            [ -e "$f" ] || continue
+            php -l -n "$f"
+          done
+          echo "migration smoke OK"
+
+  phpstan-strict:
+    name: PHPStan Strict (Dockercart libs, level 4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          extensions: mbstring
+
+      - name: Cache Composer & PHPStan
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/composer/files
+            ./.cache
+          key: phpstan-strict-${{ hashFiles('**/composer.lock') }}
+          restore-keys: phpstan-strict-
+
+      - name: Install PHPStan
+        run: composer install --no-interaction
+
+      - name: Run PHPStan (strict)
+        run: ./storage/vendor/bin/phpstan analyze -a ./storage/vendor/autoload.php -c phpstan.dockercart.neon --no-progress --memory-limit=512M
+
   cs-fixer:
     name: Code Style
     runs-on: ubuntu-latest
@@ -136,6 +202,17 @@ jobs:
           docker compose -f docker-compose.traefik.yml config --quiet
           docker compose -f docker-compose.traefik.yml -f docker-compose.traefik.ssl.yml config --quiet
           docker compose -f docker-compose.traefik.yml -f docker-compose.traefik.le.yml config --quiet
+
+      - name: Repo hygiene (no dumps or backups tracked)
+        run: |
+          set -e
+          if git ls-files | grep -E '(\.bak(\..*)?$|\.sql\.bak|init\.sql\.bak)' ; then
+            echo "Tracked backup/dump files found — remove them from git" >&2
+            exit 1
+          fi
+          test -f phpstan.dockercart.neon
+          test -f phpstan.dockercart-baseline.neon
+          echo "hygiene OK"
 
       - name: Compose validation (standalone SSL modes)
         run: |

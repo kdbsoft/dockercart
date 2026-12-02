@@ -1,0 +1,36 @@
+# Stricter gate for new namespaced code only.
+# Legacy OpenCart MVC (magic Registry, Proxy models) stays at level 1 in phpstan.neon
+# and would explode to 1000+ errors at level 2+. This config enforces level 4
+# for upload/system/library/dockercart where code is namespaced, typed and tested.
+# Current findings are frozen in phpstan.dockercart-baseline.neon — new code
+# must be clean, old findings are fixed gradually, then removed from the baseline.
+includes:
+	- phpstan.dockercart-baseline.neon
+services:
+	-
+		class: Tools\PHPStan\RegistryPropertyReflectionExtension
+		tags:
+			- phpstan.broker.propertiesClassReflectionExtension
+parameters:
+	level: 4
+	paths:
+		- ./upload/system/library/dockercart/
+	scanDirectories:
+		- ./upload/system/engine/
+	scanFiles:
+		- ./upload/system/library/response.php
+	excludePaths:
+		- ./storage/vendor/
+	tmpDir: .cache/phpstan-dockercart
+	ignoreErrors:
+		- '#Class Event constructor invoked with 1 parameter, 4-5 required\.#'
+		- '#Constant [A-Z_]+ not found\.#'
+		- '#might not be defined\.#'
+		- '#invoked with \d+ parameters?, \d+ required\.#'
+		- '#Variable .+ in empty\(\) always exists#'
+		- '#is not writable#'
+		- '#unknown class (Registry|Config|Url|Loader|Db|DB|Cache|Session|Request|Response|Document|Language)#'
+		- '#Access to property .+ on an unknown class#'
+		- '#Call to method .+ on an unknown class#'
+		- '#Call to an undefined method Proxy<.+>::.+#'
+	reportUnmatchedIgnoredErrors: false
