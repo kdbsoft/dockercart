@@ -248,7 +248,9 @@ Tailwind utilities so the built output stays in sync.
   `Model` has no `__isset`, so an `isset($this->dockercart_scheduler)` guard
   silently skips the registration — use an `instanceof` check instead.
 - Contract, scoring formula and verification: `docs/guide.md` §28. Rebuild with
-  `docker compose exec -T apache php /var/www/html/bin/dockercart_similar_index.php`.
+  `docker compose exec -T apache php /var/www/html/bin/dockercart_similar_index.php`
+  (the scheduled task is incremental; `--full` forces a whole-catalogue sweep, the
+  admin button does the same above `Similarity::SYNC_LIMIT` in the background).
 
 ## Store settings (`oc_setting`) — save semantics
 

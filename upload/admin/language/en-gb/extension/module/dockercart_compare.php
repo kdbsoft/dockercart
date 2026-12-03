@@ -25,6 +25,16 @@ $_['text_task_missing']      = 'task not registered';
 $_['text_categories']        = 'Per-category switch';
 $_['text_recalc_running']    = 'Rebuilding…';
 $_['text_recalc_done']       = 'Done: %d products, %d pairs, %d blocks in %.2fs.';
+$_['text_last_full']        = 'Last full rebuild';
+$_['text_seconds']          = 's';
+$_['text_mode_full']        = 'full';
+$_['text_mode_incremental'] = 'incremental';
+$_['text_rebuild_progress'] = 'Rebuilding';
+$_['text_recalc_queued']    = 'The rebuild is running in the background: you can leave this page, the card above updates when it finishes.';
+$_['text_recalc_progress']  = 'Rebuilding: %d / %d products…';
+$_['text_recalc_idle']      = 'No rebuild is running.';
+$_['text_recalc_partial']     = 'Partial sweep: products up to #%d of %d are done; the rest continues on the next run.';
+$_['text_sweep_pending']      = 'Unfinished sweep';
 
 // Entry
 $_['entry_schedule']           = 'Rebuild schedule';
@@ -116,6 +126,7 @@ $_['button_recalc']          = 'Rebuild index now';
 // Error
 $_['error_permission']       = 'Warning: You do not have permission to modify the comparison block!';
 $_['error_recalc']           = 'The index rebuild failed. See System → Maintenance → Error Log.';
+$_['error_recalc_start']    = 'Could not start the background rebuild. Check storage/logs/compare-index.log.';
 
 // CSV import errors
 $_['error_import_upload']    = 'The file could not be uploaded.';

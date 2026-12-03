@@ -12,10 +12,22 @@
  *     `oc_dockercart_product_compare` (see Dockercart\Catalog\Comparison),
  *   - and answers the storefront with one indexed SELECT (`forProduct()`).
  *
- * Candidates are bounded (per-product candidate cap, per-batch category
- * partitioning) so a large catalogue degrades into more batches instead of one
- * unbounded self-join. Weights are constants, exactly like Delivery::limits(),
- * so the formula is testable and documented in one place.
+ * Candidates are bounded twice, so a catalogue of 300k products costs a linear
+ * number of bounded queries instead of one quadratic self-join:
+ *
+ *   - `dc_sim_cat_top` keeps the `CANDIDATES` most-viewed products of every
+ *     category; the pair query ranks the union per product, which is exactly
+ *     the set the unbounded category self-join produced (every member of the
+ *     global top-K is inside the top-K of at least one of its categories),
+ *   - products are scored in `BATCH`-sized chunks, so no query ever carries a
+ *     list of the whole catalogue.
+ *
+ * A run is `full` (whole catalogue, weekly), `incremental` (products whose
+ * `date_modified` moved since the previous run) or `product` (one product, from
+ * the admin panel). A heartbeat lock in `oc_setting` keeps two runs apart.
+ *
+ * Weights are constants, exactly like Delivery::limits(), so the formula is
+ * testable and documented in one place.
  *
  * @package    DockerCart
  * @subpackage Library
@@ -44,8 +56,55 @@ final class Similarity {
 
 	public const OUT_OF_STOCK_PENALTY = 0.15;
 
-	/** Candidates considered per product when building pairs. */
+	/**
+	 * Candidates considered per product when building pairs, and the size of the
+	 * per-category pool (`dc_sim_cat_top`) they are drawn from.
+	 */
 	public const CANDIDATES = 300;
+
+	/** Products per scoring batch — bounds every rebuild query and its temp tables. */
+	public const BATCH = 1000;
+
+	/** Products per payload chunk (attribute + similar reads, payload writes). */
+	public const PAYLOAD_CHUNK = 500;
+
+	/** Payload rows per multi-row INSERT. */
+	public const INSERT_CHUNK = 100;
+
+	/**
+	 * `auto` mode rebuilds the whole catalogue when the last full run is older
+	 * than this — behaviour signals and candidate popularity drift, and the
+	 * incremental pass only re-scores changed products.
+	 */
+	public const FULL_REBUILD_DAYS = 7;
+
+	/** A manual "rebuild now" up to this many products runs inside the request. */
+	public const SYNC_LIMIT = 2000;
+
+	/**
+	 * Seconds one invocation may spend before it saves its cursor and stops.
+	 * A catalogue larger than `~150k` products needs more than one nightly run for
+	 * a full sweep, so the sweep resumes on the next run instead of being killed by
+	 * the scheduler (`SCHEDULER_WORKER_TIMEOUT`, 1 h) half-way and starting over.
+	 * 0 disables the budget (CLI with `--budget=0`).
+	 */
+	public const RUN_BUDGET = 1800;
+
+	/** A run that has not updated its heartbeat for this long is considered dead. */
+	public const LOCK_TTL = 900;
+
+	/** `oc_setting` keys this class owns (code `dockercart_compare`). */
+	public const SETTING_STAMP = 'dockercart_compare_index_stamp';
+	public const SETTING_LAST_RUN = 'dockercart_compare_last_run';
+	public const SETTING_LAST_FULL = 'dockercart_compare_last_full';
+	public const SETTING_NEEDS_FULL = 'dockercart_compare_needs_full';
+	public const SETTING_LOCK = 'dockercart_compare_run_lock';
+
+	/** Prefix of the resumable-sweep state (`..._state_full` / `..._state_incremental`). */
+	public const SETTING_STATE = 'dockercart_compare_state_';
+
+	/** Counters a sweep accumulates across its runs (for the admin card). */
+	public const SWEEP_COUNTERS = array('pairs', 'payloads', 'no_attributes', 'no_similar', 'too_few_rows', 'category_off');
 
 	/** Pairs written per product. */
 	public const TOP_N = 12;
@@ -57,18 +116,17 @@ final class Similarity {
 	public const STALE_DAYS = 14;
 
 	/**
-	 * Rows the worker has not refreshed for this many days are deleted at the
-	 * start of a run (a product that vanished from the catalogue, or one whose
-	 * whole category was switched off). Deliberately much shorter than
-	 * `STALE_DAYS`: this is the worker's own garbage collection, not the
-	 * storefront's staleness bound — the storefront falls back to the live build
-	 * for `STALE_DAYS`, while the worker simply removes what two runs should have
-	 * refreshed long ago.
+	 * Rows the worker has not refreshed for this many days are deleted at the end
+	 * of a *full* run — the fallback bound; a sweep that spans several runs deletes
+	 * everything it did not refresh since its own start instead (see
+	 * `cleanupOrphans()`). Deliberately much shorter than `STALE_DAYS`: this is the
+	 * worker's own garbage collection, not the storefront's staleness bound — the
+	 * storefront falls back to the live build for `STALE_DAYS`, while the worker
+	 * simply removes what the sweep should have refreshed. An *incremental* run
+	 * never sweeps: it refreshed a few products and would delete everything it did
+	 * not touch.
 	 */
 	public const CLEANUP_DAYS = 2;
-
-	/** Products per payload-building chunk. */
-	public const PAYLOAD_CHUNK = 150;
 
 	/** @var \DB */
 	private $db;
@@ -159,6 +217,113 @@ final class Similarity {
 		$total += !empty($parts['manual']) ? self::MANUAL_BONUS : 0.0;
 
 		return round(max(0.0, min(1.0, $total)), 4);
+	}
+
+	/**
+	 * Split ids into bounded batches (unique, ordered like the input).
+	 *
+	 * @param array<int, mixed> $ids
+	 * @param int               $size
+	 * @return array<int, array<int, int>>
+	 */
+	public static function batches(array $ids, int $size = self::BATCH): array {
+		$size = max(1, $size);
+		$ids = array_values(array_unique(array_map('intval', $ids)));
+
+		return $ids ? array_chunk($ids, $size) : array();
+	}
+
+	/**
+	 * Normalise the requested run mode.
+	 *
+	 * `auto` is what the scheduler uses: incremental daily, a full sweep once the
+	 * last one is older than `FULL_REBUILD_DAYS` (behaviour signals and candidate
+	 * popularity drift, and an incremental pass only re-scores changed products).
+	 * An unknown value falls back to `auto`, never to "do nothing".
+	 *
+	 * @param string $mode     'auto' | 'full' | 'incremental'
+	 * @param int    $last_full unix stamp of the last successful full run (0 = never)
+	 * @param int    $now
+	 * @return string 'full' | 'incremental'
+	 */
+	public static function resolveMode(string $mode, int $last_full, int $now = 0): string {
+		$mode = strtolower(trim($mode));
+
+		if ($mode === 'full' || $mode === 'incremental') {
+			return $mode;
+		}
+
+		$now = $now ?: time();
+
+		if ($last_full <= 0 || ($now - $last_full) >= self::FULL_REBUILD_DAYS * 86400) {
+			return 'full';
+		}
+
+		return 'incremental';
+	}
+
+	/**
+	 * Group prepared pair rows by product, keeping the first `$limit` of each.
+	 *
+	 * The SQL already ordered every partition (in stock first, then score); this
+	 * only slices it, so one bulk query replaces one `forProduct()` per product
+	 * in the payload phase while keeping the exact storefront order.
+	 *
+	 * @param array<int, array<string, mixed>> $rows
+	 * @param int                              $limit
+	 * @return array<int, array<int, array{product_id:int,score:float,reason:string}>>
+	 */
+	public static function groupPairs(array $rows, int $limit = self::TOP_N): array {
+		$limit = max(1, $limit);
+		$grouped = array();
+
+		foreach ($rows as $row) {
+			$product_id = (int)($row['product_id'] ?? 0);
+			$similar_id = (int)($row['similar_id'] ?? 0);
+
+			if ($product_id <= 0 || $similar_id <= 0 || $similar_id === $product_id) {
+				continue;
+			}
+
+			if (isset($grouped[$product_id]) && count($grouped[$product_id]) >= $limit) {
+				continue;
+			}
+
+			$grouped[$product_id][] = array(
+				'product_id' => $similar_id,
+				'score'      => (float)($row['score'] ?? 0.0),
+				'reason'     => (string)($row['reason'] ?? ''),
+			);
+		}
+
+		return $grouped;
+	}
+
+	/**
+	 * A lock whose heartbeat stopped is dead (a killed worker must not block the
+	 * next run forever). The heartbeat, not the PID, is what is checked: the
+	 * scheduler, the web panel and a CLI rebuild live in different containers.
+	 *
+	 * @param array<string, mixed> $lock
+	 * @param int                  $now
+	 * @return bool
+	 */
+	public static function lockStale(array $lock, int $now = 0): bool {
+		$now = $now ?: time();
+
+		foreach (array('heartbeat', 'started_at') as $key) {
+			if (empty($lock[$key])) {
+				continue;
+			}
+
+			$stamp = strtotime((string)$lock[$key]);
+
+			if ($stamp !== false) {
+				return ($now - $stamp) > self::LOCK_TTL;
+			}
+		}
+
+		return true;
 	}
 
 	/**
@@ -255,14 +420,21 @@ final class Similarity {
 	/**
 	 * Drop the prepared payloads and bump the index stamp.
 	 *
-	 * Used when the module settings change shape (columns/rows/min score): the
-	 * storefront then falls back to the live build — still correct, a few queries
-	 * more — until the worker (or the "rebuild now" button) refills the table.
+	 * Used when the module settings change shape (columns/rows/min score) or a
+	 * category switch / attribute rule changes the row set: the storefront then
+	 * falls back to the live build — still correct, a few queries more — until the
+	 * worker (or the "rebuild now" button) refills the table.
+	 *
+	 * The `needs_full` marker is what makes that refill happen: an incremental run
+	 * only touches products whose `date_modified` moved, so without the marker the
+	 * catalogue would stay payload-less until the next weekly sweep.
 	 *
 	 * @return void
 	 */
 	public function invalidate(): void {
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "dockercart_product_compare`");
+
+		$this->setNeedsFull(true);
 
 		$this->touchStamp();
 	}
@@ -376,8 +548,14 @@ final class Similarity {
 			'too_few_rows'   => 0,
 			'category_off'   => 0,
 			'last_run'       => '',
+			'last_mode'      => '',
+			'last_full'      => '',
 			'last_seconds'   => 0,
 			'stamp'          => $this->stamp(),
+			'running'        => false,
+			'progress'       => array('stage' => '', 'done' => 0, 'total' => 0),
+			'pending'        => array(),
+			'needs_full'     => $this->needsFull(),
 		);
 
 		$pairs = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "dockercart_product_similarity`");
@@ -395,7 +573,7 @@ final class Similarity {
 
 		$stats['no_attributes'] = max(0, $stats['products'] - $stats['indexed']);
 
-		$meta = $this->db->query("SELECT `value` FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'dockercart_compare_last_run' ORDER BY setting_id DESC LIMIT 1");
+		$meta = $this->db->query("SELECT `value` FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = '" . self::SETTING_LAST_RUN . "' ORDER BY setting_id DESC LIMIT 1");
 
 		if ($meta->num_rows) {
 			$decoded = json_decode((string)$meta->row['value'], true);
@@ -409,7 +587,47 @@ final class Similarity {
 				$stats['too_few_rows'] = (int)($decoded['too_few_rows'] ?? 0);
 				$stats['last_seconds'] = (float)($decoded['seconds'] ?? 0);
 				$stats['last_run'] = (string)($decoded['date'] ?? $stats['last_run']);
+				$stats['last_mode'] = (string)($decoded['mode'] ?? '');
 			}
+		}
+
+		$stats['last_full'] = $this->getSetting(self::SETTING_LAST_FULL);
+
+		// A sweep that ran out of time: say so instead of showing an old "last run"
+		// and letting the operator think the index is current.
+		foreach (array('full', 'incremental') as $sweep_mode) {
+			$raw = $this->getSetting($this->stateKey($sweep_mode));
+
+			if ($raw === '') {
+				continue;
+			}
+
+			$state = json_decode($raw, true);
+
+			if (is_array($state)) {
+				$stats['pending'] = array(
+					'mode'       => $sweep_mode,
+					'done'       => (int)($state['done'] ?? $state['cursor'] ?? 0),
+					'total'      => (int)($state['total'] ?? 0),
+					'started_at' => (string)($state['started_at'] ?? ''),
+				);
+
+				break;
+			}
+		}
+
+		// A run in progress, so the panel can say what it is doing instead of
+		// looking frozen (a full sweep of a large catalogue is not instant).
+		$lock = $this->runLock();
+
+		if ($lock !== null && !self::lockStale($lock)) {
+			$stats['running'] = true;
+			$stats['progress'] = array(
+				'stage' => (string)($lock['stage'] ?? ''),
+				'done'  => (int)($lock['done'] ?? 0),
+				'total' => (int)($lock['total'] ?? 0),
+				'mode'  => (string)($lock['mode'] ?? ''),
+			);
 		}
 
 		return $stats;
@@ -422,86 +640,220 @@ final class Similarity {
 	/**
 	 * Rebuild pairs + payloads.
 	 *
-	 * @param array $options product_id (int), languages (int[]), verbose (callable|null)
-	 * @return array<string, mixed> run statistics
+	 * Works in product batches and saves its cursor after each one, so a sweep too
+	 * large for a single invocation (`RUN_BUDGET`) resumes where it stopped instead
+	 * of starting over — a 300k catalogue needs more than one night.
+	 *
+	 * @param array $options product_id (int), mode ('auto'|'full'|'incremental'),
+	 *                       since (Y-m-d H:i:s, incremental start override),
+	 *                       budget (seconds, 0 = no limit), languages (int[]),
+	 *                       verbose (callable|null)
+	 * @return array<string, mixed> run statistics (`skipped` is 'locked' when
+	 *         another rebuild is already running, `incomplete` when the budget ran out)
 	 */
 	public function rebuild(array $options = array()): array {
 		$started = microtime(true);
 		$product_id = (int)($options['product_id'] ?? 0);
 		$verbose = $options['verbose'] ?? null;
+		$budget = max(0, (int)($options['budget'] ?? self::RUN_BUDGET));
+		$settings = self::payloadSettings($this->config);
 
 		$language_id = (int)($this->config->get('config_language_id') ?? 1);
 
 		$stats = array(
+			'mode'          => 'full',
 			'pairs'         => 0,
 			'products'      => 0,
+			'processed'     => 0,
 			'payloads'      => 0,
 			'no_attributes' => 0,
 			'no_similar'    => 0,
 			'too_few_rows'  => 0,
 			'category_off'  => 0,
 			'batches'       => 0,
+			'total'         => 0,
+			'cursor'        => 0,
+			'incomplete'    => false,
 			'seconds'       => 0.0,
+			'skipped'       => '',
 		);
 
-		$this->createHelperTables($language_id);
+		$requested = self::resolveMode((string)($options['mode'] ?? 'auto'), $this->lastFullAt());
 
-		$targets = $this->targetProductIds($product_id);
+		if (!$this->acquireLock($product_id > 0 ? 'product' : $requested)) {
+			$stats['skipped'] = 'locked';
 
-		$stats['products'] = count($targets);
+			$this->say($verbose, 'another rebuild is already running — skipped');
 
-		$this->say($verbose, 'targets: ' . count($targets));
+			return $stats;
+		}
 
-		if ($targets) {
-			$batches = $this->candidateBatches($targets);
-
-			foreach ($batches as $batch) {
-				$stats['batches']++;
-
-				$pairs = $this->scoreBatch($batch);
-				$stats['pairs'] += $pairs;
-
-				$this->say($verbose, 'batch ' . $stats['batches'] . ': ' . count($batch) . ' products, ' . $pairs . ' pairs');
+		try {
+			// Targets first: an idle incremental night is then one cheap query
+			// instead of building the helper tables for nothing.
+			if ($product_id > 0) {
+				$mode = 'product';
+				$since = '';
+				$state = array();
+				$targets = $this->visibleProductIds($product_id);
+			} elseif ($requested === 'incremental' && !$this->needsFull()) {
+				$mode = 'incremental';
+				$since = $this->incrementalSince((string)($options['since'] ?? ''));
+				$state = $this->resumeState($mode, $settings['fingerprint'], $since);
+				$targets = $this->changedProductIds($since, (int)($state['cursor'] ?? 0));
+			} else {
+				// `needsFull()`: the prepared payloads were dropped (shape change,
+				// attribute rule, category switch) and only a full sweep refills
+				// them — an incremental pass would leave the catalogue without a
+				// block until the next weekly run.
+				$mode = 'full';
+				$since = '';
+				$state = $this->resumeState($mode, $settings['fingerprint'], '');
+				$targets = $this->visibleProductIds(0, (int)($state['cursor'] ?? 0));
 			}
 
-			$payload_stats = $this->buildPayloads($targets, $options, $verbose);
+			$sweep_total = (int)($state['total'] ?? count($targets));
+			$already = max(0, $sweep_total - count($targets));
+			$done = $already;
 
-			$stats['payloads'] = $payload_stats['payloads'];
-			$stats['no_attributes'] = $payload_stats['no_attributes'];
-			$stats['no_similar'] = $payload_stats['no_similar'];
-			$stats['too_few_rows'] = $payload_stats['too_few_rows'];
-			$stats['category_off'] = $payload_stats['category_off'];
+			$counters = array();
+
+			foreach (self::SWEEP_COUNTERS as $key) {
+				$counters[$key] = (int)($state['counters'][$key] ?? 0);
+			}
+
+			$sweep = array(
+				'mode'        => $mode,
+				'since'       => $since,
+				'cursor'      => (int)($state['cursor'] ?? 0),
+				'total'       => $sweep_total,
+				'fingerprint' => $settings['fingerprint'],
+				'started_at'  => (string)($state['started_at'] ?? date('Y-m-d H:i:s')),
+				'counters'    => $counters,
+			);
+
+			$stats['mode'] = $mode;
+			$stats['products'] = count($targets);
+			$stats['total'] = $sweep_total;
+
+			$this->say($verbose, 'mode: ' . $mode . ', targets: ' . count($targets)
+				. ($already > 0 ? ' (continuing at product ' . (int)$sweep['cursor'] . ' of ' . $sweep_total . ')' : ''));
+
+			if ($targets) {
+				// Every mode builds the totals: an incremental run keeps the
+				// candidate pool and the weights in step with today's views,
+				// prices and stock — only the pair *set* is narrowed.
+				$this->createHelperTables($language_id);
+
+				// Loaded once per invocation, not per batch: the payload phase would
+				// otherwise re-read the category tree and the unit catalogue for
+				// every 1000 products.
+				$context = array(
+					'settings'   => $settings,
+					'languages'  => !empty($options['languages']) ? array_map('intval', (array)$options['languages']) : $this->activeLanguageIds(),
+					'visibility' => $this->productVisibilityMap(),
+					'rules'      => AttributeRules::load($this->db),
+					'units'      => UnitCatalog::load($this->db),
+				);
+
+				$batches = self::batches($targets, self::BATCH);
+				$last_index = count($batches) - 1;
+
+				foreach ($batches as $index => $batch) {
+					$stats['batches']++;
+
+					$pairs = $this->scoreBatch($batch);
+					$stats['pairs'] += $pairs;
+					$counters['pairs'] += $pairs;
+
+					$payload_stats = $this->buildPayloads($batch, $context, $verbose);
+
+					foreach ($payload_stats as $key => $value) {
+						$stats[$key] += $value;
+						$counters[$key] += $value;
+					}
+
+					$done += count($batch);
+					$sweep['cursor'] = (int)end($batch);
+					$sweep['done'] = $done;
+					$sweep['counters'] = $counters;
+
+					$this->saveState($mode, $sweep);
+					$this->setProgress('pairs', $done, max($sweep_total, $done));
+
+					$this->say($verbose, 'batch ' . $stats['batches'] . ': ' . count($batch) . ' products, ' . $pairs . ' pairs');
+
+					if ($budget > 0 && $index < $last_index && (microtime(true) - $started) >= $budget) {
+						$stats['incomplete'] = true;
+
+						break;
+					}
+				}
+			}
+
+			$stats['cursor'] = (int)$sweep['cursor'];
+			$stats['processed'] = max(0, $done - $already);
+
+			if ($stats['incomplete']) {
+				$this->say($verbose, 'time budget reached — the sweep continues on the next run at product ' . $stats['cursor']);
+			} else {
+				$this->clearState($mode);
+
+				if ($mode === 'full') {
+					// Cleanup runs *after* the rebuild, never before: it drops rows that a
+					// full sweep should already have refreshed, and deleting them up front
+					// made a rebuild that died half-way (a killed CLI run, a request
+					// timeout) leave the storefront without prepared payloads until the
+					// next successful sweep. After a *full* sweep only — an incremental
+					// run must not sweep rows it did not touch.
+					$this->cleanupOrphans($sweep['started_at']);
+					$this->setLastFull();
+					$this->setNeedsFull(false);
+				}
+
+				// Bump the index version only when something actually changed: an idle
+				// incremental night must not flush every storefront block cache.
+				if ($mode === 'product' || $targets || $mode === 'full') {
+					$this->touchStamp();
+				}
+
+				// A single-product rebuild is not a catalogue run: recording it would
+				// overwrite the last-run card (and the incremental `since` window)
+				// with "1 product".
+				if ($mode !== 'product') {
+					$counters['mode'] = $mode;
+					$counters['products'] = $sweep_total;
+					$counters['seconds'] = round(microtime(true) - $started, 2);
+					$counters['sweep_started'] = $sweep['started_at'];
+
+					$this->recordRun($counters);
+				}
+			}
+		} finally {
+			$this->releaseLock();
 		}
 
 		$stats['seconds'] = round(microtime(true) - $started, 2);
-
-		// Cleanup runs *after* the rebuild, not before: it drops rows that two
-		// runs should already have refreshed, and deleting them up front made a
-		// rebuild that died half-way (a timeout on the admin's «Rebuild now», a
-		// killed CLI run) leave the storefront without prepared payloads until
-		// the next successful run. Everything written by this run carries NOW(),
-		// so it can never be swept by its own cleanup.
-		$this->cleanupOrphans();
-
-		$this->touchStamp();
-		$this->recordRun($stats);
 
 		return $stats;
 	}
 
 	/**
-	 * Visible product ids of the default store.
+	 * Visible product ids of the default store, after a sweep cursor.
 	 *
 	 * @param int $product_id 0 = all
+	 * @param int $after      only ids greater than this (resumed sweep)
 	 * @return array<int, int>
 	 */
-	private function targetProductIds(int $product_id): array {
+	private function visibleProductIds(int $product_id, int $after = 0): array {
 		$sql = "SELECT p.product_id FROM `" . DB_PREFIX . "product` p
 			JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '0')
 			WHERE p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0'";
 
 		if ($product_id > 0) {
 			$sql .= " AND p.product_id = '" . $product_id . "'";
+		} elseif ($after > 0) {
+			$sql .= " AND p.product_id > '" . $after . "'";
 		}
 
 		$sql .= " ORDER BY p.product_id ASC";
@@ -516,54 +868,314 @@ final class Similarity {
 	}
 
 	/**
-	 * Split targets into batches: one global batch for a small catalogue,
-	 * otherwise one batch per category so the pair self-join stays bounded.
+	 * Products an incremental run has to re-score.
 	 *
-	 * @param array<int, int> $targets
-	 * @return array<int, array<int, int>>
+	 * `oc_product.date_modified` is the one signal every writer bumps — the
+	 * product form, the warehouse (stock moves) and the admin REST API — so it
+	 * catches edits, new products, restocks and link changes without a dirty
+	 * queue to maintain. Behaviour signals of *unchanged* products drift until
+	 * the next full sweep (`FULL_REBUILD_DAYS`); that is the accepted trade-off.
+	 *
+	 * @param string $since 'Y-m-d H:i:s'
+	 * @param int    $after resumed sweep cursor
+	 * @return array<int, int>
 	 */
-	private function candidateBatches(array $targets): array {
-		if (count($targets) <= self::CANDIDATES) {
-			return array($targets);
+	private function changedProductIds(string $since, int $after = 0): array {
+		$sql = "SELECT p.product_id FROM `" . DB_PREFIX . "product` p
+			 JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '0')
+			 WHERE p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0'
+			   AND p.date_modified >= '" . $this->db->escape($since) . "'";
+
+		if ($after > 0) {
+			$sql .= " AND p.product_id > '" . $after . "'";
 		}
 
-		$in = implode(',', array_map('intval', $targets));
+		$sql .= " ORDER BY p.product_id ASC";
 
-		$query = $this->db->query(
-			"SELECT p2c.category_id, COUNT(*) AS total
-			 FROM `" . DB_PREFIX . "product_to_category` p2c
-			 JOIN `" . DB_PREFIX . "category` c ON (c.category_id = p2c.category_id)
-			 WHERE p2c.product_id IN (" . $in . ")
-			 GROUP BY p2c.category_id
-			 HAVING total > 1
-			 ORDER BY total DESC, p2c.category_id ASC"
+		$ids = array();
+
+		foreach ($this->db->query($sql)->rows as $row) {
+			$ids[] = (int)$row['product_id'];
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Lower bound of an incremental run: the start of the previous run minus a
+	 * safety window, so a product edited *while* that run was executing cannot
+	 * fall between two runs.
+	 *
+	 * @param string $override `--since=` / options['since']
+	 * @return string 'Y-m-d H:i:s'
+	 */
+	private function incrementalSince(string $override = ''): string {
+		$override = trim($override);
+
+		if ($override !== '' && strtotime($override) !== false) {
+			return date('Y-m-d H:i:s', (int)strtotime($override));
+		}
+
+		$last = $this->lastRunStats();
+		$end = strtotime((string)($last['sweep_started'] ?? $last['date'] ?? ''));
+
+		if ($end === false) {
+			// No previous run to lean on: the oldest possible stamp turns this
+			// into the full sweep a first run has to be.
+			return '1970-01-01 00:00:00';
+		}
+
+		$margin = max(3600, (int)($last['seconds'] ?? 0) + 300);
+
+		return date('Y-m-d H:i:s', $end - $margin);
+	}
+
+	// ────────────────────────────────────────────────────────────
+	//  Run lock / run bookkeeping (`oc_setting`, code dockercart_compare)
+	// ────────────────────────────────────────────────────────────
+
+	/**
+	 * Current run lock, or null when no rebuild is running.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public function runLock() {
+		$value = $this->getSetting(self::SETTING_LOCK);
+
+		if ($value === '') {
+			return null;
+		}
+
+		$decoded = json_decode($value, true);
+
+		return is_array($decoded) ? $decoded : null;
+	}
+
+	/**
+	 * @param string $mode
+	 * @return bool true when this process owns the lock
+	 */
+	private function acquireLock(string $mode): bool {
+		$lock = $this->runLock();
+
+		if ($lock !== null && !self::lockStale($lock)) {
+			return false;
+		}
+
+		$this->writeLock(array(
+			'pid'        => function_exists('getmypid') ? (int)getmypid() : 0,
+			'mode'       => $mode,
+			'stage'      => 'start',
+			'done'       => 0,
+			'total'      => 0,
+			'started_at' => date('Y-m-d H:i:s'),
+			'heartbeat'  => date('Y-m-d H:i:s'),
+		));
+
+		return true;
+	}
+
+	/**
+	 * Heartbeat + progress, so the admin panel can show what is running and a
+	 * killed worker becomes stealable instead of blocking every later run.
+	 *
+	 * @param string $stage pairs | payloads
+	 * @param int    $done
+	 * @param int    $total
+	 * @return void
+	 */
+	private function setProgress(string $stage, int $done, int $total): void {
+		$lock = $this->runLock();
+
+		if ($lock === null) {
+			return;
+		}
+
+		$lock['stage'] = $stage;
+		$lock['done'] = max(0, $done);
+		$lock['total'] = max(0, $total);
+		$lock['heartbeat'] = date('Y-m-d H:i:s');
+
+		$this->writeLock($lock);
+	}
+
+	/**
+	 * @param array<string, mixed> $lock
+	 * @return void
+	 */
+	private function writeLock(array $lock): void {
+		$this->setSetting(self::SETTING_LOCK, (string)json_encode($lock, JSON_UNESCAPED_UNICODE));
+	}
+
+	/**
+	 * @return void
+	 */
+	private function releaseLock(): void {
+		$this->deleteSetting(self::SETTING_LOCK);
+	}
+
+	/**
+	 * Saved cursor of an unfinished sweep (`full` / `incremental`).
+	 *
+	 * A resume is only valid for the same mode, the same payload shape (a changed
+	 * columns/rows/score setting rebuilds every payload) and, for an incremental
+	 * sweep, the same `since` window — otherwise the state is stale and the sweep
+	 * starts over.
+	 *
+	 * @param string $mode        full | incremental
+	 * @param string $fingerprint payload-settings fingerprint
+	 * @param string $since       incremental lower bound ('' for a full sweep)
+	 * @return array<string, mixed>
+	 */
+	private function resumeState(string $mode, string $fingerprint, string $since): array {
+		$raw = $this->getSetting($this->stateKey($mode));
+
+		if ($raw === '') {
+			return array();
+		}
+
+		$state = json_decode($raw, true);
+
+		if (!is_array($state) || (string)($state['fingerprint'] ?? '') !== $fingerprint) {
+			return array();
+		}
+
+		if ($mode === 'incremental' && (string)($state['since'] ?? '') !== $since) {
+			return array();
+		}
+
+		return $state;
+	}
+
+	/**
+	 * @param string               $mode
+	 * @param array<string, mixed> $state
+	 * @return void
+	 */
+	private function saveState(string $mode, array $state): void {
+		if ($mode !== 'full' && $mode !== 'incremental') {
+			// A single-product rebuild is not a sweep: no cursor to resume.
+			return;
+		}
+
+		$this->setSetting($this->stateKey($mode), (string)json_encode($state, JSON_UNESCAPED_UNICODE));
+	}
+
+	/**
+	 * @param string $mode
+	 * @return void
+	 */
+	private function clearState(string $mode): void {
+		if ($mode !== 'full' && $mode !== 'incremental') {
+			return;
+		}
+
+		$this->deleteSetting($this->stateKey($mode));
+	}
+
+	/**
+	 * @param string $mode
+	 * @return string
+	 */
+	private function stateKey(string $mode): string {
+		return self::SETTING_STATE . $mode;
+	}
+
+	/**
+	 * Unix stamp of the last successful full run (0 = never).
+	 *
+	 * @return int
+	 */
+	private function lastFullAt(): int {
+		$stamp = strtotime($this->getSetting(self::SETTING_LAST_FULL));
+
+		return $stamp === false ? 0 : (int)$stamp;
+	}
+
+	/**
+	 * @return void
+	 */
+	private function setLastFull(): void {
+		$this->setSetting(self::SETTING_LAST_FULL, date('Y-m-d H:i:s'));
+	}
+
+	/**
+	 * True when the prepared payloads were dropped and only a full sweep can
+	 * refill them.
+	 *
+	 * @return bool
+	 */
+	public function needsFull(): bool {
+		return $this->getSetting(self::SETTING_NEEDS_FULL) === '1';
+	}
+
+	/**
+	 * @param bool $needs
+	 * @return void
+	 */
+	private function setNeedsFull(bool $needs): void {
+		$this->setSetting(self::SETTING_NEEDS_FULL, $needs ? '1' : '0');
+	}
+
+	/**
+	 * Last run summary (`recordRun()` JSON), or an empty array.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function lastRunStats(): array {
+		$decoded = json_decode($this->getSetting(self::SETTING_LAST_RUN), true);
+
+		return is_array($decoded) ? $decoded : array();
+	}
+
+	/**
+	 * One setting row of this module (`oc_setting` has no unique key on
+	 * (store_id, key), so every write covers all duplicate rows).
+	 *
+	 * @param string $key
+	 * @param string $value
+	 * @return void
+	 */
+	private function setSetting(string $key, string $value): void {
+		$this->db->query(
+			"UPDATE `" . DB_PREFIX . "setting` SET `value` = '" . $this->db->escape($value) . "', `code` = 'dockercart_compare' WHERE store_id = '0' AND `key` = '" . $this->db->escape($key) . "'"
 		);
 
-		$batches = array();
-
-		foreach ($query->rows as $row) {
-			$category_id = (int)$row['category_id'];
-
-			$products = $this->db->query(
-				"SELECT p2c.product_id FROM `" . DB_PREFIX . "product_to_category` p2c WHERE p2c.category_id = '" . $category_id . "' AND p2c.product_id IN (" . $in . ")"
+		if ($this->db->countAffected() === 0) {
+			$this->db->query(
+				"INSERT INTO `" . DB_PREFIX . "setting` (store_id, `code`, `key`, `value`, serialized)
+				 SELECT '0', 'dockercart_compare', '" . $this->db->escape($key) . "', '" . $this->db->escape($value) . "', '0'
+				 WHERE NOT EXISTS (SELECT 1 FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = '" . $this->db->escape($key) . "')"
 			);
-
-			$batch = array();
-
-			foreach ($products->rows as $product) {
-				$batch[] = (int)$product['product_id'];
-			}
-
-			$batch = array_values(array_unique($batch));
-
-			if (count($batch) > 1) {
-				$batches[] = $batch;
-			}
 		}
 
-		// Products without a category never share a category — no candidates.
-		return $batches;
+		$this->config->set($key, $value);
 	}
+
+	/**
+	 * Newest value of one module setting ('' when absent).
+	 *
+	 * @param string $key
+	 * @return string
+	 */
+	private function getSetting(string $key): string {
+		$query = $this->db->query(
+			"SELECT `value` FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = '" . $this->db->escape($key) . "' ORDER BY setting_id DESC LIMIT 1"
+		);
+
+		return $query->num_rows ? (string)$query->row['value'] : '';
+	}
+
+	/**
+	 * @param string $key
+	 * @return void
+	 */
+	private function deleteSetting(string $key): void {
+		$this->db->query(
+			"DELETE FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = '" . $this->db->escape($key) . "'"
+		);
+	}
+
 
 	/**
 	 * Score every candidate pair of one batch and write the top-N pairs of each
@@ -575,19 +1187,20 @@ final class Similarity {
 	private function scoreBatch(array $batch): int {
 		$in = implode(',', array_map('intval', $batch));
 
-		foreach (array('dc_sim_pairs', 'dc_sim_spec', 'dc_sim_view', 'dc_sim_order', 'dc_sim_cat') as $table) {
-			$this->db->query("DELETE FROM `" . $table . "`");
+		// TRUNCATE, not DELETE: a temporary InnoDB table keeps the space a DELETE
+		// freed, so 100 batches of 300k rows grew `ibtmp1` into gigabytes. Truncate
+		// drops and recreates the tablespace.
+		foreach (array('dc_sim_pairs', 'dc_sim_spec', 'dc_sim_view', 'dc_sim_order', 'dc_sim_cat', 'dc_sim_top') as $table) {
+			$this->db->query("TRUNCATE TABLE `" . $table . "`");
 		}
 
 		$this->db->query(
 			"INSERT IGNORE INTO `dc_sim_pairs` (product_id, similar_id)
 			 SELECT product_id, similar_id FROM (
-				SELECT a.product_id, b.product_id AS similar_id,
-				       ROW_NUMBER() OVER (PARTITION BY a.product_id ORDER BY t.view_total DESC, t.product_id ASC) AS rn
+				SELECT a.product_id, tc.product_id AS similar_id,
+				       ROW_NUMBER() OVER (PARTITION BY a.product_id ORDER BY tc.view_total DESC, tc.product_id ASC) AS rn
 				FROM `" . DB_PREFIX . "product_to_category` a
-				JOIN `" . DB_PREFIX . "product_to_category` b ON (b.category_id = a.category_id AND b.product_id <> a.product_id)
-				JOIN `dc_sim_totals` t ON (t.product_id = b.product_id)
-				JOIN `dc_sim_totals` own ON (own.product_id = a.product_id)
+				JOIN `dc_sim_cat_top` tc ON (tc.category_id = a.category_id AND tc.product_id <> a.product_id)
 				WHERE a.product_id IN (" . $in . ")
 			 ) ranked
 			 WHERE ranked.rn <= " . self::CANDIDATES
@@ -611,18 +1224,16 @@ final class Similarity {
 
 		$this->db->query(
 			"INSERT IGNORE INTO `dc_sim_spec` (product_id, similar_id, shared)
-			 SELECT p.product_id, p.similar_id,
-			        COUNT(DISTINCT CONCAT(pa1.attribute_id, '|', LOWER(TRIM(pa1.text)))) AS shared
+			 SELECT STRAIGHT_JOIN p.product_id, p.similar_id, COUNT(*) AS shared
 			 FROM `dc_sim_pairs` p
-			 JOIN `" . DB_PREFIX . "product_attribute` pa1 ON (pa1.product_id = p.product_id AND pa1.language_id = '" . $language_id . "')
-			 JOIN `" . DB_PREFIX . "product_attribute` pa2 ON (pa2.product_id = p.similar_id AND pa2.language_id = '" . $language_id . "'
-			      AND pa2.attribute_id = pa1.attribute_id AND LOWER(TRIM(pa2.text)) = LOWER(TRIM(pa1.text)))
+			 JOIN `dc_sim_attr` pa1 ON (pa1.product_id = p.product_id)
+			 JOIN `dc_sim_attr` pa2 ON (pa2.product_id = p.similar_id AND pa2.attribute_id = pa1.attribute_id AND pa2.fingerprint = pa1.fingerprint)
 			 GROUP BY p.product_id, p.similar_id"
 		);
 
 		$this->db->query(
 			"INSERT IGNORE INTO `dc_sim_cat` (product_id, similar_id, shared)
-			 SELECT p.product_id, p.similar_id, COUNT(DISTINCT c2.category_id) AS shared
+			 SELECT STRAIGHT_JOIN p.product_id, p.similar_id, COUNT(*) AS shared
 			 FROM `dc_sim_pairs` p
 			 JOIN `" . DB_PREFIX . "product_to_category` c1 ON (c1.product_id = p.product_id)
 			 JOIN `" . DB_PREFIX . "product_to_category` c2 ON (c2.product_id = p.similar_id AND c2.category_id = c1.category_id)
@@ -631,7 +1242,7 @@ final class Similarity {
 
 		$this->db->query(
 			"INSERT IGNORE INTO `dc_sim_view` (product_id, similar_id, shared)
-			 SELECT p.product_id, p.similar_id, COUNT(*) AS shared
+			 SELECT STRAIGHT_JOIN p.product_id, p.similar_id, COUNT(*) AS shared
 			 FROM `dc_sim_pairs` p
 			 JOIN `dc_sim_viewer` v1 ON (v1.product_id = p.product_id)
 			 JOIN `dc_sim_viewer` v2 ON (v2.viewer_key = v1.viewer_key AND v2.product_id = p.similar_id)
@@ -640,7 +1251,7 @@ final class Similarity {
 
 		$this->db->query(
 			"INSERT IGNORE INTO `dc_sim_order` (product_id, similar_id, shared)
-			 SELECT p.product_id, p.similar_id, COUNT(*) AS shared
+			 SELECT STRAIGHT_JOIN p.product_id, p.similar_id, COUNT(*) AS shared
 			 FROM `dc_sim_pairs` p
 			 JOIN `dc_sim_ordered` o1 ON (o1.product_id = p.product_id)
 			 JOIN `dc_sim_ordered` o2 ON (o2.order_id = o1.order_id AND o2.product_id = p.similar_id)
@@ -685,7 +1296,7 @@ final class Similarity {
 		END";
 
 		$components = "
-			SELECT p.product_id, p.similar_id,
+			SELECT STRAIGHT_JOIN p.product_id, p.similar_id,
 			       " . $spec_expr . " AS spec_score,
 			       " . $price_expr . " AS price_score,
 			       " . $brand_expr . " AS brand_score,
@@ -704,9 +1315,8 @@ final class Similarity {
 
 		// Stage the winners first: an INSERT..SELECT ... ON DUPLICATE KEY UPDATE
 		// counts updated rows twice, so the staged table is also what makes the
-		// run statistics truthful.
-		$this->db->query("DELETE FROM `dc_sim_top`");
-
+		// run statistics truthful. (`dc_sim_top` was truncated with the other
+		// staging tables at the start of the batch.)
 		$this->db->query(
 			"INSERT INTO `dc_sim_top`
 				(product_id, similar_id, score, spec_score, price_score, brand_score, co_view, co_purchase, reason)
@@ -750,34 +1360,52 @@ final class Similarity {
 	 * @param callable|null   $verbose
 	 * @return array{payloads:int,no_attributes:int,category_off:int}
 	 */
-	private function buildPayloads(array $targets, array $options, $verbose): array {
+	/**
+	 * Build the per-language comparison payloads for one batch of products.
+	 *
+	 * Called once per scored batch (not once per run) so a sweep can stop at any
+	 * batch boundary and resume: the products already scored have their payload
+	 * written, and nothing is rebuilt twice.
+	 *
+	 * @param array<int, int>      $targets
+	 * @param array<string, mixed> $context settings, languages, visibility, rules, units
+	 * @param callable|null        $verbose
+	 * @return array<string, int>
+	 */
+	private function buildPayloads(array $targets, array $context, $verbose): array {
 		$stats = array('payloads' => 0, 'no_attributes' => 0, 'no_similar' => 0, 'too_few_rows' => 0, 'category_off' => 0);
 
-		$languages = !empty($options['languages']) ? array_map('intval', (array)$options['languages']) : $this->activeLanguageIds();
-
-		$payload_settings = self::payloadSettings($this->config);
+		$payload_settings = $context['settings'];
+		$languages = $context['languages'];
+		$visibility = $context['visibility'];
 
 		$min_score = (float)$payload_settings['min_score'];
 		$visible_rows = (int)$payload_settings['rows'];
 		$columns_limit = (int)$payload_settings['columns'];
 
-		$visibility = $this->productVisibilityMap();
+		// Comparison rules (`oc_attribute.compare_direction`) and the unit
+		// catalogue are read once per invocation (`rebuild()` builds the context):
+		// the storefront's live fallback reads the very same maps, so a hidden or
+		// "bigger is better" attribute behaves identically in both paths.
+		$rules = $context['rules'];
+		$units = $context['units'];
 
-		// Comparison rules (`oc_attribute.compare_direction`) are loaded once per
-		// run, not per product: the storefront's live fallback reads the very same
-		// map, so a hidden or "bigger is better" attribute behaves identically in
-		// both paths.
-		$rules = AttributeRules::load($this->db);
-
-		// One read of the editable unit catalogue for the whole payload run:
-		// every language/product must use the same factors and spellings.
-		$units = UnitCatalog::load($this->db);
+		$total_targets = count($targets);
+		$done_targets = 0;
 
 		foreach (array_chunk($targets, self::PAYLOAD_CHUNK) as $chunk) {
-			$modified = $this->productModifiedAt(array_map('intval', $chunk));
+			$chunk = array_map('intval', $chunk);
+			$done_targets += count($chunk);
+
+			$modified = $this->productModifiedAt($chunk);
+
+			// One prepared-pairs read per chunk (the storefront order, sliced per
+			// product) instead of one `forProduct()` per product: 300k products ×
+			// 3 languages used to be 900k round trips on their own.
+			$similar_map = $this->similarMap($chunk, $columns_limit, $min_score);
 
 			foreach ($languages as $language_id) {
-				$attributes = $this->attributesByProduct(array_map('intval', $chunk), (int)$language_id);
+				$attributes = $this->attributesByProduct($chunk, (int)$language_id);
 				$payloads = array();
 
 				foreach ($chunk as $product_id) {
@@ -795,7 +1423,7 @@ final class Similarity {
 						continue;
 					}
 
-					$similars = $this->forProduct($product_id, $columns_limit, $min_score);
+					$similars = $similar_map[$product_id] ?? array();
 
 					$column_ids = array();
 
@@ -848,17 +1476,25 @@ final class Similarity {
 					);
 				}
 
-				foreach ($payloads as $row) {
+				// One multi-row INSERT per `INSERT_CHUNK` payloads: a statement per
+				// product was a round trip per product × language.
+				foreach (array_chunk($payloads, self::INSERT_CHUNK) as $rows) {
+					$values = array();
+
+					foreach ($rows as $row) {
+						$values[] = "('" . (int)$row['product_id'] . "', '" . (int)$row['language_id'] . "',
+							'" . $this->db->escape($row['payload']) . "', '" . (int)$row['rows_total'] . "', 'index', NOW())";
+
+						$stats['payloads']++;
+					}
+
 					$this->db->query(
 						"INSERT INTO `" . DB_PREFIX . "dockercart_product_compare`
 							(product_id, language_id, payload, rows_total, source, date_modified)
-						 VALUES ('" . (int)$row['product_id'] . "', '" . (int)$row['language_id'] . "',
-							'" . $this->db->escape($row['payload']) . "', '" . (int)$row['rows_total'] . "', 'index', NOW())
+						 VALUES " . implode(',', $values) . "
 						 ON DUPLICATE KEY UPDATE
 							payload = VALUES(payload), rows_total = VALUES(rows_total), source = 'index', date_modified = NOW()"
 					);
-
-					$stats['payloads']++;
 				}
 
 				// Products of this chunk that produced no payload must not keep a
@@ -887,6 +1523,8 @@ final class Similarity {
 				}
 			}
 
+			$this->setProgress('payloads', $done_targets, $total_targets);
+
 			$this->say($verbose, 'payloads: ' . $stats['payloads'] . ' (no attributes: ' . $stats['no_attributes']
 				. ', no similar products: ' . $stats['no_similar']
 				. ', too few comparable rows: ' . $stats['too_few_rows']
@@ -894,6 +1532,46 @@ final class Similarity {
 		}
 
 		return $stats;
+	}
+
+	/**
+	 * Prepared pairs for a whole chunk of products, grouped per product and
+	 * sliced to `$limit` each.
+	 *
+	 * Same filters and order as `forProduct()` (the storefront's own query), so a
+	 * prepared payload and a live fallback still rank identically.
+	 *
+	 * @param array<int, int> $product_ids
+	 * @param int             $limit
+	 * @param float           $min_score
+	 * @return array<int, array<int, array{product_id:int,score:float,reason:string}>>
+	 */
+	private function similarMap(array $product_ids, int $limit, float $min_score): array {
+		if (!$product_ids) {
+			return array();
+		}
+
+		$store_id = (int)($this->config->get('config_store_id') ?? 0);
+		$limit = max(1, $limit);
+
+		$query = $this->db->query(
+			"SELECT product_id, similar_id, score, reason FROM (
+				SELECT s.product_id, s.similar_id, s.score, s.reason,
+				       ROW_NUMBER() OVER (
+						PARTITION BY s.product_id
+						ORDER BY (p.quantity <= 0 AND p.preorder = '0') ASC, s.score DESC, s.similar_id ASC
+				       ) AS rn
+				FROM `" . DB_PREFIX . "dockercart_product_similarity` s
+				JOIN `" . DB_PREFIX . "product` p ON (p.product_id = s.similar_id AND p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0')
+				JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = s.similar_id AND p2s.store_id = '" . $store_id . "')
+				WHERE s.product_id IN (" . implode(',', array_map('intval', $product_ids)) . ")
+				  AND s.score >= '" . (float)max(0.0, min(1.0, $min_score)) . "'
+				  AND s.similar_id <> s.product_id
+			 ) ranked
+			 WHERE ranked.rn <= " . $limit
+		);
+
+		return self::groupPairs($query->rows, $limit);
 	}
 
 	/**
@@ -1095,23 +1773,91 @@ final class Similarity {
 			 ON DUPLICATE KEY UPDATE base_price = VALUES(base_price)"
 		);
 
+		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_agg`");
+		$this->db->query("CREATE TEMPORARY TABLE `dc_sim_agg` (product_id INT NOT NULL, total INT NOT NULL DEFAULT 0, PRIMARY KEY (product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+		// Normalised spec fingerprints, built once per run. The pair × attribute
+		// join used to read `oc_product_attribute.text` (MEDIUMTEXT) for every
+		// candidate pair and de-duplicate it with COUNT(DISTINCT CONCAT(...)) —
+		// a temp table and a sort per pair group, ~40% of the whole run. One row
+		// per (product, attribute) is guaranteed by the table's primary key, so
+		// the shared count is a plain COUNT(*), and the join is index-only.
+		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_attr`");
 		$this->db->query(
-			"UPDATE `dc_sim_totals` t
-			 SET t.spec_total = COALESCE((
-				SELECT COUNT(DISTINCT CONCAT(pa.attribute_id, '|', LOWER(TRIM(pa.text))))
-				FROM `" . DB_PREFIX . "product_attribute` pa
-				WHERE pa.product_id = t.product_id AND pa.language_id = '" . (int)$language_id . "'
-			 ), 0)"
+			"CREATE TEMPORARY TABLE `dc_sim_attr` (
+				product_id INT NOT NULL,
+				attribute_id INT NOT NULL,
+				fingerprint BIGINT UNSIGNED NOT NULL DEFAULT 0,
+				PRIMARY KEY (product_id, attribute_id)
+			 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+		);
+		$this->db->query(
+			"INSERT INTO `dc_sim_attr` (product_id, attribute_id, fingerprint)
+			 SELECT pa.product_id, pa.attribute_id, CRC32(CONCAT(pa.attribute_id, '|', LOWER(TRIM(pa.text))))
+			 FROM `" . DB_PREFIX . "product_attribute` pa
+			 WHERE pa.language_id = '" . (int)$language_id . "'"
+		);
+
+		$this->db->query(
+			"INSERT INTO `dc_sim_agg` (product_id, total)
+			 SELECT a.product_id, COUNT(*) FROM `dc_sim_attr` a GROUP BY a.product_id"
 		);
 
 		$this->db->query(
 			"UPDATE `dc_sim_totals` t
-			 SET t.view_total = COALESCE((SELECT COUNT(DISTINCT v.viewer_key) FROM `dc_sim_viewer` v WHERE v.product_id = t.product_id), 0)"
+			 JOIN `dc_sim_agg` a ON (a.product_id = t.product_id)
+			 SET t.spec_total = a.total"
 		);
 
+		$this->db->query("DELETE FROM `dc_sim_agg`");
+		$this->db->query(
+			"INSERT INTO `dc_sim_agg` (product_id, total)
+			 SELECT v.product_id, COUNT(DISTINCT v.viewer_key) FROM `dc_sim_viewer` v GROUP BY v.product_id"
+		);
 		$this->db->query(
 			"UPDATE `dc_sim_totals` t
-			 SET t.order_total = COALESCE((SELECT COUNT(DISTINCT o.order_id) FROM `dc_sim_ordered` o WHERE o.product_id = t.product_id), 0)"
+			 JOIN `dc_sim_agg` a ON (a.product_id = t.product_id)
+			 SET t.view_total = a.total"
+		);
+
+		$this->db->query("DELETE FROM `dc_sim_agg`");
+		$this->db->query(
+			"INSERT INTO `dc_sim_agg` (product_id, total)
+			 SELECT o.product_id, COUNT(DISTINCT o.order_id) FROM `dc_sim_ordered` o GROUP BY o.product_id"
+		);
+		$this->db->query(
+			"UPDATE `dc_sim_totals` t
+			 JOIN `dc_sim_agg` a ON (a.product_id = t.product_id)
+			 SET t.order_total = a.total"
+		);
+
+		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_agg`");
+
+		// Candidate pool: the `CANDIDATES` most-viewed products of every category.
+		// Ranking candidates by views is exactly what the old category self-join
+		// did *after* materialising every pair, so the pool keeps the result set
+		// identical (a product outside the top-K of every one of its categories
+		// cannot be in the global top-K of their union) while the join shrinks
+		// from O(category²) to O(category × K).
+		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_cat_top`");
+		$this->db->query(
+			"CREATE TEMPORARY TABLE `dc_sim_cat_top` (
+				category_id INT NOT NULL,
+				product_id INT NOT NULL,
+				view_total INT NOT NULL DEFAULT 0,
+				PRIMARY KEY (category_id, product_id),
+				KEY idx_view (category_id, view_total)
+			 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+		);
+		$this->db->query(
+			"INSERT INTO `dc_sim_cat_top` (category_id, product_id, view_total)
+			 SELECT category_id, product_id, view_total FROM (
+				SELECT p2c.category_id, p2c.product_id, t.view_total,
+				       ROW_NUMBER() OVER (PARTITION BY p2c.category_id ORDER BY t.view_total DESC, p2c.product_id ASC) AS rn
+				FROM `" . DB_PREFIX . "product_to_category` p2c
+				JOIN `dc_sim_totals` t ON (t.product_id = p2c.product_id)
+			 ) ranked
+			 WHERE ranked.rn <= " . self::CANDIDATES
 		);
 
 		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_manual`");
@@ -1143,23 +1889,46 @@ final class Similarity {
 
 	/**
 	 * Drop pairs that point at products which no longer exist / are no longer
-	 * visible, and rows nobody refreshed for two runs.
+	 * visible, and rows nobody refreshed for `CLEANUP_DAYS`.
+	 *
+	 * Only a full run calls this (see `rebuild()`): the sweep is only safe when
+	 * every row was just refreshed.
 	 *
 	 * @return void
 	 */
-	private function cleanupOrphans(): void {
+	/**
+	 * Drop pairs and payloads that point at products which no longer exist / are
+	 * no longer visible, and rows this sweep did not refresh.
+	 *
+	 * Only a completed full sweep calls this (see `rebuild()`): the sweep is only
+	 * safe when every visible product was just refreshed.
+	 *
+	 * "Not refreshed by this sweep" is measured against the **sweep start**, not
+	 * against a fixed day window: a 300k catalogue completes over several runs
+	 * (see `RUN_BUDGET`), and a two-day window would delete the products of the
+	 * first night. `CLEANUP_DAYS` remains the fallback when no sweep start is
+	 * known.
+	 *
+	 * @param string $sweep_started 'Y-m-d H:i:s' ('' = use the day window)
+	 * @return void
+	 */
+	private function cleanupOrphans(string $sweep_started = ''): void {
+		$before = $sweep_started !== ''
+			? "'" . $this->db->escape($sweep_started) . "'"
+			: "(NOW() - INTERVAL " . (int)self::CLEANUP_DAYS . " DAY)";
+
 		$this->db->query(
 			"DELETE s FROM `" . DB_PREFIX . "dockercart_product_similarity` s
 			 LEFT JOIN `" . DB_PREFIX . "product` p ON (p.product_id = s.similar_id)
 			 WHERE p.product_id IS NULL
-			    OR s.date_modified < (NOW() - INTERVAL " . (int)self::CLEANUP_DAYS . " DAY)"
+			    OR s.date_modified < " . $before
 		);
 
 		$this->db->query(
 			"DELETE c FROM `" . DB_PREFIX . "dockercart_product_compare` c
 			 LEFT JOIN `" . DB_PREFIX . "product` p ON (p.product_id = c.product_id)
 			 WHERE p.product_id IS NULL
-			    OR c.date_modified < (NOW() - INTERVAL " . (int)self::CLEANUP_DAYS . " DAY)"
+			    OR c.date_modified < " . $before
 		);
 	}
 
@@ -1170,22 +1939,7 @@ final class Similarity {
 	 * @return void
 	 */
 	private function touchStamp(): void {
-		$stamp = (string)time();
-
-		// Every row with this key is updated: `oc_setting` has no unique key on
-		// (store_id, key), so a duplicate would otherwise leave the storefront
-		// reading the stale value.
-		$this->db->query("UPDATE `" . DB_PREFIX . "setting` SET `value` = '" . $stamp . "', `code` = 'dockercart_compare' WHERE store_id = '0' AND `key` = 'dockercart_compare_index_stamp'");
-
-		if ($this->db->countAffected() === 0) {
-			$this->db->query(
-				"INSERT INTO `" . DB_PREFIX . "setting` (store_id, `code`, `key`, `value`, serialized)
-				 SELECT '0', 'dockercart_compare', 'dockercart_compare_index_stamp', '" . $stamp . "', '0'
-				 WHERE NOT EXISTS (SELECT 1 FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'dockercart_compare_index_stamp')"
-			);
-		}
-
-		$this->config->set('dockercart_compare_index_stamp', $stamp);
+		$this->setSetting(self::SETTING_STAMP, (string)time());
 	}
 
 	/**
@@ -1197,6 +1951,7 @@ final class Similarity {
 	private function recordRun(array $stats): void {
 		$value = json_encode(array(
 			'date'          => date('Y-m-d H:i:s'),
+			'mode'          => (string)($stats['mode'] ?? 'full'),
 			'singles'       => $stats['pairs'],
 			'payloads'      => $stats['payloads'],
 			'products'      => $stats['products'],
@@ -1207,18 +1962,15 @@ final class Similarity {
 			'no_similar'    => (int)($stats['no_similar'] ?? 0),
 			'too_few_rows'  => (int)($stats['too_few_rows'] ?? 0),
 			'category_off'  => $stats['category_off'],
+			'batches'       => (int)($stats['batches'] ?? 0),
+			// Start of the sweep that produced this run: an incremental sweep may
+			// span several invocations, and the next `since` has to cover the whole
+			// span, not just the last night.
+			'sweep_started' => (string)($stats['sweep_started'] ?? date('Y-m-d H:i:s')),
 			'seconds'       => $stats['seconds'],
 		), JSON_UNESCAPED_UNICODE);
 
-		$this->db->query("UPDATE `" . DB_PREFIX . "setting` SET `value` = '" . $this->db->escape($value) . "', `code` = 'dockercart_compare' WHERE store_id = '0' AND `key` = 'dockercart_compare_last_run'");
-
-		if ($this->db->countAffected() === 0) {
-			$this->db->query(
-				"INSERT INTO `" . DB_PREFIX . "setting` (store_id, `code`, `key`, `value`, serialized)
-				 SELECT '0', 'dockercart_compare', 'dockercart_compare_last_run', '" . $this->db->escape($value) . "', '0'
-				 WHERE NOT EXISTS (SELECT 1 FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = 'dockercart_compare_last_run')"
-			);
-		}
+		$this->setSetting(self::SETTING_LAST_RUN, $value);
 	}
 
 	/**

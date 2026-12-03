@@ -13,10 +13,19 @@
  * in Dockercart\Catalog\Comparison.
  *
  * Usage:
- *   php /var/www/html/bin/dockercart_similar_index.php [--product=ID] [--language=all|ID] [--verbose]
+ *   php /var/www/html/bin/dockercart_similar_index.php [--product=ID] [--language=all|ID]
+ *       [--full | --incremental] [--since=YYYY-MM-DD[ HH:MM:SS]] [--budget=SECONDS] [--verbose]
+ *
+ * Without --full/--incremental the mode is `auto`: incremental daily, a full
+ * sweep whenever the last full run is older than Similarity::FULL_REBUILD_DAYS
+ * (or the prepared payloads were invalidated). The sweep works in product
+ * batches, saves its cursor after each one and stops when `--budget` (default
+ * Similarity::RUN_BUDGET, 30 min) is spent — the next run resumes from that
+ * cursor, so a 300k catalogue finishes over several nights instead of being
+ * killed by the scheduler half-way.
  *
  * Exit codes:
- *   0 — success
+ *   0 — success (also when another rebuild already holds the lock)
  *   1 — failure (config missing, bootstrap error, …)
  */
 
@@ -37,6 +46,9 @@ $_SERVER['REQUEST_URI']    = '/';
 $options = array(
 	'product_id' => 0,
 	'languages'  => array(),
+	'mode'       => 'auto',
+	'since'      => '',
+	'budget'     => null,
 	'verbose'    => false,
 	'help'       => false,
 );
@@ -46,6 +58,14 @@ foreach (array_slice($argv, 1) as $arg) {
 		$options['verbose'] = true;
 	} elseif ($arg === '--help' || $arg === '-h') {
 		$options['help'] = true;
+	} elseif ($arg === '--full') {
+		$options['mode'] = 'full';
+	} elseif ($arg === '--incremental' || $arg === '--changed') {
+		$options['mode'] = 'incremental';
+	} elseif (strpos($arg, '--since=') === 0) {
+		$options['since'] = substr($arg, strlen('--since='));
+	} elseif (strpos($arg, '--budget=') === 0) {
+		$options['budget'] = max(0, (int)substr($arg, strlen('--budget=')));
 	} elseif (strpos($arg, '--product=') === 0) {
 		$options['product_id'] = (int)substr($arg, strlen('--product='));
 	} elseif (strpos($arg, '--language=') === 0) {
@@ -58,7 +78,7 @@ foreach (array_slice($argv, 1) as $arg) {
 }
 
 if ($options['help']) {
-	echo "Usage: dockercart_similar_index.php [--product=ID] [--language=all|ID] [--verbose]\n";
+	echo "Usage: dockercart_similar_index.php [--product=ID] [--language=all|ID] [--full|--incremental] [--since=DATE] [--budget=SECONDS] [--verbose]\n";
 	exit(0);
 }
 
@@ -135,25 +155,37 @@ try {
 
 	echo "[dockercart-similar] Rebuilding similarity index"
 		. ($options['product_id'] ? ' for product ' . $options['product_id'] : ' for the whole catalogue')
-		. "...\n";
+		. " (mode: " . $options['mode'] . ")...\n";
 
 	$similarity = new Similarity($registry);
 
 	$result = $similarity->rebuild(array(
 		'product_id' => $options['product_id'],
+		'mode'       => $options['mode'],
+		'since'      => $options['since'],
+		'budget'     => $options['budget'] === null ? \Dockercart\Catalog\Similarity::RUN_BUDGET : (int)$options['budget'],
 		'languages'  => $options['languages'],
 		'verbose'    => $verbose_fn,
 	));
 
+	if (($result['skipped'] ?? '') === 'locked') {
+		echo "[dockercart-similar] another rebuild is already running — skipped\n";
+
+		exit(0);
+	}
+
 	$summary = sprintf(
-		'products: %d, pairs written: %d, payloads: %d, no attributes: %d, category off: %d, batches: %d, %.2fs',
-		(int)$result['products'],
+		'mode: %s, products: %d/%d, pairs written: %d, payloads: %d, no attributes: %d, category off: %d, batches: %d, %.2fs%s',
+		(string)$result['mode'],
+		(int)$result['processed'],
+		(int)$result['total'],
 		(int)$result['pairs'],
 		(int)$result['payloads'],
 		(int)$result['no_attributes'],
 		(int)$result['category_off'],
 		(int)$result['batches'],
-		(float)$result['seconds']
+		(float)$result['seconds'],
+		!empty($result['incomplete']) ? ' (time budget reached, continues on the next run after product ' . (int)$result['cursor'] . ')' : ''
 	);
 
 	echo '[dockercart-similar] done — ' . $summary . "\n";

@@ -3782,21 +3782,91 @@ score = 0.40·spec + 0.20·price + 0.10·category + 0.10·brand
 * `views` / `orders` — cosine over `oc_dockercart_viewed_product` (per
   customer/session viewer) and `oc_order_product` (per order).
 
-Candidates come from a shared-category self-join, capped at 300 per product
-(most-viewed first) plus the pinned pairs; a catalogue larger than 300 visible
-products is processed one category at a time, so a big store degrades into more
-batches instead of one unbounded join. Pairs below `0.30` are not stored, and
-rows nobody refreshed for `Similarity::CLEANUP_DAYS` (2 days — much shorter than
-the storefront's `STALE_DAYS = 14`, because this is the worker's garbage
-collection, not the staleness bound) are deleted **at the end of a run**, never at
-the start: deleting them up front meant that a rebuild which died half-way (a
-`max_execution_time` hit on the admin's *Rebuild now*, a killed CLI run) left the
-storefront without prepared payloads until the next successful run. Everything a
-run writes carries `NOW()`, so it can never be swept by its own cleanup.
+Candidates come from a **per-category pool**: `dc_sim_cat_top` keeps the 300
+most-viewed products of every category (ranked by the same key the pair query
+uses), and each product's candidates are the union of its categories' pools,
+re-ranked and capped at `CANDIDATES` (300) per product. That is the same set the
+old "join the whole category with itself" query produced — a product outside the
+top-K of every one of its categories cannot be in the global top-K of their union
+— but the join is `O(category × K)` instead of `O(category²)`: a category holding
+the whole catalogue used to cost `10⁹`–`10¹⁰` rows. Measured on a synthetic 100k
+catalogue with an "all products" root category: **19 minutes for one 1000-product
+batch became 0.8 s**, and a full sweep is ~12 s per batch (~20 min for 100k
+products) instead of ~32 hours.
+
+Products are scored in `Similarity::BATCH`-sized (1000) **product** batches, not
+one batch per category: no statement ever carries a list of the whole catalogue
+(`max_allowed_packet`), a product is never scored twice for being in several
+categories, and the per-batch staging tables stay small. Two details make those
+batches cheap and must not be "simplified" back:
+
+* the staging tables are **truncated**, not deleted (a temporary InnoDB table keeps
+  the space a `DELETE` freed — 100 batches of 300k rows grew `ibtmp1` into
+  gigabytes), and
+* every staging join starts with `SELECT STRAIGHT_JOIN … FROM dc_sim_pairs`:
+  the optimizer has no statistics for temporary tables, so without the hint it
+  starts from `oc_product_to_category` (197k rows at 100k products) and probes
+  the pair table once per row — 41 s/batch instead of ~12 s, with occasional
+  plan flips that took one batch from 12 s to 47 minutes.
+
+Spec overlap is computed from **normalised fingerprints** (`dc_sim_attr`: one row
+per product × attribute, `CRC32(attribute_id | lower(trim(text)))`) instead of
+joining `oc_product_attribute.text` (MEDIUMTEXT) for every candidate pair and
+de-duplicating it with `COUNT(DISTINCT CONCAT(...))` — a temp table and a sort per
+pair group that was ~40% of a run. One row per (product, attribute) is guaranteed
+by that table's primary key, so the shared count is a plain `COUNT(*)` and the
+join is index-only. A CRC32 collision only ever adds one shared attribute to one
+pair of one attribute — the score is a ranking heuristic, not a checksum.
+
+Pairs below `0.30` are not stored. At the end of a **completed** full sweep the
+worker deletes what that sweep did not refresh — rows whose `similar_id` vanished
+from the catalogue, products that are no longer visible, and leftovers from an
+interrupted run — **never at the start**: deleting them up front meant that a
+rebuild which died half-way (a killed CLI run, a request timeout) left the
+storefront without prepared payloads until the next successful run. The bound is
+the sweep's own start, not a fixed day window (`CLEANUP_DAYS` is only the fallback):
+a 300k sweep spans several nightly runs, and a two-day window would delete the
+products of the first night. An **incremental** run never sweeps: it refreshed a
+handful of products and would delete every row it did not touch.
+
+**Run modes.** `full` walks the whole visible catalogue, `incremental` only the
+products whose `oc_product.date_modified` moved since the previous run (that
+column is bumped by the product form, the warehouse on every stock move and the
+admin REST API, so edits, restocks and new products are all covered without a
+dirty queue), `product` re-scores one product from the admin panel. `auto` — what
+the scheduler uses — is incremental, with a forced full sweep whenever the last
+full run is older than `Similarity::FULL_REBUILD_DAYS` (7) or `invalidate()` set
+the `dockercart_compare_needs_full` marker (a shape change, an attribute rule or
+a category switch dropped the payloads, and only a full sweep refills them).
+Behaviour signals of *unchanged* products drift between sweeps; that is the
+trade-off that keeps a 300k catalogue inside the scheduler's worker timeout.
+
+**A sweep is resumable.** Every run works batch by batch, writes the pairs and
+the payloads of that batch, and saves its cursor (`dockercart_compare_state_full`
+/ `..._state_incremental`: cursor, sweep size, item counters, payload-settings
+fingerprint). When `Similarity::RUN_BUDGET` (30 min, `--budget=` on the CLI) is
+spent, the run stops *between* batches and reports `incomplete`; the next run —
+the next nightly task, a *Rebuild now* click — picks up after the cursor and the
+rest of the catalogue is processed then. The state is discarded when the sweep
+completes (only then `last_full`, the cleanup and the last-run card are written),
+or when the payload shape changed (fingerprint mismatch → the sweep starts over).
+A 300k catalogue finishes over two runs instead of being killed mid-sweep and
+starting from zero every night.
+
+**One run at a time.** The worker takes a lock in `oc_setting`
+(`dockercart_compare_run_lock`: mode, stage, progress, heartbeat) and refreshes
+it after every batch. A second run — scheduler plus the panel button, or two
+nights overlapping — exits with `skipped: locked`; a lock whose heartbeat is
+older than `Similarity::LOCK_TTL` (15 min) is dead and is stolen, so a killed
+worker never blocks the index forever. The heartbeat (not the PID) is what is
+checked: the scheduler, the web panel and a CLI rebuild run in different
+containers.
 
 **Weights, bonuses and caps are constants** in `Dockercart\Catalog\Similarity`
-(`WEIGHTS`, `CANDIDATES`, `TOP_N`, `MIN_STORE_SCORE`, `STALE_DAYS`, `CLEANUP_DAYS`) — the same
-"one place, testable" style as `Webhook\Delivery::limits()`.
+(`WEIGHTS`, `CANDIDATES`, `TOP_N`, `MIN_STORE_SCORE`, `STALE_DAYS`, `CLEANUP_DAYS`,
+`BATCH`, `PAYLOAD_CHUNK`, `INSERT_CHUNK`, `FULL_REBUILD_DAYS`, `RUN_BUDGET`,
+`SYNC_LIMIT`, `LOCK_TTL`) — the same "one place, testable" style as
+`Webhook\Delivery::limits()`.
 
 ### Prepared payload (no N+1 on the page)
 
@@ -4022,21 +4092,41 @@ form field is `compare_schedule` — deliberately without the `module_` prefix, 
 expression set outside the UI is kept and shown as *Custom cron*:
 
 ```bash
-php /var/www/html/bin/dockercart_similar_index.php              # whole catalogue
+php /var/www/html/bin/dockercart_similar_index.php              # auto: incremental, full weekly
+php /var/www/html/bin/dockercart_similar_index.php --full       # forced full sweep
+php /var/www/html/bin/dockercart_similar_index.php --incremental --since=2026-12-01
+php /var/www/html/bin/dockercart_similar_index.php --budget=0   # ignore the 30-minute budget
 php /var/www/html/bin/dockercart_similar_index.php --product=5001 --verbose
 php /var/www/html/bin/dockercart_similar_index.php --language=2
 ```
 
-It writes pairs, then the per-language payloads (skipping and *deleting* payloads
-for products with their category switched off), then bumps the stamp; the
-cleanup of stale rows runs **last** (see above). A product that produced no
-payload is counted under its own reason — `no_attributes` (nothing but brand/
+It writes the pairs and the per-language payloads of every batch (skipping and
+*deleting* payloads for products with their category switched off), then bumps
+the stamp — and only when something actually changed, so an idle incremental
+night does not flush every storefront block cache. The payload phase reads the
+prepared pairs for a whole chunk with one `ROW_NUMBER` query (the same filter and
+order as `forProduct()`) and writes the payloads in multi-row `INSERT`s: one query
+per product plus one statement per product × language is what made a 300k
+catalogue spend most of its time on round trips. The cleanup of stale rows runs
+**last** and only when a full sweep finishes (see above). A product that produced
+no payload is counted under its own reason — `no_attributes` (nothing but brand/
 model/colour), `no_similar` (no pair above `min_score`), `too_few_rows` (fewer
-than `Comparison::MIN_SPEC_ROWS` comparable rows) — and the last run's breakdown
-is shown under *Without a prepared block* on the module page, because the three
-reasons need completely different fixes. The admin page has the same rebuild behind a button
-(Extensions → Modules → *Compare with similar products*) plus the index
-statistics (pairs, payloads, products, skipped, last run, schedule).
+than `Comparison::MIN_SPEC_ROWS` comparable rows) — and the sweep's breakdown is
+shown under *Without a prepared block* on the module page, because the three
+reasons need completely different fixes.
+
+The admin page has the same rebuild behind a button (Extensions → Modules →
+*Compare with similar products*) plus the index statistics (pairs, payloads,
+products, skipped, last run + mode, last full sweep, unfinished sweep, schedule).
+Up to `Similarity::SYNC_LIMIT` (2000) products the button runs the rebuild inside
+the request; above it — where `max_execution_time = 300` would 504 and leave a
+half-written index — it starts the CLI worker detached (same `setsid`/`nohup`
+pattern as the updater, log in `storage/logs/compare-index.log`) and the panel
+polls `extension/module/dockercart_compare/recalc?status=1` for the lock's
+progress (`12 000 / 100 000`), reloading when the run finishes. A reloaded page
+resumes polling by itself, so the run survives closing the tab; a sweep that ran
+out of its budget shows *Unfinished sweep* with its cursor until the next run
+completes it.
 
 ### Storefront
 

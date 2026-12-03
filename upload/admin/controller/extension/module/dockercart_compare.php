@@ -99,6 +99,7 @@ class ControllerExtensionModuleDockercartCompare extends Controller {
 		$data['action'] = $this->url->link('extension/module/dockercart_compare', 'user_token=' . $this->session->data['user_token'], true);
 		$data['cancel'] = $this->buildExtensionBackUrl();
 		$data['recalc_url'] = $this->url->link('extension/module/dockercart_compare/recalc', 'user_token=' . $this->session->data['user_token'], true);
+		$data['recalc_status_url'] = $this->url->link('extension/module/dockercart_compare/recalc', 'user_token=' . $this->session->data['user_token'] . '&status=1', true);
 		$data['category_url'] = $this->url->link('catalog/category', 'user_token=' . $this->session->data['user_token'], true);
 
 		$data['module_dockercart_compare_status'] = $this->configValue('module_dockercart_compare_status', 0);
@@ -224,7 +225,13 @@ class ControllerExtensionModuleDockercartCompare extends Controller {
 	}
 
 	/**
-	 * AJAX: rebuild the similarity index (whole catalogue) right now.
+	 * AJAX: rebuild the similarity index right now (whole catalogue or one product),
+	 * or report the progress of a background run (`?status=1`).
+	 *
+	 * A full sweep of a large catalogue cannot run inside the request
+	 * (`max_execution_time = 300`), so above `Similarity::SYNC_LIMIT` the work is
+	 * handed to the CLI worker (detached, same code path as the scheduler) and the
+	 * panel polls `?status=1` until the heartbeat lock disappears.
 	 *
 	 * @return void
 	 */
@@ -237,20 +244,54 @@ class ControllerExtensionModuleDockercartCompare extends Controller {
 			$this->load->model('extension/module/dockercart_compare');
 
 			try {
-				$product_id = (int)($this->request->get['product_id'] ?? 0);
+				if (!empty($this->request->get['status'])) {
+					$stats = $this->model_extension_module_dockercart_compare->getStats();
 
-				$result = $this->model_extension_module_dockercart_compare->rebuild($product_id);
+					$json['success'] = true;
+					$json['running'] = !empty($stats['running']);
+					$json['stats'] = $stats;
+					$json['message'] = $json['running']
+						? sprintf(
+							$this->language->get('text_recalc_progress'),
+							(int)($stats['progress']['done'] ?? 0),
+							(int)($stats['progress']['total'] ?? 0)
+						)
+						: $this->language->get('text_recalc_idle');
+				} else {
+					$product_id = (int)($this->request->get['product_id'] ?? 0);
 
-				$json['success'] = true;
-				$json['message'] = sprintf(
-					$this->language->get('text_recalc_done'),
-					(int)$result['products'],
-					(int)$result['pairs'],
-					(int)$result['payloads'],
-					(float)$result['seconds']
-				);
-				$json['stats'] = $this->model_extension_module_dockercart_compare->getStats();
+					if ($product_id === 0 && $this->model_extension_module_dockercart_compare->needsBackgroundRun()) {
+						if ($this->model_extension_module_dockercart_compare->startBackgroundRebuild()) {
+							$json['success'] = true;
+							$json['queued'] = true;
+							$json['message'] = $this->language->get('text_recalc_queued');
+						} else {
+							$json['message'] = $this->language->get('error_recalc_start');
+						}
+					} else {
+						$result = $this->model_extension_module_dockercart_compare->rebuild($product_id);
+
+						$json['success'] = true;
+						$json['incomplete'] = !empty($result['incomplete']);
+						$json['message'] = $json['incomplete']
+							? sprintf(
+								$this->language->get('text_recalc_partial'),
+								(int)$result['cursor'],
+								(int)$result['total']
+							)
+							: sprintf(
+								$this->language->get('text_recalc_done'),
+								(int)$result['processed'],
+								(int)$result['pairs'],
+								(int)$result['payloads'],
+								(float)$result['seconds']
+							);
+					}
+
+					$json['stats'] = $this->model_extension_module_dockercart_compare->getStats();
+				}
 			} catch (\Throwable $e) {
+				$json['success'] = false;
 				$json['message'] = $this->language->get('error_recalc') . ' ' . $e->getMessage();
 
 				$this->log->write('[dockercart-compare] manual rebuild failed: ' . $e->getMessage());

@@ -522,15 +522,80 @@ class ModelExtensionModuleDockercartCompare extends Model {
 	}
 
 	/**
-	 * Rebuild the index on demand.
+	 * Rebuild the index on demand (synchronously — only for a small catalogue;
+	 * the controller picks the background path above `Similarity::SYNC_LIMIT`).
 	 *
-	 * @param int $product_id 0 = whole catalogue
+	 * The operator clicked «Rebuild index now», so the default is a full sweep —
+	 * `auto` would only re-score products changed since the last run, which looks
+	 * like a no-op right after a successful nightly pass.
+	 *
+	 * @param int    $product_id 0 = whole catalogue
+	 * @param string $mode       'full' | 'incremental'
 	 * @return array<string, mixed>
 	 */
-	public function rebuild($product_id = 0) {
+	public function rebuild($product_id = 0, $mode = 'full') {
 		$similarity = new \Dockercart\Catalog\Similarity($this->registry);
 
-		return $similarity->rebuild(array('product_id' => (int)$product_id));
+		return $similarity->rebuild(array(
+			'product_id' => (int)$product_id,
+			'mode'       => (string)$mode,
+		));
+	}
+
+	/**
+	 * True when a synchronous rebuild would outlive the request
+	 * (`max_execution_time = 300`) and has to run detached instead.
+	 *
+	 * @return bool
+	 */
+	public function needsBackgroundRun(): bool {
+		$stats = $this->getStats();
+
+		return (int)$stats['products'] > \Dockercart\Catalog\Similarity::SYNC_LIMIT;
+	}
+
+	/**
+	 * Start the CLI worker detached from the request.
+	 *
+	 * Same pattern as the updater (`tool/update`): `setsid`/`nohup` so the worker
+	 * survives the response, a log under `storage/logs`, and a check that the
+	 * worker really picked the run up — "queued" must not be a lie when `exec()`
+	 * is disabled. The CLI worker itself refuses to run twice (heartbeat lock).
+	 *
+	 * @return bool true when the worker started
+	 */
+	public function startBackgroundRebuild(): bool {
+		$similarity = new \Dockercart\Catalog\Similarity($this->registry);
+
+		if ($similarity->runLock() !== null) {
+			return true;
+		}
+
+		$script = dirname(rtrim(DIR_SYSTEM, '/')) . '/bin/dockercart_similar_index.php';
+		$log = rtrim(DIR_LOGS, '/') . '/compare-index.log';
+
+		if (!is_file($script)) {
+			return false;
+		}
+
+		$detach = trim((string)@shell_exec('command -v setsid')) !== '' ? 'setsid' : 'nohup';
+
+		$cmd = $detach . ' php ' . escapeshellarg($script) . ' --full'
+			. ' > ' . escapeshellarg($log) . ' 2>&1 < /dev/null &';
+
+		@exec($cmd);
+
+		// The worker writes the lock as its first database statement; poll it
+		// briefly so a disabled `exec()` is reported instead of pretended.
+		for ($i = 0; $i < 10; $i++) {
+			usleep(100000);
+
+			if ($similarity->runLock() !== null) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

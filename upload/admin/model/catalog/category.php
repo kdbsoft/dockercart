@@ -115,7 +115,11 @@ class ModelCatalogCategory extends Model {
 		$this->db->query("UPDATE " . DB_PREFIX . "category SET review_criteria_group_id = '" . (int)$data['review_criteria_group_id'] . "' WHERE category_id = '" . (int)$category_id . "'");
 	}
 
-	$this->db->query("UPDATE " . DB_PREFIX . "category SET compare_block = '" . $this->db->escape(\Dockercart\Catalog\CompareVisibility::normalize($data['compare_block'] ?? '')) . "' WHERE category_id = '" . (int)$category_id . "'");
+	$compare_block = \Dockercart\Catalog\CompareVisibility::normalize($data['compare_block'] ?? '');
+
+	$this->invalidateCompareOnSwitch($category_id, $compare_block);
+
+	$this->db->query("UPDATE " . DB_PREFIX . "category SET compare_block = '" . $this->db->escape($compare_block) . "' WHERE category_id = '" . (int)$category_id . "'");
 
 	$this->saveCategoryBanner($category_id, $data);
 
@@ -770,5 +774,29 @@ class ModelCatalogCategory extends Model {
 
 			$this->db->query("UPDATE " . DB_PREFIX . "category_description SET name = '" . $this->db->escape($name) . "' WHERE category_id = '" . (int)$category_id . "' AND language_id = '" . (int)$language_id . "'");
 		}
+	}
+
+	/**
+	 * The "compare with similar" switch decides which products get a prepared
+	 * comparison payload, so flipping it changes the block of a whole subtree —
+	 * including products whose own `date_modified` did not move (an incremental
+	 * run would never revisit them). Dropping the payloads makes the storefront
+	 * fall back to a live build at once, and marks the next rebuild as a full one
+	 * (see Similarity::invalidate()).
+	 *
+	 * @param int    $category_id
+	 * @param string $new_value normalised `compare_block`
+	 * @return void
+	 */
+	private function invalidateCompareOnSwitch(int $category_id, string $new_value): void {
+		$current = $this->db->query("SELECT compare_block FROM " . DB_PREFIX . "category WHERE category_id = '" . (int)$category_id . "'");
+
+		if (!$current->num_rows || (string)$current->row['compare_block'] === $new_value) {
+			return;
+		}
+
+		$this->load->model('extension/module/dockercart_compare');
+
+		$this->model_extension_module_dockercart_compare->invalidate();
 	}
 }

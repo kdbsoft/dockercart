@@ -258,6 +258,23 @@
                 <div class="dcx-sidebar-card__field">
                   <span class="dcx-sidebar-card__label">{{ text_last_run }}</span>
                   <strong>{{ stats.last_run ?: text_never }}</strong>
+                  {% if stats.last_mode %}
+                  <div class="text-muted" style="font-size:11px;margin-top:4px;">
+                    {% if stats.last_mode == 'full' %}{{ text_mode_full }}{% elseif stats.last_mode == 'incremental' %}{{ text_mode_incremental }}{% endif %}
+                    {% if stats.last_seconds is defined %}&middot; {{ stats.last_seconds|number_format(1) }} {{ text_seconds }}{% endif %}
+                  </div>
+                  {% endif %}
+                  {% if stats.last_full %}
+                  <div class="text-muted" style="font-size:11px;">{{ text_last_full }}: {{ stats.last_full }}</div>
+                  {% endif %}
+                  <div class="text-info" style="font-size:11px;margin-top:4px;{% if not stats.running %}display:none;{% endif %}" id="dc-compare-progress">
+                    {{ text_rebuild_progress }}: <span id="dc-compare-progress-text">{{ stats.progress.done }} / {{ stats.progress.total }}</span>
+                  </div>
+                  {% if stats.pending is defined and stats.pending is not empty %}
+                  <div class="text-warning" style="font-size:11px;margin-top:4px;">
+                    {{ text_sweep_pending }}: {{ stats.pending.done }} / {{ stats.pending.total }}
+                  </div>
+                  {% endif %}
                 </div>
                 <div class="dcx-sidebar-card__field">
                   <label class="dcx-sidebar-card__label" for="input-schedule">{{ entry_schedule }} <span data-toggle="tooltip" title="{{ help_schedule }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
@@ -381,9 +398,61 @@
   var button = document.getElementById('dc-compare-recalc');
   var alertBox = document.getElementById('dc-compare-alert');
   var alertText = document.getElementById('dc-compare-alert-text');
+  var statusUrl = '{{ recalc_status_url }}';
+  var pollTimer = null;
 
   if (!button) {
     return;
+  }
+
+  // Progress line + poll loop for a background rebuild: above the synchronous
+  // product limit the worker runs detached, so "Rebuilding…" has to become
+  // 12 000 / 100 000 instead of a frozen button.
+  function setProgress(stats) {
+    var box = document.getElementById('dc-compare-progress');
+    var text = document.getElementById('dc-compare-progress-text');
+
+    if (!box || !text || !stats || !stats.progress) {
+      return;
+    }
+
+    if (stats.running) {
+      box.style.display = '';
+      text.textContent = (stats.progress.done || 0) + ' / ' + (stats.progress.total || 0);
+    } else {
+      box.style.display = 'none';
+    }
+  }
+
+  function poll() {
+    fetch(statusUrl, { credentials: 'same-origin' })
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (!json || !json.success) {
+          return;
+        }
+
+        setProgress(json.stats);
+
+        if (json.running) {
+          alertBox.style.display = '';
+          alertText.textContent = json.message || '';
+          pollTimer = window.setTimeout(poll, 5000);
+        } else {
+          window.location.reload();
+        }
+      })
+      .catch(function () {
+        pollTimer = window.setTimeout(poll, 5000);
+      });
+  }
+
+  function startPolling() {
+    if (pollTimer) {
+      return;
+    }
+
+    pollTimer = window.setTimeout(poll, 1500);
   }
 
   button.addEventListener('click', function () {
@@ -397,8 +466,11 @@
       .then(function (json) {
         alertBox.style.display = '';
         alertText.textContent = json.message || '';
+        setProgress(json.stats);
 
-        if (json.success && json.stats) {
+        if (json.success && json.queued) {
+          startPolling();
+        } else if (json.success && json.stats) {
           window.setTimeout(function () { window.location.reload(); }, 1200);
         }
       })
@@ -415,6 +487,8 @@
         }
       });
   });
+
+  {% if stats.running %}startPolling();{% endif %}
 })();
 
 // CSV import for both panels: the panels sit inside the settings <form>, so a
