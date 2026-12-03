@@ -1,3 +1,17 @@
+## [3.61.0](https://github.com/kdbsoft/dockercart/compare/v3.60.1...v3.61.0) (2026-12-03)
+
+### Features
+
+* **catalog:** replace shipping flag with digital product flag ([f2d7268](https://github.com/kdbsoft/dockercart/commit/f2d726886c3933b5f8100021293faa4c3577587a))
+
+### Bug Fixes
+
+* **catalog:** initialize selected variant for plain products ([b9bb297](https://github.com/kdbsoft/dockercart/commit/b9bb297c96a56471e17013c212f1df5b0188eac1))
+
+### Performance Improvements
+
+* **compare:** scale similarity index rebuilds to large catalogues ([33c806a](https://github.com/kdbsoft/dockercart/commit/33c806a5745e6c75c2807a74e1888dd5ae8e4250))
+
 ## [3.60.1](https://github.com/kdbsoft/dockercart/compare/v3.60.0...v3.60.1) (2026-12-03)
 
 ### Bug Fixes
