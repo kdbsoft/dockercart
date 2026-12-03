@@ -11,6 +11,7 @@ $_['text_category_nav'] = 'Категории сравнения';
 $_['text_category_count'] = '%s сравнения';
 $_['text_compare_intro'] = 'Сравните товары рядом: цена, наличие и характеристики, которые важны.';
 $_['text_in_comparison'] = '%s в сравнении';
+$_['text_compare_count_badge'] = 'Товаров в сравнении: %s';
 $_['text_compare_call_for_price'] = 'Цена по запросу';
 $_['text_key_details'] = 'Коротко о товаре';
 $_['text_specifications'] = 'Характеристики';

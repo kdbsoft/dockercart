@@ -29,6 +29,7 @@ $_['text_category_nav'] = 'Compare categories';
 $_['text_category_count'] = '%s to compare';
 $_['text_compare_intro'] = 'Line products up side by side: price, availability and the specs that matter.';
 $_['text_in_comparison'] = '%s in comparison';
+$_['text_compare_count_badge'] = 'Products in comparison: %s';
 $_['text_compare_call_for_price'] = 'Price on request';
 $_['text_key_details'] = 'At a glance';
 $_['text_specifications'] = 'Specifications';

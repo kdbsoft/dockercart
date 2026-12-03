@@ -29,7 +29,7 @@
           {% if products %}
           <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
             <i data-lucide="git-compare" width="14" height="14"></i>
-            {{ text_in_comparison|format(compare_count_label) }}
+            {{ text_compare_count_badge|format(compare_total) }}
           </span>
           {% endif %}
         </div>

@@ -342,14 +342,16 @@ class ControllerProductCompare extends Controller {
 			$data['compare_sections'][$cat_id]['products'][$key] = $product;
 		}
 
-		// Counted phrases on this page are declined, never a fixed plural:
-		// «3 товара в сравнении», «2 категории сравнения». The declined noun comes
-		// from the shared plural helper (the same one the product lists use), the
-		// phrase around it (`%s в сравнении`) from the locale. A bare number next
-		// to a plural label reads «3 товаров в сравнении» in Russian and Ukrainian.
+		// The hero badge is a fixed «Products in comparison: N» phrase. The
+		// summary chips below decline their counts instead: «3 товара в сравнении»,
+		// «2 категории сравнения». The declined noun comes from the shared plural
+		// helper (the same one the product lists use), the phrase around it
+		// (`%s в сравнении`) from the locale.
 		$language_code = $this->language->get('code');
+		$compare_total = count($data['products']);
 
-		$data['compare_count_label'] = product_count_label(count($data['products']), $language_code);
+		$data['compare_total'] = $compare_total;
+		$data['compare_count_label'] = product_count_label($compare_total, $language_code);
 		$data['compare_category_count_label'] = category_count_label(count($data['compare_sections']), $language_code);
 
 		// Flatten attribute name map (attribute_id => name) for the template
