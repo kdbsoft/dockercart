@@ -1,3 +1,9 @@
+## [3.61.2](https://github.com/kdbsoft/dockercart/compare/v3.61.1...v3.61.2) (2026-12-03)
+
+### Bug Fixes
+
+* **compare:** correct similarity sweep progress reporting ([9850318](https://github.com/kdbsoft/dockercart/commit/98503185494318dacd830a2a2bf31fab14f76a01))
+
 ## [3.61.1](https://github.com/kdbsoft/dockercart/compare/v3.61.0...v3.61.1) (2026-12-03)
 
 ### Bug Fixes
