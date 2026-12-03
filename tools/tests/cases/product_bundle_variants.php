@@ -176,10 +176,11 @@ return [
 	},
 
 	// A bundle member with «цена по запросу» must never advertise a number: the
-	// block shows the label instead of a price, drops the sum/discount/«you save»
-	// and offers the shared price-request control (`cart.addBundle` refuses such
-	// a bundle anyway). All of it comes from PricePresenter, so the guest/hidden
-	// price rules apply to the block too.
+	// block shows the label instead of a price and drops the sum/discount/«you
+	// save» (`cart.addBundle` refuses such a bundle anyway). All of it comes from
+	// PricePresenter, so the guest/hidden price rules apply to the block too.
+	// Several unpriced members make **one** set-level request, not N identical
+	// buttons — see cfp_bundle_request.php for that contract.
 	'storefront: bundle members go through PricePresenter, not a local price sum' => static function (): void {
 		$controller = repo_file('upload/catalog/controller/product/product.php');
 
@@ -195,7 +196,7 @@ return [
 		Assert::contains('{% if product.call_for_price %}', $twig);
 		Assert::contains('{{ text_call_for_price }}', $twig);
 		Assert::contains('{% if bundle.call_for_price %}', $twig);
-		Assert::contains("'dockercart/template/product/partials/compare_cfp.twig'", $twig);
+		Assert::contains("'dockercart/template/product/partials/cfp_bundle.twig'", $twig);
 
 		// The totals and the cart action live in the priced branch only: a CFP
 		// bundle cannot be summed and can never be added.

@@ -32,6 +32,8 @@ $_['text_view_full_product'] = 'View Full Product';
 $_['button_cart'] = 'Add to Cart';
 // Call for price request modal
 $_['text_cfp_request_title'] = 'Price request';
+$_['text_cfp_request_bundle_title'] = 'Set price request';
+$_['text_cfp_request_items'] = 'Products with price on request';
 $_['text_cfp_request_name'] = 'Name';
 $_['text_cfp_request_phone'] = 'Phone';
 $_['text_cfp_request_email'] = 'E-mail';

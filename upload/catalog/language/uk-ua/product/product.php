@@ -51,6 +51,9 @@ $_['text_bundle_title'] = 'Разом дешевше';
 $_['text_bundle_save'] = 'Комплект';
 $_['text_bundle_number'] = 'Комплект #%s';
 $_['button_bundle_add'] = 'Додати комплект у кошик';
+$_['text_bundle_cfp_request'] = 'Запитати ціну комплекту';
+$_['text_bundle_cfp_call'] = 'Уточнити ціну комплекту';
+$_['text_bundle_cfp_items'] = 'Ціна за запитом:';
 $_['text_reviews'] = '%s відгуків';
 $_['text_all_reviews'] = 'Всі відгуки';
 // Додаткові UI рядки

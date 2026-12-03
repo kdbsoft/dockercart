@@ -1874,10 +1874,11 @@ class ControllerProductProduct extends Controller {
 					'discount_value'            => $discount_value,
 					'discount_text'             => $has_call_for_price ? false : $discount_text,
 					'call_for_price'            => $has_call_for_price,
-					// One CFP control per unpriced member (usually exactly one): the
-					// request modal is about a single product, so a shared "ask about
-					// the set" button would not say which price it asks for.
+					// One request for the whole set: the modal lists every unpriced
+					// member by name, but the controller re-resolves the bundle by id
+					// and never trusts this display-only payload for order lines.
 					'cfp_products'              => $cfp_products,
+					'cfp_items_json'            => (string)json_encode($cfp_products, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
 					'all_in_stock'              => $all_in_stock,
 				);
 			}

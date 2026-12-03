@@ -32,6 +32,8 @@ $_["text_call_for_price_request"] = "Запит ціни";
 $_["text_view_full_product"] = "Перейти до товару";
 // Call for price request modal
 $_["text_cfp_request_title"] = "Запит ціни";
+$_["text_cfp_request_bundle_title"] = "Запит ціни на комплект";
+$_["text_cfp_request_items"] = "Товари з ціною за запитом";
 $_["text_cfp_request_name"] = "Імʼя";
 $_["text_cfp_request_phone"] = "Телефон";
 $_["text_cfp_request_email"] = "E-mail";

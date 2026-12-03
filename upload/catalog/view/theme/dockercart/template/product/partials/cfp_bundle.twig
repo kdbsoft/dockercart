@@ -1,0 +1,55 @@
+{#
+  One call-for-price control for a whole «Buy Together Cheaper» set.
+
+  A bundle can contain several unpriced members, so it must not render one
+  identical button per member. The request mode opens the shared price-request
+  modal in "set" mode: the modal lists the members below, and the endpoint
+  re-resolves the bundle by `cfp_bundle_id` — `cfp_items_json` is display-only.
+
+  The three modes match the rest of the storefront:
+    1. call + phone   → one tel: link;
+    2. call + channels→ one set of channel links (not duplicated per member);
+    3. otherwise      → one request button with data-dc-cfp-bundle.
+
+  Context:
+    cfp_bundle_id  — bundle the request is about (required)
+    cfp_items      — [{product_id, variant_id, name}] unpriced members
+    cfp_items_json — same list, encoded for the modal's data attribute
+    cfp_btn_class  — button/link classes supplied by the caller
+#}
+{% set cfp_btn_class = cfp_btn_class|default('inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 sm:py-2 text-sm font-bold text-white transition hover:bg-emerald-700') %}
+{% set cfp_channels = call_for_price_channels|default([]) %}
+{% set cfp_items = cfp_items|default([]) %}
+
+<div class="flex flex-col gap-2 w-full">
+  <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-gray-600">
+    <span class="font-semibold">{{ text_bundle_cfp_items|default('Price to be confirmed:') }}</span>
+    {% for item in cfp_items %}
+    <span class="inline-flex items-center gap-1 text-gray-700">
+      <i data-lucide="circle-help" width="12" height="12" class="text-emerald-600 flex-shrink-0"></i>
+      {{ item.name }}
+    </span>
+    {% endfor %}
+  </div>
+
+  {% if call_for_price_mode is defined and call_for_price_mode == 'call' and call_for_price_phone %}
+  <a href="tel:{{ call_for_price_phone|e('html_attr') }}" class="{{ cfp_btn_class }} w-full sm:w-auto">
+    <i data-lucide="phone" width="14" height="14"></i>
+    <span>{{ text_bundle_cfp_call|default(text_call_for_price|default('Contact for price')) }}</span>
+  </a>
+  {% elseif call_for_price_mode is defined and call_for_price_mode == 'call' and cfp_channels|length > 0 %}
+  <div class="flex flex-wrap gap-2">
+    {% for channel in cfp_channels %}
+    <a href="{{ channel.href|e('html_attr') }}" class="{{ cfp_btn_class }}"{% if channel.type == 'messenger' %} target="_blank" rel="noopener nofollow"{% endif %}>
+      <i data-lucide="{{ channel.type == 'email' ? 'mail' : 'message-circle' }}" width="14" height="14"></i>
+      <span class="truncate">{{ channel.name ?: (channel.type == 'email' ? text_cfp_write_email|default('E-mail') : text_cfp_write_messenger|default('Messenger')) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <button type="button" class="{{ cfp_btn_class }} dc-cfp-request-btn w-full sm:w-auto" data-dc-cfp-request data-dc-cfp-bundle="{{ cfp_bundle_id }}" data-dc-cfp-items="{{ cfp_items_json|default('[]')|e('html_attr') }}">
+    <i data-lucide="message-circle-question" width="14" height="14"></i>
+    <span>{{ text_bundle_cfp_request|default('Request price for the set') }}</span>
+  </button>
+  {% endif %}
+</div>

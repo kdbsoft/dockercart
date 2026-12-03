@@ -57,6 +57,7 @@
   var modal = null;
   var state = {
     productId: 0,
+    bundleId: 0,
     submitting: false,
     qtyMin: 1,
     qtyStep: 1
@@ -128,10 +129,15 @@
         '</button>' +
       '</div>' +
       '<p class="text-sm text-gray-500 mb-4" id="dc-cfp-product"></p>' +
+      '<div class="hidden mb-4 rounded-xl border border-emerald-100 bg-emerald-50 p-3" id="dc-cfp-items-wrap">' +
+        '<p class="text-xs font-bold uppercase tracking-wide text-emerald-700 mb-2" id="dc-cfp-items-title"></p>' +
+        '<ul class="space-y-1 text-sm text-gray-700" id="dc-cfp-items"></ul>' +
+      '</div>' +
       '<form id="dc-cfp-form" novalidate>' +
         '<input type="hidden" name="product_id" value="0">' +
         '<input type="hidden" name="variant_id" value="0">' +
-        '<div class="mb-3">' +
+        '<input type="hidden" name="bundle_id" value="0">' +
+        '<div class="mb-3" id="dc-cfp-quantity-wrap">' +
           '<label for="dc-cfp-quantity" class="block text-sm font-semibold text-gray-700 mb-1">' + t('cfp_request_quantity', 'Quantity') + '</label>' +
           '<div class="inline-flex items-center border border-gray-300 rounded-xl overflow-hidden">' +
             '<button type="button" class="dc-cfp-qty-btn w-10 h-10 text-lg font-bold text-gray-500 hover:bg-gray-50 transition" data-delta="-1">−</button>' +
@@ -304,65 +310,136 @@
 
   /* ── Open from trigger ────────────────────────────────────── */
 
+  /**
+   * Display-only item list for a bundle trigger. The server re-resolves the
+   * bundle by id, so a malformed or stale attribute can only mislabel the
+   * modal — it can never change which products are requested.
+   */
+  function readCfpItems(btn) {
+    var raw = btn.getAttribute('data-dc-cfp-items') || '[]';
+
+    try {
+      var items = JSON.parse(raw);
+      return Array.isArray(items) ? items : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function renderCfpItems(items) {
+    var list = modal.querySelector('#dc-cfp-items');
+    if (!list) return;
+
+    list.textContent = '';
+
+    items.forEach(function (item) {
+      var line = document.createElement('li');
+      line.className = 'flex items-center gap-1.5';
+      line.innerHTML = '<i data-lucide="circle-help" width="13" height="13" class="text-emerald-600 flex-shrink-0"></i><span></span>';
+      var label = line.querySelector('span');
+      if (label) label.textContent = String(item && item.name ? item.name : '');
+      list.appendChild(line);
+    });
+  }
+
   function openFromTrigger(btn) {
+    var bundleId = parseInt(btn.getAttribute('data-dc-cfp-bundle') || '0', 10) || 0;
     var productId = parseInt(btn.getAttribute('data-product-id') || '0', 10) || 0;
     var variantId = parseInt(btn.getAttribute('data-variant-id') || '0', 10) || 0;
+    var items = bundleId ? readCfpItems(btn) : [];
 
-    // Resolve variant from the surrounding card URL if not set explicitly.
-    if (!variantId) {
-      var card = btn.closest('.product-card');
-      if (card) {
-        var parsed = parseProductHref(card.getAttribute('data-href') || '');
-        if (!productId && parsed.productId) productId = parsed.productId;
-        if (parsed.variantId) variantId = parsed.variantId;
+    if (!bundleId) {
+      // Resolve variant from the surrounding card URL if not set explicitly.
+      if (!variantId) {
+        var card = btn.closest('.product-card');
+        if (card) {
+          var parsed = parseProductHref(card.getAttribute('data-href') || '');
+          if (!productId && parsed.productId) productId = parsed.productId;
+          if (parsed.variantId) variantId = parsed.variantId;
+        }
       }
+
+      // On the product page the current variant is exposed via #dc-variant-id
+      // (set by product.twig for configurable products).
+      if (!variantId) {
+        var v = document.getElementById('dc-variant-id');
+        if (v) variantId = parseInt(v.getAttribute('data-variant-id') || v.textContent || '0', 10) || 0;
+      }
+
+      if (!productId) return;
     }
-
-    // On the product page the current variant is exposed via #dc-variant-id
-    // (set by product.twig for configurable products).
-    if (!variantId) {
-      var v = document.getElementById('dc-variant-id');
-      if (v) variantId = parseInt(v.getAttribute('data-variant-id') || v.textContent || '0', 10) || 0;
-    }
-
-    if (!productId) return;
-
-    state.productId = productId;
 
     var form = modal.querySelector('#dc-cfp-form');
-    form.elements['product_id'].value = productId;
-    form.elements['variant_id'].value = variantId;
-    // Re-enable fields in case the previous submission disabled them.
+
+    // reset() restores the hidden inputs to value="0". Fill them *after*
+    // the reset, otherwise every request submits product_id=0.
+    form.reset();
     form.querySelectorAll('input, textarea').forEach(function (el) {
       el.disabled = false;
     });
-    form.reset();
+
+    var submitBtn = modal.querySelector('#dc-cfp-submit');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = t('cfp_request_submit', 'Send request');
+    }
+
+    modal.querySelectorAll('.dc-cfp-qty-btn').forEach(function (b) {
+      b.disabled = false;
+    });
+
+    var successEl = modal.querySelector('#dc-cfp-success');
+    if (successEl) {
+      successEl.textContent = '';
+      successEl.classList.add('hidden');
+    }
+
     clearFieldErrors();
     setError(null);
 
-    // Product label: prefer the card's product name, else a generic label.
-    var productName = '';
-    var card = btn.closest('.product-card');
-    if (card) {
-      var nameEl = card.querySelector('h3 a, .dc-list-card h3 a');
-      if (nameEl) productName = nameEl.textContent.trim();
-    }
-    if (!productName) {
-      var pageName = document.getElementById('dc-product-name');
-      if (pageName) productName = pageName.textContent.trim();
-    }
+    state.bundleId = bundleId;
+    state.productId = bundleId ? 0 : productId;
+    form.elements['product_id'].value = bundleId ? 0 : productId;
+    form.elements['variant_id'].value = bundleId ? 0 : variantId;
+    form.elements['bundle_id'].value = bundleId;
 
-    modal.querySelector('#dc-cfp-title').textContent = t('cfp_request_title', 'Price request');
-    modal.querySelector('#dc-cfp-product').textContent = productName;
-
-    // Qty source: when the trigger points at an external qty input
-    // (product page), read it and prefill the modal field. Otherwise keep
-    // the default (1). The modal lets the customer adjust the quantity.
+    var itemsWrap = modal.querySelector('#dc-cfp-items-wrap');
+    var qtyWrap = modal.querySelector('#dc-cfp-quantity-wrap');
     var qtyInput = form.elements['quantity'];
     var qtyMin = 1;
     var qtyStep = 1;
 
-    if (qtyInput) {
+    if (bundleId) {
+      // One set: no quantity stepper, the controller uses each member's
+      // cart minimum. The list only tells the shopper what is being asked.
+      modal.querySelector('#dc-cfp-title').textContent = t('cfp_request_bundle_title', 'Set price request');
+      modal.querySelector('#dc-cfp-product').textContent = '';
+      modal.querySelector('#dc-cfp-items-title').textContent = t('cfp_request_items', 'Products with price on request');
+      renderCfpItems(items);
+      itemsWrap.classList.remove('hidden');
+      qtyWrap.classList.add('hidden');
+      qtyInput.value = '1';
+    } else {
+      // Product label: prefer the card's product name, else a generic label.
+      var productName = '';
+      var card = btn.closest('.product-card');
+      if (card) {
+        var nameEl = card.querySelector('h3 a, .dc-list-card h3 a');
+        if (nameEl) productName = nameEl.textContent.trim();
+      }
+      if (!productName) {
+        var pageName = document.getElementById('dc-product-name');
+        if (pageName) productName = pageName.textContent.trim();
+      }
+
+      modal.querySelector('#dc-cfp-title').textContent = t('cfp_request_title', 'Price request');
+      modal.querySelector('#dc-cfp-product').textContent = productName;
+      itemsWrap.classList.add('hidden');
+      qtyWrap.classList.remove('hidden');
+
+      // Qty source: when the trigger points at an external qty input
+      // (product page), read it and prefill the modal field. Otherwise keep
+      // the default (1). The modal lets the customer adjust the quantity.
       var qtySource = btn.getAttribute('data-dc-cfp-qty-source');
       if (qtySource) {
         var src = document.querySelector(qtySource);
@@ -395,6 +472,7 @@
     prefillCustomer();
     initPhoneMask();
     openModal();
+    refreshIcons();
 
     var nameInput = modal.querySelector('#dc-cfp-name');
     if (nameInput) nameInput.focus();

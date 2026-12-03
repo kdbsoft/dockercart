@@ -205,6 +205,8 @@ class ControllerCommonHeader extends Controller {
 
 		// Call for price request modal (for cfp-request.js)
 		$data['text_cfp_request_title'] = $this->language->get('text_cfp_request_title');
+		$data['text_cfp_request_bundle_title'] = $this->language->get('text_cfp_request_bundle_title');
+		$data['text_cfp_request_items'] = $this->language->get('text_cfp_request_items');
 		$data['text_cfp_request_name'] = $this->language->get('text_cfp_request_name');
 		$data['text_cfp_request_phone'] = $this->language->get('text_cfp_request_phone');
 		$data['text_cfp_request_email'] = $this->language->get('text_cfp_request_email');

@@ -4246,6 +4246,29 @@ Nothing in the storefront computes a price by hand any more: `MAX_RAW_PRICE_CALL
 is **0** and the test fails on the first new `$tax->calculate()` call. See the debt budget below before
 touching any of them.
 
+### Bundle price requests (one set, several lines)
+
+A «Вместе дешевле» member with a request-only price makes the advertised sum,
+the discount and «you save» fiction, and `checkout/cart/addBundle` refuses the
+whole set. The block therefore drops all totals and offers **one**
+`product/partials/cfp_bundle.twig` control per bundle, not one identical button
+per unpriced member. In `request` mode the modal lists every unpriced member by
+name (and variant label) and sends only `bundle_id`; in `call` mode it shows one
+phone/channel set with the same list.
+
+`dockercart_cfp_request/request` re-reads the bundle with
+`ProductBundle::getActiveBundle()` (status/store/date), validates the pinned
+variants, presents every member through `PricePresenter` and hands the result to
+`Dockercart\Catalog\CfpRequest::bundleLines()`. That pure function keeps only
+the members the presenter marked as «цена по запросу», preserves two variants of
+the same product as two lines and applies each product's cart minimum. One order
+with N zero-priced lines, status 135 and a `text_request_bundle` context note is
+written; the old single-`product_id` path (cards, product page, quick view) is
+unchanged. The display-only `cfp_items_json` in the bundle view data is never
+trusted for order contents. `tools/tests/cases/cfp_bundle_request.php` pins the
+mapping and the wiring; `product_bundle_variants.php` keeps the priced-bundle
+contract.
+
 ### Cart lines: a sibling method, not a flag
 
 `checkout/{cart,confirm,dockercart_checkout}.php` and `common/cart.php` call

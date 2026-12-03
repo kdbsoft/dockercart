@@ -126,11 +126,16 @@ Tailwind utilities so the built output stays in sync.
   admin order recalculation are one rule, pinned by `tools/tests/cases/pricing_tiers.php`.
 - **The «Вместе дешевле» bundles (and any new price-summing block) go through
   `PricePresenter` per member too**: a bundle with a «цена по запросу» member shows the
-  label instead of a number, drops the sum/discount/«you save» and offers the shared CFP
-  control (`product/partials/compare_cfp.twig`, variant-aware via `cfp_variant_id`) —
+  label instead of a number and drops the sum/discount/«you save» —
   `checkout/cart/addBundle` refuses such a bundle (`error_call_for_price`), so an add
-  button there was a lie. Totals are the **sum of `unit_price_taxed`** (base currency, tax
-  applied), never a second currency conversion and never a second tax pass.
+  button there was a lie. The footer renders **one** `product/partials/cfp_bundle.twig`
+  control for the whole set, not N identical buttons: its modal lists all unpriced members
+  and sends only `bundle_id`, which `dockercart_cfp_request/request` re-resolves
+  server-side into one zero-priced order line per unpriced member via
+  `Dockercart\Catalog\CfpRequest`. Per-item CFP controls (`compare_cfp.twig`,
+  variant-aware via `cfp_variant_id`) stay for cards and the comparison table. Totals of
+  fully priced bundles are the **sum of `unit_price_taxed`** (base currency, tax applied),
+  never a second currency conversion and never a second tax pass.
 - **A price on a storefront surface goes through `Dockercart\Catalog\PricePresenter`**
   (`upload/system/library/dockercart/catalog/price_presenter.php`) — base currency, special,
   tax, guest visibility (`config_customer_price`), «цена по запросу» and availability in one

@@ -102,6 +102,27 @@ class ProductBundle {
 		return $query->rows;
 	}
 
+	/**
+	 * One bundle, with the same active/store/date filters as the listings.
+	 * A request endpoint must not accept an id from a stale, hidden or
+	 * other-store bundle just because the client sent it.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public function getActiveBundle($bundle_id, $store_id = 0) {
+		$sql = "SELECT DISTINCT b.* FROM " . DB_PREFIX . "product_bundle b "
+			. "INNER JOIN " . DB_PREFIX . "product_bundle_store bs ON (b.bundle_id = bs.bundle_id) "
+			. "WHERE b.bundle_id = '" . (int)$bundle_id . "' "
+			. "AND bs.store_id = '" . (int)$store_id . "' "
+			. "AND b.status = '1' "
+			. "AND (b.date_start = '0000-00-00' OR b.date_start <= CURDATE()) "
+			. "AND (b.date_end = '0000-00-00' OR b.date_end >= CURDATE())";
+
+		$query = $this->db->query($sql);
+
+		return $query->num_rows ? $query->row : null;
+	}
+
 	public function getActiveBundles($store_id = 0) {
 		$this->autoRenewBundles();
 

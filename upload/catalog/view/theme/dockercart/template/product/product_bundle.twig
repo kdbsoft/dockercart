@@ -49,17 +49,14 @@
           {% if bundle.call_for_price %}
           {# At least one member is «цена по запросу»: the sum, the discount and
              "you save" would be fiction and `cart.addBundle` refuses the whole
-             set (`error_call_for_price`), so the block offers the same price
-             request control as the comparison table and the cards. #}
-          <div class="flex flex-wrap items-center gap-2">
-            {% for cfp in bundle.cfp_products %}
-            {% include 'dockercart/template/product/partials/compare_cfp.twig' with {
-              cfp_product_id: cfp.product_id,
-              cfp_variant_id: cfp.variant_id,
-              cfp_btn_class: 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 sm:py-2 text-sm font-bold text-white transition hover:bg-emerald-700'
-            } %}
-            {% endfor %}
-          </div>
+             set (`error_call_for_price`). One set-level control asks about every
+             unpriced member at once — N identical buttons were not a choice. #}
+          {% include 'dockercart/template/product/partials/cfp_bundle.twig' with {
+            cfp_bundle_id: bundle.bundle_id,
+            cfp_items: bundle.cfp_products,
+            cfp_items_json: bundle.cfp_items_json,
+            cfp_btn_class: 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 sm:py-2 text-sm font-bold text-white transition hover:bg-emerald-700'
+          } %}
           {% else %}
           <div class="flex flex-col gap-1">
           <div class="flex items-baseline gap-2 sm:gap-3 flex-wrap">

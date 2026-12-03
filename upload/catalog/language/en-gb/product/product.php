@@ -61,6 +61,9 @@ $_['text_bundle_title']        = 'Buy Together Cheaper';
 $_['text_bundle_save']         = 'Bundle Deal';
 $_['text_bundle_number']       = 'Bundle #%s';
 $_['button_bundle_add']        = 'Add Bundle to Cart';
+$_['text_bundle_cfp_request']  = 'Request price for the set';
+$_['text_bundle_cfp_call']     = 'Call about the set price';
+$_['text_bundle_cfp_items']    = 'Price to be confirmed:';
 $_['text_quick_view'] = 'Quick View';
 // UI additions
 $_['text_delivery'] = 'Delivery';

@@ -4,9 +4,14 @@
  *
  * AJAX endpoint for the storefront request modal. Creates a real order
  * with a dedicated status ("Awaiting request", id 135) without touching
- * the customer's cart. Only products that are actually marked as
- * call-for-price (per-product flag or zero price + global setting) are
- * accepted, so the endpoint cannot be abused to place arbitrary orders.
+ * the customer's cart. Two entry points are accepted:
+ *
+ *  - product_id (+ variant_id, quantity): the card/product-page request;
+ *  - bundle_id: one request for every «цена по запросу» member of a
+ *    «Buy Together Cheaper» set (the bundle is re-read from the DB).
+ *
+ * Only products that are actually priced on request (through PricePresenter)
+ * are accepted, so the endpoint cannot be abused to place arbitrary orders.
  */
 class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 	const REQUEST_ORDER_STATUS_ID = 135;
@@ -18,31 +23,45 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 
 		$this->load->model('catalog/product');
 
-		$product_id = isset($this->request->post['product_id']) ? (int)$this->request->post['product_id'] : 0;
-		$product_info = $product_id ? $this->model_catalog_product->getProduct($product_id) : null;
+		$bundle_id = (int)($this->request->post['bundle_id'] ?? 0);
+		$bundle = null;
+		$product_info = null;
+		$quantity = 1.0;
 
-		// Only call-for-price products may be ordered through this endpoint.
-		$cfp_status = (int)$this->config->get('dockercart_theme_call_for_price_status');
-		$cfp_phone = (string)$this->config->get('config_telephone');
+		if ($bundle_id > 0) {
+			// The set is resolved server-side: the browser only supplies an id.
+			$lines = $this->bundleRequestLines($bundle_id, $bundle, $json);
+		} else {
+			$product_id = (int)($this->request->post['product_id'] ?? 0);
+			$product_info = $product_id ? $this->model_catalog_product->getProduct($product_id) : null;
 
-		if (!$product_info) {
-			$json['error'] = $this->language->get('error_product');
-		} elseif (empty($product_info['call_for_price']) && !($cfp_status && $cfp_phone !== '' && (float)$product_info['price'] <= 0)) {
-			$json['error'] = $this->language->get('error_product');
+			// Only call-for-price products may be ordered through this endpoint.
+			$cfp_status = (int)$this->config->get('dockercart_theme_call_for_price_status');
+			$cfp_phone = (string)$this->config->get('config_telephone');
+
+			if (!$product_info) {
+				$json['error'] = $this->language->get('error_product');
+			} elseif (empty($product_info['call_for_price']) && !($cfp_status && $cfp_phone !== '' && (float)$product_info['price'] <= 0)) {
+				$json['error'] = $this->language->get('error_product');
+			}
+
+			$quantity = max(1, (float)($this->request->post['quantity'] ?? 1));
+
+			if (!isset($json['error'])) {
+				// Same clamp as the cart and the API (docs §30): at least the minimum,
+				// snapped to the step grid.
+				$quantity = \Dockercart\Catalog\QuantityPolicy::clamp($quantity, $product_info);
+
+				if (!$this->validateQuantity($product_info, $quantity)) {
+					$json['error'] = $this->language->get('error_quantity');
+				}
+			}
 		}
 
 		$firstname = trim((string)($this->request->post['name'] ?? ''));
 		$telephone = trim((string)($this->request->post['telephone'] ?? ''));
 		$email = trim((string)($this->request->post['email'] ?? ''));
 		$comment = trim((string)($this->request->post['comment'] ?? ''));
-		$quantity = max(1, (float)($this->request->post['quantity'] ?? 1));
-
-		// Clamp to the product's allowed step, mirroring the cart rules.
-		if (!isset($json['error'])) {
-			// Same clamp as the cart and the API (docs §30): at least the minimum,
-			// snapped to the step grid.
-			$quantity = \Dockercart\Catalog\QuantityPolicy::clamp($quantity, $product_info);
-		}
 
 		if (!isset($json['error']) && mb_strlen($firstname) < 1) {
 			$json['error'] = $this->language->get('error_name');
@@ -56,13 +75,16 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 			$json['error'] = $this->language->get('error_email');
 		}
 
-		if (!isset($json['error']) && !$this->validateQuantity($product_info, $quantity)) {
-			$json['error'] = $this->language->get('error_quantity');
-		}
-
 		if (!isset($json['error'])) {
+			if ($bundle_id > 0) {
+				$context = $bundle ? sprintf($this->language->get('text_request_bundle'), $bundle['name'], count($lines)) : '';
+			} else {
+				$lines = array($this->singleRequestLine($product_info, $quantity));
+				$context = '';
+			}
+
 			try {
-				$order_id = $this->createOrder($product_info, $firstname, $telephone, $email, $comment, $quantity);
+				$order_id = $this->createOrder($lines, $firstname, $telephone, $email, $comment, $context);
 
 				$json['success'] = sprintf($this->language->get('text_success'), $order_id);
 			} catch (\Exception $e) {
@@ -110,31 +132,14 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 	}
 
 	/**
-	 * Build the order data array (same shape as ModelCheckoutOrder::addOrder
-	 * expects — mirrored from checkout/dockercart_checkout::prepareOrderData)
-	 * and create the order with the "Awaiting request" status.
+	 * The old single-product line. Variant handling is unchanged: an explicit
+	 * variant must belong to the product, otherwise the default one is used.
+	 *
+	 * @param array<string, mixed> $product_info
+	 * @return array<string, mixed>
 	 */
-	private function createOrder($product_info, $firstname, $telephone, $email, $comment, $quantity) {
-		$this->load->model('checkout/order');
-
-		$email = $email !== '' ? $email : 'localhost_' . time() . '@localhost';
-
-		// If the customer is logged in, prefer the account data for fields
-		// the form does not collect (lastname, tax number).
-		$lastname = '';
-		$tax_number = '';
-
-		if ($this->customer->isLogged()) {
-			$lastname = $this->customer->getLastName();
-
-			$this->load->model('account/customer');
-			$customer_info = $this->model_account_customer->getCustomer($this->customer->getId());
-			$tax_number = isset($customer_info['tax_number']) ? (string)$customer_info['tax_number'] : '';
-		}
-
-		// Configurable products: pass the selected variant (validated below),
-		// otherwise fall back to the default variant if the product is configurable.
-		$variant_id = isset($this->request->post['variant_id']) ? (int)$this->request->post['variant_id'] : 0;
+	private function singleRequestLine($product_info, float $quantity): array {
+		$variant_id = (int)($this->request->post['variant_id'] ?? 0);
 		$variant_sku = '';
 
 		if ($variant_id > 0) {
@@ -142,7 +147,7 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 
 			if (!empty($product_info['is_configurable'])) {
 				$pc = new \ProductConfigurable($this->registry);
-				$variant_info = $pc->getVariant((int)$variant_id);
+				$variant_info = $pc->getVariant($variant_id);
 
 				if ($variant_info && (int)$variant_info['product_id'] === (int)$product_info['product_id']) {
 					$variant_valid = true;
@@ -157,8 +162,143 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 			$variant_id = (int)$product_info['default_variant_id'];
 
 			$pc = new \ProductConfigurable($this->registry);
-			$variant_info = $pc->getVariant((int)$variant_id);
+			$variant_info = $pc->getVariant($variant_id);
 			$variant_sku = ($variant_info && isset($variant_info['sku'])) ? (string)$variant_info['sku'] : '';
+		}
+
+		return array(
+			'product_id' => (int)$product_info['product_id'],
+			'variant_id' => $variant_id,
+			'variant_sku' => $variant_sku,
+			'name' => $product_info['name'],
+			'model' => $product_info['model'],
+			'quantity' => $quantity,
+			'price' => 0.0,
+			'total' => 0.0,
+			'tax' => 0,
+			'reward' => 0,
+			'option' => array(),
+		);
+	}
+
+	/**
+	 * Resolve a «Buy Together Cheaper» set into zero-priced request lines.
+	 * Every member goes through PricePresenter, so the store's CFP rule (and
+	 * the guest/hidden-price rule) is the same as on the bundle block.
+	 *
+	 * @param array<string, mixed>|null $bundle
+	 * @param array<string, mixed> $json
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function bundleRequestLines(int $bundle_id, &$bundle, array &$json): array {
+		$bundle_lib = new \ProductBundle($this->registry);
+
+		$bundle = $bundle_lib->getActiveBundle($bundle_id, (int)$this->config->get('config_store_id'));
+
+		if (!$bundle || !$bundle_lib->isBundleValid($bundle_id)) {
+			$json['error'] = $this->language->get('error_bundle_invalid');
+
+			return array();
+		}
+
+		$members = $bundle_lib->getBundleProducts($bundle_id);
+
+		if (count($members) < 2) {
+			$json['error'] = $this->language->get('error_bundle_invalid');
+
+			return array();
+		}
+
+		$products = $this->model_catalog_product->getProductsByIds(array_map('intval', array_column($members, 'product_id')));
+		$presenter = new \Dockercart\Catalog\PricePresenter($this->registry);
+		$calculator = new \ProductPricingCalculator($this->registry);
+		$pc = new \ProductConfigurable($this->registry);
+		$presented = array();
+		$variants = array();
+
+		foreach ($members as $member) {
+			$product_id = (int)$member['product_id'];
+			$variant_id = (int)$member['variant_id'];
+			$key = $product_id . ':' . $variant_id;
+			$product = $products[$product_id] ?? null;
+
+			if (!$product) {
+				$json['error'] = $this->language->get('error_bundle_invalid');
+
+				return array();
+			}
+
+			// Overrides are in the product's currency; present() normalises them.
+			$amounts = array();
+
+			if ($variant_id > 0) {
+				$variant = $pc->getVariant($variant_id);
+
+				if (!$variant || (int)($variant['product_id'] ?? 0) !== $product_id || empty($variant['status'])) {
+					$json['error'] = $this->language->get('error_bundle_invalid');
+
+					return array();
+				}
+
+				$variants[$key] = $variant;
+				$pricing = $calculator->calculate($product_id, $variant_id, 1);
+
+				if ($pricing['special'] !== null) {
+					$amounts['base'] = (float)$pricing['base_price'];
+					$amounts['special'] = (float)$pricing['special'];
+				} else {
+					$amounts['base'] = (float)$pricing['price'];
+					$amounts['special'] = null;
+				}
+
+				$amounts['quantity'] = (float)($variant['quantity'] ?? 0);
+			}
+
+			$presented[$key] = $presenter->present($product, $amounts);
+		}
+
+		$result = \Dockercart\Catalog\CfpRequest::bundleLines($members, $products, $presented, $variants);
+
+		if ($result['error'] === \Dockercart\Catalog\CfpRequest::ERROR_MEMBER) {
+			$json['error'] = $this->language->get('error_bundle_invalid');
+
+			return array();
+		}
+
+		if ($result['error'] === \Dockercart\Catalog\CfpRequest::ERROR_EMPTY) {
+			$json['error'] = $this->language->get('error_bundle_empty');
+
+			return array();
+		}
+
+		return $result['lines'];
+	}
+
+	/**
+	 * Build the order data array (same shape as ModelCheckoutOrder::addOrder
+	 * expects — mirrored from checkout/dockercart_checkout::prepareOrderData)
+	 * and create the order with the "Awaiting request" status. One request may
+	 * carry several lines (a bundle with several unpriced members).
+	 *
+	 * @param array<int, array<string, mixed>> $lines
+	 */
+	private function createOrder(array $lines, $firstname, $telephone, $email, $comment, string $context = '') {
+		$this->load->model('checkout/order');
+
+		$email = $email !== '' ? $email : 'localhost_' . time() . '@localhost';
+		$comment = $context !== '' ? trim($comment . "\n\n" . $context) : $comment;
+
+		// If the customer is logged in, prefer the account data for fields
+		// the form does not collect (lastname, tax number).
+		$lastname = '';
+		$tax_number = '';
+
+		if ($this->customer->isLogged()) {
+			$lastname = $this->customer->getLastName();
+
+			$this->load->model('account/customer');
+			$customer_info = $this->model_account_customer->getCustomer($this->customer->getId());
+			$tax_number = isset($customer_info['tax_number']) ? (string)$customer_info['tax_number'] : '';
 		}
 
 		$payment_method = $this->language->get('text_request_order');
@@ -232,22 +372,9 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 			'user_agent' => isset($this->request->server['HTTP_USER_AGENT']) ? substr($this->request->server['HTTP_USER_AGENT'], 0, 255) : '',
 			'accept_language' => isset($this->request->server['HTTP_ACCEPT_LANGUAGE']) ? substr($this->request->server['HTTP_ACCEPT_LANGUAGE'], 0, 255) : '',
 
-			// Single product, zero total — the order is a price request
-			'products' => array(
-				array(
-					'product_id' => (int)$product_info['product_id'],
-					'variant_id' => $variant_id,
-					'variant_sku' => $variant_sku,
-					'name' => $product_info['name'],
-					'model' => $product_info['model'],
-					'quantity' => $quantity,
-					'price' => 0.0,
-					'total' => 0.0,
-					'tax' => 0,
-					'reward' => 0,
-					'option' => array(),
-				),
-			),
+			// Zero-priced lines, one per asked-about product — the whole order
+			// is a price request, never a purchasable basket.
+			'products' => $lines,
 			'totals' => array(
 				array(
 					'code' => 'sub_total',
