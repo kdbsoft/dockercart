@@ -503,9 +503,9 @@
             <div class="dcx-sidebar-card__field">
               <span class="dcx-sidebar-card__label">{{ entry_order_status }}</span>
               {% if can_status %}
-              <span class="dcx-sidebar-card__value dcx-value--action" role="button" tabindex="0" data-toggle="tooltip" title="{{ text_flow_change_status }}" onclick="toggleFlowOverride()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleFlowOverride(); }"><span class="dcx-value__text">{{ order_status }}</span><i data-lucide="chevron-down" width="12" height="12" class="dcx-value__caret"></i></span>
+              <span class="dcx-sidebar-card__value dcx-value--action" role="button" tabindex="0" data-toggle="tooltip" title="{{ text_flow_change_status }}" onclick="toggleFlowOverride()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleFlowOverride(); }"><span class="dcx-value__text">{{ order_status }}</span><i data-lucide="pencil" width="12" height="12" class="dcx-value__pencil"></i></span>
               {% else %}
-              <span class="dcx-sidebar-card__value">{{ order_status }}</span>
+              <span class="dcx-sidebar-card__value"><span class="dcx-value__text">{{ order_status }}</span></span>
               {% endif %}
               {% if can_status %}
               <div id="flow-override-block" style="display:none">
@@ -532,7 +532,7 @@
 
             <div class="dcx-sidebar-card__field">
               <span class="dcx-sidebar-card__label">{{ text_payment_method }}</span>
-              <span class="dcx-sidebar-card__value view-only{% if can_edit %} dcx-value--action{% endif %}" data-field="payment_method"{% if can_edit %} data-inline-edit="payment_method" role="button" tabindex="0" data-toggle="tooltip" title="{{ text_edit_hint }}"{% endif %}><span class="dcx-value__text">{{ payment_method }}</span>{% if can_edit %}<i data-lucide="chevron-down" width="12" height="12" class="dcx-value__caret"></i>{% endif %}</span>
+              <span class="dcx-sidebar-card__value view-only{% if can_edit %} dcx-value--action{% endif %}" data-field="payment_method"{% if can_edit %} data-inline-edit="payment_method" role="button" tabindex="0" data-toggle="tooltip" title="{{ text_edit_hint }}"{% endif %}><span class="dcx-value__text">{{ payment_method }}</span>{% if can_edit %}<i data-lucide="pencil" width="12" height="12" class="dcx-value__pencil"></i>{% endif %}</span>
               <select class="form-control edit-only" data-field="payment_method" data-code-field="payment_code" style="display:none">
                 {% if payment_code %}
                   <option value="{{ payment_method }}" data-code="{{ payment_code }}" selected>{{ payment_method }}</option>
@@ -548,7 +548,7 @@
             </div>
             <div class="dcx-sidebar-card__field">
               <span class="dcx-sidebar-card__label">{{ text_shipping_method }}</span>
-              <span class="dcx-sidebar-card__value view-only{% if can_edit %} dcx-value--action{% endif %}" data-field="shipping_method"{% if can_edit %} data-inline-edit="shipping_method" role="button" tabindex="0" data-toggle="tooltip" title="{{ text_edit_hint }}"{% endif %}><span class="dcx-value__text">{{ shipping_method }}</span>{% if can_edit %}<i data-lucide="chevron-down" width="12" height="12" class="dcx-value__caret"></i>{% endif %}</span>
+              <span class="dcx-sidebar-card__value view-only{% if can_edit %} dcx-value--action{% endif %}" data-field="shipping_method"{% if can_edit %} data-inline-edit="shipping_method" role="button" tabindex="0" data-toggle="tooltip" title="{{ text_edit_hint }}"{% endif %}><span class="dcx-value__text">{{ shipping_method }}</span>{% if can_edit %}<i data-lucide="pencil" width="12" height="12" class="dcx-value__pencil"></i>{% endif %}</span>
               <select class="form-control edit-only" data-field="shipping_method" data-code-field="shipping_code" style="display:none">
                 {% if shipping_code %}
                   <option value="{{ shipping_method }}" data-code="{{ shipping_code }}" selected>{{ shipping_method }}</option>
@@ -787,12 +787,13 @@ body.dcx-global-editing .dcx-sidebar-edit-link { display:none !important; }
 .dcx-sidebar-card__field-row { display:flex; align-items:center; gap:6px; width:100%; }
 
 /* Clickable sidebar value (change status / payment method / shipping method) */
-.dcx-value--action { display:inline; align-self:flex-start; cursor:pointer; text-decoration-line:underline; text-decoration-style:dashed; text-decoration-thickness:1px; text-decoration-color:var(--dc-border,#d1d5db); text-underline-offset:3px; transition:color .15s ease, text-decoration-color .15s ease; }
+.dcx-value--action { display:inline; align-self:flex-start; cursor:pointer; text-decoration:none; transition:color .15s ease; }
 .dcx-value--action:hover,
-.dcx-value--action:focus-visible { color:var(--dc-primary,#2563eb); text-decoration-color:currentColor; outline:none; }
-.dcx-value__caret { vertical-align:-2px; margin-left:3px; opacity:.5; }
-.dcx-value--action:hover .dcx-value__caret,
-.dcx-value--action:focus-visible .dcx-value__caret { opacity:1; }
+.dcx-value--action:focus-visible { color:var(--dc-primary,#2563eb); outline:none; }
+.dcx-value__text { font-weight:700; }
+.dcx-value__pencil { vertical-align:-2px; margin-left:3px; opacity:.5; }
+.dcx-value--action:hover .dcx-value__pencil,
+.dcx-value--action:focus-visible .dcx-value__pencil { opacity:1; }
 
 .dc-copy-btn { display:inline-flex; align-items:center; justify-content:center; color:#9ca3af; text-decoration:none !important; flex-shrink:0; }
 .dc-copy-btn:hover { color:#2563eb; }
