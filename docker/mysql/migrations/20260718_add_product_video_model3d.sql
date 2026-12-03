@@ -8,6 +8,6 @@ CREATE TABLE IF NOT EXISTS `oc_product_video` (
   PRIMARY KEY (`product_video_id`),
   KEY `product_id` (`product_id`),
   KEY `language_id` (`language_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE `oc_product` ADD COLUMN IF NOT EXISTS `model_3d` VARCHAR(255) NOT NULL DEFAULT '' AFTER `image`;

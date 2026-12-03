@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS `oc_country_description` (
   `address_format` mediumtext NOT NULL,
   PRIMARY KEY (`country_id`,`language_id`),
   KEY `language_id` (`language_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE `oc_country_description`
   ADD COLUMN IF NOT EXISTS `address_format` mediumtext NOT NULL AFTER `name`;
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS `oc_zone_description` (
   `name` varchar(128) NOT NULL,
   PRIMARY KEY (`zone_id`,`language_id`),
   KEY `language_id` (`language_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `oc_zone_description` (`zone_id`, `language_id`, `name`)
 SELECT z.`zone_id`, @default_language_id, z.`name`
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS `oc_geo_zone_description` (
   `description` varchar(255) NOT NULL,
   PRIMARY KEY (`geo_zone_id`,`language_id`),
   KEY `language_id` (`language_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `oc_geo_zone_description` (`geo_zone_id`, `language_id`, `name`, `description`)
 SELECT gz.`geo_zone_id`, @default_language_id, gz.`name`, gz.`description`

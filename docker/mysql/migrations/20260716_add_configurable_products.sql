@@ -3,14 +3,14 @@ CREATE TABLE IF NOT EXISTS `oc_product_configurable` (
   `is_configurable` tinyint(1) NOT NULL DEFAULT 0,
   `default_variant_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`product_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `oc_product_configurable_option` (
   `product_id` int(11) NOT NULL,
   `option_id` int(11) NOT NULL,
   `position` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`product_id`,`option_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `oc_product_variant` (
   `variant_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS `oc_product_variant` (
   `is_default` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`variant_id`),
   KEY `product_id` (`product_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `oc_product_variant_value` (
   `variant_id` int(11) NOT NULL,
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS `oc_product_variant_value` (
   `option_value_id` int(11) NOT NULL,
   PRIMARY KEY (`variant_id`,`option_id`),
   KEY `variant_id` (`variant_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE `oc_order_product` ADD COLUMN IF NOT EXISTS `variant_id` int(11) NOT NULL DEFAULT 0;
 ALTER TABLE `oc_order_product` ADD COLUMN IF NOT EXISTS `variant_sku` varchar(64) NOT NULL DEFAULT '';
