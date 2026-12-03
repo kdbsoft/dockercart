@@ -1564,10 +1564,9 @@ class ControllerProductProduct extends Controller {
 					'sort_order' => 2
 				)
 			);
-			// Product-page badges (delivery / warranty / returns) are no longer
-			// rendered by product.twig — the real payment and shipping methods
-			// replaced them. The theme setting is still resolved so stores that
-			// render the badges in a custom template keep working.
+			// The theme's product-page feature cards are rendered under the real
+			// payment and shipping methods by product.twig. Resolve the setting
+			// here (with defaults) so custom templates can use it too.
 			$data['product_features'] = $this->resolveThemeFeatures('dockercart_theme_product_features', $product_feature_defaults);
 
 			// Messenger contact links (for product page under features)

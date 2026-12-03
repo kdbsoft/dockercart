@@ -544,9 +544,9 @@
         </div>{# end #product #}
 
         {% if payment_methods or shipping_methods %}
-        {# The store's real methods for this product replace the hand-written
-           "delivery / warranty / returns" badges. A product that is not shipped
-           has no shipping list at all — no placeholder text either.
+        {# The store's real methods for this product are shown next to the
+           theme's "delivery / warranty / returns" feature cards. A product that
+           is not shipped has no shipping list at all — no placeholder text either.
 
            Payment and delivery are facts, not controls, so this is the theme's
            list card (the same rows the product files section uses): an icon
@@ -579,6 +579,26 @@
           </div>
           {% endif %}
         </dl>
+        {% endif %}
+
+        {# The theme's product-page feature cards are shown independently of the
+           real payment/shipping list: a non-shipped product has no methods but
+           can still carry its warranty/returns promises. Same card shape as the
+           category page's feature cards. #}
+        {% if product_features %}
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-{{ product_features|length > 1 ? '2' : '1' }} lg:grid-cols-{{ product_features|length > 2 ? '3' : (product_features|length > 1 ? '2' : '1') }} gap-3">
+          {% for feature in product_features %}
+          <div class="rounded-2xl border border-gray-200 bg-white p-4">
+            <p class="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1 flex items-center gap-1.5">
+              <i data-lucide="{{ feature.icon|default('truck') }}" class="w-3.5 h-3.5"></i>
+              {{ feature.title }}
+            </p>
+            {% if feature.text %}
+            <p class="text-sm font-semibold text-gray-900">{{ feature.text }}</p>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
         {% endif %}
 
         {% if messenger_links and messenger_fab_status %}

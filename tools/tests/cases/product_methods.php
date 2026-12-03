@@ -2,8 +2,8 @@
 /**
  * Product page: the payment and shipping methods that are valid for a product.
  *
- * The block replaces the hand-written "delivery / warranty / returns" badges,
- * so it must never promise a method the product cannot use:
+ * The block accompanies the theme's "delivery / warranty / returns" feature
+ * cards, but it must never promise a method the product cannot use:
  *
  *  - a non-shipped product (`shipping = 0`) has no delivery methods at all, and
  *    the shipping extensions are not even asked;
@@ -244,7 +244,6 @@ return [
 	'template: methods render as the theme list card, never as chips' => static function (): void {
 		$template = repo_file('upload/catalog/view/theme/dockercart/template/product/product.twig');
 
-		Assert::notContains('{% if product_features %}', $template, 'the hand-written delivery/warranty/returns badges must not render');
 		Assert::notContains('text_no_shipping_required', $template, 'a non-shipped product simply has no shipping block');
 
 		Assert::contains('id="dc-product-methods"', $template);
@@ -258,7 +257,7 @@ return [
 		// a bold label and one line of methods — never a clickable-looking chip
 		// and never a micro all-caps eyebrow, which this theme does not use.
 		$start = (int)strpos($template, 'id="dc-product-methods"');
-		$end = strpos($template, '{% if messenger_links and messenger_fab_status %}', $start);
+		$end = strpos($template, '{% if product_features %}', $start);
 		$block = substr($template, $start, ($end === false ? $start + 2400 : $end) - $start);
 
 		Assert::contains('divide-y divide-gray-100', $block, 'the two rows are separated by the theme hairline');
@@ -271,6 +270,33 @@ return [
 		Assert::notContains('circle-check', $block, 'a check mark per method reads as a promise, not as information');
 		Assert::notContains('uppercase', $block, 'this theme has no all-caps micro labels');
 		Assert::notContains('inline-flex items-center px-3 py-1.5', $block, 'the methods must never render as chips/pills again');
+	},
+
+	'template: theme product feature cards render under the methods card' => static function (): void {
+		$template = repo_file('upload/catalog/view/theme/dockercart/template/product/product.twig');
+
+		$methods = (int)strpos($template, 'id="dc-product-methods"');
+		$features = (int)strpos($template, '{% if product_features %}');
+		$messenger = (int)strpos($template, '{% if messenger_links and messenger_fab_status %}');
+
+		Assert::true($methods > 0 && $features > $methods && $messenger > $features, 'the theme feature cards belong between the methods card and the messenger links');
+
+		$block = substr($template, $features, $messenger - $features);
+		Assert::contains('{% for feature in product_features %}', $block);
+		Assert::contains('data-lucide="{{ feature.icon|default(\'truck\') }}"', $block, 'every card uses the icon configured in the theme settings');
+		Assert::contains('{{ feature.title }}', $block);
+		Assert::contains('{{ feature.text }}', $block);
+		Assert::contains('rounded-2xl border border-gray-200 bg-white p-4', $block, 'the cards reuse the category page card shape');
+
+		// The cards are independent of the methods: a non-shipped product has no
+		// methods card at all, but its warranty/returns cards still render.
+		$between = substr($template, $methods, $features - $methods);
+		Assert::contains("</dl>\n        {% endif %}", $between, 'the methods block closes before the feature cards start');
+
+		// The controller must keep resolving the setting (including defaults)
+		// even though the template now uses it.
+		$controller = repo_file('upload/catalog/controller/product/product.php');
+		Assert::contains("resolveThemeFeatures('dockercart_theme_product_features', \$product_feature_defaults)", $controller);
 	},
 
 	'locales: the block labels exist in en-gb, ru-ua and uk-ua' => static function (): void {

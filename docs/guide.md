@@ -3613,10 +3613,11 @@ fingerprint's sensitivity (and its indifference to payments/status/settings).
 ## 27. Product Page: Payment & Shipping Methods
 
 The product page lists the payment and shipping methods a customer can use for
-**that** product, replacing the hand-written "delivery / warranty / returns"
-theme badges (`dockercart_theme_product_features`). The badges are no longer
-rendered by `product.twig`; the theme setting is still resolved by the
-controller so a custom template can keep using it.
+**that** product. The hand-written "delivery / warranty / returns" feature
+cards from the theme settings (`dockercart_theme_product_features`) are rendered
+under that list, so both stay on the page: the methods are the store's facts,
+the cards are the store's own promises. A custom template can still use the
+same controller data.
 
 ### Where the list comes from
 
@@ -3650,12 +3651,19 @@ total pipeline on every product view).
 `ControllerProductProduct::index()` publishes `payment_methods` and
 `shipping_methods` (code + title) plus the two labels `text_payment_methods`,
 `text_shipping_methods` (all three catalog locales). The block is
-`#dc-product-methods` in `product/product.twig`, under the buy button: a bold
-icon label per group (the same `text-sm font-semibold text-gray-800` the product
-option labels use), the methods as quiet pills underneath. The pills are
-information, not controls — no `.option-btn` (that class is the clickable product
-option), no hover state, regular weight. A product that is not shipped has no
-shipping group at all, not a placeholder line.
+`#dc-product-methods` in `product/product.twig`, under the buy button: a `<dl>`
+with one row per group, an icon tile, a bold label and the method titles joined
+into one quiet line. The rows are information, not controls — no `.option-btn`
+(that class is the clickable product option), no hover state. A product that is
+not shipped has no shipping group at all, not a placeholder line.
+
+Directly below (independent of whether any methods exist) `product.twig` loops
+over `product_features`, the result of
+`ControllerProductProduct::resolveThemeFeatures('dockercart_theme_product_features',
+$product_feature_defaults)`. The cards use the same markup as the category page
+feature cards (icon + title + text, responsive grid); the defaults apply when
+the theme setting was never saved. Editing the icon, text or order in
+Extensions → Modules → DockerCart Theme → *Features* changes both pages.
 
 The product row reaches the controller through
 `ModelCatalogProduct::normalizeProductRow()`, which exposes `shipping` and
