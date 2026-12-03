@@ -3646,6 +3646,35 @@ order total is the price the page shows (a free product is passed as the
 smallest billable amount so the checkout model does not recompute the whole
 total pipeline on every product view).
 
+### Custom method names (checkout overrides)
+
+Extensions → Modules → DockerCart Checkout → *Method Overrides* renames what the
+store offers without touching the extension or its translation files. The rules
+live in `Dockercart\Checkout\MethodOverride`
+(`upload/system/library/dockercart/checkout/method_override.php`), the checkout
+page and `ModelCheckoutDockercartCheckout` both call it, and the product page
+reads that model — so the product block and the checkout cannot print different
+names:
+
+| Setting | Key | Renames |
+| --- | --- | --- |
+| `module_dockercart_checkout_shipping_override` | full sub-method code (`dockercart_universal.dockercart_universal_4`) | one shipping quote |
+| `module_dockercart_checkout_payment_override` | extension code (`paypal_express`, `dockercart_universal`) | every method of that extension |
+
+An override applies only while its *Override Enabled* toggle is on **and** the
+field for the visitor's session language is non-empty: an empty field keeps the
+extension's own name, an untranslated language falls back to the raw title, and
+an override only in another language changes nothing for this visitor. The
+pre-multilingual plain-string form (`"title": "…"`) still works as a fallback
+for every language. The description is applied the same way; the shipping
+`fields` part of the same document is address-form visibility, not a name.
+
+Do not re-implement the rules in a controller — the checkout carried its own
+copy once, which is exactly how the product page kept printing the raw titles.
+`tools/tests/cases/checkout_method_overrides.php` guards the resolution, both
+key levels, the legacy format and the product-page wiring (it fails when a
+second implementation reappears in the checkout controller).
+
 ### Rendering
 
 `ControllerProductProduct::index()` publishes `payment_methods` and
@@ -3699,9 +3728,12 @@ many warehouses turns pickup on, measure again before adding one.
 `tools/tests/cases/product_methods.php` guards the product rules (shipping flag,
 online flag, price/special as total, address fallback), the pass-through to the
 checkout model, the "no hard-coded extension tables" rule, the template anchors
-(including the no-hover/no-bold rule) and the three locales. End-to-end: open a
-product with `shipping = 0` (no shipping group) and one with
-`no_online_payment = 1` (online methods gone).
+(including the no-hover/no-bold rule) and the three locales.
+`tools/tests/cases/checkout_method_overrides.php` guards the custom method names
+(§ above). End-to-end: open a product with `shipping = 0` (no shipping group), one
+with `no_online_payment = 1` (online methods gone), and rename a quote in the
+checkout module — the product page and the checkout must print the same name in
+the current language.
 
 ## 28. Compare with Similar Products (product page)
 

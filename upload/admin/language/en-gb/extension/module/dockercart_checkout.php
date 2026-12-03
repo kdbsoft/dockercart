@@ -149,7 +149,7 @@ $_["tab_method_overrides"] = "Method Overrides";
 $_["text_method_overrides"] =
     "Shipping & Payment Method Name/Description Overrides";
 $_["text_method_overrides_help"] =
-    "Enable and customize names and descriptions for specific shipping and payment methods. Leave fields empty to use default values.";
+    "Enable and customize names and descriptions for specific shipping and payment methods. Leave fields empty to use default values. The custom names are shown in the checkout and on product pages.";
 $_["text_shipping_methods"] = "Shipping Methods";
 $_["text_payment_methods"] = "Payment Methods";
 $_["text_method_code"] = "Method Code";

@@ -14,6 +14,10 @@
  *    says so itself through its `is_online` flag; any other payment extension
  *    is a gateway and therefore always online.
  *
+ * The titles come from the checkout model, which applies the admin's display
+ * overrides (`Dockercart\Checkout\MethodOverride`) — the product page prints
+ * the names the checkout page prints, in the visitor's language.
+ *
  * @package    DockerCart
  * @subpackage Model
  */

@@ -1367,13 +1367,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
             // Extract field visibility & required config per shipping method for frontend
             $shipping_fields = [];
-            $overrides_data = $this->config->get(
-                "module_dockercart_checkout_shipping_override",
+            $overrides_data = \Dockercart\Checkout\MethodOverride::parse(
+                $this->config->get(\Dockercart\Checkout\MethodOverride::SHIPPING),
             );
-            if (is_string($overrides_data)) {
-                $overrides_data = json_decode($overrides_data, true);
-            }
-            if (is_array($overrides_data)) {
+            if ($overrides_data) {
                 $field_keys = [
                     "company",
                     "address_1",
@@ -1390,7 +1387,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
                     }
                     foreach ($method["quote"] as $quote_key => $quote_data) {
                         // Full sub-method code: module.quote_key
-                        $full_code = $module_code . "." . $quote_key;
+                        $full_code = \Dockercart\Checkout\MethodOverride::shippingKey(
+                            (string) $module_code,
+                            (string) $quote_key,
+                        );
 
                         $fields_config = [];
                         if (
@@ -3111,8 +3111,14 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         array_multisort($sort_order, SORT_ASC, $method_data);
 
-        // Apply method overrides from admin settings
-        $method_data = $this->applyShippingMethodOverrides($method_data);
+        // The admin's display overrides (custom titles/descriptions per language)
+        // live in Dockercart\Checkout\MethodOverride, so the checkout model and
+        // the product page resolve them identically.
+        $method_data = \Dockercart\Checkout\MethodOverride::shipping(
+            $method_data,
+            $this->config->get(\Dockercart\Checkout\MethodOverride::SHIPPING),
+            $this->methodOverrideLanguage(),
+        );
 
         // Normalize zero-cost shipping: show "Free" instead of "0₴" / "$0.00"
         $this->load->language('checkout/dockercart_checkout');
@@ -3228,8 +3234,12 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         array_multisort($sort_order, SORT_ASC, $method_data);
 
-        // Apply method overrides from admin settings
-        $method_data = $this->applyPaymentMethodOverrides($method_data);
+        // Apply the admin's display overrides (custom titles/descriptions per language)
+        $method_data = \Dockercart\Checkout\MethodOverride::payment(
+            $method_data,
+            $this->config->get(\Dockercart\Checkout\MethodOverride::PAYMENT),
+            $this->methodOverrideLanguage(),
+        );
 
         $this->session->data["payment_methods"] = $method_data;
 
@@ -4630,191 +4640,19 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $this->logger->info($message);
     }
 
-    /**
-     * Apply shipping method overrides from admin settings at the sub-method (quote) level.
-     * Override keys are full sub-method codes.
-     * @param array $methods Shipping methods array
-     * @return array Modified methods array with custom titles/descriptions
-     */
-    private function applyShippingMethodOverrides($methods)
-    {
-        $overrides_data = $this->config->get(
-            "module_dockercart_checkout_shipping_override",
-        );
-
-        // Deserialize if stored as JSON string
-        if (is_string($overrides_data)) {
-            $overrides_data = json_decode($overrides_data, true);
-        }
-
-        $overrides = is_array($overrides_data) ? $overrides_data : [];
-
-        if (empty($overrides)) {
-            return $methods;
-        }
-
-        // Get current customer language (from session or config)
-        $language_code = isset($this->session->data["language"])
-            ? $this->session->data["language"]
-            : $this->config->get("config_language");
-
-        foreach ($methods as $module_code => &$method) {
-            if (!isset($method["quote"]) || !is_array($method["quote"])) {
-                continue;
-            }
-
-            foreach ($method["quote"] as $quote_key => &$quote) {
-                // Full sub-method code: module.quote_key
-                $full_code = $module_code . "." . $quote_key;
-
-                // Check if override is enabled for this sub-method
-                if (
-                    !isset($overrides[$full_code]) ||
-                    empty($overrides[$full_code]["enabled"])
-                ) {
-                    continue;
-                }
-
-                $override = $overrides[$full_code];
-
-                // Apply custom title if set (check language-specific first, then fallback to non-localized)
-                $custom_title = null;
-                if (
-                    isset($override["title"]) &&
-                    is_array($override["title"]) &&
-                    !empty($override["title"][$language_code])
-                ) {
-                    $custom_title = $override["title"][$language_code];
-                } elseif (
-                    isset($override["title"]) &&
-                    is_string($override["title"]) &&
-                    !empty($override["title"])
-                ) {
-                    // Fallback for old non-multilingual format
-                    $custom_title = $override["title"];
-                }
-
-                if ($custom_title) {
-                    $quote["title"] = $custom_title;
-                }
-
-                // Apply custom description if set
-                $custom_description = null;
-                if (
-                    isset($override["description"]) &&
-                    is_array($override["description"]) &&
-                    !empty($override["description"][$language_code])
-                ) {
-                    $custom_description =
-                        $override["description"][$language_code];
-                } elseif (
-                    isset($override["description"]) &&
-                    is_string($override["description"]) &&
-                    !empty($override["description"])
-                ) {
-                    // Fallback for old non-multilingual format
-                    $custom_description = $override["description"];
-                }
-
-                if ($custom_description) {
-                    $quote["description"] = $custom_description;
-                }
-            }
-        }
-
-        return $methods;
-    }
-
-    /**
-     * Apply payment method overrides from admin settings
-     * @param array $methods Payment methods array
-     * @return array Modified methods array with custom titles/descriptions
-     */
-    private function applyPaymentMethodOverrides($methods)
-    {
-        $overrides_data = $this->config->get(
-            "module_dockercart_checkout_payment_override",
-        );
-
-        // Deserialize if stored as JSON string
-        if (is_string($overrides_data)) {
-            $overrides_data = json_decode($overrides_data, true);
-        }
-
-        $overrides = is_array($overrides_data) ? $overrides_data : [];
-
-        if (empty($overrides)) {
-            return $methods;
-        }
-
-        // Get current customer language (from session or config)
-        $language_code = isset($this->session->data["language"])
-            ? $this->session->data["language"]
-            : $this->config->get("config_language");
-
-        foreach ($methods as $code => &$method) {
-            $override_code = $code;
-
-            if (strpos($code, ".") !== false) {
-                $override_parts = explode(".", $code);
-                $override_code = $override_parts[0];
-            }
-
-            // Check if override is enabled for this method
-            if (
-                isset($overrides[$override_code]) &&
-                !empty($overrides[$override_code]["enabled"])
-            ) {
-                $override = $overrides[$override_code];
-
-                // Apply custom title if set (check language-specific first, then fallback to non-localized)
-                $custom_title = null;
-                if (
-                    isset($override["title"]) &&
-                    is_array($override["title"]) &&
-                    !empty($override["title"][$language_code])
-                ) {
-                    $custom_title = $override["title"][$language_code];
-                } elseif (
-                    isset($override["title"]) &&
-                    is_string($override["title"]) &&
-                    !empty($override["title"])
-                ) {
-                    // Fallback for old non-multilingual format
-                    $custom_title = $override["title"];
-                }
-
-                if ($custom_title) {
-                    $method["title"] = $custom_title;
-                }
-
-                // Apply custom description if set (add as separate field, don't overwrite other fields)
-                $custom_description = null;
-                if (
-                    isset($override["description"]) &&
-                    is_array($override["description"]) &&
-                    !empty($override["description"][$language_code])
-                ) {
-                    $custom_description =
-                        $override["description"][$language_code];
-                } elseif (
-                    isset($override["description"]) &&
-                    is_string($override["description"]) &&
-                    !empty($override["description"])
-                ) {
-                    // Fallback for old non-multilingual format
-                    $custom_description = $override["description"];
-                }
-
-                if ($custom_description) {
-                    // Add description field (don't overwrite 'text' field which may contain other info)
-                    $method["description"] = $custom_description;
-                }
-            }
-        }
-
-        return $methods;
-    }
+	/**
+	 * Language the admin's method-name overrides are resolved in: the
+	 * visitor's session language, then the store default.
+	 *
+	 * @return string
+	 */
+	private function methodOverrideLanguage()
+	{
+		return \Dockercart\Checkout\MethodOverride::language(
+			$this->session->data,
+			$this->config->get("config_language"),
+		);
+	}
 
     /**
      * AJAX: Quietly record the abandoned cart as soon as the customer typed

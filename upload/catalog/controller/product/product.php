@@ -409,7 +409,8 @@ class ControllerProductProduct extends Controller {
 
 			// Payment and shipping methods a customer can use for this product —
 			// asked from the checkout model, so the product page and the checkout
-			// cannot disagree about which extensions are available.
+			// cannot disagree about which extensions are available or what they
+			// are called (the model applies the admin's display overrides).
 			$this->load->model('catalog/product_method');
 
 			$data['payment_methods'] = $this->model_catalog_product_method->getPaymentMethods($product_info);
