@@ -1,3 +1,10 @@
+## [3.61.1](https://github.com/kdbsoft/dockercart/compare/v3.61.0...v3.61.1) (2026-12-03)
+
+### Bug Fixes
+
+* **admin:** hide warehouse stock hint for unlinked products ([4eadd24](https://github.com/kdbsoft/dockercart/commit/4eadd249b77ed96705012cc915d117ce4de6f61a))
+* **compare:** stabilize similarity rebuilds on large catalogues ([73d8dab](https://github.com/kdbsoft/dockercart/commit/73d8dabfb04d654f95fd3fed94394038bc6c4b05))
+
 ## [3.61.0](https://github.com/kdbsoft/dockercart/compare/v3.60.1...v3.61.0) (2026-12-03)
 
 ### Features
