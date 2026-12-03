@@ -1,3 +1,31 @@
+## [3.59.0](https://github.com/kdbsoft/dockercart/compare/v3.58.0...v3.59.0) (2026-12-03)
+
+### Features
+
+* **api:** report call_for_price in customer catalogue payloads ([287cb77](https://github.com/kdbsoft/dockercart/commit/287cb7750dfc1d52916f0cbf6ebc3044f989c0f6))
+* **catalog:** add per-attribute compare rules and category visibility ([dbdc9e9](https://github.com/kdbsoft/dockercart/commit/dbdc9e9b9925b2dafbb56adb172bf130730fc434))
+* **catalog:** centralise price, stock and quantity rules ([22ffb19](https://github.com/kdbsoft/dockercart/commit/22ffb1942b3e3bd837090e2e243098f089ce29a5))
+* **catalog:** precompute similar products and ship the compare module ([5cb80dc](https://github.com/kdbsoft/dockercart/commit/5cb80dc59eea0cd7418fecb290efaff7d5bcf73a))
+* **catalog:** rebuild the product comparison page ([d19e7fa](https://github.com/kdbsoft/dockercart/commit/d19e7fafdc4fbf7d750667567b80c755edfe9c04))
+* **catalog:** rebuild the product page around shared methods and variants ([8ec9fa9](https://github.com/kdbsoft/dockercart/commit/8ec9fa9b9ce7a607a6518cced9177257bd1fe80a))
+* **catalog:** show a price request instead of totals for a bundle member ([8a53b97](https://github.com/kdbsoft/dockercart/commit/8a53b972709ed7778262ee880385ebbd691f34bb))
+* **cfp:** request prices for bundles in one order ([3dafae1](https://github.com/kdbsoft/dockercart/commit/3dafae1ebd1fe317388e1abbcff1e56bf4bbdecf))
+* **compare:** add CSV import and export for comparison rules ([b50854c](https://github.com/kdbsoft/dockercart/commit/b50854cb81464251ce260e236b27bd18ca5166f1))
+* **compare:** use fixed count in comparison hero badge ([aaaf9da](https://github.com/kdbsoft/dockercart/commit/aaaf9da0cabb45b4abf16672881d77884a89f2f9))
+* **payment:** let a universal method declare online settlement ([abffa75](https://github.com/kdbsoft/dockercart/commit/abffa75e9c1703721a43dd87ed3d1ba5bc1f3b2c))
+* **product:** add the comparison block to the sticky tabs ([4d56d58](https://github.com/kdbsoft/dockercart/commit/4d56d583304702ddab34e705fa28c4edd66a21b8))
+* **scheduler:** source schedule presets from one library list ([1f193db](https://github.com/kdbsoft/dockercart/commit/1f193db7b205291439db06953da4d0012c147dda))
+
+### Bug Fixes
+
+* **compare:** decline counted labels and turn the corner into a toolbar ([2f10407](https://github.com/kdbsoft/dockercart/commit/2f10407d79315fb4c3bfc111f7b97f4c024c97d4))
+* **deploy:** never echo the database password in the start summary ([d9f4516](https://github.com/kdbsoft/dockercart/commit/d9f4516a6b81dd4278abd49c95c474f2078f6c95))
+* **deploy:** repair a half-recreated stack after up ([4b717f8](https://github.com/kdbsoft/dockercart/commit/4b717f89892cbd47526f267323f978560a7db9a9))
+* **encryption:** reject legacy ciphertexts that do not round-trip ([4dd5aab](https://github.com/kdbsoft/dockercart/commit/4dd5aabbb4864f993aedb2695fac0ccad908a34c))
+* **landing:** drop blank blocks instead of leaving their padding gap ([f8cf6c4](https://github.com/kdbsoft/dockercart/commit/f8cf6c4a993ef78c43b0cd326ba2679991017adb))
+* **pricing:** resolve the deepest satisfied quantity tier ([f2e1f8b](https://github.com/kdbsoft/dockercart/commit/f2e1f8bd702571701efdab7e5e30de2f907b3a26))
+* **theme:** align full-width banner copy with the store grid ([d670e5f](https://github.com/kdbsoft/dockercart/commit/d670e5fddc89766c4fb2b22fd28c40102639cb1c))
+
 ## [3.58.0](https://github.com/kdbsoft/dockercart/compare/v3.57.0...v3.58.0) (2026-12-01)
 
 ### Features
