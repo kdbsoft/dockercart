@@ -1,3 +1,9 @@
+## [3.60.1](https://github.com/kdbsoft/dockercart/compare/v3.60.0...v3.60.1) (2026-12-03)
+
+### Bug Fixes
+
+* **checkout:** apply custom method names on product pages ([4c716e6](https://github.com/kdbsoft/dockercart/commit/4c716e682c6d83cf574467c81535de50987501f2))
+
 ## [3.60.0](https://github.com/kdbsoft/dockercart/compare/v3.59.1...v3.60.0) (2026-12-03)
 
 ### Features
