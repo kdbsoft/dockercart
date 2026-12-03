@@ -6617,13 +6617,14 @@
             "type": "integer",
             "default": 0
           },
-          "shipping": {
+          "digital": {
             "type": "integer",
             "enum": [
               0,
               1
             ],
-            "default": 1
+            "default": 0,
+            "description": "1 = the product needs no delivery (digital, service, gift card): no shipping methods are offered and its weight is ignored for shipping."
           },
           "price": {
             "type": "number",

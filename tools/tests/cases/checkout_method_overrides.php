@@ -433,7 +433,7 @@ return [
 
 		$product_method = new ModelCatalogProductMethod($registry);
 
-		$product = ['price' => 120.5, 'special' => null, 'shipping' => 1, 'no_online_payment' => 0];
+		$product = ['price' => 120.5, 'special' => null, 'digital' => 0, 'no_online_payment' => 0];
 
 		$shipping = $product_method->getShippingMethods($product);
 		$payments = $product_method->getPaymentMethods($product);

@@ -5913,8 +5913,9 @@
           "reward_points": {
             "type": "integer"
           },
-          "shipping": {
-            "type": "boolean"
+          "digital": {
+            "type": "boolean",
+            "description": "True when the product needs no delivery (digital, service, gift card)."
           },
           "in_stock": {
             "type": "boolean",

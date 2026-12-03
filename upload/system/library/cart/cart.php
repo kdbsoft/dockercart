@@ -872,7 +872,7 @@ class Cart
                     "variant_sku" => $variant_sku,
                     "name" => $product_query["row"]["name"],
                     "model" => $product_query["row"]["model"],
-                    "shipping" => $product_query["row"]["shipping"],
+                    "digital" => !empty($product_query["row"]["digital"]),
                     "image" => $product_query["row"]["image"],
                     "option" => $option_data,
                     "download" => $download_data,
@@ -1038,7 +1038,7 @@ class Cart
         $weight = 0;
 
         foreach ($this->getProducts() as $product) {
-            if ($product["shipping"]) {
+            if (empty($product["digital"])) {
                 $weight += $this->weight->convert(
                     $product["weight"],
                     $product["weight_class_id"],
@@ -1135,7 +1135,7 @@ class Cart
     public function hasShipping()
     {
         foreach ($this->getProducts() as $product) {
-            if ($product["shipping"]) {
+            if (empty($product["digital"])) {
                 return true;
             }
         }

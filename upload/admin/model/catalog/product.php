@@ -67,14 +67,14 @@ class ModelCatalogProduct extends Model
                 (int) ($data["preorder"] ?? 0) .
                 "', discontinued = '" .
                 (int) ($data["discontinued"] ?? 0) .
+                "', digital = '" .
+                (int) ($data["digital"] ?? 0) .
                 "', no_online_payment = '" .
                 (int) ($data["no_online_payment"] ?? 0) .
                 "', date_available = '" .
                 $this->db->escape($data["date_available"]) .
                 "', manufacturer_id = '" .
                 (int) $data["manufacturer_id"] .
-                "', shipping = '" .
-                (int) $data["shipping"] .
                 "', price = '" .
                 (float) $data["price"] .
                 "', call_for_price = '" .
@@ -1219,14 +1219,14 @@ class ModelCatalogProduct extends Model
                 (int) ($data["preorder"] ?? 0) .
                 "', discontinued = '" .
                 (int) ($data["discontinued"] ?? 0) .
+                "', digital = '" .
+                (int) ($data["digital"] ?? 0) .
                 "', no_online_payment = '" .
                 (int) ($data["no_online_payment"] ?? 0) .
                 "', date_available = '" .
                 $this->db->escape($data["date_available"]) .
                 "', manufacturer_id = '" .
                 (int) $data["manufacturer_id"] .
-                "', shipping = '" .
-                (int) $data["shipping"] .
                 "', price = '" .
                 (float) $data["price"] .
                 "', call_for_price = '" .

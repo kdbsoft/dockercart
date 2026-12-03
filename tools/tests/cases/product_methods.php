@@ -5,7 +5,7 @@
  * The block accompanies the theme's "delivery / warranty / returns" feature
  * cards, but it must never promise a method the product cannot use:
  *
- *  - a non-shipped product (`shipping = 0`) has no delivery methods at all, and
+ *  - a digital product (`digital = 1`) has no delivery methods at all, and
  *    the shipping extensions are not even asked;
  *  - an offline-only product (`no_online_payment = 1`) hides every method that
  *    takes the money online — a universal method only when its own flag says
@@ -125,14 +125,14 @@ function product_method_payments_fixture(): array {
 }
 
 return [
-	'shipping: a non-shipped product asks no extension at all' => static function (): void {
+	'shipping: a digital product asks no extension at all' => static function (): void {
 		$checkout = new ProductMethodTestCheckout();
 		$checkout->shipping_methods = ['dockercart_universal' => ['title' => 'Shipping', 'quote' => []]];
 
-		$methods = product_method_model($checkout)->getShippingMethods(['shipping' => 0]);
+		$methods = product_method_model($checkout)->getShippingMethods(['digital' => 1]);
 
 		Assert::same([], $methods);
-		Assert::same([], $checkout->shipping_calls, 'shipping extensions must not be queried for a non-shipped product');
+		Assert::same([], $checkout->shipping_calls, 'shipping extensions must not be queried for a digital product');
 	},
 
 	'shipping: quote titles are flattened in checkout order' => static function (): void {
@@ -153,7 +153,7 @@ return [
 			],
 		];
 
-		$methods = product_method_model($checkout)->getShippingMethods(['shipping' => 1]);
+		$methods = product_method_model($checkout)->getShippingMethods(['digital' => 0]);
 
 		Assert::same([
 			'Standard Shipping (4–5 days)',
@@ -165,10 +165,10 @@ return [
 	'shipping: an empty extension list yields no methods' => static function (): void {
 		$checkout = new ProductMethodTestCheckout();
 
-		Assert::same([], product_method_model($checkout)->getShippingMethods(['shipping' => 1]));
+		Assert::same([], product_method_model($checkout)->getShippingMethods(['digital' => 0]));
 	},
 
-	'payments: a shipped product lists every method the checkout offers' => static function (): void {
+	'payments: a physical product lists every method the checkout offers' => static function (): void {
 		$checkout = new ProductMethodTestCheckout();
 		$checkout->payment_methods = product_method_payments_fixture();
 
@@ -214,11 +214,11 @@ return [
 		$checkout = new ProductMethodTestCheckout();
 		$session = ['shipping_address' => ['country_id' => 220, 'zone_id' => 3490]];
 
-		product_method_model($checkout, ['config_country_id' => 220], $session)->getShippingMethods(['shipping' => 1]);
+		product_method_model($checkout, ['config_country_id' => 220], $session)->getShippingMethods(['digital' => 0]);
 		Assert::same(['country_id' => 220, 'zone_id' => 3490], $checkout->shipping_calls[0]['address']);
 
 		$checkout = new ProductMethodTestCheckout();
-		product_method_model($checkout, ['config_country_id' => 220])->getShippingMethods(['shipping' => 1]);
+		product_method_model($checkout, ['config_country_id' => 220])->getShippingMethods(['digital' => 0]);
 		Assert::same(['country_id' => 220, 'zone_id' => 0], $checkout->shipping_calls[0]['address']);
 	},
 

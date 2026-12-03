@@ -3628,7 +3628,7 @@ checkout page uses — and applies two product rules:
 
 | Product state | Effect |
 | --- | --- |
-| `oc_product.shipping = 0` (downloads, services, gift cards) | the shipping extensions are not queried at all; the group is simply absent |
+| `oc_product.digital = 1` (digital goods, services, gift cards) | the shipping extensions are not queried at all; the group is simply absent |
 | `oc_product.no_online_payment = 1` | methods that take the money online are dropped |
 | otherwise | every method the checkout would offer |
 
@@ -3683,8 +3683,8 @@ second implementation reappears in the checkout controller).
 `#dc-product-methods` in `product/product.twig`, under the buy button: a `<dl>`
 with one row per group, an icon tile, a bold label and the method titles joined
 into one quiet line. The rows are information, not controls — no `.option-btn`
-(that class is the clickable product option), no hover state. A product that is
-not shipped has no shipping group at all, not a placeholder line.
+(that class is the clickable product option), no hover state. A digital product
+has no shipping group at all, not a placeholder line.
 
 Directly below (independent of whether any methods exist) `product.twig` loops
 over `product_features`, the result of
@@ -3695,7 +3695,7 @@ the theme setting was never saved. Editing the icon, text or order in
 Extensions → Modules → DockerCart Theme → *Features* changes both pages.
 
 The product row reaches the controller through
-`ModelCatalogProduct::normalizeProductRow()`, which exposes `shipping` and
+`ModelCatalogProduct::normalizeProductRow()`, which exposes `digital` and
 `no_online_payment`; the `product.get.v*` cache key was bumped when they were
 added, so cached rows cannot miss them.
 
@@ -3725,12 +3725,12 @@ many warehouses turns pickup on, measure again before adding one.
 
 ### Verification
 
-`tools/tests/cases/product_methods.php` guards the product rules (shipping flag,
+`tools/tests/cases/product_methods.php` guards the product rules (digital flag,
 online flag, price/special as total, address fallback), the pass-through to the
 checkout model, the "no hard-coded extension tables" rule, the template anchors
 (including the no-hover/no-bold rule) and the three locales.
 `tools/tests/cases/checkout_method_overrides.php` guards the custom method names
-(§ above). End-to-end: open a product with `shipping = 0` (no shipping group), one
+(§ above). End-to-end: open a digital product (`digital = 1`, no shipping group), one
 with `no_online_payment = 1` (online methods gone), and rename a quote in the
 checkout module — the product page and the checkout must print the same name in
 the current language.

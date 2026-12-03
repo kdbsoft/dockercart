@@ -7,8 +7,8 @@
  * product page needs the same answers, so it asks the same model instead of
  * re-implementing extension loading — the only product-specific rules are:
  *
- *  - a product that is not shipped (`oc_product.shipping = 0`) has no delivery
- *    methods, so the list is simply empty;
+ *  - a digital product (`oc_product.digital = 1`) has no delivery methods, so
+ *    the list is simply empty;
  *  - a product that cannot be paid online (`oc_product.no_online_payment = 1`)
  *    hides every method that takes the money online. A universal payment method
  *    says so itself through its `is_online` flag; any other payment extension
@@ -57,7 +57,7 @@ class ModelCatalogProductMethod extends Model {
 	 * @return array<int, array{code: string, title: string}>
 	 */
 	public function getShippingMethods(array $product) {
-		if (isset($product['shipping']) && (int)$product['shipping'] === 0) {
+		if (!empty($product['digital'])) {
 			return array();
 		}
 

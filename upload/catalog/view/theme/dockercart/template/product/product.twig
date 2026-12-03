@@ -545,8 +545,8 @@
 
         {% if payment_methods or shipping_methods %}
         {# The store's real methods for this product are shown next to the
-           theme's "delivery / warranty / returns" feature cards. A product that
-           is not shipped has no shipping list at all — no placeholder text either.
+           theme's "delivery / warranty / returns" feature cards. A digital
+           product has no shipping list at all — no placeholder text either.
 
            Payment and delivery are facts, not controls, so this is the theme's
            list card (the same rows the product files section uses): an icon
@@ -582,7 +582,7 @@
         {% endif %}
 
         {# The theme's product-page feature cards are shown independently of the
-           real payment/shipping list: a non-shipped product has no methods but
+           real payment/shipping list: a digital product has no methods but
            can still carry its warranty/returns promises. Same card shape as the
            category page's feature cards. #}
         {% if product_features %}

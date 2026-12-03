@@ -1438,12 +1438,12 @@ class ControllerCatalogProduct extends Controller {
 			$data['product_store'] = array(0);
 		}
 
-		if (isset($this->request->post['shipping'])) {
-			$data['shipping'] = $this->request->post['shipping'];
+		if (isset($this->request->post['digital'])) {
+			$data['digital'] = $this->request->post['digital'];
 		} elseif (!empty($product_info)) {
-			$data['shipping'] = $product_info['shipping'];
+			$data['digital'] = $product_info['digital'];
 		} else {
-			$data['shipping'] = 1;
+			$data['digital'] = 0;
 		}
 
 		if (isset($this->request->post['price'])) {

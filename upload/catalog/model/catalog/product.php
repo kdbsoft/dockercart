@@ -15,7 +15,7 @@ class ModelCatalogProduct extends Model {
 			$cache_stamp = (int)strtotime($version_query->row['date_modified']);
 		}
 
-		$cache_key = 'product.get.v6.' . (int)$product_id . '.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . (int)$this->config->get('config_customer_group_id') . '.' . $cache_stamp;
+		$cache_key = 'product.get.v7.' . (int)$product_id . '.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id') . '.' . (int)$this->config->get('config_customer_group_id') . '.' . $cache_stamp;
 
 		if ($cache_enabled) {
 			$cached = $this->cache->get($cache_key);
@@ -155,9 +155,9 @@ class ModelCatalogProduct extends Model {
 			'discontinued'     => !empty($row['discontinued']),
 			'call_for_price'   => !empty($row['call_for_price']),
 			// Consumed by the product page's payment/shipping methods block: a
-			// non-shipped product has no delivery methods, and an offline-only
+			// digital product has no delivery methods, and an offline-only
 			// product hides every method that takes the money online.
-			'shipping'          => isset($row['shipping']) ? (int)$row['shipping'] : 1,
+			'digital'           => !empty($row['digital']),
 			'no_online_payment' => !empty($row['no_online_payment'])
 		);
 	}
@@ -640,7 +640,7 @@ class ModelCatalogProduct extends Model {
 						$cache_stamp = (int)strtotime($version_query->row['date_modified']);
 					}
 
-					$cache_key = 'product.get.v6.' . (int)$pid . '.' . $language_id . '.' . $store_id . '.' . $customer_group_id . '.' . $cache_stamp;
+					$cache_key = 'product.get.v7.' . (int)$pid . '.' . $language_id . '.' . $store_id . '.' . $customer_group_id . '.' . $cache_stamp;
 
 					$this->cache->set($cache_key, array(
 						'expires_at' => time() + 3600,

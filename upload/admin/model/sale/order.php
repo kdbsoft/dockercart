@@ -2673,7 +2673,7 @@ class ModelSaleOrder extends Model {
 	}
 
 	private function getOrderShippingWeight($order_id) {
-		$query = $this->db->query("SELECT op.product_id, op.quantity, p.weight, p.weight_class_id, p.shipping
+		$query = $this->db->query("SELECT op.product_id, op.quantity, p.weight, p.weight_class_id, p.digital
 			FROM `" . DB_PREFIX . "order_product` op
 			LEFT JOIN `" . DB_PREFIX . "product` p ON (op.product_id = p.product_id)
 			WHERE op.order_id = '" . (int)$order_id . "'
@@ -2683,7 +2683,7 @@ class ModelSaleOrder extends Model {
 		$default_class = (int)$this->config->get('config_weight_class_id');
 
 		foreach ($query->rows as $row) {
-			if (!$row['shipping']) {
+			if (!empty($row['digital'])) {
 				continue;
 			}
 

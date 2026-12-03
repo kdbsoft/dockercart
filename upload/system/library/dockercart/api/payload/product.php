@@ -108,7 +108,7 @@ final class Product {
 			'date_available'   => date('Y-m-d'),
 			'manufacturer_id'  => 0,
 			'main_category_id' => 0,
-			'shipping'         => 1,
+			'digital'          => 0,
 			'price'            => 0,
 			'points'           => 0,
 			'currency_id'      => 0,
@@ -151,7 +151,7 @@ final class Product {
 			}
 		}
 
-		foreach (['subtract', 'preorder', 'discontinued', 'no_online_payment', 'call_for_price', 'manufacturer_id', 'main_category_id', 'shipping', 'points', 'currency_id', 'weight_class_id', 'length_class_id', 'tax_class_id', 'sort_order', 'status'] as $key) {
+		foreach (['subtract', 'preorder', 'discontinued', 'digital', 'no_online_payment', 'call_for_price', 'manufacturer_id', 'main_category_id', 'points', 'currency_id', 'weight_class_id', 'length_class_id', 'tax_class_id', 'sort_order', 'status'] as $key) {
 			if (array_key_exists($key, $data)) {
 				$payload[$key] = (int)$data[$key];
 			}
@@ -439,7 +439,7 @@ final class Product {
 			'date_available'   => ['date'],
 			'manufacturer_id'  => ['int', 'min:0'],
 			'main_category_id' => ['int', 'min:0'],
-			'shipping'         => ['int', 'in:0,1'],
+			'digital'          => ['int', 'in:0,1'],
 			'price'            => ['float', 'min:0'],
 			'points'           => ['int', 'min:0'],
 			'currency_id'      => ['int', 'min:0'],

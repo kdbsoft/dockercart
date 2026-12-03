@@ -404,7 +404,7 @@ final class StoreCart {
 			'tax_class_id'   => $tax_class_id,
 			'weight'         => round((float)($product['weight'] ?? 0), 4),
 			'reward_points'  => (int)($product['reward'] ?? 0),
-			'shipping'       => !empty($product['shipping']),
+			'digital'        => !empty($product['digital']),
 			'in_stock'       => !empty($product['stock']),
 			'preorder'       => !empty($product['preorder']),
 			'options'        => $options,
@@ -425,7 +425,7 @@ final class StoreCart {
 
 		$db = $this->db();
 
-		$query = $db->query("SELECT p.`product_id`, p.`price`, p.`quantity`, p.`minimum`, p.`quantity_step`, p.`subtract`, p.`preorder`, p.`call_for_price`, p.`shipping`, p.`status` FROM `" . DB_PREFIX . "product` p WHERE p.`product_id` = '" . (int)$product_id . "' AND p.`status` = '1' AND p.`date_available` <= NOW() AND EXISTS (SELECT 1 FROM `" . DB_PREFIX . "product_to_store` p2s WHERE p2s.`product_id` = p.`product_id` AND p2s.`store_id` = '" . (int)$this->config()->get('config_store_id') . "')");
+		$query = $db->query("SELECT p.`product_id`, p.`price`, p.`quantity`, p.`minimum`, p.`quantity_step`, p.`subtract`, p.`preorder`, p.`call_for_price`, p.`digital`, p.`status` FROM `" . DB_PREFIX . "product` p WHERE p.`product_id` = '" . (int)$product_id . "' AND p.`status` = '1' AND p.`date_available` <= NOW() AND EXISTS (SELECT 1 FROM `" . DB_PREFIX . "product_to_store` p2s WHERE p2s.`product_id` = p.`product_id` AND p2s.`store_id` = '" . (int)$this->config()->get('config_store_id') . "')");
 
 		if (!$query->num_rows) {
 			throw new HttpException(Error::NOT_FOUND);
