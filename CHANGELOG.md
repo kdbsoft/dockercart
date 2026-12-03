@@ -1,3 +1,10 @@
+## [3.59.1](https://github.com/kdbsoft/dockercart/compare/v3.59.0...v3.59.1) (2026-12-03)
+
+### Bug Fixes
+
+* **ci:** keep strict PHPStan gate clean ([f7bde31](https://github.com/kdbsoft/dockercart/commit/f7bde31f15ba914d699d2bf04afa6a5a692b4edf))
+* **db:** use utf8mb4_unicode_ci in migrations ([e96fa1a](https://github.com/kdbsoft/dockercart/commit/e96fa1a7c9864e5526451d0b31e6c522f4621ce7))
+
 ## [3.59.0](https://github.com/kdbsoft/dockercart/compare/v3.58.0...v3.59.0) (2026-12-03)
 
 ### Features
