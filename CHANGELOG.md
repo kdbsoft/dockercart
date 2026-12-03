@@ -1,3 +1,9 @@
+## [3.60.0](https://github.com/kdbsoft/dockercart/compare/v3.59.1...v3.60.0) (2026-12-03)
+
+### Features
+
+* **catalog:** render theme feature cards below product methods ([c49e421](https://github.com/kdbsoft/dockercart/commit/c49e4210e17d46157b53e86e379625554af4a508))
+
 ## [3.59.1](https://github.com/kdbsoft/dockercart/compare/v3.59.0...v3.59.1) (2026-12-03)
 
 ### Bug Fixes
