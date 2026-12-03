@@ -283,7 +283,13 @@ return array(
 			'error'      => '',
 		)))));
 		$db->pushResult(array(array('value' => (string)json_encode(array(
-			'mode' => 'full', 'cursor' => 4629, 'total' => 3539, 'started_at' => '2026-12-03 14:44:40',
+			'mode'        => 'full',
+			'cursor'      => 4629,
+			'done'        => 2000,
+			'total'       => 3539,
+			'started_at'  => '2026-12-03 14:44:40',
+			'fingerprint' => Similarity::payloadSettings(new \Config())['fingerprint'],
+			'scoring'     => Similarity::SCORE_VERSION,
 		)))));
 		$db->pushResult(array());
 		$db->pushResult(array());
@@ -295,6 +301,7 @@ return array(
 		Assert::same(2000, $stats['last_done'], 'the card can say how far it got');
 		Assert::same(3539, $stats['last_total'], 'and of how many products');
 		Assert::same(1833.73, $stats['last_seconds'], 'the attempt duration comes from the attempt');
+		Assert::same(2000, $stats['pending']['done'] ?? 0, 'a resumable sweep still shows its progress');
 
 		$payload_sql = '';
 
@@ -308,19 +315,56 @@ return array(
 		Assert::notContains('MAX(date_modified) AS last_run', repo_file('upload/system/library/dockercart/catalog/similarity.php'), 'the payload table is no longer a last-run source at all');
 	},
 
+	'a stale sweep cursor is not advertised as pending work' => static function (): void {
+		$db = new FakeDb();
+
+		// indexStats() read order: needs_full, pairs, payloads, products, indexed,
+		// last_run, last_full, last_attempt, state_full, state_incremental, lock.
+		$db->pushResult(array());
+		$db->pushResult(array(array('total' => 5379)));
+		$db->pushResult(array(array('total' => 183)));
+		$db->pushResult(array(array('total' => 3539)));
+		$db->pushResult(array(array('total' => 183)));
+		$db->pushResult(array());
+		$db->pushResult(array());
+		$db->pushResult(array());
+
+		// Same shape the 14:44 sweep saved: no `scoring` key, so resumeState()
+		// discards it and the worker starts from zero. The card must not keep
+		// showing its 2000 / 3539 forever.
+		$db->pushResult(array(array('value' => (string)json_encode(array(
+			'mode'        => 'full',
+			'cursor'      => 4629,
+			'done'        => 2000,
+			'total'       => 3539,
+			'started_at'  => '2026-12-03 14:44:40',
+			'fingerprint' => Similarity::payloadSettings(new \Config())['fingerprint'],
+		)))));
+		$db->pushResult(array());
+		$db->pushResult(array());
+
+		$stats = (new Similarity(dc_scale_registry($db)))->indexStats();
+
+		Assert::same(array(), $stats['pending'], 'a cursor the worker would discard is not shown as unfinished');
+	},
+
+
 	'a completed run records its attempt and builds specs in the store language' => static function (): void {
 		$db = new FakeDb();
 
 		// 1) last_full, 2) run lock (free), 3) no saved sweep, 4) one product,
-		// 5) the resolved spec language. Everything after that may answer empty.
+		// 5) the resolved spec language, 6-7) its category chain + visibility.
+		// Everything after that may answer empty.
 		$db->pushResult(array());
 		$db->pushResult(array());
 		$db->pushResult(array());
 		$db->pushResult(array(array('product_id' => 10)));
 		$db->pushResult(array(array('language_id' => 7)));
+		$db->pushResult(array(array('category_id' => 5, 'path_id' => 5, 'level' => 0, 'compare_block' => 'inherit')));
+		$db->pushResult(array(array('product_id' => 10, 'main_category_id' => 5, 'first_category_id' => 5)));
 
 		$similarity = new Similarity(dc_scale_registry($db, array('config_language' => 'ru-ua')));
-		$result = $similarity->rebuild(array('mode' => 'full'));
+		$result = $similarity->rebuild(array('mode' => 'full', 'languages' => array(1, 2)));
 
 		Assert::false((bool)$result['incomplete'], 'one product fits into the budget');
 		Assert::same('full', (string)$result['mode']);
@@ -333,6 +377,19 @@ return array(
 		Assert::contains('date_modified >= (NOW() - INTERVAL 90 DAY)', $all, 'the co-view source is bounded by the behaviour window');
 		Assert::contains('DELETE FROM `oc_dockercart_viewed_product`', $all, 'the raw view log is pruned');
 		Assert::contains('LIMIT 10000', $all, 'the prune is chunked, not one long DELETE');
+
+		$last_run_sql = '';
+
+		foreach ($db->queries as $sql) {
+			if (strpos($sql, 'dockercart_compare_last_run') !== false) {
+				$last_run_sql = str_replace('\\"', '"', $sql);
+			}
+		}
+
+		Assert::true((bool)preg_match('/"no_attributes":(\d+)/', $last_run_sql, $match), 'the last-run record carries the reason counter');
+		Assert::same('1', $match[1], 'a product without attributes is counted once, not once per language');
+		Assert::true((bool)preg_match('/"batches":(\d+)/', $last_run_sql, $match), 'the last-run record carries the batch count');
+		Assert::same('1', $match[1], 'the batch count is no longer 0');
 	},
 
 	'a crashed run still records an attempt with the error' => static function (): void {

@@ -133,7 +133,7 @@ final class Similarity {
 	public const SETTING_STATE = 'dockercart_compare_state_';
 
 	/** Counters a sweep accumulates across its runs (for the admin card). */
-	public const SWEEP_COUNTERS = array('pairs', 'payloads', 'no_attributes', 'no_similar', 'too_few_rows', 'category_off');
+	public const SWEEP_COUNTERS = array('pairs', 'payloads', 'no_attributes', 'no_similar', 'too_few_rows', 'category_off', 'batches');
 
 	/** Pairs written per product. */
 	public const TOP_N = 12;
@@ -653,7 +653,13 @@ final class Similarity {
 		}
 
 		// A sweep that ran out of time: say so instead of showing an old "last run"
-		// and letting the operator think the index is current.
+		// and letting the operator think the index is current. The state goes through
+		// the same checks as `resumeState()`: a cursor saved by another payload shape
+		// or another scoring recipe (or an incremental state whose `since` no longer
+		// matches) will never be resumed, so showing it as "unfinished" is a phantom
+		// progress bar that survives until the next completed sweep.
+		$fingerprint = self::payloadSettings($this->config)['fingerprint'];
+
 		foreach (array('full', 'incremental') as $sweep_mode) {
 			$raw = $this->getSetting($this->stateKey($sweep_mode));
 
@@ -663,16 +669,24 @@ final class Similarity {
 
 			$state = json_decode($raw, true);
 
-			if (is_array($state)) {
-				$stats['pending'] = array(
-					'mode'       => $sweep_mode,
-					'done'       => (int)($state['done'] ?? $state['cursor'] ?? 0),
-					'total'      => (int)($state['total'] ?? 0),
-					'started_at' => (string)($state['started_at'] ?? ''),
-				);
-
-				break;
+			if (!is_array($state)) {
+				continue;
 			}
+
+			$since = $sweep_mode === 'incremental' ? $this->incrementalSince() : '';
+
+			if (!$this->stateUsable($sweep_mode, $state, $fingerprint, $since)) {
+				continue;
+			}
+
+			$stats['pending'] = array(
+				'mode'       => $sweep_mode,
+				'done'       => (int)($state['done'] ?? $state['cursor'] ?? 0),
+				'total'      => (int)($state['total'] ?? 0),
+				'started_at' => (string)($state['started_at'] ?? ''),
+			);
+
+			break;
 		}
 
 		// A run in progress, so the panel can say what it is doing instead of
@@ -843,6 +857,7 @@ final class Similarity {
 
 				foreach ($batches as $index => $batch) {
 					$stats['batches']++;
+					$counters['batches']++;
 
 					$pairs = $this->scoreBatch($batch, function (): void {
 						$this->heartbeat();
@@ -1194,21 +1209,42 @@ final class Similarity {
 
 		$state = json_decode($raw, true);
 
-		if (!is_array($state) || (string)($state['fingerprint'] ?? '') !== $fingerprint) {
-			return array();
-		}
-
-		if ((int)($state['scoring'] ?? 0) !== self::SCORE_VERSION) {
-			// The recipe changed (this release: store-language specs and the view
-			// window). Resuming would keep the pairs the old recipe already wrote.
-			return array();
-		}
-
-		if ($mode === 'incremental' && (string)($state['since'] ?? '') !== $since) {
+		if (!is_array($state) || !$this->stateUsable($mode, $state, $fingerprint, $since)) {
 			return array();
 		}
 
 		return $state;
+	}
+
+	/**
+	 * True when a saved sweep cursor can still be resumed.
+	 *
+	 * One predicate for the worker (`resumeState()`) and the admin card
+	 * (`indexStats()` pending line): the card must not advertise progress of a
+	 * sweep that the worker will ignore — a changed payload shape, a changed
+	 * `SCORE_VERSION`, or an incremental `since` window that no longer matches all
+	 * mean the next run starts over.
+	 *
+	 * @param string               $mode        full | incremental
+	 * @param array<string, mixed> $state
+	 * @param string               $fingerprint payload-settings fingerprint
+	 * @param string               $since       expected incremental lower bound ('' for full)
+	 * @return bool
+	 */
+	private function stateUsable(string $mode, array $state, string $fingerprint, string $since): bool {
+		if ((string)($state['fingerprint'] ?? '') !== $fingerprint) {
+			return false;
+		}
+
+		if ((int)($state['scoring'] ?? 0) !== self::SCORE_VERSION) {
+			return false;
+		}
+
+		if ($mode === 'incremental' && (string)($state['since'] ?? '') !== $since) {
+			return false;
+		}
+
+		return true;
 	}
 
 	/**
@@ -1541,6 +1577,28 @@ final class Similarity {
 	}
 
 	/**
+	 * Keep the most explanatory reason a product produced no payload.
+	 *
+	 * A product is checked once per language, but the admin card counts *products*.
+	 * When languages disagree (attributes in uk, none in ru) the more fundamental
+	 * reason wins: missing attributes, then no candidates, then too few comparable
+	 * rows. A product that produced a payload in any language is excluded by the
+	 * caller and never reaches the counters.
+	 *
+	 * @param array<int, string> $reasons product_id => reason code
+	 * @param int                $product_id
+	 * @param string             $reason no_attributes | no_similar | too_few_rows
+	 * @return void
+	 */
+	private static function noteReason(array &$reasons, int $product_id, string $reason): void {
+		$rank = array('no_attributes' => 3, 'no_similar' => 2, 'too_few_rows' => 1);
+
+		if (!isset($reasons[$product_id]) || ($rank[$reason] ?? 0) > ($rank[$reasons[$product_id]] ?? 0)) {
+			$reasons[$product_id] = $reason;
+		}
+	}
+
+	/**
 	 * Build the per-language comparison payloads for the given products.
 	 *
 	 * @param array<int, int> $targets
@@ -1592,36 +1650,53 @@ final class Similarity {
 			// 3 languages used to be 900k round trips on their own.
 			$similar_map = $this->similarMap($chunk, $columns_limit, $min_score);
 
+			// Why a product has no block is a property of the *product*, not of a
+			// (product, language) pair: on a two-language store every counter was
+			// doubled ("attributes: none 4272" next to 3539 products). The category
+			// and pair checks are language-independent and run once here; a product
+			// that gets a payload in at least one language is never counted as
+			// "without a block".
+			$reasons = array();
+			$written = array();
+			$ready = array();
+
+			foreach ($chunk as $product_id) {
+				$product_id = (int)$product_id;
+
+				if (empty($visibility[$product_id])) {
+					$stats['category_off']++;
+
+					continue;
+				}
+
+				$column_ids = array();
+
+				foreach ($similar_map[$product_id] ?? array() as $similar) {
+					$column_ids[] = (int)$similar['product_id'];
+				}
+
+				$ready[$product_id] = $column_ids;
+
+				if (!$column_ids) {
+					self::noteReason($reasons, $product_id, 'no_similar');
+				}
+			}
+
 			foreach ($languages as $language_id) {
-				$attributes = $this->attributesByProduct($chunk, (int)$language_id);
+				$attributes = $this->attributesByProduct(array_keys($ready), (int)$language_id);
 				$payloads = array();
 
-				foreach ($chunk as $product_id) {
+				foreach ($ready as $product_id => $column_ids) {
 					$product_id = (int)$product_id;
 
-					if (empty($visibility[$product_id])) {
-						$stats['category_off']++;
-
-						continue;
-					}
-
 					if (empty($attributes[$product_id])) {
-						$stats['no_attributes']++;
+						self::noteReason($reasons, $product_id, 'no_attributes');
 
 						continue;
-					}
-
-					$similars = $similar_map[$product_id] ?? array();
-
-					$column_ids = array();
-
-					foreach ($similars as $similar) {
-						$column_ids[] = (int)$similar['product_id'];
 					}
 
 					if (!$column_ids) {
-						$stats['no_similar']++;
-
+						// `no_similar` was already recorded before the language loop.
 						continue;
 					}
 
@@ -1642,7 +1717,7 @@ final class Similarity {
 						// than Comparison::MIN_SPEC_ROWS comparable rows: nothing
 						// worth a table. Counted apart from `no_attributes` so the
 						// reason a product has no block is diagnosable.
-						$stats['too_few_rows']++;
+						self::noteReason($reasons, $product_id, 'too_few_rows');
 
 						continue;
 					}
@@ -1662,6 +1737,9 @@ final class Similarity {
 						'payload'     => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
 						'rows_total'  => count($payload['rows']),
 					);
+
+					// A payload in any language is a compare block for this product.
+					$written[$product_id] = true;
 				}
 
 				// One multi-row INSERT per `INSERT_CHUNK` payloads: a statement per
@@ -1708,6 +1786,15 @@ final class Similarity {
 						 WHERE language_id = '" . (int)$language_id . "'
 						   AND product_id IN (" . implode(',', $stale) . ")"
 					);
+				}
+			}
+
+			// Count each product once: only those that produced no payload in any
+			// language are "without a prepared block"; `noteReason()` keeps the most
+			// explanatory reason when languages disagree.
+			foreach ($reasons as $product_id => $reason) {
+				if (!isset($written[$product_id])) {
+					$stats[$reason]++;
 				}
 			}
 
@@ -2275,6 +2362,7 @@ final class Similarity {
 			'products'   => (int)($stats['processed'] ?? 0),
 			'pairs'      => (int)($stats['pairs'] ?? 0),
 			'payloads'   => (int)($stats['payloads'] ?? 0),
+			'batches'    => (int)($stats['batches'] ?? 0),
 			'seconds'    => (float)($stats['seconds'] ?? 0),
 			'error'      => (string)($attempt['error'] ?? ''),
 		), JSON_UNESCAPED_UNICODE);

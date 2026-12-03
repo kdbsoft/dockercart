@@ -4143,8 +4143,10 @@ catalogue spend most of its time on round trips. The cleanup of stale rows runs
 **last** and only when a full sweep finishes (see above). A product that produced
 no payload is counted under its own reason — `no_attributes` (nothing but brand/
 model/colour), `no_similar` (no pair above `min_score`), `too_few_rows` (fewer
-than `Comparison::MIN_SPEC_ROWS` comparable rows) — and the sweep's breakdown is
-shown under *Without a prepared block* on the module page, because the three
+than `Comparison::MIN_SPEC_ROWS` comparable rows) — **once per product**, not once
+per (product, language): a two-language store used to report `attributes: none
+4272` next to 3539 products, and the breakdown now adds up to *Without a prepared
+block*. The sweep's breakdown is shown on the module page, because the three
 reasons need completely different fixes.
 
 The admin page has the same rebuild behind a button (Extensions → Modules →
@@ -4158,7 +4160,10 @@ polls `extension/module/dockercart_compare/recalc?status=1` for the lock's
 progress (`12 000 / 100 000`), reloading when the run finishes. A reloaded page
 resumes polling by itself, so the run survives closing the tab; a sweep that ran
 out of its budget shows *Unfinished sweep* with its cursor until the next run
-completes it.
+completes it. The line goes through the same predicate as the worker
+(`Similarity::stateUsable()`: payload fingerprint + `SCORE_VERSION` + the
+incremental `since` window), so a cursor that would not be resumed — e.g. one
+saved before the scoring fix — is not advertised as unfinished work either.
 
 ### Storefront
 
