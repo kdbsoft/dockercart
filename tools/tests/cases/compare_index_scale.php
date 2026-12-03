@@ -187,6 +187,7 @@ return array(
 			'cursor'      => 42000,
 			'total'       => 100000,
 			'fingerprint' => Similarity::settingsFingerprint(2, 8, 0.35),
+			'scoring'     => Similarity::SCORE_VERSION,
 			'started_at'  => date('Y-m-d H:i:s', time() - 86400),
 			'counters'    => array('pairs' => 500, 'payloads' => 42000, 'no_attributes' => 0, 'no_similar' => 0, 'too_few_rows' => 0, 'category_off' => 0),
 		);
@@ -211,6 +212,32 @@ return array(
 		Assert::contains('\"products\":100000', $all, 'the last-run card reports the whole sweep, not the empty tail');
 	},
 
+	'a sweep saved by another scoring recipe starts over' => static function (): void {
+		$db = new FakeDb();
+
+		$saved = array(
+			'mode'        => 'full',
+			'since'       => '',
+			'cursor'      => 42000,
+			'total'       => 100000,
+			'fingerprint' => Similarity::settingsFingerprint(2, 8, 0.35),
+			// No `scoring` key: the state was written before the store-language /
+			// view-window fix, so its pairs cannot be mixed with the new recipe.
+			'started_at'  => date('Y-m-d H:i:s', time() - 86400),
+			'counters'    => array('pairs' => 500),
+		);
+
+		$db->pushResult(array(array('value' => '')));
+		$db->pushResult(array());
+		$db->pushResult(array(array('value' => (string)json_encode($saved))));
+		$db->pushResult(array());
+
+		$result = (new Similarity(dc_scale_registry($db)))->rebuild(array('mode' => 'full'));
+
+		Assert::same(0, (int)$result['cursor'], 'the old cursor is not resumed');
+		Assert::same(0, (int)$result['total'], 'and the sweep size is recomputed');
+	},
+
 	'an unfinished sweep stays unfinished when the budget runs out' => static function (): void {
 		$source = (string)file_get_contents(UPLOAD_DIR . '/system/library/dockercart/catalog/similarity.php');
 
@@ -219,6 +246,158 @@ return array(
 		Assert::contains('if ($budget > 0 && $index < $last_index && (microtime(true) - $started) >= $budget)', $source, 'the budget is checked between batches');
 		Assert::contains('if ($stats[\'incomplete\']) {', $source, 'an incomplete sweep skips cleanup, last_full and recordRun');
 		Assert::contains('RUN_BUDGET', $source, 'a default budget exists');
+
+		// The attempt is written in the `finally`, outside the complete/incomplete
+		// branch: that is the whole point — a budget stop or a database error must
+		// not leave the card saying "never".
+		Assert::contains("SETTING_LAST_ATTEMPT", $source, 'attempts have their own setting');
+		Assert::contains('$this->recordAttempt($stats, $mode, $attempt);', $source, 'every finished sweep records an attempt');
+		Assert::contains('$attempt[\'error\'] = $e->getMessage();', $source, 'a crashed pass records why it died');
+	},
+
+	'the last-run card reports the last attempt, not payload write times' => static function (): void {
+		$db = new FakeDb();
+
+		// Order of indexStats() reads: needs_full, pairs, payloads, products,
+		// indexed, completed last_run, last_full, last_attempt, sweep state
+		// (full + incremental), run lock.
+		$db->pushResult(array());
+		$db->pushResult(array(array('total' => 5379)));
+		$db->pushResult(array(array('total' => 183)));
+		$db->pushResult(array(array('total' => 3539)));
+		$db->pushResult(array(array('total' => 183)));
+		$db->pushResult(array(array('value' => (string)json_encode(array(
+			'date'    => '2026-12-01 10:00:00',
+			'mode'    => 'full',
+			'seconds' => 60,
+		)))));
+		$db->pushResult(array(array('value' => '2026-11-01 10:00:00')));
+		$db->pushResult(array(array('value' => (string)json_encode(array(
+			'date'       => '2026-12-03 15:15:14',
+			'started_at' => '2026-12-03 14:44:40',
+			'mode'       => 'full',
+			'incomplete' => true,
+			'done'       => 2000,
+			'total'      => 3539,
+			'seconds'    => 1833.73,
+			'error'      => '',
+		)))));
+		$db->pushResult(array(array('value' => (string)json_encode(array(
+			'mode' => 'full', 'cursor' => 4629, 'total' => 3539, 'started_at' => '2026-12-03 14:44:40',
+		)))));
+		$db->pushResult(array());
+		$db->pushResult(array());
+
+		$stats = (new Similarity(dc_scale_registry($db)))->indexStats();
+
+		Assert::same('2026-12-03 15:15:14', $stats['last_run'], 'the badge shows the attempt, not the completed run');
+		Assert::true($stats['last_incomplete'], 'an interrupted sweep is visible as such');
+		Assert::same(2000, $stats['last_done'], 'the card can say how far it got');
+		Assert::same(3539, $stats['last_total'], 'and of how many products');
+		Assert::same(1833.73, $stats['last_seconds'], 'the attempt duration comes from the attempt');
+
+		$payload_sql = '';
+
+		foreach ($db->queries as $sql) {
+			if (strpos($sql, 'dockercart_product_compare') !== false && stripos($sql, 'SELECT COUNT') === 0) {
+				$payload_sql = $sql;
+			}
+		}
+
+		Assert::notContains('MAX(date_modified)', $payload_sql, 'a partial payload write is not a rebuild timestamp');
+		Assert::notContains('MAX(date_modified) AS last_run', repo_file('upload/system/library/dockercart/catalog/similarity.php'), 'the payload table is no longer a last-run source at all');
+	},
+
+	'a completed run records its attempt and builds specs in the store language' => static function (): void {
+		$db = new FakeDb();
+
+		// 1) last_full, 2) run lock (free), 3) no saved sweep, 4) one product,
+		// 5) the resolved spec language. Everything after that may answer empty.
+		$db->pushResult(array());
+		$db->pushResult(array());
+		$db->pushResult(array());
+		$db->pushResult(array(array('product_id' => 10)));
+		$db->pushResult(array(array('language_id' => 7)));
+
+		$similarity = new Similarity(dc_scale_registry($db, array('config_language' => 'ru-ua')));
+		$result = $similarity->rebuild(array('mode' => 'full'));
+
+		Assert::false((bool)$result['incomplete'], 'one product fits into the budget');
+		Assert::same('full', (string)$result['mode']);
+
+		$all = implode("\n", $db->queries);
+
+		Assert::contains("pa.language_id = '7'", $all, 'spec fingerprints come from the store language, not a hard-coded 1');
+		Assert::contains('dockercart_compare_last_attempt', $all, 'the attempt is recorded');
+		Assert::contains('\"incomplete\":false', $all, 'a finished run says so');
+		Assert::contains('date_modified >= (NOW() - INTERVAL 90 DAY)', $all, 'the co-view source is bounded by the behaviour window');
+		Assert::contains('DELETE FROM `oc_dockercart_viewed_product`', $all, 'the raw view log is pruned');
+		Assert::contains('LIMIT 10000', $all, 'the prune is chunked, not one long DELETE');
+	},
+
+	'a crashed run still records an attempt with the error' => static function (): void {
+		$db = new FakeDb();
+
+		$db->pushResult(array());
+		$db->pushResult(array());
+		$db->pushResult(array());
+		$db->pushResult(array(array('product_id' => 10)));
+		$db->pushResult(array(array('language_id' => 3)));
+
+		$db->failOn('dc_sim_attr', 'MySQL server has gone away');
+
+		Assert::throws(\Exception::class, static function () use ($db): void {
+			(new Similarity(dc_scale_registry($db, array('config_language' => 'ru-ua'))))->rebuild(array('mode' => 'full'));
+		}, 'the database error still escapes the worker');
+
+		$all = implode("\n", $db->queries);
+
+		Assert::contains('dockercart_compare_last_attempt', $all, 'a killed pass is not "never ran"');
+		Assert::contains('\"incomplete\":true', $all, 'it is marked unfinished');
+		Assert::contains('MySQL server has gone away', $all, 'and carries the reason');
+	},
+
+	'the lock is only held and released by its owner' => static function (): void {
+		$db = new FakeDb();
+		$db->pushResult(array()); // no lock yet
+
+		$similarity = new Similarity(dc_scale_registry($db));
+
+		$acquire = new \ReflectionMethod(Similarity::class, 'acquireLock');
+		$release = new \ReflectionMethod(Similarity::class, 'releaseLock');
+		$token_property = new \ReflectionProperty(Similarity::class, 'lock_token');
+
+		$acquire->setAccessible(true);
+		$release->setAccessible(true);
+		$token_property->setAccessible(true);
+
+		Assert::true($acquire->invoke($similarity, 'full'), 'a free lock is taken');
+
+		$token = (string)$token_property->getValue($similarity);
+
+		Assert::same(16, strlen($token), 'the lock carries an ownership token');
+
+		$before = count($db->queries);
+		$release->invoke($similarity);
+		$delete = implode("\n", array_slice($db->queries, $before));
+
+		Assert::contains('dockercart_compare_run_lock', $delete, 'the release targets the run lock');
+		Assert::contains($token, $delete, 'and only the row carrying our token (a stolen lock survives)');
+		Assert::same('', (string)$token_property->getValue($similarity), 'the token is cleared after the release');
+
+		// A worker whose lock was stolen must not write progress into it.
+		$stolen = new FakeDb();
+		$stolen->pushResult(array(array('value' => (string)json_encode(array(
+			'token'     => 'someone-elses-token',
+			'heartbeat' => date('Y-m-d H:i:s'),
+		)))));
+
+		$other = new Similarity(dc_scale_registry($stolen));
+		$progress = new \ReflectionMethod(Similarity::class, 'setProgress');
+		$progress->setAccessible(true);
+		$progress->invoke($other, 'pairs', 10, 100);
+
+		Assert::notContains('UPDATE `oc_setting`', implode("\n", $stolen->queries), 'a lock owned by another worker is left alone');
 	},
 
 	'candidates come from a per-category pool, not a category self-join' => static function (): void {
@@ -259,6 +438,10 @@ return array(
 		Assert::contains('SELECT STRAIGHT_JOIN p.product_id, p.similar_id,', $source, 'the scoring query starts from the pair table too');
 		Assert::contains('TRUNCATE TABLE `" . $table . "`', $source, 'staging tables are truncated, not deleted (temp space is never reclaimed by DELETE)');
 		Assert::notContains('DELETE FROM `" . $table . "`', $source, 'no DELETE on the staging tables');
+		Assert::contains('foreach (self::batches($batch, self::SCORE_CHUNK) as $chunk)', $source, 'a batch is scored in SCORE_CHUNK sub-batches');
+		Assert::contains('$this->heartbeat();', $source, 'the lock heartbeat is refreshed between sub-batches');
+		Assert::contains('$this->pruneViewedProducts();', $source, 'the view log is pruned before it is copied');
+		Assert::contains('INTERVAL " . (int)self::VIEW_WINDOW_DAYS . " DAY', $source, 'behaviour signals are bounded by a day window');
 
 		// The payload phase must not go back to one query/statement per product.
 		$start = (int)strpos($source, 'private function buildPayloads(');
@@ -285,6 +468,7 @@ return array(
 		Assert::contains("'--incremental'", $worker, 'the CLI can force an incremental pass');
 		Assert::contains("'mode'       => \$options['mode']", $worker, 'the mode reaches the library');
 		Assert::contains("=== 'locked'", $worker, 'a skipped run is not an error');
+		Assert::notContains("config_language_id', 1", $worker, 'the worker does not hard-code a language id (the library resolves the store language)');
 
 		$controller = (string)file_get_contents(UPLOAD_DIR . '/admin/controller/extension/module/dockercart_compare.php');
 		$model = (string)file_get_contents(UPLOAD_DIR . '/admin/model/extension/module/dockercart_compare.php');

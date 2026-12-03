@@ -35,6 +35,8 @@ $_['text_recalc_progress']  = 'Rebuilding: %d / %d products…';
 $_['text_recalc_idle']      = 'No rebuild is running.';
 $_['text_recalc_partial']     = 'Partial sweep: products up to #%d of %d are done; the rest continues on the next run.';
 $_['text_sweep_pending']      = 'Unfinished sweep';
+$_['text_last_incomplete']    = 'Not finished — continues on the next run';
+$_['text_last_error']         = 'Stopped with an error';
 
 // Entry
 $_['entry_schedule']           = 'Rebuild schedule';

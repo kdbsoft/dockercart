@@ -258,6 +258,14 @@
                 <div class="dcx-sidebar-card__field">
                   <span class="dcx-sidebar-card__label">{{ text_last_run }}</span>
                   <strong>{{ stats.last_run ?: text_never }}</strong>
+                  {% if stats.last_incomplete %}
+                  <div class="text-warning" style="font-size:11px;margin-top:4px;">
+                    {{ text_last_incomplete }}{% if stats.last_total %} &middot; {{ stats.last_done }} / {{ stats.last_total }}{% endif %}
+                  </div>
+                  {% endif %}
+                  {% if stats.last_error %}
+                  <div class="text-danger" style="font-size:11px;">{{ text_last_error }}: {{ stats.last_error }}</div>
+                  {% endif %}
                   {% if stats.last_mode %}
                   <div class="text-muted" style="font-size:11px;margin-top:4px;">
                     {% if stats.last_mode == 'full' %}{{ text_mode_full }}{% elseif stats.last_mode == 'incremental' %}{{ text_mode_incremental }}{% endif %}

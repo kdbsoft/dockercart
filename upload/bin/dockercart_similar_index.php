@@ -134,9 +134,13 @@ try {
 	$cache = new Cache($config->get('cache_engine') ?: 'file', (int)($config->get('cache_expire') ?: 3600));
 	$registry->set('cache', $cache);
 
-	// Defaults required by the libraries
+	// Defaults required by the libraries. `config_language_id` is deliberately not
+	// set here: it is a runtime value (the request language), while `oc_setting`
+	// stores the store default as `config_language` (a code). Hard-coding `1` made
+	// the spec signal read `oc_product_attribute` rows of a language that may not
+	// exist; Similarity::specLanguageId() resolves the default from
+	// `config_language` instead.
 	$config->set('config_store_id', 0);
-	$config->set('config_language_id', 1);
 
 	// Load all settings from DB (same as the catalog startup controller)
 	foreach ($db->query("SELECT * FROM `" . DB_PREFIX . "setting` WHERE store_id = '0'")->rows as $result) {

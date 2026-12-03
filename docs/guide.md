@@ -3773,14 +3773,25 @@ score = 0.40·spec + 0.20·price + 0.10·category + 0.10·brand
 ```
 
 * `spec` — Jaccard over distinct `(attribute_id, lower(trim(text)))` pairs in the
-  default language: "same characteristics", not "same words in the description".
+  store's default language: "same characteristics", not "same words in the
+  description". The language id is resolved from `config_language` → `oc_language`
+  (`Similarity::specLanguageId()`), never from the request's `config_language_id`
+  and never hard-coded: the worker used to force language `1`, and a store whose
+  languages are 2/3 got an empty `dc_sim_attr`, `spec_total = 0` and a dead 0.40
+  spec weight on every pair.
 * `price` — `1 − |ln(price_a / price_b)| / ln 3`, prices normalised to the store
   base currency (`oc_product.currency_id` → `oc_currency.value`), so a
   multi-currency catalogue does not skew the corridor.
 * `category` — Jaccard of the products' category sets.
 * `brand` — same `manufacturer_id`.
 * `views` / `orders` — cosine over `oc_dockercart_viewed_product` (per
-  customer/session viewer) and `oc_order_product` (per order).
+  customer/session viewer) and `oc_order_product` (per order). Co-view signals
+  only use the last `Similarity::VIEW_WINDOW_DAYS` (90) days — a session from
+  last year says nothing about today's substitutes. The same window is the
+  retention of the raw view log: the worker deletes older rows in
+  `VIEW_PRUNE_CHUNK`-sized `DELETE`s before it builds `dc_sim_viewer` (nothing
+  else pruned that table, so abandoned guest sessions grew it into hundreds of
+  thousands of rows and one 1000-product batch took ~20 minutes).
 
 Candidates come from a **per-category pool**: `dc_sim_cat_top` keeps the 300
 most-viewed products of every category (ranked by the same key the pair query
@@ -3849,23 +3860,44 @@ spent, the run stops *between* batches and reports `incomplete`; the next run �
 the next nightly task, a *Rebuild now* click — picks up after the cursor and the
 rest of the catalogue is processed then. The state is discarded when the sweep
 completes (only then `last_full`, the cleanup and the last-run card are written),
-or when the payload shape changed (fingerprint mismatch → the sweep starts over).
+when the payload shape changed (fingerprint mismatch → the sweep starts over), or
+when `Similarity::SCORE_VERSION` changed (the scoring recipe itself — this release
+bumps it, so a cursor saved by the old hard-coded-language / unbounded-view code
+is not resumed with half-old pairs).
 A 300k catalogue finishes over two runs instead of being killed mid-sweep and
 starting from zero every night.
 
+**Every finished invocation is recorded, complete or not.** `recordRun()` writes
+`dockercart_compare_last_run` only when a sweep completed (it feeds the counters
+and the incremental `since` window). A second record —
+`dockercart_compare_last_attempt` — is written in the worker's `finally`, so a run
+stopped by `RUN_BUDGET`, or killed mid-statement ("MySQL server has gone away"),
+still leaves `date`, `mode`, `incomplete`, `done`/`total` and the error. The
+admin card's *Last rebuild* line reads the attempt (with an "unfinished" note),
+never `MAX(oc_dockercart_product_compare.date_modified)`: that is the write time
+of a *payload* from a partial pass, which made the card look fresh after an
+interrupted sweep and fall back to "never" after `invalidate()`.
+
 **One run at a time.** The worker takes a lock in `oc_setting`
-(`dockercart_compare_run_lock`: mode, stage, progress, heartbeat) and refreshes
-it after every batch. A second run — scheduler plus the panel button, or two
-nights overlapping — exits with `skipped: locked`; a lock whose heartbeat is
+(`dockercart_compare_run_lock`: mode, stage, progress, heartbeat, ownership
+token) and refreshes it after every batch *and* between `Similarity::SCORE_CHUNK`
+(250) sub-batches — the co-view join of one 1000-product batch can exceed
+`LOCK_TTL`, and a live worker whose lock looked dead is how two sweeps ended up
+fighting over the same index. A second run — scheduler plus the panel button, or
+two nights overlapping — exits with `skipped: locked`; a lock whose heartbeat is
 older than `Similarity::LOCK_TTL` (15 min) is dead and is stolen, so a killed
 worker never blocks the index forever. The heartbeat (not the PID) is what is
 checked: the scheduler, the web panel and a CLI rebuild run in different
-containers.
+containers. The token makes ownership explicit: `setProgress()`, the heartbeat
+and `releaseLock()` only touch the lock row carrying this process's token, so a
+worker that was superseded cannot overwrite the new owner's progress or delete
+its lock on the way out.
 
 **Weights, bonuses and caps are constants** in `Dockercart\Catalog\Similarity`
 (`WEIGHTS`, `CANDIDATES`, `TOP_N`, `MIN_STORE_SCORE`, `STALE_DAYS`, `CLEANUP_DAYS`,
-`BATCH`, `PAYLOAD_CHUNK`, `INSERT_CHUNK`, `FULL_REBUILD_DAYS`, `RUN_BUDGET`,
-`SYNC_LIMIT`, `LOCK_TTL`) — the same "one place, testable" style as
+`BATCH`, `SCORE_CHUNK`, `PAYLOAD_CHUNK`, `INSERT_CHUNK`, `FULL_REBUILD_DAYS`,
+`RUN_BUDGET`, `SCORE_VERSION`, `SYNC_LIMIT`, `LOCK_TTL`, `VIEW_WINDOW_DAYS`,
+`VIEW_PRUNE_CHUNK`) — the same "one place, testable" style as
 `Webhook\Delivery::limits()`.
 
 ### Prepared payload (no N+1 on the page)

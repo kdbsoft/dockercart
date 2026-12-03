@@ -93,9 +93,38 @@ final class Similarity {
 	/** A run that has not updated its heartbeat for this long is considered dead. */
 	public const LOCK_TTL = 900;
 
+	/**
+	 * Products per scoring sub-batch. `scoreBatch()` splits a `BATCH` into these
+	 * so the lock heartbeat is refreshed *inside* the expensive part of a batch
+	 * (the co-view join), not only after it: one 1000-product batch took ~20 min
+	 * on a store with 750k view rows, while `LOCK_TTL` is 15 min — a live worker
+	 * looked dead and a second run could steal its lock.
+	 */
+	public const SCORE_CHUNK = 250;
+
+	/**
+	 * Behaviour window for co-view signals, in days. Views older than this say
+	 * nothing about today's substitutes and are not copied into `dc_sim_viewer`;
+	 * the raw log is pruned to the same window (see `pruneViewedProducts()`).
+	 */
+	public const VIEW_WINDOW_DAYS = 90;
+
+	/** Rows per `DELETE` when pruning `oc_dockercart_viewed_product`. */
+	public const VIEW_PRUNE_CHUNK = 10000;
+
+	/**
+	 * Version of the *scoring recipe* (spec language, behaviour window,
+	 * fingerprints). A saved sweep cursor from another recipe is discarded, so a
+	 * deploy never mixes pairs produced by two different scoring rules — the old
+	 * code scored with a hard-coded language and an unbounded view history.
+	 * Bump this whenever the pair builder changes in a way that must re-score.
+	 */
+	public const SCORE_VERSION = 2;
+
 	/** `oc_setting` keys this class owns (code `dockercart_compare`). */
 	public const SETTING_STAMP = 'dockercart_compare_index_stamp';
 	public const SETTING_LAST_RUN = 'dockercart_compare_last_run';
+	public const SETTING_LAST_ATTEMPT = 'dockercart_compare_last_attempt';
 	public const SETTING_LAST_FULL = 'dockercart_compare_last_full';
 	public const SETTING_NEEDS_FULL = 'dockercart_compare_needs_full';
 	public const SETTING_LOCK = 'dockercart_compare_run_lock';
@@ -136,6 +165,9 @@ final class Similarity {
 
 	/** @var \Log|null */
 	private $log;
+
+	/** Token of the run lock this process owns ('' when it holds none). */
+	private $lock_token = '';
 
 	public function __construct(\Registry $registry) {
 		$this->db = $registry->get('db');
@@ -551,6 +583,11 @@ final class Similarity {
 			'last_mode'      => '',
 			'last_full'      => '',
 			'last_seconds'   => 0,
+			'last_incomplete' => false,
+			'last_done'      => 0,
+			'last_total'     => 0,
+			'last_error'     => '',
+			'last_attempt'   => array(),
 			'stamp'          => $this->stamp(),
 			'running'        => false,
 			'progress'       => array('stage' => '', 'done' => 0, 'total' => 0),
@@ -561,9 +598,13 @@ final class Similarity {
 		$pairs = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "dockercart_product_similarity`");
 		$stats['pairs'] = (int)($pairs->row['total'] ?? 0);
 
-		$payloads = $this->db->query("SELECT COUNT(*) AS total, MAX(date_modified) AS last_run FROM `" . DB_PREFIX . "dockercart_product_compare`");
+		// Deliberately no MAX(date_modified) here: that is the write time of a
+		// *payload*, which a budget-stopped sweep refreshes product by product.
+		// Reporting it as "last rebuild" made the card look fresh after a partial
+		// run (and fall back to "never" after invalidate() truncated the table).
+		// The attempt record below is the only source for the badge.
+		$payloads = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "dockercart_product_compare`");
 		$stats['payloads'] = (int)($payloads->row['total'] ?? 0);
-		$stats['last_run'] = (string)($payloads->row['last_run'] ?? '');
 
 		$products = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` p JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p2s.product_id = p.product_id AND p2s.store_id = '0') WHERE p.status = '1' AND p.date_available <= NOW() AND p.discontinued = '0'");
 		$stats['products'] = (int)($products->row['total'] ?? 0);
@@ -586,12 +627,30 @@ final class Similarity {
 				$stats['no_similar'] = (int)($decoded['no_similar'] ?? 0);
 				$stats['too_few_rows'] = (int)($decoded['too_few_rows'] ?? 0);
 				$stats['last_seconds'] = (float)($decoded['seconds'] ?? 0);
-				$stats['last_run'] = (string)($decoded['date'] ?? $stats['last_run']);
+				$stats['last_run'] = (string)($decoded['date'] ?? '');
 				$stats['last_mode'] = (string)($decoded['mode'] ?? '');
 			}
 		}
 
 		$stats['last_full'] = $this->getSetting(self::SETTING_LAST_FULL);
+
+		// The badge reports the last *attempt*, not the last completed sweep: a
+		// run stopped by RUN_BUDGET (or killed by the database) is exactly what the
+		// operator needs to see, and "never" while the index is half-built is a
+		// lie. The counters above stay from the last completed run — they describe
+		// the whole catalogue and a partial pass cannot know them.
+		$attempt = json_decode($this->getSetting(self::SETTING_LAST_ATTEMPT), true);
+
+		if (is_array($attempt) && !empty($attempt['date'])) {
+			$stats['last_attempt'] = $attempt;
+			$stats['last_run'] = (string)$attempt['date'];
+			$stats['last_mode'] = (string)($attempt['mode'] ?? '');
+			$stats['last_seconds'] = (float)($attempt['seconds'] ?? 0);
+			$stats['last_incomplete'] = !empty($attempt['incomplete']);
+			$stats['last_done'] = (int)($attempt['done'] ?? 0);
+			$stats['last_total'] = (int)($attempt['total'] ?? 0);
+			$stats['last_error'] = (string)($attempt['error'] ?? '');
+		}
 
 		// A sweep that ran out of time: say so instead of showing an old "last run"
 		// and letting the operator think the index is current.
@@ -658,8 +717,6 @@ final class Similarity {
 		$budget = max(0, (int)($options['budget'] ?? self::RUN_BUDGET));
 		$settings = self::payloadSettings($this->config);
 
-		$language_id = (int)($this->config->get('config_language_id') ?? 1);
-
 		$stats = array(
 			'mode'          => 'full',
 			'pairs'         => 0,
@@ -687,6 +744,18 @@ final class Similarity {
 
 			return $stats;
 		}
+
+		$mode = $product_id > 0 ? 'product' : $requested;
+
+		// Attempt bookkeeping. Written in the `finally` below, so a pass stopped by
+		// the budget — or killed by the database — still shows up on the admin card
+		// instead of looking like it never ran.
+		$attempt = array(
+			'started_at' => date('Y-m-d H:i:s'),
+			'done'       => 0,
+			'total'      => 0,
+			'error'      => '',
+		);
 
 		try {
 			// Targets first: an idle incremental night is then one cheap query
@@ -728,6 +797,7 @@ final class Similarity {
 				'cursor'      => (int)($state['cursor'] ?? 0),
 				'total'       => $sweep_total,
 				'fingerprint' => $settings['fingerprint'],
+				'scoring'     => self::SCORE_VERSION,
 				'started_at'  => (string)($state['started_at'] ?? date('Y-m-d H:i:s')),
 				'counters'    => $counters,
 			);
@@ -736,10 +806,22 @@ final class Similarity {
 			$stats['products'] = count($targets);
 			$stats['total'] = $sweep_total;
 
+			$attempt['started_at'] = $sweep['started_at'];
+			$attempt['total'] = max($sweep_total, count($targets));
+
 			$this->say($verbose, 'mode: ' . $mode . ', targets: ' . count($targets)
 				. ($already > 0 ? ' (continuing at product ' . (int)$sweep['cursor'] . ' of ' . $sweep_total . ')' : ''));
 
 			if ($targets) {
+				$language_id = $this->specLanguageId();
+
+				$this->say($verbose, 'spec language: ' . $language_id);
+
+				// Bound the co-view source first: the view log is the one input that
+				// grows with *sessions*, not with the catalogue, and abandoned guest
+				// sessions used to make one batch take ~20 minutes.
+				$this->pruneViewedProducts();
+
 				// Every mode builds the totals: an incremental run keeps the
 				// candidate pool and the weights in step with today's views,
 				// prices and stock — only the pair *set* is narrowed.
@@ -762,7 +844,9 @@ final class Similarity {
 				foreach ($batches as $index => $batch) {
 					$stats['batches']++;
 
-					$pairs = $this->scoreBatch($batch);
+					$pairs = $this->scoreBatch($batch, function (): void {
+						$this->heartbeat();
+					});
 					$stats['pairs'] += $pairs;
 					$counters['pairs'] += $pairs;
 
@@ -774,6 +858,7 @@ final class Similarity {
 					}
 
 					$done += count($batch);
+					$attempt['done'] = $done;
 					$sweep['cursor'] = (int)end($batch);
 					$sweep['done'] = $done;
 					$sweep['counters'] = $counters;
@@ -791,6 +876,7 @@ final class Similarity {
 				}
 			}
 
+			$attempt['done'] = $done;
 			$stats['cursor'] = (int)$sweep['cursor'];
 			$stats['processed'] = max(0, $done - $already);
 
@@ -829,8 +915,33 @@ final class Similarity {
 					$this->recordRun($counters);
 				}
 			}
+		} catch (\Throwable $e) {
+			// A pass killed by the database ("MySQL server has gone away" after a
+			// MariaDB restart) leaves an attempt too; the exception still escapes.
+			$stats['incomplete'] = true;
+			$attempt['error'] = $e->getMessage();
+
+			throw $e;
 		} finally {
-			$this->releaseLock();
+			try {
+				$this->releaseLock();
+			} catch (\Throwable $e) {
+				// A lock that cannot be deleted expires through LOCK_TTL anyway;
+				// never replace the run's real exception with a cleanup error.
+			}
+
+			$stats['seconds'] = round(microtime(true) - $started, 2);
+
+			// A single-product rebuild is not a catalogue run and keeps its record
+			// out of the card (see recordRun()).
+			if ($mode === 'full' || $mode === 'incremental') {
+				try {
+					$this->recordAttempt($stats, $mode, $attempt);
+				} catch (\Throwable $e) {
+					// Bookkeeping must not hide the real failure — the database may be
+					// exactly what is gone, and the next run rewrites the attempt.
+				}
+			}
 		}
 
 		$stats['seconds'] = round(microtime(true) - $started, 2);
@@ -962,8 +1073,14 @@ final class Similarity {
 			return false;
 		}
 
+		// Ownership token: a worker whose lock was stolen (heartbeat older than
+		// LOCK_TTL while a slow statement ran) must not keep writing progress into
+		// — or delete at the end — the new owner's lock.
+		$this->lock_token = bin2hex(random_bytes(8));
+
 		$this->writeLock(array(
 			'pid'        => function_exists('getmypid') ? (int)getmypid() : 0,
+			'token'      => $this->lock_token,
 			'mode'       => $mode,
 			'stage'      => 'start',
 			'done'       => 0,
@@ -973,6 +1090,35 @@ final class Similarity {
 		));
 
 		return true;
+	}
+
+	/**
+	 * @param array<string, mixed> $lock
+	 * @return bool
+	 */
+	private function ownsLock(array $lock): bool {
+		return $this->lock_token !== '' && hash_equals($this->lock_token, (string)($lock['token'] ?? ''));
+	}
+
+	/**
+	 * Refresh the heartbeat without touching the progress counters.
+	 *
+	 * Called between `SCORE_CHUNK` sub-batches: the co-view join of one 1000-product
+	 * batch can run longer than `LOCK_TTL`, and a live worker whose lock looks dead
+	 * is exactly how two sweeps end up fighting over the same index.
+	 *
+	 * @return void
+	 */
+	private function heartbeat(): void {
+		$lock = $this->runLock();
+
+		if ($lock === null || !$this->ownsLock($lock)) {
+			return;
+		}
+
+		$lock['heartbeat'] = date('Y-m-d H:i:s');
+
+		$this->writeLock($lock);
 	}
 
 	/**
@@ -987,7 +1133,7 @@ final class Similarity {
 	private function setProgress(string $stage, int $done, int $total): void {
 		$lock = $this->runLock();
 
-		if ($lock === null) {
+		if ($lock === null || !$this->ownsLock($lock)) {
 			return;
 		}
 
@@ -1008,19 +1154,31 @@ final class Similarity {
 	}
 
 	/**
+	 * Delete *our* lock row. A token mismatch means the lock was stolen (a run
+	 * that overran LOCK_TTL and kept going), and the new owner's lock stays.
+	 *
 	 * @return void
 	 */
 	private function releaseLock(): void {
-		$this->deleteSetting(self::SETTING_LOCK);
+		if ($this->lock_token === '') {
+			return;
+		}
+
+		$this->db->query(
+			"DELETE FROM `" . DB_PREFIX . "setting` WHERE store_id = '0' AND `key` = '" . $this->db->escape(self::SETTING_LOCK) . "'"
+			. " AND `value` LIKE '%" . $this->db->escape('"token":"' . $this->lock_token . '"') . "%'"
+		);
+
+		$this->lock_token = '';
 	}
 
 	/**
 	 * Saved cursor of an unfinished sweep (`full` / `incremental`).
 	 *
 	 * A resume is only valid for the same mode, the same payload shape (a changed
-	 * columns/rows/score setting rebuilds every payload) and, for an incremental
-	 * sweep, the same `since` window — otherwise the state is stale and the sweep
-	 * starts over.
+	 * columns/rows/score setting rebuilds every payload), the same scoring recipe
+	 * (`SCORE_VERSION`) and, for an incremental sweep, the same `since` window —
+	 * otherwise the state is stale and the sweep starts over.
 	 *
 	 * @param string $mode        full | incremental
 	 * @param string $fingerprint payload-settings fingerprint
@@ -1037,6 +1195,12 @@ final class Similarity {
 		$state = json_decode($raw, true);
 
 		if (!is_array($state) || (string)($state['fingerprint'] ?? '') !== $fingerprint) {
+			return array();
+		}
+
+		if ((int)($state['scoring'] ?? 0) !== self::SCORE_VERSION) {
+			// The recipe changed (this release: store-language specs and the view
+			// window). Resuming would keep the pairs the old recipe already wrote.
 			return array();
 		}
 
@@ -1178,13 +1342,39 @@ final class Similarity {
 
 
 	/**
-	 * Score every candidate pair of one batch and write the top-N pairs of each
-	 * product to `oc_dockercart_product_similarity`.
+	 * Score every candidate pair of one product batch.
+	 *
+	 * The batch is split into `SCORE_CHUNK` sub-batches and the lock heartbeat is
+	 * refreshed between them (see `heartbeat()`): the co-view staging join used to
+	 * run for ~20 minutes for a 1000-product batch, longer than `LOCK_TTL`, so a
+	 * live worker looked dead and a second run could steal its lock.
+	 *
+	 * @param array<int, int> $batch
+	 * @param callable|null   $heartbeat called between sub-batches
+	 * @return int pairs written
+	 */
+	private function scoreBatch(array $batch, $heartbeat = null): int {
+		$pairs = 0;
+
+		foreach (self::batches($batch, self::SCORE_CHUNK) as $chunk) {
+			$pairs += $this->scoreChunk($chunk);
+
+			if (is_callable($heartbeat)) {
+				call_user_func($heartbeat);
+			}
+		}
+
+		return $pairs;
+	}
+
+	/**
+	 * Score one sub-batch: generate its candidate pairs, stage the six signals and
+	 * write the top-N winners of every product.
 	 *
 	 * @param array<int, int> $batch
 	 * @return int pairs written
 	 */
-	private function scoreBatch(array $batch): int {
+	private function scoreChunk(array $batch): int {
 		$in = implode(',', array_map('intval', $batch));
 
 		// TRUNCATE, not DELETE: a temporary InnoDB table keeps the space a DELETE
@@ -1219,8 +1409,6 @@ final class Similarity {
 		if ($pair_count === 0) {
 			return 0;
 		}
-
-		$language_id = (int)($this->config->get('config_language_id') ?? 1);
 
 		$this->db->query(
 			"INSERT IGNORE INTO `dc_sim_spec` (product_id, similar_id, shared)
@@ -1701,10 +1889,90 @@ final class Similarity {
 		}
 
 		if (!$ids) {
-			$ids[] = (int)($this->config->get('config_language_id') ?? 1);
+			$ids[] = $this->specLanguageId();
 		}
 
 		return $ids;
+	}
+
+	/**
+	 * Language the spec fingerprints are built in — the store's default language.
+	 *
+	 * `config_language_id` is a *runtime* value: the storefront sets it to the
+	 * visitor's language and the admin to the operator's UI language, so a rebuild
+	 * must not take the spec language from it. `config_language` (a code) is the
+	 * store default and is what `oc_setting` actually holds. The worker used to
+	 * hard-code `1`, so on a store whose languages are 2/3 the `dc_sim_attr` insert
+	 * matched nothing, `spec_total` stayed 0 and the 0.40 spec weight was dead for
+	 * every pair — silently, because a zero score is a valid score.
+	 *
+	 * @return int
+	 */
+	private function specLanguageId(): int {
+		$code = (string)($this->config->get('config_language') ?? '');
+
+		if ($code !== '') {
+			$query = $this->db->query(
+				"SELECT language_id FROM `" . DB_PREFIX . "language`
+				 WHERE code = '" . $this->db->escape($code) . "' AND status = '1'
+				 LIMIT 1"
+			);
+
+			if ($query->num_rows) {
+				return (int)$query->row['language_id'];
+			}
+		}
+
+		// A legacy/misconfigured store without `config_language`, or a code that no
+		// longer exists: the runtime id is still a better guess than 1.
+		$configured_id = (int)($this->config->get('config_language_id') ?? 0);
+
+		if ($configured_id > 0) {
+			$query = $this->db->query("SELECT language_id FROM `" . DB_PREFIX . "language` WHERE language_id = '" . $configured_id . "'");
+
+			if ($query->num_rows) {
+				return $configured_id;
+			}
+		}
+
+		$query = $this->db->query(
+			"SELECT language_id FROM `" . DB_PREFIX . "language`
+			 WHERE status = '1'
+			 ORDER BY language_id ASC
+			 LIMIT 1"
+		);
+
+		if ($query->num_rows) {
+			return (int)$query->row['language_id'];
+		}
+
+		// No language rows at all (a half-installed database): keep the old
+		// fallback so the run fails on the real problem, not on a division.
+		return $configured_id > 0 ? $configured_id : 1;
+	}
+
+	/**
+	 * Delete view history outside the behaviour window.
+	 *
+	 * `oc_dockercart_viewed_product` is pruned by nothing else — only a manual
+	 * TRUNCATE in the viewed-products report — so it accumulates abandoned guest
+	 * sessions forever. Every one of them was copied into `dc_sim_viewer` and
+	 * joined on every batch, which is what turned one batch into ~20 minutes and
+	 * pushed MariaDB into its temp/tmpdir limits. Chunked so the DELETE never
+	 * holds a long lock on the live table.
+	 *
+	 * @return void
+	 */
+	private function pruneViewedProducts(): void {
+		do {
+			$this->db->query(
+				"DELETE FROM `" . DB_PREFIX . "dockercart_viewed_product`
+				 WHERE date_modified < (NOW() - INTERVAL " . (int)self::VIEW_WINDOW_DAYS . " DAY)
+				 LIMIT " . (int)self::VIEW_PRUNE_CHUNK
+			);
+
+			$affected = (int)$this->db->countAffected();
+		} while ($affected >= self::VIEW_PRUNE_CHUNK);
 	}
 
 	/**
@@ -1744,11 +2012,17 @@ final class Similarity {
 
 		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_viewer`");
 		$this->db->query("CREATE TEMPORARY TABLE `dc_sim_viewer` (product_id INT NOT NULL, viewer_key VARCHAR(140) NOT NULL, KEY idx_viewer (viewer_key), KEY idx_product (product_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+		// Only the behaviour window: a session from last year says nothing about
+		// today's substitutes, and abandoned guest sessions outnumber real viewers
+		// by orders of magnitude on a busy store (750k rows / 657k viewers, 99% of
+		// them older than 30 days). The raw log is pruned to the same window below.
 		$this->db->query(
 			"INSERT INTO `dc_sim_viewer` (product_id, viewer_key)
 			 SELECT product_id, COALESCE(CONCAT('c', customer_id), CONCAT('s', session_id))
 			 FROM `" . DB_PREFIX . "dockercart_viewed_product`
-			 WHERE customer_id IS NOT NULL OR (session_id IS NOT NULL AND session_id <> '')"
+			 WHERE date_modified >= (NOW() - INTERVAL " . (int)self::VIEW_WINDOW_DAYS . " DAY)
+			   AND (customer_id IS NOT NULL OR (session_id IS NOT NULL AND session_id <> ''))"
 		);
 
 		$this->db->query("DROP TEMPORARY TABLE IF EXISTS `dc_sim_ordered`");
@@ -1971,6 +2245,41 @@ final class Similarity {
 		), JSON_UNESCAPED_UNICODE);
 
 		$this->setSetting(self::SETTING_LAST_RUN, $value);
+	}
+
+	/**
+	 * Persist every finished invocation, complete or not.
+	 *
+	 * `recordRun()` only runs when a sweep fits into RUN_BUDGET, so a catalogue
+	 * whose batches exceed the budget never recorded anything and the card said
+	 * "never" forever — while the index was half-built. This attempt record is the
+	 * badge's source; `SETTING_LAST_RUN` keeps describing the last completed run
+	 * (the per-catalogue counters and the incremental `since` window).
+	 *
+	 * @param array<string, mixed> $stats
+	 * @param string               $mode  full | incremental
+	 * @param array<string, mixed> $attempt started_at, done, total, error
+	 * @return void
+	 */
+	private function recordAttempt(array $stats, string $mode, array $attempt): void {
+		$value = json_encode(array(
+			'date'       => date('Y-m-d H:i:s'),
+			'started_at' => (string)($attempt['started_at'] ?? ''),
+			'mode'       => $mode,
+			// A crashed pass is as unfinished as a budget-stopped one; the admin
+			// card must show both instead of a stale "last rebuild".
+			'incomplete' => !empty($stats['incomplete']) || (string)($attempt['error'] ?? '') !== '',
+			'done'       => (int)($attempt['done'] ?? 0),
+			'total'      => (int)($attempt['total'] ?? 0),
+			'cursor'     => (int)($stats['cursor'] ?? 0),
+			'products'   => (int)($stats['processed'] ?? 0),
+			'pairs'      => (int)($stats['pairs'] ?? 0),
+			'payloads'   => (int)($stats['payloads'] ?? 0),
+			'seconds'    => (float)($stats['seconds'] ?? 0),
+			'error'      => (string)($attempt['error'] ?? ''),
+		), JSON_UNESCAPED_UNICODE);
+
+		$this->setSetting(self::SETTING_LAST_ATTEMPT, $value);
 	}
 
 	/**
