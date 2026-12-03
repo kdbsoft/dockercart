@@ -1632,6 +1632,7 @@ class ControllerProductProduct extends Controller {
 			$data['text_we_are_in_messengers'] = $this->language->get('text_we_are_in_messengers');
 			$data['text_you_may_also_like'] = $this->language->get('text_you_may_also_like');
 			$data['text_you_may_also_need'] = $this->language->get('text_you_may_also_need');
+			$data['text_you_may_need_with_product'] = $this->language->get('text_you_may_need_with_product');
 			$data['text_you_may_upgrade'] = $this->language->get('text_you_may_upgrade');
 			$data['text_view_all'] = $this->language->get('text_view_all');
 			$data['text_quick_view'] = $this->language->get('text_quick_view');

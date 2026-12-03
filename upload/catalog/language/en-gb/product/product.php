@@ -76,6 +76,7 @@ $_['text_returns'] = 'Returns';
 $_['text_returns_desc'] = '30-day return';
 $_['text_you_may_also_like'] = 'You may also like';
 $_['text_you_may_also_need'] = 'You may also need';
+$_['text_you_may_need_with_product'] = 'You may need these with it';
 $_['text_similar_products'] = 'Similar products';
 
 // Compare with similar products

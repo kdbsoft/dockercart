@@ -67,6 +67,7 @@ $_['text_returns'] = 'Повернення';
 $_['text_returns_desc'] = '14 днів на повернення';
 $_['text_you_may_also_like'] = 'Можливо, вам сподобається';
 $_['text_you_may_also_need'] = 'Можливо, вам також знадобиться';
+$_['text_you_may_need_with_product'] = 'З цим товаром може знадобитися';
 $_['text_similar_products'] = 'Схожі товари';
 
 // Порівняння зі схожими

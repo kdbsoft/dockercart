@@ -99,6 +99,7 @@ $_['text_write'] = 'Написать отзыв';
 $_['text_year'] = 'год';
 $_['text_you_may_also_like'] = 'Вам также может понравиться';
 $_['text_you_may_also_need'] = 'Вам также может понадобиться';
+$_['text_you_may_need_with_product'] = 'С этим товаром может пригодиться';
 $_['text_similar_products'] = 'Похожие товары';
 
 // Сравнение с похожими
