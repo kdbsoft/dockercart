@@ -755,6 +755,12 @@ class ControllerProductProduct extends Controller {
 
 			$data['options'] = array();
 
+			// The variant the page is showing, filled in by the configurable branch
+			// below. Initialised here because the compare block at the end of the
+			// action reads it for every product — a plain product has no variant,
+			// and an undeclared variable there is a PHP warning on every page view.
+			$selected_variant = array();
+
 			// Map of option_id => product_option_value_id for every option value
 			// that belongs to at least one ENABLED variant. Used to hide disabled
 			// variant option values from the storefront entirely (mirrors how
