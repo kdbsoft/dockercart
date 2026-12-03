@@ -691,10 +691,14 @@
                         </div>
                       </div>
                     </div>
-                    <div class="dc-wh-hint dc-wh-hint--wide" id="dc-wh-hint-simple"><i data-lucide="warehouse" width="14" height="14"></i> <span>{{ help_warehouse_quantity }}</span>{% if product_id %} <a href="javascript:void(0);" class="dc-wh-hint__link dc-wh-stock-link">{{ text_warehouse_stock }}</a>{% endif %}</div>
+                    {% if warehouse_stock_linked %}
+                    <div class="dc-wh-hint dc-wh-hint--wide" id="dc-wh-hint-simple"><i data-lucide="warehouse" width="14" height="14"></i> <span>{{ help_warehouse_quantity }}</span> <a href="javascript:void(0);" class="dc-wh-hint__link dc-wh-stock-link">{{ text_warehouse_stock }}</a></div>
+                    {% endif %}
                     <div class="dcx-field" style="display:none" id="dc-inventory-variants-col">
                       <label class="dcx-label dc-inv-label"><i data-lucide="layers" width="14" height="14"></i> {{ text_variant_qty_title }} <span class="dc-inv-badge" id="dc-inv-badge">0</span><span class="dc-inv-total" id="dc-inv-total"></span>{% if reserved_quantity > 0 %}<span class="dc-inv-reserved" id="dc-inv-reserved">{{ text_reserved_quantity }}: {{ reserved_quantity }}</span>{% endif %}</label>
-                      <div class="dc-axis-info-banner dc-wh-hint-banner" id="dc-note-warehouse-inventory" style="display:none"><i data-lucide="warehouse" width="14" height="14"></i> <span>{{ help_warehouse_quantity }}</span>{% if product_id %} <a href="javascript:void(0);" class="dc-wh-hint__link dc-wh-stock-link">{{ text_warehouse_stock }}</a>{% endif %}</div>
+                      {% if warehouse_stock_linked %}
+                      <div class="dc-axis-info-banner dc-wh-hint-banner" id="dc-note-warehouse-inventory" style="display:none"><i data-lucide="warehouse" width="14" height="14"></i> <span>{{ help_warehouse_quantity }}</span> <a href="javascript:void(0);" class="dc-wh-hint__link dc-wh-stock-link">{{ text_warehouse_stock }}</a></div>
+                      {% endif %}
                       <div class="dc-inv-block" id="dc-inventory-variants"></div>
                     </div>
                   </div>
@@ -3738,7 +3742,8 @@ function escapeHtml(text) {
 }
 //--></script>
 
-{% if warehouse_enabled %}
+{# Card styles and click handler are only needed when the stock link is rendered. #}
+{% if warehouse_stock_linked %}
 <style>
 .dc-wh-hint { display:flex; align-items:center; gap:6px; margin-top:6px; font-size:12px; color:#868e96; line-height:1.4; }
 .dc-wh-hint svg { flex-shrink:0; color:#868e96; }

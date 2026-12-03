@@ -1502,9 +1502,15 @@ class ControllerCatalogProduct extends Controller {
 			$data['quantity'] = 1;
 		}
 
-		// Multi-warehouse mode: the quantity field is backed by the warehouse
-		// layer — show the hint and reuse the stock card modal.
-		$data['warehouse_enabled'] = $this->config->get('config_warehouse_enabled');
+		// Warehouse hint + stock card are only useful for a product that has
+		// warehouse_stock rows (variants included). Without them the card has
+		// nothing to show, so neither the help text nor the link is rendered.
+		$data['warehouse_stock_linked'] = false;
+
+		if (!empty($this->request->get['product_id'])) {
+			$warehouse_stock = $this->db->query("SELECT 1 FROM `" . DB_PREFIX . "warehouse_stock` WHERE `product_id` = '" . (int)$this->request->get['product_id'] . "' LIMIT 1");
+			$data['warehouse_stock_linked'] = (bool)$warehouse_stock->num_rows;
+		}
 
 		// Quantity held by active checkout reservations (admin perspective:
 		// counted against the product's stock so the seller sees what is
