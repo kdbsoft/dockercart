@@ -102,8 +102,37 @@ $_['text_unit_family_warranty'] = 'Гарантийный срок';
 $_['text_unit_family_frequency'] = 'Частота';
 $_['text_unit_family_custom'] = 'Другое…';
 
+// Импорт / экспорт CSV (правила атрибутов и каталог единиц)
+$_['button_export_csv'] = 'Экспорт CSV';
+$_['button_import_csv'] = 'Импорт CSV';
+$_['help_rules_csv'] = 'Колонки CSV: attribute_id, attribute, group, direction. Обратно читаются только attribute_id и direction; direction — одно из auto, higher, lower, neutral, hide. Сначала скачайте файл: в нём уже есть все атрибуты с текущими правилами.';
+$_['help_units_csv'] = 'Колонки CSV: unit_code, family_code, factor, synonyms, status, sort_order. Строки сопоставляются по unit_code: существующая единица обновляется, отсутствующая создаётся. Синонимы — через запятую.';
+$_['text_import_running'] = 'Импорт…';
+$_['text_import_rules_done'] = 'Импортировано строк: %d, изменено правил: %d.';
+$_['text_import_units_done'] = 'Импортировано единиц: %d.';
+
 $_['button_recalc']          = 'Пересчитать индекс';
 
 // Error
 $_['error_permission']       = 'У вас нет прав на изменение блока «Сравнение с похожими»!';
 $_['error_recalc']           = 'Не удалось пересчитать индекс. Смотрите Система → Обслуживание → Журнал ошибок.';
+
+// Ошибки импорта CSV
+$_['error_import_upload']    = 'Не удалось загрузить файл.';
+$_['error_import_size']      = 'Файл больше %d МБ.';
+$_['error_import_header']    = 'Первая строка должна быть заголовком с колонками: %s.';
+$_['error_import_too_many']  = 'Слишком много строк: предел — %d.';
+$_['error_import_empty']     = 'В файле нет строк с данными.';
+$_['error_import_encoding']  = 'Строка %d — не UTF-8. Сохраните файл как «CSV UTF-8» и повторите.';
+$_['error_import_line']      = 'Строка %d: %s';
+$_['error_import_failed']    = 'Импорт не удался. Ничего не сохранено.';
+$_['error_import_nothing_saved'] = 'Ничего не импортировано: исправьте строки ниже и загрузите файл снова.';
+$_['error_rule_missing_id']  = 'attribute_id отсутствует или не число';
+$_['error_rule_missing_direction'] = 'direction пустой';
+$_['error_rule_bad_direction'] = 'неизвестное правило «%s» (auto, higher, lower, neutral, hide)';
+$_['error_rule_unknown']     = 'attribute_id %s не существует';
+$_['error_unit_missing_code'] = 'код единицы пустой';
+$_['error_unit_missing_family'] = 'код семейства пустой';
+$_['error_unit_bad_factor']  = 'коэффициент «%s» — не число больше 0';
+$_['error_unit_bad_status']  = 'статус «%s» — не вкл/выкл (1/0)';
+$_['error_unit_duplicate']   = 'единица «%s» встречается более одного раза';

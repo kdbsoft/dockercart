@@ -4362,6 +4362,37 @@ body .dc-address-item__default > input[type="radio"] {
 	margin-left: auto;
 }
 
+/* CSV round trip (export link + import button) for both panels. The file input is
+   triggered by the button, so it must never take space in the toolbar. */
+.dcx-compare-rules__csv {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.dcx-compare-rules__csv .btn,
+.dcx-compare-units__actions .btn,
+.dcx-compare-units__toolbar .btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* File controls sit above the table (right-aligned, like table tools), while
+   "Add unit" / "Restore presets" stay below it. */
+.dcx-compare-units__toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+	margin-bottom: 8px;
+}
+
+.dc-csv-file {
+	display: none !important;
+}
+
 .dcx-compare-rules__name {
 	font-weight: 600;
 }

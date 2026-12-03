@@ -205,6 +205,13 @@ Tailwind utilities so the built output stays in sync.
   invalidate the payloads (a hidden row changes the visible row set).
   `tools/tests/cases/compare_attribute_rules.php` guards the vocabulary and the
   wiring.
+- The **attribute rules and the unit catalogue are editable in bulk** too:
+  *Export CSV* / *Import CSV* on both panels (`attribute_id,direction` and
+  `unit_code,family_code,factor,synonyms,status,sort_order`). The format, header
+  aliases and row parsing live in `Dockercart\Catalog\CompareCsv`; imports are
+  all-or-nothing, units upsert on `unit_code`, and rules go through
+  `AttributeRules::parse()` (strict — a typo is an error, not a silent `auto`).
+  `tools/tests/cases/compare_csv.php` guards the contract.
 - "Сравнить все" **replaces** the session compare list in one request
   (`product/compare/replace`), viewed product first. Never re-add the columns one
   by one: `product/compare/add` evicts the oldest entry at its 4-item cap, which

@@ -122,6 +122,21 @@
                       {% if compare_show_unused %}{{ text_hide_unused }}{% else %}{{ text_show_unused }}{% endif %}
                       ({{ compare_rules_used }}/{{ compare_rules_total }})
                     </a>
+                    {# CSV round trip: the toolbar edits one select per row, which does not
+                       scale to a few hundred attributes — export, fill the column in a
+                       spreadsheet, import it back. The import posts to its own action from
+                       a hidden file input (a nested form inside the settings form is not
+                       valid HTML) and applies nothing unless every row is valid. #}
+                    <div class="dcx-compare-rules__csv">
+                      <a href="{{ export_rules_url }}" class="btn btn-default">
+                        <i data-lucide="download" width="14" height="14"></i> {{ button_export_csv }}
+                      </a>
+                      <button type="button" class="btn btn-default" data-csv-import="{{ import_rules_url }}" data-csv-file="dc-rules-csv-file">
+                        <i data-lucide="upload" width="14" height="14"></i> {{ button_import_csv }}
+                      </button>
+                      <input type="file" id="dc-rules-csv-file" accept=".csv,text/csv" class="dc-csv-file" hidden="hidden" />
+                      <span data-toggle="tooltip" title="{{ help_rules_csv }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                    </div>
                     <div class="dcx-compare-rules__bulk">
                       <select id="dc-rules-bulk" class="form-control">
                         {% for option in compare_direction_options %}
@@ -280,6 +295,17 @@
               <div class="dcx-panel-body">
                 <div class="dcx-compare-units">
                   <p class="text-muted">{{ text_units_hint }}</p>
+                  {# File controls sit above the table (same place as in the attribute
+                     panel), so adding a row and importing a file are never confused:
+                     the table actions stay below it. #}
+                  <div class="dcx-compare-units__toolbar">
+                    <a href="{{ export_units_url }}" class="btn btn-default"><i data-lucide="download" width="14" height="14"></i> {{ button_export_csv }}</a>
+                    <button type="button" class="btn btn-default" data-csv-import="{{ import_units_url }}" data-csv-file="dc-units-csv-file">
+                      <i data-lucide="upload" width="14" height="14"></i> {{ button_import_csv }}
+                    </button>
+                    <input type="file" id="dc-units-csv-file" accept=".csv,text/csv" class="dc-csv-file" hidden="hidden" />
+                    <span data-toggle="tooltip" title="{{ help_units_csv }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                  </div>
                   <div class="table-responsive">
                     <table class="table table-bordered table-hover dcx-compare-units__table">
                       <thead>
@@ -388,6 +414,102 @@
           window.lucide.createIcons();
         }
       });
+  });
+})();
+
+// CSV import for both panels: the panels sit inside the settings <form>, so a
+// nested upload form is not valid HTML — a hidden file input posts to its own
+// action and the outcome is reported in the page alert. Nothing is applied when
+// the file has an invalid row, so the list of problems is the whole answer.
+(function () {
+  var alertBox = document.getElementById('dc-compare-alert');
+  var alertText = document.getElementById('dc-compare-alert-text');
+
+  function report(kind, message, details) {
+    if (!alertBox || !alertText) {
+      return;
+    }
+
+    alertBox.style.display = '';
+    alertText.className = 'alert alert-' + kind;
+    alertText.textContent = message;
+
+    if (details && details.length) {
+      var list = document.createElement('ul');
+      list.style.margin = '8px 0 0';
+
+      details.forEach(function (line) {
+        var item = document.createElement('li');
+        item.textContent = line;
+        list.appendChild(item);
+      });
+
+      alertText.appendChild(list);
+    }
+
+    if (alertBox.scrollIntoView) {
+      alertBox.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  function upload(button, input) {
+    var file = input.files && input.files[0];
+
+    if (!file) {
+      return;
+    }
+
+    var data = new FormData();
+    var original = button.innerHTML;
+
+    data.append('file', file);
+
+    button.disabled = true;
+    button.innerHTML = '{{ text_import_running|escape('js') }}';
+
+    fetch(button.getAttribute('data-csv-import'), {
+      method: 'POST',
+      body: data,
+      credentials: 'same-origin'
+    })
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (json.success) {
+          report('success', json.message || '');
+
+          window.setTimeout(function () { window.location.reload(); }, 1200);
+        } else {
+          report('danger', json.message || '{{ error_import_failed|escape('js') }}', json.errors || []);
+        }
+      })
+      .catch(function () {
+        report('danger', '{{ error_import_failed|escape('js') }}');
+      })
+      .finally(function () {
+        button.disabled = false;
+        button.innerHTML = original;
+        input.value = '';
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-csv-import]'), function (button) {
+    var input = document.getElementById(button.getAttribute('data-csv-file'));
+
+    if (!input) {
+      return;
+    }
+
+    button.addEventListener('click', function () {
+      input.click();
+    });
+
+    input.addEventListener('change', function () {
+      upload(button, input);
+    });
   });
 })();
 

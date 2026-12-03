@@ -321,6 +321,39 @@ class ModelExtensionModuleDockercartCompare extends Model {
 	}
 
 	/**
+	 * Import unit rows read from a CSV file.
+	 *
+	 * `unit_code` is the unique key of the table, so one code path serves both
+	 * halves of an import: an existing unit is updated (family, factor,
+	 * synonyms, status, sort order) and a missing one is created — exactly the
+	 * upsert the factory presets use. Rows are validated and normalised by
+	 * `Dockercart\Catalog\CompareCsv` before they get here, so an unusable row
+	 * never reaches the database; the caller applies nothing unless the whole
+	 * file parsed, which keeps a half-imported catalogue impossible.
+	 *
+	 * Payloads carry computed best/delta values, so any written row invalidates
+	 * them (once, not per row).
+	 *
+	 * @param array<int,array<string,mixed>> $rows CompareCsv::unitRow() results
+	 * @return int rows written
+	 */
+	public function importUnits(array $rows) {
+		$saved = 0;
+
+		foreach ($rows as $row) {
+			if ($this->insertUnitRow($row)) {
+				$saved++;
+			}
+		}
+
+		if ($saved > 0) {
+			$this->invalidate();
+		}
+
+		return $saved;
+	}
+
+	/**
 	 * Restore the factory catalogue (the same rows a fresh install receives).
 	 *
 	 * @return int rows restored

@@ -102,8 +102,37 @@ $_['text_unit_family_warranty'] = 'Гарантійний термін';
 $_['text_unit_family_frequency'] = 'Частота';
 $_['text_unit_family_custom'] = 'Інше…';
 
+// Імпорт / експорт CSV (правила атрибутів і каталог одиниць)
+$_['button_export_csv'] = 'Експорт CSV';
+$_['button_import_csv'] = 'Імпорт CSV';
+$_['help_rules_csv'] = 'Колонки CSV: attribute_id, attribute, group, direction. Назад читаються лише attribute_id і direction; direction — одне з auto, higher, lower, neutral, hide. Спершу завантажте файл: у ньому вже є всі атрибути з поточними правилами.';
+$_['help_units_csv'] = 'Колонки CSV: unit_code, family_code, factor, synonyms, status, sort_order. Рядки зіставляються за unit_code: наявна одиниця оновлюється, відсутня створюється. Синоніми — через кому.';
+$_['text_import_running'] = 'Імпорт…';
+$_['text_import_rules_done'] = 'Імпортовано рядків: %d, змінено правил: %d.';
+$_['text_import_units_done'] = 'Імпортовано одиниць: %d.';
+
 $_['button_recalc']          = 'Перерахувати індекс';
 
 // Error
 $_['error_permission']       = 'У вас немає прав на зміну блоку «Порівняння зі схожими»!';
 $_['error_recalc']           = 'Не вдалося перерахувати індекс. Дивіться Система → Обслуговування → Журнал помилок.';
+
+// Помилки імпорту CSV
+$_['error_import_upload']    = 'Не вдалося завантажити файл.';
+$_['error_import_size']      = 'Файл більший за %d МБ.';
+$_['error_import_header']    = 'Перший рядок має бути заголовком із колонками: %s.';
+$_['error_import_too_many']  = 'Забагато рядків: межа — %d.';
+$_['error_import_empty']     = 'У файлі немає рядків з даними.';
+$_['error_import_encoding']  = 'Рядок %d — не UTF-8. Збережіть файл як «CSV UTF-8» і повторіть.';
+$_['error_import_line']      = 'Рядок %d: %s';
+$_['error_import_failed']    = 'Імпорт не вдався. Нічого не збережено.';
+$_['error_import_nothing_saved'] = 'Нічого не імпортовано: виправте рядки нижче і завантажте файл знову.';
+$_['error_rule_missing_id']  = 'attribute_id відсутній або не число';
+$_['error_rule_missing_direction'] = 'direction порожній';
+$_['error_rule_bad_direction'] = 'невідоме правило «%s» (auto, higher, lower, neutral, hide)';
+$_['error_rule_unknown']     = 'attribute_id %s не існує';
+$_['error_unit_missing_code'] = 'код одиниці порожній';
+$_['error_unit_missing_family'] = 'код сімейства порожній';
+$_['error_unit_bad_factor']  = 'коефіцієнт «%s» — не число більше 0';
+$_['error_unit_bad_status']  = 'статус «%s» — не увімк/вимк (1/0)';
+$_['error_unit_duplicate']   = 'одиниця «%s» трапляється більше одного разу';

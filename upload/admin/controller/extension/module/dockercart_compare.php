@@ -161,6 +161,16 @@ class ControllerExtensionModuleDockercartCompare extends Controller {
 
 		$data['compare_units'] = $this->model_extension_module_dockercart_compare->getUnits();
 
+		// CSV round trip for both tables: the panels edit row by row, which does not
+		// scale to a few hundred attributes — the owner already keeps that list in a
+		// spreadsheet. The export links are plain downloads; the imports are AJAX
+		// posts from the same page (a nested <form> inside the settings form is not
+		// valid HTML), so the import never submits the module form.
+		$data['export_rules_url'] = $this->url->link('extension/module/dockercart_compare/exportRules', 'user_token=' . $this->session->data['user_token'], true);
+		$data['import_rules_url'] = $this->url->link('extension/module/dockercart_compare/importRules', 'user_token=' . $this->session->data['user_token'], true);
+		$data['export_units_url'] = $this->url->link('extension/module/dockercart_compare/exportUnits', 'user_token=' . $this->session->data['user_token'], true);
+		$data['import_units_url'] = $this->url->link('extension/module/dockercart_compare/importUnits', 'user_token=' . $this->session->data['user_token'], true);
+
 		// Families are a code vocabulary in the engine but a labellable concept in
 		// the panel: the select shows the localized name and posts the code, so a
 		// translated admin never sees "bytes". A family stored by an older build
@@ -252,6 +262,101 @@ class ControllerExtensionModuleDockercartCompare extends Controller {
 	}
 
 	/**
+	 * GET: download the attribute rules as CSV (export → edit → import).
+	 *
+	 * Every attribute is exported, not only the used ones: the file is meant to be
+	 * filled in a spreadsheet, and an attribute no product uses yet still carries a
+	 * rule the operator wants to set before the products arrive.
+	 *
+	 * @return void
+	 */
+	public function exportRules() {
+		$this->load->language('extension/module/dockercart_compare');
+		$this->load->model('extension/module/dockercart_compare');
+
+		if (!$this->user->hasPermission('access', 'extension/module/dockercart_compare')) {
+			$this->response->redirect($this->url->link('error/permission', 'user_token=' . $this->session->data['user_token'], true));
+		}
+
+		$this->sendCsv(
+			\Dockercart\Catalog\CompareCsv::rulesCsv($this->model_extension_module_dockercart_compare->getAttributeRules(false)),
+			'compare-attributes'
+		);
+	}
+
+	/**
+	 * POST (multipart): import attribute rules from a CSV file.
+	 *
+	 * Applies nothing unless every row of the file is valid (the same all-or-nothing
+	 * rule the stock import uses), and reports each problem with its line number, so
+	 * one round trip fixes a whole table. Only `attribute_id` + `direction` are read
+	 * back; the name/group columns are context for the human editing the file.
+	 *
+	 * @return void
+	 */
+	public function importRules() {
+		$this->load->language('extension/module/dockercart_compare');
+		$this->load->model('extension/module/dockercart_compare');
+
+		$json = array('success' => false, 'message' => '', 'errors' => array());
+
+		if (!$this->user->hasPermission('modify', 'extension/module/dockercart_compare')) {
+			$json['message'] = $this->language->get('error_permission');
+		} else {
+			$json = $this->importRuleFile();
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+	}
+
+	/**
+	 * GET: download the unit catalogue as CSV.
+	 *
+	 * Disabled rows are included — the file is a snapshot of the table, and a
+	 * round trip must not silently switch a unit back on.
+	 *
+	 * @return void
+	 */
+	public function exportUnits() {
+		$this->load->language('extension/module/dockercart_compare');
+		$this->load->model('extension/module/dockercart_compare');
+
+		if (!$this->user->hasPermission('access', 'extension/module/dockercart_compare')) {
+			$this->response->redirect($this->url->link('error/permission', 'user_token=' . $this->session->data['user_token'], true));
+		}
+
+		$this->sendCsv(
+			\Dockercart\Catalog\CompareCsv::unitsCsv($this->model_extension_module_dockercart_compare->getUnits()),
+			'compare-units'
+		);
+	}
+
+	/**
+	 * POST (multipart): import the unit catalogue from a CSV file.
+	 *
+	 * `unit_code` is the key: an existing unit is updated, a missing one is created.
+	 * Nothing is written unless every row is valid.
+	 *
+	 * @return void
+	 */
+	public function importUnits() {
+		$this->load->language('extension/module/dockercart_compare');
+		$this->load->model('extension/module/dockercart_compare');
+
+		$json = array('success' => false, 'message' => '', 'errors' => array());
+
+		if (!$this->user->hasPermission('modify', 'extension/module/dockercart_compare')) {
+			$json['message'] = $this->language->get('error_permission');
+		} else {
+			$json = $this->importUnitFile();
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+	}
+
+	/**
 	 * Install/uninstall hooks (also driven by the extension list).
 	 *
 	 * @return void
@@ -290,6 +395,232 @@ class ControllerExtensionModuleDockercartCompare extends Controller {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Attribute-rules import: parse the whole file, then save.
+	 *
+	 * @return array{success:bool,message:string,errors:array<int,string>}
+	 */
+	private function importRuleFile(): array {
+		$file = $this->readCsvUpload(\Dockercart\Catalog\CompareCsv::RULE_REQUIRED);
+
+		if (isset($file['error'])) {
+			return array('success' => false, 'message' => $file['error'], 'errors' => array());
+		}
+
+		// Existence is a database question, so it stays here: a file built from
+		// another shop's export must not silently point at unrelated attributes.
+		$known = array();
+
+		foreach ($this->model_extension_module_dockercart_compare->getAttributeRules(false) as $attribute) {
+			$known[(int)$attribute['attribute_id']] = true;
+		}
+
+		$errors = array();
+		$map = array();
+
+		foreach ($file['rows'] as $line => $cells) {
+			$row = \Dockercart\Catalog\CompareCsv::ruleRow($file['header'], $cells);
+
+			if ($row['error'] !== null) {
+				$errors[] = $this->lineError((int)$line, 'error_rule_' . $row['error'], $row['value']);
+
+				continue;
+			}
+
+			if (!isset($known[$row['attribute_id']])) {
+				$errors[] = $this->lineError((int)$line, 'error_rule_unknown', (string)$row['attribute_id']);
+
+				continue;
+			}
+
+			$map[$row['attribute_id']] = $row['direction'];
+		}
+
+		if ($errors) {
+			return array(
+				'success' => false,
+				'message' => $this->language->get('error_import_nothing_saved'),
+				'errors'  => $errors,
+			);
+		}
+
+		// saveAttributeRules() skips rows whose rule did not change and only drops
+		// the prepared payloads when something actually moved.
+		$changed = $this->model_extension_module_dockercart_compare->saveAttributeRules($map);
+
+		return array(
+			'success' => true,
+			'message' => sprintf($this->language->get('text_import_rules_done'), count($map), (int)$changed),
+			'errors'  => array(),
+		);
+	}
+
+	/**
+	 * Unit-catalogue import: parse the whole file, then upsert by `unit_code`.
+	 *
+	 * @return array{success:bool,message:string,errors:array<int,string>}
+	 */
+	private function importUnitFile(): array {
+		$file = $this->readCsvUpload(\Dockercart\Catalog\CompareCsv::UNIT_REQUIRED);
+
+		if (isset($file['error'])) {
+			return array('success' => false, 'message' => $file['error'], 'errors' => array());
+		}
+
+		$errors = array();
+		$rows = array();
+		$seen = array();
+
+		foreach ($file['rows'] as $line => $cells) {
+			$row = \Dockercart\Catalog\CompareCsv::unitRow($file['header'], $cells);
+
+			if ($row['error'] !== null) {
+				$errors[] = $this->lineError((int)$line, 'error_unit_' . $row['error'], $row['value']);
+
+				continue;
+			}
+
+			// Two rows for one code would make the result depend on their order.
+			if (isset($seen[$row['unit_code']])) {
+				$errors[] = $this->lineError((int)$line, 'error_unit_duplicate', $row['unit_code']);
+
+				continue;
+			}
+
+			$seen[$row['unit_code']] = true;
+			$rows[] = $row;
+		}
+
+		if ($errors) {
+			return array(
+				'success' => false,
+				'message' => $this->language->get('error_import_nothing_saved'),
+				'errors'  => $errors,
+			);
+		}
+
+		$saved = $this->model_extension_module_dockercart_compare->importUnits($rows);
+
+		return array(
+			'success' => true,
+			'message' => sprintf($this->language->get('text_import_units_done'), (int)$saved),
+			'errors'  => array(),
+		);
+	}
+
+	/**
+	 * Read + validate the uploaded CSV.
+	 *
+	 * Returns `['error' => message]` or `['header' => column map, 'rows' => [line => cells]]`.
+	 * The header must carry the required columns; blank lines are skipped; the row
+	 * and byte ceilings exist so a mis-picked file cannot loop for minutes.
+	 *
+	 * @param array<int,string> $required
+	 * @return array<string,mixed>
+	 */
+	private function readCsvUpload(array $required): array {
+		$file = $this->request->files['file'] ?? null;
+
+		if (!is_array($file) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)($file['tmp_name'] ?? ''))) {
+			return array('error' => $this->language->get('error_import_upload'));
+		}
+
+		$limit = (int)(\Dockercart\Catalog\CompareCsv::MAX_BYTES / 1048576);
+
+		if ((int)($file['size'] ?? 0) > \Dockercart\Catalog\CompareCsv::MAX_BYTES) {
+			return array('error' => sprintf($this->language->get('error_import_size'), $limit));
+		}
+
+		$handle = fopen((string)$file['tmp_name'], 'r');
+
+		if ($handle === false) {
+			return array('error' => $this->language->get('error_import_upload'));
+		}
+
+		$header = null;
+		$rows = array();
+		$line = 0;
+
+		// Escape '' = RFC 4180 quoting only, no proprietary backslash handling.
+		while (($cells = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+			$line++;
+
+			if (!is_array($cells)) {
+				continue;
+			}
+
+			if (!mb_check_encoding(implode('', $cells), 'UTF-8')) {
+				fclose($handle);
+
+				return array('error' => sprintf($this->language->get('error_import_encoding'), $line));
+			}
+
+			if ($header === null) {
+				$header = \Dockercart\Catalog\CompareCsv::headerMap($cells);
+
+				if (!\Dockercart\Catalog\CompareCsv::hasColumns($header, $required)) {
+					fclose($handle);
+
+					return array('error' => sprintf($this->language->get('error_import_header'), implode(', ', $required)));
+				}
+
+				continue;
+			}
+
+			if (\Dockercart\Catalog\CompareCsv::isBlank($cells)) {
+				continue;
+			}
+
+			if (count($rows) >= \Dockercart\Catalog\CompareCsv::MAX_ROWS) {
+				fclose($handle);
+
+				return array('error' => sprintf($this->language->get('error_import_too_many'), \Dockercart\Catalog\CompareCsv::MAX_ROWS));
+			}
+
+			$rows[$line] = $cells;
+		}
+
+		fclose($handle);
+
+		if ($header === null || !$rows) {
+			return array('error' => $this->language->get('error_import_empty'));
+		}
+
+		return array('header' => $header, 'rows' => $rows);
+	}
+
+	/**
+	 * "Line 12: …" — the line number is what makes a 300-row file fixable.
+	 *
+	 * @param int    $line
+	 * @param string $key    language key of the reason
+	 * @param string $value  offending cell, substituted when the string takes it
+	 * @return string
+	 */
+	private function lineError(int $line, string $key, string $value): string {
+		$message = (string)$this->language->get($key);
+
+		if (strpos($message, '%s') !== false) {
+			$message = sprintf($message, $value);
+		}
+
+		return sprintf((string)$this->language->get('error_import_line'), $line, $message);
+	}
+
+	/**
+	 * Send a CSV download (UTF-8 with BOM, timestamped name so two exports in one
+	 * session do not overwrite each other).
+	 *
+	 * @param string $csv
+	 * @param string $slug
+	 * @return void
+	 */
+	private function sendCsv(string $csv, string $slug): void {
+		$this->response->addHeader('Content-Type: text/csv; charset=utf-8');
+		$this->response->addHeader('Content-Disposition: attachment; filename="' . $slug . '-' . date('Ymd-His') . '.csv"');
+		$this->response->setOutput($csv);
 	}
 
 	/**

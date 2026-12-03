@@ -71,10 +71,26 @@ final class AttributeRules {
 	 * @return string
 	 */
 	public static function normalize($value): string {
+		return self::parse($value) ?? self::AUTO;
+	}
+
+	/**
+	 * Strict counterpart of normalize(): the canonical rule for a recognised
+	 * spelling, `null` for anything else.
+	 *
+	 * A form POST may stay forgiving (an unknown value means "leave it as auto"),
+	 * but a CSV import must not: `higerr` would silently un-hide a row the
+	 * operator hid on purpose. The importer therefore rejects the row instead of
+	 * writing `auto`, and both paths still read one vocabulary.
+	 *
+	 * @param mixed $value
+	 * @return string|null
+	 */
+	public static function parse($value): ?string {
 		$value = is_string($value) ? strtolower(trim($value)) : '';
 
 		if ($value === '') {
-			return self::AUTO;
+			return null;
 		}
 
 		// Tolerate the checkboxes/aliases older forms may post.
@@ -92,7 +108,7 @@ final class AttributeRules {
 			'default'  => 'auto',
 		);
 
-		return $aliases[$value] ?? self::AUTO;
+		return $aliases[$value] ?? null;
 	}
 
 	/**

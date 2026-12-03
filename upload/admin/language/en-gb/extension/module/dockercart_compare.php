@@ -102,8 +102,37 @@ $_['text_unit_family_warranty'] = 'Warranty period';
 $_['text_unit_family_frequency'] = 'Frequency';
 $_['text_unit_family_custom'] = 'Other…';
 
+// CSV import / export (attribute rules and the unit catalogue)
+$_['button_export_csv'] = 'Export CSV';
+$_['button_import_csv'] = 'Import CSV';
+$_['help_rules_csv'] = 'CSV columns: attribute_id, attribute, group, direction. Only attribute_id and direction are read back; direction is one of auto, higher, lower, neutral, hide. Download the file first — it already contains every attribute with its current rule.';
+$_['help_units_csv'] = 'CSV columns: unit_code, family_code, factor, synonyms, status, sort_order. Rows are matched by unit_code: an existing unit is updated, a missing one is created. Synonyms are comma-separated.';
+$_['text_import_running'] = 'Importing…';
+$_['text_import_rules_done'] = 'Imported %d rows, %d rules changed.';
+$_['text_import_units_done'] = 'Imported %d units.';
+
 $_['button_recalc']          = 'Rebuild index now';
 
 // Error
 $_['error_permission']       = 'Warning: You do not have permission to modify the comparison block!';
 $_['error_recalc']           = 'The index rebuild failed. See System → Maintenance → Error Log.';
+
+// CSV import errors
+$_['error_import_upload']    = 'The file could not be uploaded.';
+$_['error_import_size']      = 'The file is larger than %d MB.';
+$_['error_import_header']    = 'The first line must be a header with the columns: %s.';
+$_['error_import_too_many']  = 'Too many rows: the limit is %d.';
+$_['error_import_empty']     = 'The file has no data rows.';
+$_['error_import_encoding']  = 'Line %d is not valid UTF-8. Save the file as “CSV UTF-8” and try again.';
+$_['error_import_line']      = 'Line %d: %s';
+$_['error_import_failed']    = 'The import failed. Nothing was saved.';
+$_['error_import_nothing_saved'] = 'Nothing was imported: fix the rows below and upload the file again.';
+$_['error_rule_missing_id']  = 'attribute_id is missing or is not a number';
+$_['error_rule_missing_direction'] = 'direction is empty';
+$_['error_rule_bad_direction'] = 'unknown rule “%s” (auto, higher, lower, neutral, hide)';
+$_['error_rule_unknown']     = 'attribute_id %s does not exist';
+$_['error_unit_missing_code'] = 'unit code is empty';
+$_['error_unit_missing_family'] = 'family code is empty';
+$_['error_unit_bad_factor']  = 'factor “%s” is not a number greater than 0';
+$_['error_unit_bad_status']  = 'status “%s” is not on/off (1/0)';
+$_['error_unit_duplicate']   = 'unit “%s” appears more than once';

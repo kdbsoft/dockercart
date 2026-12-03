@@ -3910,6 +3910,49 @@ rules from the database, so the new table is already correct — and the worker 
 *Rebuild index now*) refills the fast path. A rule changed directly in SQL is
 picked up by the next scheduled run.
 
+### Bulk editing: CSV import / export
+
+Both panels carry **Export CSV** / **Import CSV** buttons. Row-by-row editing is
+fine for a dozen units and hopeless for the 300+ attributes of a real catalogue,
+so the intended workflow is *export → fill the column in a spreadsheet → import
+back*. The whole format lives in `Dockercart\Catalog\CompareCsv` (pure, no DB) —
+the controller only moves rows between the database and a file.
+
+| File | Columns | Key on import |
+| --- | --- | --- |
+| `compare-attributes-*.csv` | `attribute_id, attribute, group, direction` | `attribute_id` |
+| `compare-units-*.csv` | `unit_code, family_code, factor, synonyms, status, sort_order` | `unit_code` |
+
+* **Files are UTF-8 with BOM** so Excel opens Cyrillic correctly. Importing a
+  non-UTF-8 file (a plain *CSV* saved by a Windows Excel) fails with the line
+  number instead of creating garbage codes — save as *CSV UTF-8*.
+* **The attributes file only carries rules.** `attribute`/`group` are context for
+  the human editing the file and are ignored on import; nothing here creates an
+  attribute (that is Catalog → Attributes). An `attribute_id` that does not exist
+  is reported, never created.
+* **Units are an upsert on `unit_code`**: an existing unit is updated (family,
+  factor, synonyms, status, sort order), a missing one is created — the same
+  `insertUnitRow()` the factory presets use, so the import cannot produce a
+  duplicate or a second spelling of one code. A blank `status`/`sort_order`
+  column means active/0, so a hand-written three-column file still imports.
+* **Import is all-or-nothing.** Every row is validated first; one bad cell means
+  nothing is written and every problem is listed as `Line N: <reason>`, so a
+  single round trip fixes a whole table. This mirrors the warehouse stock import.
+* **Rules are parsed strictly.** `direction` accepts the five stored values plus
+  the form aliases (`bigger`, `smaller`, `off`, `default`, …); a typo such as
+  `higerr` is an error rather than a silent `auto` — the form POST may fall back
+  to `auto`, an import must not un-hide a row the operator hid on purpose
+  (`AttributeRules::parse()` vs `normalize()`).
+* **Header spellings are forgiving**: case, BOM, `attribute id` vs
+  `attribute_id`, `rule` for `direction`, and the Ukrainian/Russian column names
+  are all recognised. A duplicated column keeps the first one.
+* Caps: 4 MB and 20 000 rows per file. Limits are constants in `CompareCsv`.
+* Both imports need the `modify` permission on the module route, both exports
+  `access`. A successful import invalidates the prepared payloads exactly like a
+  manual save (`saveAttributeRules()` only when a rule actually changed,
+  `importUnits()` once for the file), so the storefront is never served a table
+  built from the old rules or factors.
+
 ### Cost on the product page
 
 | Path | Queries |
