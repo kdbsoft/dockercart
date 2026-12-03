@@ -19,6 +19,12 @@ parameters:
 		- ./upload/system/engine/
 	scanFiles:
 		- ./upload/system/library/response.php
+		# Legacy global libraries used by the namespaced API code: PHPStan must
+		# discover them or the strict gate drowns in bogus class.notFound errors
+		# (and the baseline count drifts on every new instantiation).
+		- ./upload/system/library/product_configurable.php
+		- ./upload/system/library/product_pricing_calculator.php
+		- ./upload/system/library/dockercart_stock_reservation.php
 	excludePaths:
 		- ./storage/vendor/
 	tmpDir: .cache/phpstan-dockercart

@@ -47,8 +47,7 @@ final class CfpRequest {
 
 			$variant = $variants[$key] ?? array();
 
-			if ($variant_id > 0 && (!is_array($variant)
-				|| (int)($variant['product_id'] ?? 0) !== $product_id
+			if ($variant_id > 0 && ((int)($variant['product_id'] ?? 0) !== $product_id
 				|| empty($variant['status']))
 			) {
 				return array('lines' => array(), 'error' => self::ERROR_MEMBER);
