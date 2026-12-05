@@ -1,3 +1,9 @@
+## [3.62.2](https://github.com/kdbsoft/dockercart/compare/v3.62.1...v3.62.2) (2026-12-05)
+
+### Bug Fixes
+
+* **blog:** price recommendations with catalogue pricing rules ([dc6a07b](https://github.com/kdbsoft/dockercart/commit/dc6a07b4ece6f1c7d123f95ae547000b3a7812ed))
+
 ## [3.62.1](https://github.com/kdbsoft/dockercart/compare/v3.62.0...v3.62.1) (2026-12-05)
 
 ## [3.62.0](https://github.com/kdbsoft/dockercart/compare/v3.61.2...v3.62.0) (2026-12-05)
