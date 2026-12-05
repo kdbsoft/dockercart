@@ -11,11 +11,13 @@ namespace Dockercart\Checkout;
  * touching the extension or its translation files. Two settings hold the data:
  *
  *  - `module_dockercart_checkout_shipping_override` — one entry per **quote**,
- *    keyed by the full sub-method code (`dockercart_universal.dockercart_universal_3`),
+ *    keyed by the full sub-method code (`example_gateway.example_gateway_3`),
  *    because one shipping module can offer several quotes;
- *  - `module_dockercart_checkout_payment_override` — one entry per **extension**
- *    (`paypal_express`, `dockercart_universal`), because the payment list is
- *    grouped by extension.
+ *  - `module_dockercart_checkout_payment_override` — one entry per **checkout
+ *    method** (`example_gateway`, `example_gateway.applePay`), with the
+ *    extension code (`example_gateway`) as a fallback that renames every
+ *    method of that extension. An existing document that only has the
+ *    extension key keeps renaming all methods, exactly as before.
  *
  * Both documents look like
  *
@@ -36,7 +38,7 @@ final class MethodOverride {
 	/** `oc_setting` code of the shipping (sub-method level) overrides. */
 	public const SHIPPING = 'module_dockercart_checkout_shipping_override';
 
-	/** `oc_setting` code of the payment (extension level) overrides. */
+	/** `oc_setting` code of the payment (method code, extension fallback) overrides. */
 	public const PAYMENT = 'module_dockercart_checkout_payment_override';
 
 	/**
@@ -84,9 +86,8 @@ final class MethodOverride {
 	}
 
 	/**
-	 * Payment override key: the extension, not the sub-method — a gateway's
-	 * grouped methods (`paypal_express`, `dockercart_universal.…`) share one
-	 * rename, exactly like the admin form which lists extensions only.
+	 * Extension part of a payment code — the fallback override key when no
+	 * override exists for the full method code.
 	 */
 	public static function paymentKey(string $code): string {
 		$dot = strpos($code, '.');
@@ -126,7 +127,7 @@ final class MethodOverride {
 	/**
 	 * Apply the shipping overrides to the checkout's method list.
 	 *
-	 * The list is keyed by extension (`dockercart_universal`, `flat`) and each
+	 * The list is keyed by extension (`example_gateway`, `flat`) and each
 	 * entry carries its quotes — the override renames a quote, not the module.
 	 *
 	 * @param array<string, mixed> $methods
@@ -177,8 +178,10 @@ final class MethodOverride {
 	 * Apply the payment overrides to the checkout's method list.
 	 *
 	 * The list is already flattened and keyed by full method code
-	 * (`paypal_express`, `dockercart_universal.dockercart_universal_4`); the
-	 * override is looked up by the extension part.
+	 * (`example_gateway`, `example_gateway.example_gateway_4`). The
+	 * override is looked up by that full code first — so one sub-method can be
+	 * renamed on its own — then by the extension part, which renames every
+	 * method of the extension without its own override.
 	 *
 	 * @param array<string, mixed> $methods
 	 * @param mixed $overrides
@@ -196,9 +199,11 @@ final class MethodOverride {
 				continue;
 			}
 
-			$key = self::paymentKey((string)$code);
+			$title = self::title($overrides, (string)$code, $language);
 
-			$title = self::title($overrides, $key, $language);
+			if ($title === null) {
+				$title = self::title($overrides, self::paymentKey((string)$code), $language);
+			}
 
 			if ($title !== null) {
 				$method['title'] = $title;
@@ -206,7 +211,11 @@ final class MethodOverride {
 
 			// A description is an extra field: some gateways fill `text` with a
 			// fee line, so only `description` is replaced.
-			$description = self::description($overrides, $key, $language);
+			$description = self::description($overrides, (string)$code, $language);
+
+			if ($description === null) {
+				$description = self::description($overrides, self::paymentKey((string)$code), $language);
+			}
 
 			if ($description !== null) {
 				$method['description'] = $description;

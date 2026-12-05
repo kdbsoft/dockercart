@@ -1763,19 +1763,17 @@ class ControllerCheckoutDockercartCheckout extends Controller
             );
 
             if ($stock_reservation->isEnabled()) {
-                $method_ttl = $stock_reservation->getMethodTtlMinutes(
-                    $this->session->data["payment_method"]["code"],
+                $method_ttl = $stock_reservation->resolveTtlMinutes(
+                    $this->session->data["payment_method"],
                 );
 
-                if ($method_ttl !== null) {
-                    if ($method_ttl <= 0) {
-                        $stock_reservation->releaseSession();
-                    } else {
-                        $stock_reservation->applyMethodTtl(
-                            $this->session->getId(),
-                            $method_ttl,
-                        );
-                    }
+                if ($method_ttl <= 0) {
+                    $stock_reservation->releaseSession();
+                } else {
+                    $stock_reservation->applyMethodTtl(
+                        $this->session->getId(),
+                        $method_ttl,
+                    );
                 }
             }
 
@@ -1964,16 +1962,9 @@ class ControllerCheckoutDockercartCheckout extends Controller
             ];
         }
 
-        $reserve_ttl = $stock_reservation->getDefaultTtlMinutes();
-        $method_ttl = $stock_reservation->getMethodTtlMinutes(
-            isset($this->session->data["payment_method"]["code"])
-                ? $this->session->data["payment_method"]["code"]
-                : null,
+        $reserve_ttl = $stock_reservation->resolveTtlMinutes(
+            $this->session->data["payment_method"] ?? null,
         );
-
-        if ($method_ttl !== null) {
-            $reserve_ttl = $method_ttl;
-        }
 
         if ($reserve_ttl <= 0) {
             $stock_reservation->releaseSession();

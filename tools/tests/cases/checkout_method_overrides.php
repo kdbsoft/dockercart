@@ -5,12 +5,12 @@
  *
  * The checkout settings (`module_dockercart_checkout_shipping_override`,
  * `module_dockercart_checkout_payment_override`) let the operator rename a
- * shipping quote or a payment extension per language. The product page asks
- * `ModelCheckoutDockercartCheckout`, so the rules live in
- * `Dockercart\Checkout\MethodOverride`, the model applies them, and the
- * checkout controller no longer carries its own copy (a second implementation
- * is how the product page printed raw titles while the checkout printed the
- * custom ones).
+ * shipping quote, a single payment method or a whole payment extension per
+ * language. The product page asks `ModelCheckoutDockercartCheckout`, so the
+ * rules live in `Dockercart\Checkout\MethodOverride`, the model applies them,
+ * and the checkout controller no longer carries its own copy (a second
+ * implementation is how the product page printed raw titles while the checkout
+ * printed the custom ones).
  *
  * @package    DockerCart
  * @subpackage Tests
@@ -359,6 +359,38 @@ return [
 			'Оплата при отриманні',
 			'PayPal (картки)',
 		], array_column($methods, 'title'));
+	},
+
+	'payment: a full-code override wins over the extension rename' => static function (): void {
+		$settings = checkout_override_settings();
+
+		$overrides = json_decode($settings['module_dockercart_checkout_payment_override'], true);
+		$overrides['dockercart_universal.dockercart_universal_4'] = [
+			'enabled'     => 1,
+			'title'       => ['ru-ua' => 'Наложений платіж'],
+			'description' => ['ru-ua' => 'Оплата кур’єру'],
+		];
+		$settings['module_dockercart_checkout_payment_override'] = json_encode($overrides);
+
+		[$model] = checkout_override_fixture($settings);
+
+		$methods = $model->getPaymentMethods(['country_id' => 220, 'zone_id' => 0], 100.0);
+
+		Assert::same([
+			'Наложений платіж',
+			'Оплата при отриманні',
+			'PayPal (картки)',
+		], array_column($methods, 'title'), 'one sub-method is renamed, its sibling keeps the extension rename');
+		Assert::same(
+			'Оплата кур’єру',
+			$methods['dockercart_universal.dockercart_universal_4']['description'],
+			'the full-code description wins as well'
+		);
+		Assert::same(
+			'',
+			$methods['dockercart_universal.dockercart_universal_5']['description'],
+			'a sibling without a full-code entry must not inherit it'
+		);
 	},
 
 	'library: the legacy plain-string format still works' => static function (): void {

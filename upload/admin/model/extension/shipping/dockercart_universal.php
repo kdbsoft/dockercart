@@ -201,6 +201,30 @@ class ModelExtensionShippingDockercartUniversal extends Model {
     }
 
     /**
+     * Checkout quotes for the order editor / display overrides / order localizer.
+     *
+     * @return array<int, array{code: string, title: string, description: string, delivery_time: string}>
+     */
+    public function getCheckoutQuotes(int $language_id = 0): array {
+        $language_id = $language_id > 0 ? $language_id : (int)$this->config->get('config_language_id');
+
+        $query = $this->db->query("SELECT m.method_id, md.name, md.description, md.delivery_time FROM `" . DB_PREFIX . "dockercart_universal_shipping` m LEFT JOIN `" . DB_PREFIX . "dockercart_universal_shipping_description` md ON (m.method_id = md.method_id AND md.language_id = '" . (int)$language_id . "') ORDER BY m.sort_order ASC, m.method_id ASC");
+
+        $quotes = [];
+
+        foreach ($query->rows as $row) {
+            $quotes[] = [
+                'code'          => 'dockercart_universal.dockercart_universal_' . (int)$row['method_id'],
+                'title'         => (string)($row['name'] ?? ''),
+                'description'   => (string)($row['description'] ?? ''),
+                'delivery_time' => (string)($row['delivery_time'] ?? ''),
+            ];
+        }
+
+        return $quotes;
+    }
+
+    /**
      * Get all shipping methods with descriptions for current language
      */
     public function getMethods(array $data = []): array {

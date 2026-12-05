@@ -2559,12 +2559,6 @@ class ModelSaleOrder extends Model {
 			return null;
 		}
 
-		$parts = explode('.', (string)$order_info['shipping_code']);
-
-		if (($parts[0] ?? '') !== 'dockercart_universal') {
-			return null;
-		}
-
 		$totals = $this->getOrderTotals($order_id);
 
 		$subtotal = 0.0;
@@ -2588,9 +2582,10 @@ class ModelSaleOrder extends Model {
 			$currency_value = 1.0;
 		}
 
-		$this->load->model('extension/shipping/dockercart_universal');
+		$shipping_methods = new \Dockercart\ShippingMethods($this->registry);
 
-		$quote = $this->model_extension_shipping_dockercart_universal->getQuoteForOrder(
+		$quote = $shipping_methods->quoteForOrder(
+			(string)$order_info['shipping_code'],
 			$order_info,
 			$subtotal / $currency_value,
 			$this->getOrderShippingWeight($order_id)
@@ -2616,12 +2611,6 @@ class ModelSaleOrder extends Model {
 		$order_info = $this->getOrder($order_id);
 
 		if (!$order_info || $shipping_code === '') {
-			return null;
-		}
-
-		$parts = explode('.', (string)$shipping_code);
-
-		if (($parts[0] ?? '') !== 'dockercart_universal') {
 			return null;
 		}
 
@@ -2652,9 +2641,10 @@ class ModelSaleOrder extends Model {
 			$currency_value = 1.0;
 		}
 
-		$this->load->model('extension/shipping/dockercart_universal');
+		$shipping_methods = new \Dockercart\ShippingMethods($this->registry);
 
-		$quote = $this->model_extension_shipping_dockercart_universal->getQuoteForOrder(
+		$quote = $shipping_methods->quoteForOrder(
+			(string)$shipping_code,
 			$order_info,
 			(float)$subtotal / $currency_value,
 			$this->getOrderShippingWeight($order_id)

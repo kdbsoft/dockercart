@@ -172,15 +172,6 @@ final class StoreMethods {
 		]);
 	}
 
-	/**
-	 * Per-payment-method stock hold window (null = use the global setting).
-	 */
-	public function reserveMinutes(?string $code): ?int {
-		$reservation = new \DockercartStockReservation($this->registry);
-
-		return $reservation->getMethodTtlMinutes($code);
-	}
-
 	/* ─────────────────────────────── helpers ─────────────────────────────── */
 
 	/**
@@ -224,13 +215,15 @@ final class StoreMethods {
 	}
 
 	private function paymentRow(array $method, string $module): array {
+		$reserve = array_key_exists('reserve_minutes', $method) ? $method['reserve_minutes'] : null;
+
 		return [
 			'code'             => (string)$method['code'],
 			'module'           => $module,
 			'title'            => (string)$method['title'],
 			'description'      => (string)($method['terms'] ?? ''),
 			'sort_order'       => (int)$method['sort_order'],
-			'stock_hold_minutes' => $this->reserveMinutes((string)$method['code']),
+			'stock_hold_minutes' => ($reserve === null || $reserve === '') ? null : (int)$reserve,
 			'method'           => $method,
 		];
 	}

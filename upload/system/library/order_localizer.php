@@ -20,6 +20,8 @@ declare(strict_types=1);
 class OrderLocalizer {
 	private $registry;
 	private $tableExistsCache = null;
+	private ?\Dockercart\PaymentMethods $payment_methods = null;
+	private ?\Dockercart\ShippingMethods $shipping_methods = null;
 
 	public function __construct($registry) {
 		$this->registry = $registry;
@@ -34,10 +36,10 @@ class OrderLocalizer {
 	 */
 	public function paymentMethodTitle(array $order): string {
 		if (!empty($order['payment_code'])) {
-			$title = $this->resolveUniversalMethodTitle('payment', (string)$order['payment_code']);
+			$row = $this->paymentMethods()->method((string)$order['payment_code'], $this->languageId());
 
-			if ($title !== null) {
-				return $title;
+			if ($row !== null && $row['title'] !== '') {
+				return $row['title'];
 			}
 		}
 
@@ -49,9 +51,15 @@ class OrderLocalizer {
 	 */
 	public function shippingMethodTitle(array $order): string {
 		if (!empty($order['shipping_code'])) {
-			$title = $this->resolveUniversalMethodTitle('shipping', (string)$order['shipping_code']);
+			$row = $this->shippingMethods()->quote((string)$order['shipping_code'], $this->languageId());
 
-			if ($title !== null) {
+			if ($row !== null && $row['title'] !== '') {
+				$title = $row['title'];
+
+				if ($row['delivery_time'] !== '') {
+					$title .= ' (' . $row['delivery_time'] . ')';
+				}
+
 				return $title;
 			}
 		}
@@ -217,8 +225,8 @@ class OrderLocalizer {
 	}
 
 	/**
-	 * Resolve a checkout-time "payment method" history entry (written by the
-	 * universal payment confirm as comment_key 'order_payment_method') into the
+	 * Resolve a checkout-time "payment method" history entry (written by a
+	 * payment extension's confirm as comment_key 'order_payment_method') into the
 	 * display language. Returns null when the entry is not such a marker or the
 	 * method can no longer be resolved — the caller then falls back to the
 	 * stored comment text.
@@ -234,15 +242,15 @@ class OrderLocalizer {
 			return null;
 		}
 
-		$data = $this->universalMethodData('payment', (string)$params['code']);
+		$data = $this->paymentMethods()->method((string)$params['code'], $this->languageId());
 
-		if ($data === null) {
+		if ($data === null || $data['title'] === '') {
 			return null;
 		}
 
-		$comment = (string)$data['name'];
+		$comment = $data['title'];
 
-		if (!empty($data['description'])) {
+		if ($data['description'] !== '') {
 			$comment .= "\n\n" . $data['description'];
 		}
 
@@ -250,53 +258,25 @@ class OrderLocalizer {
 	}
 
 	/**
-	 * Resolve "dockercart_universal.dockercart_universal_{id}" method titles
-	 * from the multilingual description tables. Returns null when the code is
-	 * not a universal method or the method has no description in the display
-	 * language.
+	 * The core's grouped-payment-method resolver, memoized per instance.
 	 */
-	private function resolveUniversalMethodTitle(string $type, string $code): ?string {
-		$data = $this->universalMethodData($type, $code);
-
-		if ($data === null) {
-			return null;
+	private function paymentMethods(): \Dockercart\PaymentMethods {
+		if ($this->payment_methods === null) {
+			$this->payment_methods = new \Dockercart\PaymentMethods($this->registry);
 		}
 
-		$title = (string)$data['name'];
-
-		if ($type === 'shipping' && !empty($data['delivery_time'])) {
-			$title .= ' (' . $data['delivery_time'] . ')';
-		}
-
-		return $title;
+		return $this->payment_methods;
 	}
 
 	/**
-	 * Fetch the localized name/description/delivery_time of a universal method
-	 * in the display language, or null when unresolvable.
+	 * The core's grouped-shipping-method resolver, memoized per instance.
 	 */
-	private function universalMethodData(string $type, string $code): ?array {
-		if (strpos($code, 'dockercart_universal.') !== 0) {
-			return null;
+	private function shippingMethods(): \Dockercart\ShippingMethods {
+		if ($this->shipping_methods === null) {
+			$this->shipping_methods = new \Dockercart\ShippingMethods($this->registry);
 		}
 
-		if (!preg_match('/(\d+)$/', $code, $matches)) {
-			return null;
-		}
-
-		$method_id = (int)$matches[1];
-
-		if ($type === 'shipping') {
-			$query = $this->db->query("SELECT name, description, delivery_time FROM " . DB_PREFIX . "dockercart_universal_shipping_description WHERE method_id = '" . $method_id . "' AND language_id = '" . $this->languageId() . "'");
-		} else {
-			$query = $this->db->query("SELECT name, description FROM " . DB_PREFIX . "dockercart_universal_payment_description WHERE method_id = '" . $method_id . "' AND language_id = '" . $this->languageId() . "'");
-		}
-
-		if (!$query->num_rows) {
-			return null;
-		}
-
-		return $query->row;
+		return $this->shipping_methods;
 	}
 
 	/**

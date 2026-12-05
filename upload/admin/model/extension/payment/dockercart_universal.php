@@ -160,7 +160,30 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
     }
 
     /**
-     * Get all payment methods with descriptions for current language
+     * Checkout methods for the order editor / display overrides / order localizer.
+     *
+     * @return array<int, array{code: string, title: string, description: string}>
+     */
+    public function getCheckoutMethods(int $language_id = 0): array {
+        $language_id = $language_id > 0 ? $language_id : (int)$this->config->get('config_language_id');
+
+        $query = $this->db->query("SELECT m.method_id, md.name, md.description FROM `" . DB_PREFIX . "dockercart_universal_payment` m LEFT JOIN `" . DB_PREFIX . "dockercart_universal_payment_description` md ON (m.method_id = md.method_id AND md.language_id = '" . (int)$language_id . "') ORDER BY m.sort_order ASC, m.method_id ASC");
+
+        $methods = [];
+
+        foreach ($query->rows as $row) {
+            $methods[] = [
+                'code'        => 'dockercart_universal.dockercart_universal_' . (int)$row['method_id'],
+                'title'       => (string)($row['name'] ?? ''),
+                'description' => (string)($row['description'] ?? ''),
+            ];
+        }
+
+        return $methods;
+    }
+
+    /**
+     * Get methods with optional pagination.
      */
     public function getMethods(array $data = []): array {
         $sql = "

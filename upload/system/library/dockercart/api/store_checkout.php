@@ -193,6 +193,10 @@ final class StoreCheckout {
 
 		$row = $this->find($checkout_id);
 
+		// The API session is per request: publish the row's choices before the
+		// hold is refreshed, so a method with its own window is honoured.
+		$this->hydrateSession($row);
+
 		$this->refreshHolds($row);
 
 		return $this->state($row);
@@ -735,13 +739,7 @@ final class StoreCheckout {
 			];
 		}
 
-		$ttl = $reservation->getDefaultTtlMinutes();
-
-		$method_ttl = $reservation->getMethodTtlMinutes((string)($row['payment_code'] ?? '') ?: null);
-
-		if ($method_ttl !== null) {
-			$ttl = $method_ttl;
-		}
+		$ttl = $reservation->resolveTtlMinutes($this->session()->data['payment_method'] ?? null);
 
 		if ($ttl <= 0) {
 			$reservation->releaseSession($this->sessionId());

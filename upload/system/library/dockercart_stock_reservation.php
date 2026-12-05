@@ -22,8 +22,10 @@
  *   - config_stock_reserve_minutes    (global hold window, default 30)
  *   - config_stock_reserve_stale_days (release bound holds of orders not in a
  *                                      fulfilled status after N days; 0 = off)
- *   - oc_dockercart_universal_payment.reserve_minutes (per-method override:
- *     NULL = global, 0 = no hold for this method, N = custom minutes)
+ *
+ * A payment method may carry its own window in the checkout quote as
+ * `reserve_minutes` (absent/null = store-wide, 0 = no hold, N = minutes);
+ * `resolveTtlMinutes()` is the only place that reads it.
  */
 
 declare(strict_types=1);
@@ -69,36 +71,23 @@ class DockercartStockReservation {
 	}
 
 	/**
-	 * Per-payment-method hold window. Payment quote code format is
-	 * "dockercart_universal.dockercart_universal_<method_id>".
-	 * Returns null when the method has no override (use global), 0 when the
-	 * method must not hold stock, or N custom minutes.
+	 * Hold window for a selected method: the method's own `reserve_minutes` when
+	 * it declares one, else the store-wide window. 0 means "do not hold".
+	 *
+	 * @param mixed $method session-shaped payment method (array) or anything else
 	 */
-	public function getMethodTtlMinutes(?string $payment_code): ?int {
-		if (!$payment_code) {
-			return null;
+	public function resolveTtlMinutes($method, ?int $default = null): int {
+		$default = $default === null ? $this->getDefaultTtlMinutes() : $default;
+
+		if (is_array($method) && array_key_exists('reserve_minutes', $method)) {
+			$raw = $method['reserve_minutes'];
+
+			if ($raw !== null && $raw !== '') {
+				return (int)$raw;
+			}
 		}
 
-		$parts = explode('.', $payment_code);
-		$last = end($parts);
-
-		if (strpos((string)$last, 'dockercart_universal_') !== 0) {
-			return null;
-		}
-
-		$method_id = (int)substr((string)$last, strlen('dockercart_universal_'));
-
-		if ($method_id <= 0) {
-			return null;
-		}
-
-		$query = $this->db->query("SELECT reserve_minutes FROM `" . DB_PREFIX . "dockercart_universal_payment` WHERE method_id = '" . (int)$method_id . "'");
-
-		if (!$query->num_rows || $query->row['reserve_minutes'] === null || $query->row['reserve_minutes'] === '') {
-			return null;
-		}
-
-		return (int)$query->row['reserve_minutes'];
+		return $default;
 	}
 
 	/**

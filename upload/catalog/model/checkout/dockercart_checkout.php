@@ -445,8 +445,8 @@ class ModelCheckoutDockerCartCheckout extends Model {
 
         array_multisort($sort_order, SORT_ASC, $method_data);
 
-        // Same overrides as the checkout page: the admin renames a payment
-        // extension, every sub-method of it shares the name.
+        // Same overrides as the checkout page: a method code renames one method,
+        // the extension code renames every method without its own override.
         return \Dockercart\Checkout\MethodOverride::payment(
             $method_data,
             $this->config->get(\Dockercart\Checkout\MethodOverride::PAYMENT),

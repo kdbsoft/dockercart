@@ -10,9 +10,10 @@
  *  - a digital product (`oc_product.digital = 1`) has no delivery methods, so
  *    the list is simply empty;
  *  - a product that cannot be paid online (`oc_product.no_online_payment = 1`)
- *    hides every method that takes the money online. A universal payment method
- *    says so itself through its `is_online` flag; any other payment extension
- *    is a gateway and therefore always online.
+ *    hides every method that takes the money online. A payment method says so
+ *    itself through its `is_online` flag (a universal method, a gateway split
+ *    into card/installments, …); a method without the flag is a gateway and
+ *    therefore always online.
  *
  * The titles come from the checkout model, which applies the admin's display
  * overrides (`Dockercart\Checkout\MethodOverride`) — the product page prints
@@ -37,7 +38,7 @@ class ModelCatalogProductMethod extends Model {
 		$result = array();
 
 		foreach ($methods as $code => $method) {
-			if (!$online_allowed && $this->isOnlinePayment((string)$code, $method)) {
+			if (!$online_allowed && $this->isOnlinePayment($method)) {
 				continue;
 			}
 
@@ -83,20 +84,17 @@ class ModelCatalogProductMethod extends Model {
 	}
 
 	/**
-	 * A universal method knows whether it charges online; everything else is a
-	 * gateway and charges online by definition.
+	 * A method that declares `is_online` decides for itself; anything else is a
+	 * gateway and charges online.
 	 *
 	 * @param array<string, mixed> $method
 	 */
-	private function isOnlinePayment(string $code, array $method): bool {
-		$parts = explode('.', $code);
-		$extension = (string)($method['dockercart_universal_parent_code'] ?? $parts[0]);
-
-		if ($extension !== 'dockercart_universal') {
-			return true;
+	private function isOnlinePayment(array $method): bool {
+		if (array_key_exists('is_online', $method)) {
+			return (bool)$method['is_online'];
 		}
 
-		return !empty($method['is_online']);
+		return true;
 	}
 
 	/**

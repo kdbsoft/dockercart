@@ -1700,6 +1700,7 @@ class ControllerExtensionModuleDockercartCheckout extends Controller
 
         $this->load->model("setting/extension");
         $extensions = $this->model_setting_extension->getInstalled("shipping");
+        $shipping_methods = new \Dockercart\ShippingMethods($this->registry);
 
         foreach ($extensions as $code) {
             // Check if extension is enabled
@@ -1718,7 +1719,7 @@ class ControllerExtensionModuleDockercartCheckout extends Controller
                 }
 
                 // Try to get individual methods within this module
-                $sub_methods = $this->getShippingModuleMethods($code);
+                $sub_methods = $shipping_methods->quotes($code, $default_title);
 
                 if (!empty($sub_methods)) {
                     // Module has multiple methods - add each one
@@ -1744,35 +1745,6 @@ class ControllerExtensionModuleDockercartCheckout extends Controller
             }
         }
 
-        return $methods;
-    }
-
-    /**
-     * Get individual methods within a shipping module
-     *
-     * @param string $code Shipping module code
-     * @return array Array of methods with their codes as keys
-     */
-    private function getShippingModuleMethods(string $code): array
-    {
-        $methods = [];
-
-        // Handle dockercart_universal - methods stored in database
-        if ($code === "dockercart_universal") {
-            $this->load->model("extension/shipping/dockercart_universal");
-            $db_methods = $this->model_extension_shipping_dockercart_universal->getMethods();
-
-            foreach ($db_methods as $method) {
-                $method_code =
-                    "dockercart_universal.dockercart_universal_" .
-                    $method["method_id"];
-                $methods[$method_code] = [
-                    "title" =>
-                        $method["name"] ?? "Method " . $method["method_id"],
-                    "method_id" => $method["method_id"],
-                ];
-            }
-        }
         return $methods;
     }
 
@@ -2134,6 +2106,7 @@ class ControllerExtensionModuleDockercartCheckout extends Controller
 
         $this->load->model("setting/extension");
         $extensions = $this->model_setting_extension->getInstalled("payment");
+        $payment_methods = new \Dockercart\PaymentMethods($this->registry);
 
         foreach ($extensions as $code) {
             // Check if extension is enabled
@@ -2149,6 +2122,16 @@ class ControllerExtensionModuleDockercartCheckout extends Controller
                     $default_title == "heading_title"
                 ) {
                     $default_title = ucfirst(str_replace("_", " ", $code));
+                }
+
+                // One row per checkout method, so a single sub-method can be
+                // renamed; the extension row below renames all of them.
+                foreach ($payment_methods->methods($code, $default_title) as $method_code => $method_data) {
+                    $methods[$method_code] = [
+                        "code" => $method_code,
+                        "default_title" => $method_data["title"],
+                        "status" => $status,
+                    ];
                 }
 
                 $methods[$code] = [

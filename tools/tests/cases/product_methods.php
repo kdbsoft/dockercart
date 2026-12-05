@@ -8,8 +8,8 @@
  *  - a digital product (`digital = 1`) has no delivery methods at all, and
  *    the shipping extensions are not even asked;
  *  - an offline-only product (`no_online_payment = 1`) hides every method that
- *    takes the money online — a universal method only when its own flag says
- *    so, any other payment extension always;
+ *    takes the money online — a method that declares `is_online` decides for
+ *    itself, anything else is a gateway and is always online;
  *  - everything else comes from the checkout model, so the product page cannot
  *    disagree with the checkout about which extensions exist.
  *
@@ -95,7 +95,7 @@ function product_method_model(ProductMethodTestCheckout $checkout, array $settin
 }
 
 /**
- * Checkout-shaped payment entries: universal methods carry their own online
+ * Checkout-shaped payment entries: a grouped method carries its own online
  * flag, any other extension is a gateway.
  *
  * @return array<string, array<string, mixed>>
@@ -107,14 +107,12 @@ function product_method_payments_fixture(): array {
 			'title' => 'Cash on Delivery',
 			'sort_order' => 0,
 			'is_online' => 0,
-			'dockercart_universal_parent_code' => 'dockercart_universal',
 		],
 		'dockercart_universal.dockercart_universal_5' => [
 			'code' => 'dockercart_universal.dockercart_universal_5',
 			'title' => 'Card payment',
 			'sort_order' => 1,
 			'is_online' => 1,
-			'dockercart_universal_parent_code' => 'dockercart_universal',
 		],
 		'paypal_express' => [
 			'code' => 'paypal_express',
@@ -189,6 +187,26 @@ return [
 		$methods = product_method_model($checkout)->getPaymentMethods(['price' => 100.0, 'no_online_payment' => 1]);
 
 		Assert::same(['Cash on Delivery'], array_column($methods, 'title'));
+	},
+
+	'payments: is_online alone decides, regardless of the method code' => static function (): void {
+		$checkout = new ProductMethodTestCheckout();
+		$checkout->payment_methods = [
+			'gateway.card'         => ['code' => 'gateway.card', 'title' => 'Card', 'is_online' => 1],
+			'gateway.installments' => ['code' => 'gateway.installments', 'title' => 'Installments', 'is_online' => 0],
+			'gateway.cod'          => ['code' => 'gateway.cod', 'title' => 'Pay on delivery', 'is_online' => 0],
+			'plain_gateway'        => ['code' => 'plain_gateway', 'title' => 'Plain gateway'],
+		];
+
+		$offline = product_method_model($checkout)->getPaymentMethods(['price' => 100.0, 'no_online_payment' => 1]);
+		$online = product_method_model($checkout)->getPaymentMethods(['price' => 100.0, 'no_online_payment' => 0]);
+
+		Assert::same(
+			['Installments', 'Pay on delivery'],
+			array_column($offline, 'title'),
+			'a method without is_online is a gateway and disappears on an offline-only product'
+		);
+		Assert::same(['Card', 'Installments', 'Pay on delivery', 'Plain gateway'], array_column($online, 'title'));
 	},
 
 	'payments: the product price is the order total, the special one wins' => static function (): void {

@@ -52,9 +52,9 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
                 'terms'                          => $description,
                 'sort_order'                     => $this->buildMethodSortOrder($method, $base_sort_order),
                 'is_online'                      => (int)($method['is_online'] ?? 0),
+                'reserve_minutes'                => isset($method['reserve_minutes']) && $method['reserve_minutes'] !== '' ? (int)$method['reserve_minutes'] : null,
                 'dockercart_universal_method_id' => (int)$method['method_id'],
                 'dockercart_universal_description' => $description,
-                'dockercart_universal_parent_code' => 'dockercart_universal'
             ];
         }
 
@@ -69,6 +69,32 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
             'sort_order' => $base_sort_order,
             'terms'      => ''
         ];
+    }
+
+    /**
+     * Checkout methods for the storefront order pages (order localizer).
+     *
+     * Mirrors the admin hook and returns every configured method, including
+     * the ones disabled now, so a historical order keeps its own name.
+     *
+     * @return array<int, array{code: string, title: string, description: string}>
+     */
+    public function getCheckoutMethods(int $language_id = 0): array {
+        $language_id = $language_id > 0 ? $language_id : (int)$this->config->get('config_language_id');
+
+        $query = $this->db->query("SELECT m.method_id, md.name, md.description FROM `" . DB_PREFIX . "dockercart_universal_payment` m LEFT JOIN `" . DB_PREFIX . "dockercart_universal_payment_description` md ON (m.method_id = md.method_id AND md.language_id = '" . (int)$language_id . "') ORDER BY m.sort_order ASC, m.method_id ASC");
+
+        $methods = [];
+
+        foreach ($query->rows as $row) {
+            $methods[] = [
+                'code'        => 'dockercart_universal.dockercart_universal_' . (int)$row['method_id'],
+                'title'       => (string)($row['name'] ?? ''),
+                'description' => (string)($row['description'] ?? ''),
+            ];
+        }
+
+        return $methods;
     }
 
     /**

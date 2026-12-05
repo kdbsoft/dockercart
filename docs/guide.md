@@ -1187,15 +1187,15 @@ referenced entity or translation is gone:
 
 | Method | Resolves from | Fallback |
 |---|---|---|
-| `paymentMethodTitle($order)` | `payment_code` `dockercart_universal.dockercart_universal_{id}` → `oc_dockercart_universal_payment_description.name` | stored `payment_method` |
-| `shippingMethodTitle($order)` | universal `name` + `delivery_time` (same format as checkout quotes) | stored `shipping_method` |
+| `paymentMethodTitle($order)` | `payment_code` → the extension's declared checkout methods (`Dockercart\PaymentMethods`, `getCheckoutMethods()` on its admin model) → `title` | stored `payment_method` |
+| `shippingMethodTitle($order)` | `shipping_code` → the extension's declared quotes (`Dockercart\ShippingMethods`, `getCheckoutQuotes()` on its admin model) → `title` + `delivery_time` | stored `shipping_method` |
 | `paymentEntryTitle($payment)` | like `paymentMethodTitle` but for `oc_order_payment` rows | stored |
 | `productName($order_product)` | `oc_product_description.name` by `product_id` | stored `name` |
 | `optionName($order_option)` | `product_option_id` → `oc_option_description.name` | stored `name` |
 | `optionValue($order_option)` | `product_option_value_id` → `oc_option_value_description.name` for select/radio/checkbox/color/image; free text (text/date/file) kept as stored | stored `value` |
 | `totalTitle($total, $shipping_title)` | `shipping` → resolved shipping method; `sub_total/total/handling/low_order_fee/credit` → `text_*` keys from `extension/total/{code}` (language files live in `catalog/language/` — the resolver falls back to `DIR_CATALOG . 'language/{code}/...'` when the admin's own `Language` object cannot see them); `coupon/reward/voucher` → same key + parenthesized token re-extracted from the stored title | stored `title` |
 | `countryName($order, $type)` / `zoneName($order, $type)` | `oc_country_description` / `oc_zone_description` by `{payment\|shipping}_country_id` / `_zone_id` (`COALESCE` to `oc_country.name` / `oc_zone.name`; table presence checked via `information_schema`, cached) | stored `_country` / `_zone` snapshot |
-| `historyComment($entry)` | checkout-time `order_payment_method` marker (`comment_key` + `comment_params.code`) → re-renders payment method title + description from the universal method descriptions in the display language | `null` → caller uses stored comment |
+| `historyComment($entry)` | checkout-time `order_payment_method` marker (`comment_key` + `comment_params.code`) → re-renders `title` + `description` of the declared checkout method in the display language | `null` → caller uses stored comment |
 
 Notes:
 
@@ -1206,6 +1206,13 @@ Notes:
   display language, falling back to the order-time snapshot.
 - Order status names were already multilingual (`oc_order_status` is
   `PRIMARY KEY (order_status_id, language_id)`, joined on the viewer's language).
+- A grouped payment or shipping method's contract (`getCheckoutMethods()` /
+  `getCheckoutQuotes()`) lives on the extension's **admin** model, so the panel
+  always re-localizes the title. The storefront account page resolves it only
+  when the extension publishes the same hook from its catalog model; otherwise
+  it keeps the stored snapshot (which is already in the order's own language).
+  The bundled Universal Payment and Universal Shipping modules publish both
+  hooks, so the demo store stays localized on the storefront as well.
 
 ### Surfaces
 
@@ -1319,6 +1326,18 @@ edits them in place — the select replaces the value, the change is saved
 immediately (`sale/order_detail/updateField`, code first so the shipping quote
 is recalculated server-side) and Enter/Escape/blur cancels. No Edit mode needed;
 the same selects are still part of the Edit-mode form and its Save button.
+
+The shipping list and the recalculation are contract-based: a grouped shipping
+module publishes its quotes with a public `getCheckoutQuotes()` on its **admin**
+model, and a quote for an existing order with a public
+`getQuoteForOrder(array $order_info, float $subtotal, float $weight): ?array`
+(`['cost' => float|null, 'title' => string]`, store currency).
+`Dockercart\ShippingMethods` is the only caller
+(`upload/system/library/dockercart/shipping_methods.php`), so
+`ModelSaleOrder::recalculateShipping()` / `previewShippingQuote()` no longer
+name an extension. A module without `getQuoteForOrder()` keeps the old
+behaviour: the shipping line is not recalculated and the quote preview reports
+unavailable.
 
 The product card modal (order contents → click a product) makes its image
 clickable: a lightbox with the whole gallery opens, loaded lazily from the
@@ -1477,6 +1496,16 @@ that warehouse.
   `reserve()` threads `warehouse_id` through each line); the availability
   check locks the stock row `FOR UPDATE`, so two concurrent checkouts of the
   last unit serialize instead of both holding it.
+- **Per-method hold window.** A payment method can carry its own window in the
+  checkout quote: `reserve_minutes` (absent/`null` = the store-wide
+  `config_stock_reserve_minutes`, `0` = do not hold stock for this method,
+  `N` = hold for N minutes). `DockercartStockReservation::resolveTtlMinutes()`
+  is the only reader — the one-page checkout, the storefront API (which
+  hydrates the checkout row's method before re-holding) and the checkout model
+  all pass it the session `payment_method`, so a grouped gateway
+  (Card / Apple Pay / installments) gets per-method holds from its own catalog
+  model. The old `getMethodTtlMinutes()` (a universal-only DB lookup) is gone;
+  a module that declares nothing keeps the global window.
 - Order creation (`catalog/model/checkout/order.php addOrder()` / `editOrder()`)
   snapshots `warehouse_id`/`name`/`estimate_date` into `oc_order_product`.
 - Stock is **subtracted / restocked via `adjustStock()`** on the order line's
@@ -3632,19 +3661,47 @@ checkout page uses — and applies two product rules:
 | `oc_product.no_online_payment = 1` | methods that take the money online are dropped |
 | otherwise | every method the checkout would offer |
 
-A universal payment method declares its own nature through the `is_online` flag
-(Extensions → Payments → DockerCart Universal → *Online payment*), which its
-catalog model publishes in the method data; any other payment extension is a
-gateway and therefore always online.
+A payment method declares its own nature through the `is_online` flag: a method
+that carries it decides for itself (Extensions → Payments → DockerCart
+Universal → *Online payment* is one such module), anything else is a gateway
+and therefore always online. No extension is named for that rule.
 
-**No extension is hard-coded.** There is no SQL against
-`oc_dockercart_universal_*` in this path and no extension-code switch: adding a
-payment or shipping extension needs no change here, exactly like the checkout.
-The address handed to the extensions is the visitor's session address, or the
-store's own country with "any zone" for a guest who has not entered one; the
-order total is the price the page shows (a free product is passed as the
-smallest billable amount so the checkout model does not recompute the whole
-total pipeline on every product view).
+**No extension is hard-coded.** There is no SQL against an extension's tables
+in this path and no extension-code switch: adding a payment or shipping
+extension needs no change here, exactly like the checkout. Payment and shipping
+are fully contract-based:
+
+- a grouped payment extension publishes its checkout methods with the optional
+  public `getCheckoutMethods(int $language_id = 0): array` on its **admin**
+  payment model (`upload/admin/model/extension/payment/<code>.php`), read once
+  through `Dockercart\PaymentMethods`
+  (`upload/system/library/dockercart/payment_methods.php`) — the same list feeds
+  the order editor, the display overrides and the order localizer. A model
+  without the hook is one row with its `heading_title`;
+- a payment method's stock hold window travels in its `quote[]` entry as
+  `reserve_minutes` (see §16 *Checkout & orders*);
+- a payment method's online/offline nature is the `is_online` quote key above;
+- a grouped shipping extension publishes its quotes with the optional public
+  `getCheckoutQuotes(int $language_id = 0): array` on its **admin** shipping
+  model, read through `Dockercart\ShippingMethods`
+  (`upload/system/library/dockercart/shipping_methods.php`); the same list
+  feeds the order editor, the display overrides and the order localizer, and
+  `getQuoteForOrder(array $order_info, float $subtotal, float $weight)` lets the
+  order editor recalculate the shipping line (§14 *Order Flow*). The quote
+  `code` is the full checkout code `<extension>.<quote key>` (the tail must
+  match the `quote[]` array key), because the override document and
+  `oc_order.shipping_code` both store it.
+
+A grouped gateway (one acquirer split into Card / Apple Pay / Google Pay /
+installments) therefore gets its own order-editor rows, per-method override
+names and per-method hold windows **without a core change**, and a grouped
+courier (Standard / Express / pickup points) gets its own shipping rows,
+per-quote override names and a working quote recalculation the same way. The
+address handed to the extensions is the visitor's session address, or the store's own country
+with "any zone" for a guest who has not entered one; the order total is the
+price the page shows (a free product is passed as the smallest billable amount
+so the checkout model does not recompute the whole total pipeline on every
+product view).
 
 ### Custom method names (checkout overrides)
 
@@ -3658,8 +3715,14 @@ names:
 
 | Setting | Key | Renames |
 | --- | --- | --- |
-| `module_dockercart_checkout_shipping_override` | full sub-method code (`dockercart_universal.dockercart_universal_4`) | one shipping quote |
-| `module_dockercart_checkout_payment_override` | extension code (`paypal_express`, `dockercart_universal`) | every method of that extension |
+| `module_dockercart_checkout_shipping_override` | full sub-method code (`example_gateway.example_gateway_4`) | one shipping quote |
+| `module_dockercart_checkout_payment_override` | full checkout method code (`example_gateway.applePay`, `paypal_express`), then the extension code (`example_gateway`) as fallback | one payment method; the fallback renames every method of that extension that has no override of its own |
+
+A full-code payment override wins; a document that only has the extension key
+keeps renaming all of the extension's methods, so an existing store does not
+change after the upgrade. The admin form (Extensions → Modules → DockerCart
+Checkout) lists one row per checkout method **and** one row per extension, so
+the operator can rename a single method or all of them at once.
 
 An override applies only while its *Override Enabled* toggle is on **and** the
 field for the visitor's session language is non-empty: an empty field keeps the

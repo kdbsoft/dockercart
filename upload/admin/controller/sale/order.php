@@ -1375,6 +1375,7 @@ class ControllerSaleOrder extends Controller {
 		$methods = [];
 		$this->load->model('setting/extension');
 		$extensions = $this->model_setting_extension->getInstalled('payment');
+		$payment_methods = new \Dockercart\PaymentMethods($this->registry);
 
 		foreach ($extensions as $code) {
 			$status = $this->config->get('payment_' . $code . '_status');
@@ -1391,19 +1392,7 @@ class ControllerSaleOrder extends Controller {
 				$default_title = ucfirst(str_replace('_', ' ', $code));
 			}
 
-			$sub_methods = [];
-
-			if ($code === 'dockercart_universal') {
-				$this->load->model('extension/payment/dockercart_universal');
-				$db_methods = $this->model_extension_payment_dockercart_universal->getMethods();
-
-				foreach ($db_methods as $method) {
-					$method_code = 'dockercart_universal.dockercart_universal_' . $method['method_id'];
-					$sub_methods[$method_code] = [
-						'title' => $method['name'] ?? 'Method ' . $method['method_id'],
-					];
-				}
-			}
+			$sub_methods = $payment_methods->methods($code, $default_title);
 
 			if ($sub_methods) {
 				foreach ($sub_methods as $sub_code => $sub_data) {

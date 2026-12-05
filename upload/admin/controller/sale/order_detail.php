@@ -2686,6 +2686,7 @@ class ControllerSaleOrderDetail extends Controller {
 		$methods = [];
 		$this->load->model('setting/extension');
 		$extensions = $this->model_setting_extension->getInstalled('payment');
+		$payment_methods = new \Dockercart\PaymentMethods($this->registry);
 
 		foreach ($extensions as $code) {
 			$status = $this->config->get('payment_' . $code . '_status');
@@ -2700,7 +2701,7 @@ class ControllerSaleOrderDetail extends Controller {
 					$default_title = ucfirst(str_replace('_', ' ', $code));
 				}
 
-				$sub_methods = $this->getPaymentModuleMethods($code);
+				$sub_methods = $payment_methods->methods($code, $default_title);
 
 				if (!empty($sub_methods)) {
 					foreach ($sub_methods as $sub_code => $sub_data) {
@@ -2725,29 +2726,11 @@ class ControllerSaleOrderDetail extends Controller {
 		return $methods;
 	}
 
-	private function getPaymentModuleMethods(string $code): array {
-		$methods = [];
-
-		if ($code === 'dockercart_universal') {
-			$this->load->model('extension/payment/dockercart_universal');
-			$db_methods = $this->model_extension_payment_dockercart_universal->getMethods();
-
-			foreach ($db_methods as $method) {
-				$method_code = 'dockercart_universal.dockercart_universal_' . $method['method_id'];
-				$methods[$method_code] = [
-					'title'     => $method['name'] ?? 'Method ' . $method['method_id'],
-					'method_id' => $method['method_id'],
-				];
-			}
-		}
-
-		return $methods;
-	}
-
 	private function getAvailableShippingMethods(): array {
 		$methods = [];
 		$this->load->model('setting/extension');
 		$extensions = $this->model_setting_extension->getInstalled('shipping');
+		$shipping_methods = new \Dockercart\ShippingMethods($this->registry);
 
 		foreach ($extensions as $code) {
 			$status = $this->config->get('shipping_' . $code . '_status');
@@ -2760,7 +2743,7 @@ class ControllerSaleOrderDetail extends Controller {
 					$default_title = ucfirst(str_replace('_', ' ', $code));
 				}
 
-				$sub_methods = $this->getShippingModuleMethods($code);
+				$sub_methods = $shipping_methods->quotes($code, $default_title);
 
 				if (!empty($sub_methods)) {
 					foreach ($sub_methods as $sub_code => $sub_data) {
@@ -2782,24 +2765,6 @@ class ControllerSaleOrderDetail extends Controller {
 			}
 		}
 
-		return $methods;
-	}
-
-	private function getShippingModuleMethods(string $code): array {
-		$methods = [];
-
-		if ($code === 'dockercart_universal') {
-			$this->load->model('extension/shipping/dockercart_universal');
-			$db_methods = $this->model_extension_shipping_dockercart_universal->getMethods();
-
-			foreach ($db_methods as $method) {
-				$method_code = 'dockercart_universal.dockercart_universal_' . $method['method_id'];
-				$methods[$method_code] = [
-					'title'     => $method['name'] ?? 'Method ' . $method['method_id'],
-					'method_id' => $method['method_id'],
-				];
-			}
-		}
 		return $methods;
 	}
 
