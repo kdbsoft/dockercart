@@ -1,3 +1,9 @@
+## [3.62.0](https://github.com/kdbsoft/dockercart/compare/v3.61.2...v3.62.0) (2026-12-05)
+
+### Features
+
+* **checkout:** support grouped payment and shipping methods ([61ec264](https://github.com/kdbsoft/dockercart/commit/61ec264c635031b1660a3baa1ffca062d8934adc))
+
 ## [3.61.2](https://github.com/kdbsoft/dockercart/compare/v3.61.1...v3.61.2) (2026-12-03)
 
 ### Bug Fixes
