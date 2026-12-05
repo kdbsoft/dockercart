@@ -61,6 +61,49 @@ PHPStan `-a ./storage/vendor/autoload.php` is required (registers the custom ext
 `tools/phpstan/` via composer.json autoload). `reportUnmatchedIgnoredErrors: false`, so stale
 `ignoreErrors` entries won't fail the build — don't add new ignores casually.
 
+## Local stack: URL, credentials, UI checks
+
+Every local value is in `.env` (canonical reference: `docs/guide.md` §1 *Access*, §3
+*Configuration*). Look these up instead of probing the stack or guessing variable names:
+
+| Need | Source of truth |
+|---|---|
+| App config | `upload/config.php`, `upload/admin/config.php`, `upload/api/config.php` — generated from `.env` at boot; read them, never edit (*Generated files* below) |
+| Store URL | derived from `DOCKERCART_DOMAIN` + `DOCKERCART_HTTP_PORT`/`DOCKERCART_HTTPS_PORT` by `docker/store-url.sh` (`resolve_store_urls`); the value actually served is `HTTP_SERVER` in the generated `upload/config.php` |
+| Admin login | `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`. It only bootstraps the account while `oc_user.password` is the `PASSWORD_PLACEHOLDER` sentinel — a password changed in the admin UI wins over `.env` |
+| DB access | app `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE`/`DB_PREFIX`, server `MARIADB_USER`/`MARIADB_PASSWORD`/`MARIADB_ROOT_PASSWORD`; `make mariadb` for the CLI |
+| Store settings | `oc_setting` rows with `code='config'` — DB only, never a PHP file (*Store settings* below) |
+| Admin UI labels | the admin user's language (English on a fresh install), so templates and the panel titles you grep for are English |
+
+Admin UI edits need **no cache clear and no restart**: `Template\Twig` renders with
+`auto_reload`, so a saved `.twig` is live on the next request.
+
+Rendered admin markup without a browser (every admin URL needs the `user_token` from the
+login redirect):
+
+```bash
+BASE=$(sed -n "s/^define('HTTP_SERVER', '\(.*\)');$/\1/p" upload/config.php)
+jar=$(mktemp)
+curl -s -c "$jar" "${BASE}admin/index.php" -o /dev/null
+token=$(curl -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' \
+  -X POST "${BASE}admin/index.php?route=common/login" \
+  --data-urlencode "username=$(sed -n 's/^ADMIN_USERNAME=//p' .env)" \
+  --data-urlencode "password=$(sed -n 's/^ADMIN_PASSWORD=//p' .env)" | sed 's/.*user_token=//')
+curl -s -b "$jar" "${BASE}admin/index.php?route=catalog/product/edit&product_id=1&user_token=$token"
+```
+
+`dockercart.local` resolves through `/etc/hosts` on dev hosts; otherwise use the pattern
+from `tools/snapshots/*.sh`: request `http://127.0.0.1:${DOCKERCART_HTTP_PORT:-8080}`
+with `-H "Host: ${DOCKERCART_DOMAIN}:${DOCKERCART_HTTP_PORT:-8080}"`.
+
+For pixel checks, `chromium-browser` is installed on the dev host: run it with
+`--headless=new --no-sandbox --remote-debugging-port=9222 --user-data-dir=/tmp/dc-chrome`,
+log in through the `username`/`password` form on `/admin/index.php`, then drive it over
+CDP (Node 24 ships a global `WebSocket`; this repo has no Playwright/Puppeteer).
+`Page.captureScreenshot` clips in *page* coordinates — scroll the element into view and
+capture the full viewport instead. For storefront/checkout comparisons use
+`tools/snapshots/` (below), not ad-hoc browser runs.
+
 ## Generated files — do not hand-edit
 
 These are written at container start by `docker/entrypoint.sh` from `.env` and overwritten on
@@ -100,6 +143,10 @@ Tailwind utilities so the built output stays in sync.
   in `oc_schema_migrations` and skips repeats. `make update` uses the same protocol in
   `update.sh`; use it for normal upgrades.
 - DB CLI: `make mariadb`. Backup/restore: `make backup`, `make restore`.
+- Credentials come from `.env` too: app `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE`,
+  server `MARIADB_USER`/`MARIADB_PASSWORD`/`MARIADB_ROOT_PASSWORD` (there is **no**
+  `MYSQL_ROOT_PASSWORD`). One-off query without parsing `.env` or guessing root creds:
+  `docker compose exec -T mariadb sh -c 'MYSQL_PWD=$MARIADB_PASSWORD mariadb -u"$MARIADB_USER" "$MARIADB_DATABASE" -N -B -e "SELECT COUNT(*) FROM oc_product"'`
 - Configurable product variants use a denormalized `oc_product_variant.variant_hash`
   column (unique per `product_id`) for O(1) `resolveVariant()` lookups. The hash is
   built by `ProductConfigurable::buildVariantHash()` / `buildVariantHashFromValues()` from
