@@ -506,4 +506,81 @@ return [
 		Assert::contains("'module_dockercart_checkout_shipping_override'", $library);
 		Assert::contains("'module_dockercart_checkout_payment_override'", $library);
 	},
+
+	'admin form: design panel sits at the bottom' => static function (): void {
+		$template = repo_file('upload/admin/view/template/extension/module/dockercart_checkout.twig');
+
+		$blocks = strpos($template, 'id="panel-blocks"');
+		$overrides = strpos($template, 'id="panel-overrides"');
+		$totals = strpos($template, 'id="panel-totals"');
+		$design = strpos($template, 'id="panel-design"');
+
+		Assert::true($blocks !== false && $overrides !== false && $totals !== false && $design !== false);
+		Assert::true($blocks < $overrides && $overrides < $totals && $totals < $design, 'Design and Theme must be the last main panel');
+	},
+
+	'admin form: order totals buttons stay compact' => static function (): void {
+		$template = repo_file('upload/admin/view/template/extension/module/dockercart_checkout.twig');
+
+		Assert::contains(".dc-totals-list .dcx-dash-toggle,\n.dc-totals-list .total-uninstall-btn,\n.dc-totals-list .total-install-btn {", $template);
+		Assert::contains('min-width:72px; min-height:22px; padding:2px 6px; font-size:10px; line-height:1.2;', $template);
+		Assert::contains('.dc-totals-list .dcx-dash-editor-item { flex-wrap:wrap; padding:6px 10px; gap:8px; }', $template);
+	},
+
+	'admin form: blocks table and its buttons stay compact' => static function (): void {
+		$template = repo_file('upload/admin/view/template/extension/module/dockercart_checkout.twig');
+
+		Assert::contains('display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1.5fr; gap:10px; padding:8px 12px;', $template);
+		Assert::contains('.btn-block-settings { background:var(--dc-primary); color:#fff; border-color:var(--dc-primary); justify-content:center; padding:3px 8px; font-size:11px; line-height:1.3; min-height:24px; border-radius:4px; }', $template);
+		Assert::contains('.dc-modal-buttons .btn { padding:3px 8px; font-size:11px; line-height:1.3; min-height:24px; }', $template);
+		Assert::contains('.btn-remove-row { padding:2px 5px; font-size:11px; line-height:1; min-width:20px; height:20px; border-radius:4px; }', $template);
+	},
+
+	'admin form: override cards are collapsed accordion panels' => static function (): void {
+		$template = repo_file('upload/admin/view/template/extension/module/dockercart_checkout.twig');
+
+		Assert::contains('id="shipping-override-accordion"', $template);
+		Assert::contains('id="payment-override-accordion"', $template);
+		Assert::contains('class="dc-override-item panel" id="over-{{ code_safe }}"', $template);
+		Assert::contains('class="dc-override-item panel" id="over-pay-{{ code_safe }}"', $template);
+		Assert::contains('class="dc-override-item__toggle-link collapsed" data-toggle="collapse" data-parent="#shipping-override-accordion"', $template);
+		Assert::contains('class="dc-override-item__toggle-link collapsed" data-toggle="collapse" data-parent="#payment-override-accordion"', $template);
+		Assert::contains('class="dc-override-item__body collapse" id="{{ shipping_body_id }}"', $template);
+		Assert::contains('class="dc-override-item__body collapse" id="{{ payment_body_id }}"', $template);
+
+		// A larger arrow replaces the method icon and sits before the text.
+		Assert::contains('<i data-lucide="chevron-right" width="22" height="22"></i>', $template);
+		$chevron = strpos($template, 'class="dc-override-item__chevron"');
+		$info = strpos($template, 'class="dc-override-item__info"');
+		Assert::true($chevron !== false && $info !== false && $chevron < $info, 'the arrow must be left of the card text');
+		Assert::contains('.dc-override-item__chevron svg, .dc-override-item__chevron i { width:22px; height:22px; stroke-width:2.5; }', $template);
+		Assert::contains('.dc-override-item__toggle-link:not(.collapsed) .dc-override-item__chevron { transform:rotate(90deg); }', $template);
+
+		// The readable name is the bold heading; the module code is the grey subtitle.
+		Assert::contains('class="dc-override-item__title">{{ method_data.default_title|default(method_code) }}</div>', $template);
+		Assert::contains("{{ method_data.module_code|default(method_code|split('.')|first) }}", $template);
+		Assert::contains("{{ method_code|split('.')|first }}", $template);
+		Assert::notContains('class="dc-override-item__module"', $template);
+
+		// The switch stays in the header, outside the collapsed body, so it can open the panel.
+		$toggle = strpos($template, 'class="method-override-toggle" data-target="over-{{ code_safe }}"');
+		$body = strpos($template, 'id="{{ shipping_body_id }}"');
+		Assert::true($toggle !== false && $body !== false && $toggle < $body);
+
+		// Badge and slider share one centred flex row instead of relying on baseline alignment.
+		Assert::contains('.dc-override-item__toggle { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; }', $template);
+		Assert::contains('.dc-override-status { display:inline-flex; align-items:center; height:16px; font-size:11px; font-weight:600; line-height:1; padding:0 8px; border-radius:10px; white-space:nowrap; }', $template);
+
+		// The address grid needs room for the long Visible/Required headings.
+		Assert::contains('.dc-addr-table { border:1px solid var(--dc-border-soft); border-radius:8px; overflow:hidden; background:#fff; max-width:100%; }', $template);
+		Assert::contains('.dc-addr-table__row { display:grid; grid-template-columns:minmax(220px,1fr) 140px 140px; align-items:center; }', $template);
+
+		// Bootstrap's .collapse would otherwise replace the flex column with display:block.
+		Assert::contains('.dc-override-item__body.collapse:not(.in) { display:none; }', $template);
+		Assert::contains('.dc-override-item__body.collapse.in { display:flex; }', $template);
+		Assert::contains('.dc-override-item.panel { margin-bottom:0; box-shadow:none; }', $template);
+
+		// Enabling an override opens its fields immediately instead of leaving them hidden.
+		Assert::contains("if (trigger && trigger.classList.contains('collapsed')) trigger.click();", $template);
+	},
 ];

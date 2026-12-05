@@ -117,39 +117,6 @@
           </div>
         </div>
 
-        <!-- DESIGN -->
-        <div class="dcx-panel" id="panel-design" style="margin-top:16px;">
-          <div class="dcx-panel-head">
-            <div class="dcx-panel-head__icon"><i data-lucide="paintbrush" width="18" height="18"></i></div>
-            <div>
-              <div class="dcx-panel-title">{{ tab_design }}</div>
-            </div>
-          </div>
-          <div class="dcx-panel-body">
-            <div class="dcx-section" style="margin-top:0;padding-top:0;border-top:0;">
-              <h4><i data-lucide="paintbrush" width="16" height="16"></i> {{ tab_design }}</h4>
-              <div class="dcx-fields">
-                <div class="dcx-field">
-                  <label class="dcx-label" for="input-theme">{{ entry_theme }} <span data-toggle="tooltip" title="{{ help_theme }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                  <select name="module_dockercart_checkout_theme" id="input-theme" class="form-control" style="max-width:300px;">
-                    {% for key, value in theme_options %}
-                    <option value="{{ key }}" {% if module_dockercart_checkout_theme == key %}selected{% endif %}>{{ value }}</option>
-                    {% endfor %}
-                  </select>
-                </div>
-                <div class="dcx-field">
-                  <label class="dcx-label" for="input-custom-css">{{ entry_custom_css }} <span data-toggle="tooltip" title="{{ help_custom_css }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                  <textarea name="module_dockercart_checkout_custom_css" id="input-custom-css" class="form-control" rows="8" placeholder=".dc-checkout { /* your styles */ }" style="font-family:monospace;">{{ module_dockercart_checkout_custom_css }}</textarea>
-                </div>
-                <div class="dcx-field">
-                  <label class="dcx-label" for="input-custom-js">{{ entry_custom_js }} <span data-toggle="tooltip" title="{{ help_custom_js }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                  <textarea name="module_dockercart_checkout_custom_js" id="input-custom-js" class="form-control" rows="8" placeholder="// Your ES6+ JavaScript" style="font-family:monospace;">{{ module_dockercart_checkout_custom_js }}</textarea>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- METHOD OVERRIDES -->
         <div class="dcx-panel" id="panel-overrides" style="margin-top:16px;">
           <div class="dcx-panel-head">
@@ -167,18 +134,21 @@
                 {{ text_method_overrides_help }}
               </div>
               {% if available_shipping_methods %}
-              <div class="dc-override-list">
+              <div class="dc-override-list" id="shipping-override-accordion">
                 {% for method_code, method_data in available_shipping_methods %}
                 {% set code_safe = method_code|replace({'.': '-'}) %}
-                <div class="dc-override-item" id="over-{{ code_safe }}">
+                <div class="dc-override-item panel" id="over-{{ code_safe }}">
+                  {% set shipping_body_id = 'shipping-body-' ~ code_safe %}
                   <div class="dc-override-item__header">
-                    <div class="dc-override-item__info">
-                      <i data-lucide="truck" width="16" height="16"></i>
-                      <div>
-                        <div class="dc-override-item__code">{{ method_code }}</div>
-                        <div class="dc-override-item__module">{{ text_module }}: {{ method_data.module_title }}</div>
+                    <a href="#{{ shipping_body_id }}" class="dc-override-item__toggle-link collapsed" data-toggle="collapse" data-parent="#shipping-override-accordion" aria-expanded="false" aria-controls="{{ shipping_body_id }}" aria-label="{{ text_settings }}: {{ method_data.default_title|default(method_code) }}">
+                      <span class="dc-override-item__chevron" data-toggle="tooltip" title="{{ text_settings }}"><i data-lucide="chevron-right" width="22" height="22"></i></span>
+                      <div class="dc-override-item__info">
+                        <div>
+                          <div class="dc-override-item__title">{{ method_data.default_title|default(method_code) }}</div>
+                          <div class="dc-override-item__code">{{ method_data.module_code|default(method_code|split('.')|first) }}</div>
+                        </div>
                       </div>
-                    </div>
+                    </a>
                     <div class="dc-override-item__toggle">
                       <span class="dc-override-status" data-override-status
                         data-on="{{ text_method_status_on }}" data-off="{{ text_method_status_off }}"></span>
@@ -191,7 +161,7 @@
                       </label>
                     </div>
                   </div>
-                  <div class="dc-override-item__body">
+                  <div class="dc-override-item__body collapse" id="{{ shipping_body_id }}">
                     <div class="dc-lang-frame">
                       <ul class="nav nav-tabs">
                         {% for language in languages %}
@@ -274,18 +244,21 @@
             <div class="dcx-section">
               <h4><i data-lucide="credit-card" width="16" height="16"></i> {{ text_payment_methods }}</h4>
               {% if available_payment_methods %}
-              <div class="dc-override-list">
+              <div class="dc-override-list" id="payment-override-accordion">
                 {% for method_code, method_data in available_payment_methods %}
                 {% set code_safe = method_code|replace({'.': '-'}) %}
-                <div class="dc-override-item" id="over-pay-{{ code_safe }}">
+                <div class="dc-override-item panel" id="over-pay-{{ code_safe }}">
+                  {% set payment_body_id = 'payment-body-' ~ code_safe %}
                   <div class="dc-override-item__header">
-                    <div class="dc-override-item__info">
-                      <i data-lucide="credit-card" width="16" height="16"></i>
-                      <div>
-                        <div class="dc-override-item__code">{{ method_code }}</div>
-                        <div class="dc-override-item__module">{{ text_default_title }}: {{ method_data.default_title }}</div>
+                    <a href="#{{ payment_body_id }}" class="dc-override-item__toggle-link collapsed" data-toggle="collapse" data-parent="#payment-override-accordion" aria-expanded="false" aria-controls="{{ payment_body_id }}" aria-label="{{ text_settings }}: {{ method_data.default_title|default(method_code) }}">
+                      <span class="dc-override-item__chevron" data-toggle="tooltip" title="{{ text_settings }}"><i data-lucide="chevron-right" width="22" height="22"></i></span>
+                      <div class="dc-override-item__info">
+                        <div>
+                          <div class="dc-override-item__title">{{ method_data.default_title|default(method_code) }}</div>
+                          <div class="dc-override-item__code">{{ method_code|split('.')|first }}</div>
+                        </div>
                       </div>
-                    </div>
+                    </a>
                     <div class="dc-override-item__toggle">
                       <span class="dc-override-status" data-override-status
                         data-on="{{ text_method_status_on }}" data-off="{{ text_method_status_off }}"></span>
@@ -298,7 +271,7 @@
                       </label>
                     </div>
                   </div>
-                  <div class="dc-override-item__body">
+                  <div class="dc-override-item__body collapse" id="{{ payment_body_id }}">
                     <div class="dc-lang-frame">
                       <ul class="nav nav-tabs">
                         {% for language in languages %}
@@ -437,6 +410,39 @@
               {% else %}
               <p class="text-muted">{{ text_no_order_totals }}</p>
               {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- DESIGN -->
+        <div class="dcx-panel" id="panel-design" style="margin-top:16px;">
+          <div class="dcx-panel-head">
+            <div class="dcx-panel-head__icon"><i data-lucide="paintbrush" width="18" height="18"></i></div>
+            <div>
+              <div class="dcx-panel-title">{{ tab_design }}</div>
+            </div>
+          </div>
+          <div class="dcx-panel-body">
+            <div class="dcx-section" style="margin-top:0;padding-top:0;border-top:0;">
+              <h4><i data-lucide="paintbrush" width="16" height="16"></i> {{ tab_design }}</h4>
+              <div class="dcx-fields">
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-theme">{{ entry_theme }} <span data-toggle="tooltip" title="{{ help_theme }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                  <select name="module_dockercart_checkout_theme" id="input-theme" class="form-control" style="max-width:300px;">
+                    {% for key, value in theme_options %}
+                    <option value="{{ key }}" {% if module_dockercart_checkout_theme == key %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-custom-css">{{ entry_custom_css }} <span data-toggle="tooltip" title="{{ help_custom_css }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                  <textarea name="module_dockercart_checkout_custom_css" id="input-custom-css" class="form-control" rows="8" placeholder=".dc-checkout { /* your styles */ }" style="font-family:monospace;">{{ module_dockercart_checkout_custom_css }}</textarea>
+                </div>
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-custom-js">{{ entry_custom_js }} <span data-toggle="tooltip" title="{{ help_custom_js }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                  <textarea name="module_dockercart_checkout_custom_js" id="input-custom-js" class="form-control" rows="8" placeholder="// Your ES6+ JavaScript" style="font-family:monospace;">{{ module_dockercart_checkout_custom_js }}</textarea>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -663,7 +669,14 @@ document.addEventListener('DOMContentLoaded', function() {
       var resetBtn = item.querySelector('.method-override-reset');
       if (resetBtn) resetBtn.disabled = !on;
     }
-    checkbox.addEventListener('change', toggleOverride);
+    checkbox.addEventListener('change', function() {
+      toggleOverride();
+      // The switch stays in the header, so a newly enabled override can open its fields.
+      if (checkbox.checked && item) {
+        var trigger = item.querySelector('.dc-override-item__toggle-link');
+        if (trigger && trigger.classList.contains('collapsed')) trigger.click();
+      }
+    });
     toggleOverride();
   });
 
@@ -746,36 +759,37 @@ document.addEventListener('DOMContentLoaded', function() {
 /* ── Blocks list ── */
 .dc-blocks-container { background:#fff; border-radius:8px; border:1px solid var(--dc-border-soft); overflow:hidden; }
 .dc-blocks-header {
-  display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1.5fr; gap:16px; padding:16px 20px;
+  display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1.5fr; gap:10px; padding:8px 12px;
   background:linear-gradient(135deg,#f8fafc 0%,#f1f5f9 100%); border-bottom:1px solid var(--dc-border-soft);
-  font-weight:600; font-size:13px; color:var(--dc-text-dark); text-transform:uppercase;
+  font-weight:600; font-size:11px; color:var(--dc-text-dark); text-transform:uppercase;
 }
 .dc-blocks-list { display:flex; flex-direction:column; gap:0; }
 .dc-block-item {
-  display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1.5fr; gap:16px; padding:16px 20px;
+  display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1.5fr; gap:10px; padding:8px 12px;
   border-bottom:1px solid var(--dc-border-soft); align-items:center; transition:all 200ms;
 }
 .dc-block-item:last-child { border-bottom:none; }
 .dc-block-item:hover { background:var(--dc-gray-50); }
-.dc-block-col-name { display:flex; align-items:center; gap:12px; font-weight:500; color:var(--dc-text-dark); }
-.dc-block-col-name i { width:20px; height:20px; color:var(--dc-primary); flex-shrink:0; }
-.badge { display:inline-flex; align-items:center; justify-content:center; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+.dc-block-col-name { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:500; color:var(--dc-text-dark); }
+.dc-block-col-name i, .dc-block-col-name svg { width:16px; height:16px; color:var(--dc-primary); flex-shrink:0; }
+.badge { display:inline-flex; align-items:center; justify-content:center; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:600; }
 .badge-info { background:rgba(37,99,235,0.1); color:var(--dc-primary); }
-.btn-block-settings { background:var(--dc-primary); color:#fff; border-color:var(--dc-primary); justify-content:center; }
+.btn-block-settings { background:var(--dc-primary); color:#fff; border-color:var(--dc-primary); justify-content:center; padding:3px 8px; font-size:11px; line-height:1.3; min-height:24px; border-radius:4px; }
+.btn-block-settings i, .btn-block-settings svg { width:12px; height:12px; }
 
 /* ── Toggle switches ── */
 .dc-toggle { display:inline-flex; cursor:pointer; }
 .dc-toggle input { display:none; }
 .dc-toggle-slider {
-  display:inline-block; width:44px; height:24px; background:#d1d5db; border-radius:12px;
+  display:inline-block; width:34px; height:18px; background:#d1d5db; border-radius:9px;
   position:relative; transition:background 200ms;
 }
 .dc-toggle-slider::after {
-  content:''; position:absolute; width:20px; height:20px; background:white; border-radius:10px;
-  top:2px; left:2px; transition:left 200ms; box-shadow:0 2px 4px rgba(0,0,0,0.1);
+  content:''; position:absolute; width:14px; height:14px; background:white; border-radius:7px;
+  top:2px; left:2px; transition:left 200ms; box-shadow:0 1px 3px rgba(0,0,0,0.1);
 }
 .dc-toggle input:checked ~ .dc-toggle-slider { background:var(--dc-green-600); }
-.dc-toggle input:checked ~ .dc-toggle-slider::after { left:22px; }
+.dc-toggle input:checked ~ .dc-toggle-slider::after { left:18px; }
 
 /* ── Modal ── */
 .dc-modal-overlay { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1050; align-items:center; justify-content:center; }
@@ -794,7 +808,11 @@ document.addEventListener('DOMContentLoaded', function() {
 .dc-modal-body { padding:16px; }
 .dc-modal-footer { padding:10px 16px; border-top:1px solid var(--dc-border-soft); display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--dc-gray-50); }
 .dc-modal-info { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dc-text-muted); }
-.dc-modal-buttons { display:flex; gap:8px; }
+.dc-modal-buttons { display:flex; gap:6px; }
+.dc-modal-buttons .btn { padding:3px 8px; font-size:11px; line-height:1.3; min-height:24px; }
+.dc-modal-buttons i, .dc-modal-buttons svg { width:12px; height:12px; }
+.btn-remove-row { padding:2px 5px; font-size:11px; line-height:1; min-width:20px; height:20px; border-radius:4px; }
+.btn-remove-row i, .btn-remove-row svg { width:12px; height:12px; }
 
 /* ── Modal rows ── */
 .dc-modal-rows-list { margin-top:14px; display:flex; flex-direction:column; gap:10px; }
@@ -828,17 +846,28 @@ document.addEventListener('DOMContentLoaded', function() {
 /* ── Override cards ── */
 .dc-override-list { display:flex; flex-direction:column; gap:12px; }
 .dc-override-item { border:1px solid var(--dc-border-soft); border-radius:var(--dc-radius-lg); background:var(--dc-surface); overflow:hidden; transition:border-color .15s; }
+/* Bootstrap's .panel keeps the accordion (one panel open per list) without its card chrome. */
+.dc-override-item.panel { margin-bottom:0; box-shadow:none; }
 .dc-override-item:hover { border-color:var(--dc-border); }
 .dc-override-item__header { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:var(--dc-gray-50); border-bottom:1px solid var(--dc-border-soft); gap:12px; }
+.dc-override-item__toggle-link { display:flex; align-items:center; gap:10px; flex:1; min-width:0; color:inherit; text-decoration:none; }
+.dc-override-item__toggle-link:hover, .dc-override-item__toggle-link:focus { color:inherit; text-decoration:none; }
+.dc-override-item__toggle-link:focus-visible { outline:2px solid var(--dc-primary); outline-offset:2px; border-radius:6px; }
+.dc-override-item__chevron { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--dc-primary); transition:transform .15s; }
+.dc-override-item__chevron svg, .dc-override-item__chevron i { width:22px; height:22px; stroke-width:2.5; }
+.dc-override-item__toggle-link:not(.collapsed) .dc-override-item__chevron { transform:rotate(90deg); }
 .dc-override-item__info { display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
-.dc-override-item__info i { width:20px; height:20px; color:var(--dc-primary); flex-shrink:0; }
-.dc-override-item__code { font-size:14px; font-weight:600; color:var(--dc-text-dark); }
-.dc-override-item__module { font-size:12px; color:var(--dc-text-muted); }
-.dc-override-item__toggle { flex-shrink:0; }
+.dc-override-item__title { font-size:14px; font-weight:600; line-height:1.3; color:var(--dc-text-dark); }
+.dc-override-item__code { font-size:12px; line-height:1.3; color:var(--dc-text-muted); }
+.dc-override-item__toggle { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; }
 .dc-override-item__body { padding:14px; display:flex; flex-direction:column; gap:16px; }
+/* Bootstrap's .collapse rules also target this element: keep the flex layout when open. */
+.dc-override-item__body.collapse:not(.in) { display:none; }
+.dc-override-item__body.collapse.in { display:flex; }
 .dc-override-item--disabled .dc-override-item__body { opacity:0.4; pointer-events:none; }
 .dc-override-item--enabled { border-color:var(--dc-primary); box-shadow:0 1px 0 rgba(37,99,235,0.08); }
-.dc-override-status { font-size:11px; font-weight:600; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+.dc-override-item.panel.dc-override-item--enabled { box-shadow:0 1px 0 rgba(37,99,235,0.08); }
+.dc-override-status { display:inline-flex; align-items:center; height:16px; font-size:11px; font-weight:600; line-height:1; padding:0 8px; border-radius:10px; white-space:nowrap; }
 .dc-override-status--on { color:var(--dc-green-600); background:rgba(22,163,74,0.12); }
 .dc-override-status--off { color:var(--dc-text-muted); background:var(--dc-gray-100); }
 .dc-override-item__footer { display:flex; justify-content:flex-end; padding-top:2px; border-top:1px dashed var(--dc-border-soft); margin-top:2px; }
@@ -850,10 +879,10 @@ document.addEventListener('DOMContentLoaded', function() {
 .dc-override-item .dc-lang-frame { margin-top:15px; }
 .dc-override-item .dc-lang-frame .lang-code { font-weight:700; }
 /* Address fields table (shipping overrides): name + Visible / Required switch columns */
-.dc-addr-table { border:1px solid var(--dc-border-soft); border-radius:8px; overflow:hidden; background:#fff; max-width:520px; }
-.dc-addr-table__row { display:grid; grid-template-columns:1fr 84px 84px; align-items:center; }
+.dc-addr-table { border:1px solid var(--dc-border-soft); border-radius:8px; overflow:hidden; background:#fff; max-width:100%; }
+.dc-addr-table__row { display:grid; grid-template-columns:minmax(220px,1fr) 140px 140px; align-items:center; }
 .dc-addr-table__row--head { background:var(--dc-gray-50); border-bottom:1px solid var(--dc-border-soft); }
-.dc-addr-table__row--head .dc-addr-table__cell { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--dc-text-muted); }
+.dc-addr-table__row--head .dc-addr-table__cell { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; line-height:1.3; text-align:center; color:var(--dc-text-muted); }
 .dc-addr-table__row:not(.dc-addr-table__row--head) + .dc-addr-table__row:not(.dc-addr-table__row--head) { border-top:1px solid var(--dc-border-soft); }
 .dc-addr-table__row:not(.dc-addr-table__row--head):hover { background:var(--dc-gray-50); }
 .dc-addr-table__row--hidden .dc-addr-table__cell--name { color:var(--dc-text-muted); }
@@ -869,14 +898,22 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 
 /* ── Order Totals list — same look as Edit dashboard (dcx-dash-editor) ── */
-.dc-totals-list.dcx-dash-editor { padding:8px; }
-.dc-totals-list .dcx-dash-editor-item { flex-wrap:wrap; }
+.dc-totals-list.dcx-dash-editor { padding:6px; }
+.dc-totals-list .dcx-dash-editor-item { flex-wrap:wrap; padding:6px 10px; gap:8px; }
 .dc-totals-list .dc-total-item--not-installed .dcx-dash-list__name { color:var(--dc-text-muted); }
 .dc-totals-list .dc-total-item--not-installed .dcx-dash-list__rank { background:var(--dc-gray-100); color:var(--dc-text-muted); }
 .dc-totals-list .dc-total-item--not-installed .dcx-dash-editor-handle { opacity:.35; cursor:not-allowed; }
+.dc-totals-list .dcx-dash-toggle,
+.dc-totals-list .total-uninstall-btn,
+.dc-totals-list .total-install-btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  min-width:72px; min-height:22px; padding:2px 6px; font-size:10px; line-height:1.2;
+}
+.dc-totals-list .dcx-dash-toggle__icon i, .dc-totals-list .dcx-dash-toggle__icon svg { width:12px; height:12px; }
+.dc-totals-list .total-uninstall-btn i, .dc-totals-list .total-uninstall-btn svg, .dc-totals-list .total-install-btn i, .dc-totals-list .total-install-btn svg { width:12px; height:12px; }
 .dc-total-item__extra {
-  flex:1 1 100%; display:flex; align-items:center; flex-wrap:wrap; gap:14px;
-  padding:10px 12px; border-top:1px dashed var(--dc-border-soft); background:var(--dc-gray-50);
+  flex:1 1 100%; display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+  padding:6px 8px; border-top:1px dashed var(--dc-border-soft); background:var(--dc-gray-50);
   border-radius:0 0 var(--dc-radius-lg) var(--dc-radius-lg);
 }
 .dc-total-extra-group { display:flex; align-items:center; gap:8px; }
