@@ -808,7 +808,7 @@
                               {% if product_images_global|length > 0 %}
                               <small class="form-text text-muted" style="display:block; margin-bottom:12px;">{{ text_drag_to_reorder }}</small>
                               {% endif %}
-                              <button type="button" onclick="addImage('');" class="btn btn-default" style="margin-top:12px;"><i data-lucide="plus" width="14" height="14"></i> {{ button_image_add }}</button>
+                              <button type="button" onclick="addImage('');" class="btn btn-default btn-sm" style="margin-top:12px;"><i data-lucide="plus" width="14" height="14"></i> {{ button_image_add }}</button>
                             </div>
                             {% for language in languages %}
                             <div class="tab-pane" id="tab-image-{{ language.language_id }}">
@@ -829,7 +829,7 @@
                               {% if lang_images|length > 0 %}
                               <small class="form-text text-muted" style="display:block; margin-bottom:12px;">{{ text_drag_to_reorder }}</small>
                               {% endif %}
-                              <button type="button" onclick="addImage('{{ language.language_id }}');" class="btn btn-default" style="margin-top:12px;"><i data-lucide="plus" width="14" height="14"></i> {{ button_image_add }}</button>
+                              <button type="button" onclick="addImage('{{ language.language_id }}');" class="btn btn-default btn-sm" style="margin-top:12px;"><i data-lucide="plus" width="14" height="14"></i> {{ button_image_add }}</button>
                             </div>
                             {% endfor %}
                           </div>
@@ -863,7 +863,7 @@
                             <input type="hidden" name="video_mp4" value="{{ video }}" id="input-product-video" />
                           </div>
                         </div>
-                        <button type="button" onclick="openVideoFileManager();" class="btn btn-default" id="button-browse-mp4"><i data-lucide="folder-open" width="14" height="14"></i> {{ button_browse_mp4 }}</button>
+                        <button type="button" onclick="openVideoFileManager();" class="btn btn-default btn-sm" id="button-browse-mp4"><i data-lucide="folder-open" width="14" height="14"></i> {{ button_browse_mp4 }}</button>
                         <span class="help-block text-muted">{{ help_video_combined }}</span>
                       </div>
                     </div>
@@ -905,7 +905,7 @@
                         <div class="dc-files-guide__row"><i data-lucide="file-text" width="14" height="14"></i> <span>{{ text_files_instructions }}</span></div>
                       </div>
                       <div style="margin: 10px 0;">
-                        <button type="button" id="button-file-upload" class="btn btn-default" data-loading-text="{{ text_loading }}"><i data-lucide="upload" width="14" height="14"></i> {{ button_file_upload }}</button>
+                        <button type="button" id="button-file-upload" class="btn btn-default btn-sm" data-loading-text="{{ text_loading }}"><i data-lucide="upload" width="14" height="14"></i> {{ button_file_upload }}</button>
                       </div>
                       <div id="product-files">
                         {% for file in product_files %}
