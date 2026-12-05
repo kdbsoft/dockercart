@@ -18,8 +18,24 @@ declare(strict_types=1);
  * @property \Language $language
  */
 class OrderLocalizer {
+	/**
+	 * Payment codes that do not belong to a payment extension: the storefront
+	 * writes them itself (a call-for-price request is a zero-priced order, not
+	 * a payment). Their title lives in the storefront module's language pack,
+	 * so the stored snapshot (written in the customer's language) can be
+	 * re-rendered in the panel's language like an extension title.
+	 *
+	 * code => [language file, key]
+	 */
+	private const PSEUDO_PAYMENT_METHODS = [
+		'cfp_request' => ['extension/module/dockercart_cfp_request', 'text_request_order'],
+	];
+
 	private $registry;
 	private $tableExistsCache = null;
+	/** @var array<string, string|null> pseudo payment code => resolved title */
+	private array $pseudo_payment_titles = [];
+	private ?string $language_code = null;
 	private ?\Dockercart\PaymentMethods $payment_methods = null;
 	private ?\Dockercart\ShippingMethods $shipping_methods = null;
 
@@ -35,11 +51,27 @@ class OrderLocalizer {
 	 * Localized payment method title for an order row.
 	 */
 	public function paymentMethodTitle(array $order): string {
-		if (!empty($order['payment_code'])) {
-			$row = $this->paymentMethods()->method((string)$order['payment_code'], $this->languageId());
+		$code = (string)($order['payment_code'] ?? '');
+
+		if ($code !== '') {
+			$row = $this->paymentMethods()->method($code, $this->languageId());
 
 			if ($row !== null && $row['title'] !== '') {
 				return $row['title'];
+			}
+
+			if (isset(self::PSEUDO_PAYMENT_METHODS[$code])) {
+				if (!array_key_exists($code, $this->pseudo_payment_titles)) {
+					[$file, $key] = self::PSEUDO_PAYMENT_METHODS[$code];
+
+					$this->pseudo_payment_titles[$code] = $this->loadLanguageKey($file, $key);
+				}
+
+				$title = $this->pseudo_payment_titles[$code];
+
+				if ($title !== null && $title !== '') {
+					return $title;
+				}
 			}
 		}
 
@@ -336,13 +368,13 @@ class OrderLocalizer {
 	 * Language code (e.g. 'en-gb') for the display language.
 	 */
 	private function languageCode(): string {
-		$query = $this->db->query("SELECT code FROM " . DB_PREFIX . "language WHERE language_id = '" . $this->languageId() . "' AND status = '1'");
+		if ($this->language_code === null) {
+			$query = $this->db->query("SELECT code FROM " . DB_PREFIX . "language WHERE language_id = '" . $this->languageId() . "' AND status = '1'");
 
-		if ($query->num_rows) {
-			return (string)$query->row['code'];
+			$this->language_code = $query->num_rows ? (string)$query->row['code'] : '';
 		}
 
-		return '';
+		return $this->language_code;
 	}
 
 	/**

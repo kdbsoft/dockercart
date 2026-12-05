@@ -1206,6 +1206,17 @@ Notes:
   display language, falling back to the order-time snapshot.
 - Order status names were already multilingual (`oc_order_status` is
   `PRIMARY KEY (order_status_id, language_id)`, joined on the viewer's language).
+- `cfp_request` is a **pseudo** payment code: a price request is a zero-priced
+  order written by the storefront module, not by a payment extension. Its
+  `payment_method` snapshot carries the *customer's* language («Price request»
+  for an en-gb visitor), so `paymentMethodTitle()` maps the code to
+  `text_request_order` in
+  `catalog/language/{code}/extension/module/dockercart_cfp_request.php` — the
+  same `DIR_CATALOG` fallback the total titles use — and the panel (latest
+  orders, order list, order details, CSV export, account pages) shows it in the
+  viewer's language instead. Any future code the storefront writes itself
+  belongs in `OrderLocalizer::PSEUDO_PAYMENT_METHODS` (`code => [language file,
+  key]`); an unknown code keeps the stored snapshot as before.
 - A grouped payment or shipping method's contract (`getCheckoutMethods()` /
   `getCheckoutQuotes()`) lives on the extension's **admin** model, so the panel
   always re-localizes the title. The storefront account page resolves it only
