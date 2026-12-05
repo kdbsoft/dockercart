@@ -495,6 +495,11 @@ class ControllerSettingSetting extends Controller {
 			}
 		}
 
+		// The form shows one "same as store name" switch for every language, so it
+		// reads as on only when no language opted out (a mixed legacy state renders
+		// as off and the form normalises every flag on save).
+		$data['meta_title_from_name_all'] = $data['config_meta_title_from_name_i18n'] && !in_array(0, $data['config_meta_title_from_name_i18n'], true);
+
 		if (isset($this->request->post['config_admin_language'])) {
 			$data['config_admin_language'] = $this->request->post['config_admin_language'];
 		} else {

@@ -120,13 +120,20 @@
                               <div class="text-danger">{{ error_meta_title[language.language_id] }}</div>
                               {% endif %}
                             </div>
+                            {% if loop.first %}
+                            {# One switch for every language: the per-language flags are
+                               submitted as hidden inputs and kept in step by the script
+                               below, so the copy never disagrees between languages. #}
                             <div class="dcx-checkbox-group">
                               <label class="dcx-checkbox-label">
-                                <input type="hidden" name="config_meta_title_from_name_i18n[{{ language.language_id }}]" value="0" />
-                                <input type="checkbox" name="config_meta_title_from_name_i18n[{{ language.language_id }}]" value="1" id="input-meta-title-from-name{{ language.language_id }}"{% if config_meta_title_from_name_i18n[language.language_id]|default(0) %} checked="checked"{% endif %}> {{ entry_meta_title_same_as_name }}
+                                <input type="checkbox" id="input-meta-title-from-name"{% if meta_title_from_name_all %} checked="checked"{% endif %}> {{ entry_meta_title_same_as_name }}
                                 <span data-toggle="tooltip" title="{{ help_meta_title_same_as_name }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
                               </label>
+                              {% for flag_language in languages %}
+                              <input type="hidden" name="config_meta_title_from_name_i18n[{{ flag_language.language_id }}]" id="input-meta-title-from-name-flag{{ flag_language.language_id }}" value="{{ config_meta_title_from_name_i18n[flag_language.language_id]|default(0) ? 1 : 0 }}" />
+                              {% endfor %}
                             </div>
+                            {% endif %}
                             <div class="dcx-field">
                               <label class="dcx-label" for="input-meta-description{{ language.language_id }}">{{ entry_meta_description }}</label>
                               <textarea name="config_meta_description_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_meta_description }}" id="input-meta-description{{ language.language_id }}" class="form-control">{{ config_meta_description_i18n[language.language_id] is defined ? config_meta_description_i18n[language.language_id] : '' }}</textarea>
@@ -1285,23 +1292,25 @@ $('select[name=\'config_country_id\']').trigger('change');
 //--></script>
 <script type="text/javascript"><!--
 
-function toggleMetaTitleFromName(languageId) {
-	var checkbox = $('#input-meta-title-from-name' + languageId);
-	var input = $('#input-meta-title' + languageId);
+// One switch for every language: it drives each per-language flag and the
+// read-only state of every meta title, so the flags cannot drift apart.
+function toggleMetaTitleFromName() {
+	var mirror = $('#input-meta-title-from-name').prop('checked');
 
-	if (checkbox.prop('checked')) {
-		input.val($('#input-name' + languageId).val()).prop('readonly', true);
-	} else {
-		input.prop('readonly', false);
+	{% for language in languages %}
+	$('#input-meta-title-from-name-flag{{ language.language_id }}').val(mirror ? 1 : 0);
+	$('#input-meta-title{{ language.language_id }}').prop('readonly', mirror);
+
+	if (mirror) {
+		$('#input-meta-title{{ language.language_id }}').val($('#input-name{{ language.language_id }}').val());
 	}
+	{% endfor %}
 }
+$('#input-meta-title-from-name').on('change', toggleMetaTitleFromName);
+toggleMetaTitleFromName();
 {% for language in languages %}
-toggleMetaTitleFromName({{ language.language_id }});
-$('#input-meta-title-from-name{{ language.language_id }}').on('change', function() {
-	toggleMetaTitleFromName({{ language.language_id }});
-});
 $('#input-name{{ language.language_id }}').on('input', function() {
-	if ($('#input-meta-title-from-name{{ language.language_id }}').prop('checked')) {
+	if ($('#input-meta-title-from-name').prop('checked')) {
 		$('#input-meta-title{{ language.language_id }}').val(this.value);
 	}
 });
