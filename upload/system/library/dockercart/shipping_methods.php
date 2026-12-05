@@ -83,7 +83,7 @@ final class ShippingMethods {
 	 */
 	public function quote(string $code, int $language_id = 0): ?array {
 		$parts = explode('.', $code);
-		$extension = (string)($parts[0] ?? '');
+		$extension = $parts[0];
 
 		if ($extension === '' || $extension === $code) {
 			return null;
@@ -105,7 +105,7 @@ final class ShippingMethods {
 	 */
 	public function quoteForOrder(string $code, array $order_info, float $subtotal, float $weight): ?array {
 		$parts = explode('.', $code);
-		$extension = (string)($parts[0] ?? '');
+		$extension = $parts[0];
 
 		if ($extension === '') {
 			return null;

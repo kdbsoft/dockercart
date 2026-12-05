@@ -78,7 +78,7 @@ final class PaymentMethods {
 	 */
 	public function method(string $code, int $language_id = 0): ?array {
 		$parts = explode('.', $code);
-		$extension = (string)($parts[0] ?? '');
+		$extension = $parts[0];
 
 		if ($extension === '' || $extension === $code) {
 			return null;
