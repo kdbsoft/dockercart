@@ -1,3 +1,10 @@
+## [3.63.0](https://github.com/kdbsoft/dockercart/compare/v3.62.3...v3.63.0) (2026-12-05)
+
+### Features
+
+* **admin:** show all language fields inline without tabs ([bf98929](https://github.com/kdbsoft/dockercart/commit/bf98929ceb1f428569296f03402a0995f45a02af))
+* **setting:** one switch for meta title same as store name ([32e201f](https://github.com/kdbsoft/dockercart/commit/32e201f862d30fe44b8c92b1494c009c6c424369))
+
 ## [3.62.3](https://github.com/kdbsoft/dockercart/compare/v3.62.2...v3.62.3) (2026-12-05)
 
 ### Bug Fixes
