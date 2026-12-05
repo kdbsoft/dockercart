@@ -46,17 +46,10 @@
               </div>
               <div class="dcx-panel-body">
                 <div class="dcx-section" style="margin-top:0;padding-top:0;border-top:0;">
-                  <div class="dc-lang-frame">
-                  <ul class="nav nav-tabs" id="lang-tabs">
-                    {% for language in languages %}
-                    <li{% if loop.first %} class="active"{% endif %}>
-                      <a href="#lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a>
-                    </li>
-                    {% endfor %}
-                  </ul>
+                                    
                   <div class="tab-content">
                     {% for language in languages %}
-                    <div class="tab-pane{% if loop.first %} active{% endif %}" id="lang-{{ language.language_id }}">
+                    <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                       <div class="dcx-fields">
                         <div class="dcx-field{% if error_name[language.language_id] %} has-error{% endif %}">
                           <label class="dcx-label" for="input-name-{{ language.language_id }}">{{ entry_name }} <span class="text-danger">*</span></label>
@@ -79,7 +72,7 @@
                     </div>
                     {% endfor %}
                   </div>
-                  </div>
+                  
                 </div>
               </div>
             </div>

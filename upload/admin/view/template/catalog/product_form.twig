@@ -51,14 +51,9 @@
                 </div>
                 <div class="dcx-panel-body">
                   {% include 'common/description_mode.twig' %}
-                  <div class="dc-lang-frame">
-                  <ul class="nav nav-tabs" id="language">
-                    {% for language in languages %}
-                      <li><a href="#language{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                    {% endfor %}
-                  </ul>
+                                    
                   <div class="tab-content">{% for language in languages %}
-                      <div class="tab-pane" id="language{{ language.language_id }}">
+                      <div class="dc-lang-pane tab-pane" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="dcx-fields">
                           <div class="dcx-field required">
                             <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }}</label>
@@ -106,7 +101,7 @@
                         </div>
                       </div>
                     {% endfor %}</div>
-                  </div>
+                  
                 </div>
               </div>
               <div class="dcx-panel" style="margin-top: 16px;">
@@ -783,10 +778,10 @@
                           <input type="hidden" name="image" value="{{ image }}" id="input-image"/>
                         </div>
                         <div class="product-media-thumbs dc-lang-frame">
-                          <ul class="nav nav-tabs" id="language-images">
-                            <li class="active"><a href="#tab-image-all" data-toggle="tab"><i data-lucide="globe" width="14" height="14"></i> {{ text_all_languages }}</a></li>
+                          <ul class="nav nav-tabs dc-image-tabs" role="tablist">
+                            <li class="active"><a href="#tab-image-all" data-toggle="tab">{{ text_all_languages }}</a></li>
                             {% for language in languages %}
-                            <li><a href="#tab-image-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
+                            <li><a href="#tab-image-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.name|upper|slice(0,3) }}</span> {{ language.name }}</a></li>
                             {% endfor %}
                           </ul>
                           <div class="tab-content" style="padding-top:12px;">
@@ -926,7 +921,7 @@
                             <div class="row">
                               {% for language in languages %}
                               <div class="col-sm-4">
-                                <label class="dcx-sidebar-card__label"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</label>
+                                <label class="dcx-sidebar-card__label"><span class="lang-code">{{ language.name|upper|slice(0,3) }}</span> {{ language.name }}</label>
                                 <input type="text" name="product_file[{{ file_key }}][name][{{ language.language_id }}]" value="{{ file.name[language.language_id] }}" placeholder="{{ entry_file_name }}" class="form-control"/>
                               </div>
                               {% endfor %}
@@ -985,8 +980,8 @@
                       </div>
                       <div class="dc-attr-row__values">
                         {% for language in languages %}
-                        <div class="dc-attr-row__value">
-                          <span class="lang-code">{{ language.code|split('-')|first|upper }}</span> <span class="lang-name">{{ language.name }}</span>
+                        <div class="dc-attr-row__value dc-lang-input">
+                          <span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
                           <input type="text" name="product_attribute[{{ attribute_row }}][product_attribute_description][{{ language.language_id }}][text]" value="{{ (product_attribute.product_attribute_description[language.language_id] ? product_attribute.product_attribute_description[language.language_id].text)|e('html_attr') }}" placeholder="{{ entry_text }}" class="form-control"/>
                         </div>
                         {% endfor %}
@@ -1589,7 +1584,7 @@
                 {% for language in languages %}
                 <div class="dcx-sidebar-card__link-item">
                   <label class="dcx-sidebar-card__link-label">
-                    <span class="lang-code">{{ language.code|split('-')|first|upper }}</span>
+                    <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
                     {{ language.name }}
                   </label>
                   <input type="text" name="product_seo_url[{{ store.store_id }}][{{ language.language_id }}]" value="{% if product_seo_url[store.store_id][language.language_id] %}{{ product_seo_url[store.store_id][language.language_id] }}{% endif %}" placeholder="{{ entry_keyword }}" class="form-control" />
@@ -1698,8 +1693,8 @@
 	  html += '  </div>';
 	  html += '  <div class="dc-attr-row__values">';
     {% for language in languages %}
-	  html += '    <div class="dc-attr-row__value">';
-	  html += '      <span class="lang-code">{{ language.code|split('-')|first|upper }}</span> <span class="lang-name">{{ language.name }}</span>';
+	  html += '    <div class="dc-attr-row__value dc-lang-input">';
+	  html += '      <span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>';
 	  html += '      <input type="text" name="product_attribute[' + attribute_row + '][product_attribute_description][{{ language.language_id }}][text]" value="" placeholder="{{ entry_text }}" class="form-control"/>';
 	  html += '    </div>';
     {% endfor %}
@@ -1708,6 +1703,7 @@
 	  html += '</div>';
 
 	  $('#attributes-container').append(html);
+	  $('#attributes-container .dc-lang-input .lang-code').tooltip({container: 'body', html: true});
 	  lucide.createIcons();
 
 	  attributeautocomplete(attribute_row);
@@ -3582,8 +3578,7 @@
 	  pickTime: true
   });
 
-  $('#language a:first').tab('show');
-
+  
   var articlesVisible = false;
   $('#toggle-articles').on('click', function() {
     articlesVisible = !articlesVisible;

@@ -638,14 +638,10 @@
                     </button>
                   </div>
                   <div class="dc-theme-flex-grow">
-                    <ul class="nav nav-tabs dc-feature-tabs" role="tablist">
-                      {% for language in languages %}
-                      <li{% if loop.first %} class="active"{% endif %}><a href="#product-feature-{{ idx }}-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                      {% endfor %}
-                    </ul>
+                    
                     <div class="tab-content">
                       {% for language in languages %}
-                      <div class="tab-pane{% if loop.first %} active{% endif %}" id="product-feature-{{ idx }}-lang-{{ language.language_id }}">
+                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="product-feature-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="form-group dc-theme-feature-field">
                           <label class="control-label dc-feature-label">{{ entry_feature_title }}</label>
                           <input type="text" name="dockercart_theme_product_features[{{ idx }}][title][{{ language.language_id }}]" value="{{ feature.title[language.language_id]|default('') }}" class="form-control" />
@@ -689,14 +685,10 @@
                     </button>
                   </div>
                   <div class="dc-theme-flex-grow">
-                    <ul class="nav nav-tabs dc-feature-tabs" role="tablist">
-                      {% for language in languages %}
-                      <li{% if loop.first %} class="active"{% endif %}><a href="#category-feature-{{ idx }}-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                      {% endfor %}
-                    </ul>
+                    
                     <div class="tab-content">
                       {% for language in languages %}
-                      <div class="tab-pane{% if loop.first %} active{% endif %}" id="category-feature-{{ idx }}-lang-{{ language.language_id }}">
+                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="category-feature-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="form-group dc-theme-feature-field">
                           <label class="control-label dc-feature-label">{{ entry_feature_title }}</label>
                           <input type="text" name="dockercart_theme_category_features[{{ idx }}][title][{{ language.language_id }}]" value="{{ feature.title[language.language_id]|default('') }}" class="form-control" />
@@ -740,14 +732,10 @@
                     </button>
                   </div>
                   <div class="dc-theme-flex-grow">
-                    <ul class="nav nav-tabs dc-feature-tabs" role="tablist">
-                      {% for language in languages %}
-                      <li{% if loop.first %} class="active"{% endif %}><a href="#quickview-feature-{{ idx }}-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                      {% endfor %}
-                    </ul>
+                    
                     <div class="tab-content">
                       {% for language in languages %}
-                      <div class="tab-pane{% if loop.first %} active{% endif %}" id="quickview-feature-{{ idx }}-lang-{{ language.language_id }}">
+                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="quickview-feature-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="form-group dc-theme-feature-field">
                           <label class="control-label dc-feature-label">{{ entry_feature_title }}</label>
                           <input type="text" name="dockercart_theme_quickview_features[{{ idx }}][title][{{ language.language_id }}]" value="{{ feature.title[language.language_id]|default('') }}" class="form-control" />
@@ -791,14 +779,10 @@
                 <div class="dc-row-item dc-header-link-row" id="header-link-row-{{ idx }}">
                   <span class="dc-row-item__num">{{ idx + 1 }}</span>
                   <div class="dc-theme-flex-grow">
-                    <ul class="nav nav-tabs dc-feature-tabs" role="tablist">
-                      {% for language in languages %}
-                      <li{% if loop.first %} class="active"{% endif %}><a href="#header-link-{{ idx }}-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                      {% endfor %}
-                    </ul>
+                    
                     <div class="tab-content">
                       {% for language in languages %}
-                      <div class="tab-pane{% if loop.first %} active{% endif %}" id="header-link-{{ idx }}-lang-{{ language.language_id }}">
+                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="header-link-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="form-group dc-theme-feature-field">
                           <label class="control-label dc-feature-label">{{ entry_link_title }}</label>
                           <input type="text" name="dockercart_theme_header_links[{{ idx }}][title][{{ language.language_id }}]" value="{{ item.title[language.language_id]|default('') }}" class="form-control" />
@@ -835,14 +819,10 @@
                 <div class="dc-row-item dc-footer-link-row" id="footer-link-row-{{ idx }}">
                   <span class="dc-row-item__num">{{ idx + 1 }}</span>
                   <div class="dc-theme-flex-grow">
-                    <ul class="nav nav-tabs dc-feature-tabs" role="tablist">
-                      {% for language in languages %}
-                      <li{% if loop.first %} class="active"{% endif %}><a href="#footer-link-{{ idx }}-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                      {% endfor %}
-                    </ul>
+                    
                     <div class="tab-content">
                       {% for language in languages %}
-                      <div class="tab-pane{% if loop.first %} active{% endif %}" id="footer-link-{{ idx }}-lang-{{ language.language_id }}">
+                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="footer-link-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="form-group dc-theme-feature-field">
                           <label class="control-label dc-feature-label">{{ entry_link_title }}</label>
                           <input type="text" name="dockercart_theme_footer_links[{{ idx }}][title][{{ language.language_id }}]" value="{{ item.title[language.language_id]|default('') }}" class="form-control" />
@@ -982,14 +962,9 @@
     html += '</button>';
     html += '</div>';
     html += '<div class="dc-theme-flex-grow">';
-    html += '<ul class="nav nav-tabs dc-feature-tabs" role="tablist">';
-    {% for language in languages %}
-    html += '<li{% if loop.first %} class="active"{% endif %}><a href="#' + rowPrefix + '-' + rowIndex + '-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>';
-    {% endfor %}
-    html += '</ul>';
     html += '<div class="tab-content">';
     {% for language in languages %}
-    html += '<div class="tab-pane{% if loop.first %} active{% endif %}" id="' + rowPrefix + '-' + rowIndex + '-lang-{{ language.language_id }}">';
+    html += '<div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="' + rowPrefix + '-' + rowIndex + '-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
     html += '<div class="form-group dc-theme-feature-field">';
     html += '<label class="control-label dc-feature-label">{{ entry_feature_title|e('js') }}</label>';
     html += '<input type="text" name="' + fieldName + '[' + rowIndex + '][title][{{ language.language_id }}]" value="" class="form-control" />';
@@ -1017,14 +992,9 @@
     html += '<div class="dc-row-item dc-header-link-row" id="header-link-row-' + rowIndex + '">';
     html += '<span class="dc-row-item__num">' + (rowIndex + 1) + '</span>';
     html += '<div class="dc-theme-flex-grow">';
-    html += '<ul class="nav nav-tabs dc-feature-tabs" role="tablist">';
-    {% for language in languages %}
-    html += '<li{% if loop.first %} class="active"{% endif %}><a href="#header-link-' + rowIndex + '-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>';
-    {% endfor %}
-    html += '</ul>';
     html += '<div class="tab-content">';
     {% for language in languages %}
-    html += '<div class="tab-pane{% if loop.first %} active{% endif %}" id="header-link-' + rowIndex + '-lang-{{ language.language_id }}">';
+    html += '<div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="header-link-' + rowIndex + '-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
     html += '<div class="form-group dc-theme-feature-field">';
     html += '<label class="control-label dc-feature-label">{{ entry_link_title|e('js') }}</label>';
     html += '<input type="text" name="dockercart_theme_header_links[' + rowIndex + '][title][{{ language.language_id }}]" value="" class="form-control" />';
@@ -1047,14 +1017,9 @@
     html += '<div class="dc-row-item dc-footer-link-row" id="footer-link-row-' + rowIndex + '">';
     html += '<span class="dc-row-item__num">' + (rowIndex + 1) + '</span>';
     html += '<div class="dc-theme-flex-grow">';
-    html += '<ul class="nav nav-tabs dc-feature-tabs" role="tablist">';
-    {% for language in languages %}
-    html += '<li{% if loop.first %} class="active"{% endif %}><a href="#footer-link-' + rowIndex + '-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>';
-    {% endfor %}
-    html += '</ul>';
     html += '<div class="tab-content">';
     {% for language in languages %}
-    html += '<div class="tab-pane{% if loop.first %} active{% endif %}" id="footer-link-' + rowIndex + '-lang-{{ language.language_id }}">';
+    html += '<div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="footer-link-' + rowIndex + '-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
     html += '<div class="form-group dc-theme-feature-field">';
     html += '<label class="control-label dc-feature-label">{{ entry_link_title|e('js') }}</label>';
     html += '<input type="text" name="dockercart_theme_footer_links[' + rowIndex + '][title][{{ language.language_id }}]" value="" class="form-control" />';

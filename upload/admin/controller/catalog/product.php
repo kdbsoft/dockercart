@@ -2188,6 +2188,7 @@ class ControllerCatalogProduct extends Controller {
 			$product_images = array();
 		}
 
+		$data['text_all_languages'] = $this->language->get('text_all_languages');
 		$data['product_images_global'] = array();
 		$data['product_images_by_lang'] = array();
 

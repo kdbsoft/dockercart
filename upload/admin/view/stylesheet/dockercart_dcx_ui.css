@@ -1929,6 +1929,52 @@ div.dcx-field.required > .dcx-label:before {
 .dc-attr-row__value { display: flex; align-items: center; gap: 6px; }
 .dc-attr-row__value .lang-code { font-size: 10px; font-weight: 600; padding: 2px 5px; background: var(--dc-gray-100); border-radius: 3px; color: var(--dc-text-dark); flex: 0 0 auto; }
 .dc-attr-row__value .form-control { flex: 1; height: 32px; font-size: 13px; }
+/* Language tabs are gone: every pane stays visible and carries its own badges. */
+.dc-lang-pane.tab-pane { display: block !important; }
+.dc-lang-pane + .dc-lang-pane { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--dc-border); }
+.dc-lang-field-group { margin-bottom: 14px; }
+.dc-lang-field-group > .dcx-label, .dc-lang-field-group > label { display: block; margin-bottom: 6px; }
+.dc-lang-variant + .dc-lang-variant { margin-top: 6px; }
+.dc-lang-field-group .dc-lang-input + .dc-lang-input { margin-top: 6px; }
+/* TinyMCE fields keep language tabs: one editor is shown at a time. */
+.dc-lang-tiny-tabs { margin: 0 0 8px; }
+.dc-lang-tiny-tabs > li > a { padding: 4px 8px; font-size: 12px; }
+.dc-lang-tiny-tabs .lang-name { margin-left: 2px; }
+.dc-lang-tiny-pane .form-control { width: 100%; }
+.dc-lang-variant > .dcx-label:not(:has(input, textarea, select)),
+.dc-lang-variant > label:not(:has(input, textarea, select)) { display: none; }
+.dc-lang-inline { position: relative; display: flex; align-items: flex-start; gap: 6px; width: 100%; }
+.dc-lang-inline > :not(.lang-code) { flex: 1 1 auto; min-width: 0; }
+.dc-lang-inline > .lang-code { flex: 0 0 auto; font-size: 10px; font-weight: 600; padding: 2px 5px; background: var(--dc-gray-100); border-radius: 3px; color: var(--dc-text-dark); cursor: help; }
+/* Compact translation rows: the language code sits inside the input and the
+   full name is only shown in a tooltip on hover. */
+.dc-lang-input { position: relative; display: block; }
+.dc-lang-input .lang-code {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  cursor: help;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 5px;
+  background: var(--dc-gray-100);
+  border-radius: 3px;
+  color: var(--dc-text-dark);
+}
+.dc-lang-input .form-control { padding: 7px 12px 7px 42px; }
+.dc-opt-card__lang-row.dc-lang-input input.form-control { padding-top: 0; padding-bottom: 0; }
+/* A 34px input vertically centres its single 14px line, so its text starts 2px
+   lower than the top-aligned first line of a textarea with the same 7px padding.
+   Give the stacked translation textareas those 2px on both edges, otherwise the
+   textarea looks top-cropped next to the inputs it sits under. */
+.dc-lang-input textarea.form-control { padding-top: 9px; padding-bottom: 9px; }
+.dc-lang-input:has(textarea) .lang-code { top: 12px; transform: none; }
+/* Option value cards have their own compact 24px fields; outrank that rule. */
+.dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 34px; }
+body.single-language .dc-lang-input .form-control { padding-left: 12px; }
+body.single-language .dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 6px; }
 .btn-remove-attr, .dc-remove-route { color: #94a3b8; border: 1px solid var(--dc-border); font-size: 16px; text-decoration: none; padding: 4px; background-color: var(--dc-surface); border-radius: var(--dc-radius-sm); display: inline-flex; align-items: center; justify-content: center; transition: color var(--dc-transition-fast), background-color var(--dc-transition-fast), border-color var(--dc-transition-fast); }
 .btn-remove-attr:hover, .dc-remove-route:hover { color: #ef4444; background-color: var(--dc-danger-light); border-color: var(--dc-border); }
 .btn-remove-attr:focus-visible, .dc-remove-route:focus-visible { color: #ef4444; background-color: var(--dc-danger-light); border-color: var(--dc-border); outline: none; box-shadow: 0 0 0 2px var(--dc-primary-ring); }

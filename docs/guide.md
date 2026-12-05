@@ -758,7 +758,23 @@ find upload -type f -name "*.php" ! -path 'storage/vendor/*' -print0 | xargs -0 
   injected script `upload/catalog/view/javascript/dockercart_voice_search.js` via the
   `catalog/view/common/header/after` event. Toggle: admin → Search module → Autocomplete → "Enable Voice Search".
   Recognized phrase fills the input and fires an `input` event (autocomplete picks it up); no auto-submit.
-  Works in Chrome/Edge/Safari over HTTPS; hidden in unsupported browsers.
+  Works in Chrome/Edge/Safari over HTTPS; hidden in unsupported browsers
+
+### Admin language fields
+
+- Admin forms no longer switch languages with tabs: a field label is shown **once**, with its
+  language variants stacked under it (first three letters of the language name uppercased:
+  `ENG`, `УКР`, `РУС`; full name in a Bootstrap tooltip). The old panes are marked `dc-lang-pane` with `data-lang-code` /
+  `data-lang-name`; `upload/admin/view/javascript/dockercart_language_inline.js` badges each field,
+  groups variants by field name (language id masked) and handles rows added later via
+  `MutationObserver`. New per-language fields therefore need no tab markup and no per-form JS.
+- **TinyMCE fields are the exception:** rich-text fields (classic Description and the
+  `richtext` section fields of Advanced Description) keep compact language tabs
+  (`ENG English`, `УКР Українська`, …) with one editor visible at a time; the shared
+  Show/Hide classic-copy button still opens all translated classic fields at once.
+- Product media keeps its own tabs too: **All languages** plus one gallery per language, so
+  only one “Add image” button is visible at a time.
+- Page Builder / landing-page language tabs are a separate subsystem and are unchanged.
 
 ### Database Migrations
 
@@ -3276,13 +3292,16 @@ wrap into several lines inside its own column; only phones move it below.
 The hint depends on the active mode: classic mode explains what the section
 composer does, advanced mode explains that the classic copy is still used for
 search, card snippets and as a fallback. The toolbar sits **above the
-language tabs**, outside the editor, and
-the shared editor is moved into the active tab pane at runtime, so the
-composition and the translated copy are edited in one place. The classic
+language fields**, outside the editor. Language panes are shown all at once
+(no tab switcher); each field carries its own compact language code, and the
+shared editor stays in the first pane with localized section fields stacked
+under one label per field (TinyMCE fields use compact language tabs instead).
+The classic
 per-language `description` (`content` for blog posts) remains editable in both
-modes: in advanced mode it sits behind a plain **Show classic description** /
-**Hide classic description** button, the same Show/Hide pattern used by the
-optional blocks in the product form (hidden `dcx-field`). It keeps feeding
+modes: in advanced mode it sits behind a single shared **Show classic description** /
+**Hide classic description** button (one for all languages), the same Show/Hide
+pattern used by the optional blocks in the product form (hidden `dcx-field`).
+It keeps feeding
 Manticore and card/article snippets, is the public fallback while the mode is
 off, and seeds the first section when the mode is switched on with nothing
 composed yet. Blog validation accepts either classic content or at least one
@@ -3381,8 +3400,8 @@ The shared structure is
 column counts, row order and section order live there once. The description
 row of each language stores
 `{"s1":{"heading":"…","rows":[{"title":"…"}]}}`; adding a section or row makes
-it available in every language, while the translated fields are edited on the
-matching admin language tab.
+it available in every language, while the translated fields are edited in the
+matching language block of the admin form.
 
 `Dockercart\Description\Admin::state()` prepares the editor document and
 schema; `Admin::posted()` decodes the hidden JSON field after
@@ -3429,16 +3448,16 @@ and its Bootstrap-based styling is
 existing `common/filemanager` modal. Stored image paths stay relative to
 `upload/image/`; the forms pass `HTTP_CATALOG . 'image/'` as the editor's
 `image_base` so saved thumbnails render (absolute URLs are left untouched).
-The classic language tabs select both the
-ordinary translated fields and the language shown in the advanced fields:
-the single editor DOM node is moved into the newly active tab pane on
-`shown.bs.tab`. Switching tabs saves the current rich text and refreshes the
-existing controls/TinyMCE instances in place — section DOM and editor instances
-are not rebuilt, which keeps large descriptions responsive. In advanced mode
-the classic WYSIWYG is hidden behind the Show/Hide button but its textarea is
-still part of the form and is posted with it; in classic mode the button is
-not shown at all. There are no per-section language badges because the active
-tab already provides that context.
+The ordinary translated fields are all visible at once, each marked with its
+language code; the advanced editor renders each localized section field for
+all languages under one label, so the section copy is edited in one place
+without moving the editor DOM between tabs. Switching that selector saves the current rich text and refreshes the
+existing controls/TinyMCE instances in place — section DOM and editor
+instances are not rebuilt, which keeps large descriptions responsive. In
+advanced mode the classic WYSIWYG is hidden behind the Show/Hide button but
+its textarea is still part of the form and is posted with it; in classic mode
+the button is not shown at all. Rich-text fields use language tabs; other
+localized fields show the language code on every variant.
 
 No new routes or permission grants are needed: the editor is part of the same
 `catalog/product`, `catalog/category`, `catalog/manufacturer` and
@@ -3524,19 +3543,19 @@ Landing Page Builder protocol.
 Manual checks:
 
 1. Enable Advanced Description on a product with classic copy → the description
-   tab shows the converted text section; search/card snippets still use the
+   pane shows the converted text section; search/card snippets still use the
    classic copy.
 2. The six template cards are visible immediately, two per row. Apply each one
    (the grid then collapses into the **Templates** button in the bottom row),
-   add/remove/reorder sections and rows, pick images, switch admin language
-   tabs and save
+   add/remove/reorder sections and rows, pick images, fill the inline language
+   fields and save
    → the storefront shows the same composition. Applying to an empty
    description needs no confirmation; replacing existing sections does. The
-   **Show classic description** button reveals the ordinary Description field;
-   it can be edited and saved in either mode. The toolbar hint switches with
+   **Show classic description** button reveals all translated Description fields;
+   they can be edited and saved in either mode. The toolbar hint switches with
    the active mode.
-   Rich text and translated row fields change language without rebuilding the
-   section list; shared images and structure stay unchanged.
+   Rich text and translated row fields are edited inline for every language
+   without rebuilding the section list; shared images and structure stay unchanged.
 3. Leave a translated field empty → the storefront falls back to the default
    language; fill it → the translation wins.
 4. Switch the mode off → classic copy returns; switch it on again → sections

@@ -7,9 +7,9 @@
  * it for the ordinary entity-form POST. The server normalises it through
  * Dockercart\Description\Sections before anything is stored.
  *
- * The mode toolbar lives above the language tabs; the editor itself is
- * moved into the active tab pane, so the composition and the translated
- * classic copy are edited in the same place.
+ * The mode toolbar lives above the inline language fields; all language
+ * panes stay visible, so the editor remains in one place and every localized
+ * section field is rendered once per language under a single label.
  */
 (function () {
 	'use strict';
@@ -129,10 +129,22 @@
 
 		// Same pattern as the optional blocks in the product form: a plain
 		// Show/Hide button and an ordinary dcx-field that is toggled with it.
+		// The shared button lists all classic body ids in aria-controls.
+		function classicToggleFor(body) {
+			var toggles = document.querySelectorAll('[data-description-classic-toggle]');
+
+			for (var i = 0; i < toggles.length; i++) {
+				var ids = (toggles[i].getAttribute('aria-controls') || '').split(/\s+/);
+				if (ids.indexOf(body.id) !== -1) return toggles[i];
+			}
+
+			return null;
+		}
+
 		function setClassicCopy(body, open) {
 			body.style.display = open ? '' : 'none';
 
-			var toggle = document.querySelector('[data-description-classic-toggle][aria-controls="' + body.id + '"]');
+			var toggle = classicToggleFor(body);
 			if (!toggle) return;
 
 			var wrapper = toggle.closest('.dc-ad-classic-field');
@@ -161,7 +173,7 @@
 
 		function updateClassicCopy(advanced) {
 			document.querySelectorAll('[data-description-classic-body]').forEach(function (body) {
-				var toggle = document.querySelector('[data-description-classic-toggle][aria-controls="' + body.id + '"]');
+				var toggle = classicToggleFor(body);
 				var wrapper = toggle ? toggle.closest('.dc-ad-classic-field') : null;
 				if (wrapper) wrapper.hidden = !advanced;
 
@@ -173,8 +185,18 @@
 			var toggle = event.target.closest('[data-description-classic-toggle]');
 			if (!toggle) return;
 
-			var body = document.getElementById(toggle.getAttribute('aria-controls'));
-			if (body) setClassicCopy(body, body.style.display === 'none');
+			var ids = (toggle.getAttribute('aria-controls') || '').split(/\s+/).filter(Boolean);
+			if (!ids.length) return;
+
+			var open = ids.some(function(id) {
+				var body = document.getElementById(id);
+				return body && body.style.display === 'none';
+			});
+
+			ids.forEach(function(id) {
+				var body = document.getElementById(id);
+				if (body) setClassicCopy(body, open);
+			});
 		}
 
 		function ensureSectionShape(section) {
@@ -252,81 +274,134 @@
 			});
 		}
 
-		function fieldValue(field, section, row, rowIndex) {
+		function fieldValue(field, section, row, rowIndex, languageId) {
 			if (field.type === 'repeater') return '';
+			var lang = languageId == null ? activeLanguage : languageId;
 			if (row) {
-				return field.localized ? (row.content[activeLanguage] || {})[field.key] : row[field.key];
+				return field.localized ? (row.content[lang] || {})[field.key] : row[field.key];
 			}
-			return field.localized ? (section.content[activeLanguage] || {})[field.key] : section.settings[field.key];
+			return field.localized ? (section.content[lang] || {})[field.key] : section.settings[field.key];
 		}
 
-		function fieldPath(field, sectionIndex, row, rowIndex) {
+		function fieldPath(field, sectionIndex, row, rowIndex, languageId) {
+			var lang = languageId == null ? activeLanguage : languageId;
 			if (row) {
-				return 'sections.' + sectionIndex + '.rows.' + rowIndex + (field.localized ? '.content.' + activeLanguage : '') + '.' + field.key;
+				return 'sections.' + sectionIndex + '.rows.' + rowIndex + (field.localized ? '.content.' + lang : '') + '.' + field.key;
 			}
-			return 'sections.' + sectionIndex + (field.localized ? '.content.' + activeLanguage : '.settings') + '.' + field.key;
+			return 'sections.' + sectionIndex + (field.localized ? '.content.' + lang : '.settings') + '.' + field.key;
 		}
 
 		function inputId(sectionIndex, rowIndex, key) {
 			return 'dc-desc-' + sectionIndex + '-' + (rowIndex == null ? 's' : 'r' + rowIndex) + '-' + key;
 		}
 
-		function renderField(field, section, sectionIndex, row, rowIndex) {
-			var value = fieldValue(field, section, row, rowIndex);
-			var path = fieldPath(field, sectionIndex, row, rowIndex);
-			var id = inputId(sectionIndex, rowIndex, field.key);
-			var control = '';
-
+		function renderControl(field, value, path, id) {
 			if (field.type === 'select' && field.key === 'columns') {
-				control = '<div class="dc-ad-columns">';
+				var html = '<div class="dc-ad-columns">';
 
 				Object.keys(field.options || {}).forEach(function (option) {
 					var optionId = id + '-' + option;
-					control += '<label class="dc-ad-columns__option" for="' + esc(optionId) + '">' +
+					html += '<label class="dc-ad-columns__option" for="' + esc(optionId) + '">' +
 						'<input type="radio" id="' + esc(optionId) + '" name="' + esc(id) + '" class="dc-ad-columns__input" value="' + esc(option) + '" data-description-path="' + path + '"' + (String(value) === option ? ' checked' : '') + ' />' +
 						'<span class="dc-ad-columns__text">' + esc((field.options || {})[option]) + '</span></label>';
 				});
 
-				control += '</div>';
-				return '<fieldset class="dc-ad-field dc-ad-columns-field"><legend>' + esc(field.label || field.key) + '</legend>' + control + '</fieldset>';
+				return html + '</div>';
 			}
 
 			// Banner-style segmented control: native radios with Lucide icons
 			// instead of a select (left/right image position).
 			if (field.type === 'select' && field.ui === 'icons') {
-				control = '<div class="dc-ad-position-group">';
+				var html = '<div class="dc-ad-position-group">';
 
 				Object.keys(field.options || {}).forEach(function (option) {
 					var optionId = id + '-' + option;
 					var icon = (field.icons || {})[option] || 'align-start-vertical';
 
-					control += '<label class="dc-ad-position-group__option" for="' + esc(optionId) + '">' +
+					html += '<label class="dc-ad-position-group__option" for="' + esc(optionId) + '">' +
 						'<input type="radio" id="' + esc(optionId) + '" name="' + esc(id) + '" class="dc-ad-position-group__input" value="' + esc(option) + '" data-description-path="' + path + '"' + (String(value) === option ? ' checked' : '') + ' />' +
 						'<i data-lucide="' + esc(icon) + '" width="14" height="14" aria-hidden="true"></i>' +
 						'<span class="dc-ad-position-group__text">' + esc((field.options || {})[option]) + '</span></label>';
 				});
 
-				control += '</div>';
-				return '<fieldset class="dc-ad-field dc-ad-position-field"><legend>' + esc(field.label || field.key) + '</legend>' + control + '</fieldset>';
+				return html + '</div>';
 			}
 
 			if (field.type === 'select') {
-				control = '<select id="' + id + '" class="form-control" data-description-path="' + path + '">';
+				var control = '<select id="' + id + '" class="form-control" data-description-path="' + path + '">';
 				Object.keys(field.options || {}).forEach(function (option) {
 					control += '<option value="' + esc(option) + '"' + (String(value) === option ? ' selected' : '') + '>' + esc((field.options || {})[option]) + '</option>';
 				});
-				control += '</select>';
-			} else if (field.type === 'richtext') {
-				control = '<textarea id="' + id + '" class="form-control" rows="6" data-description-richtext data-description-path="' + path + '">' + esc(value || '') + '</textarea>';
-			} else if (field.type === 'textarea') {
-				control = '<textarea id="' + id + '" class="form-control" rows="3" data-description-path="' + path + '">' + esc(value || '') + '</textarea>';
-			} else if (field.type === 'image') {
-				control = renderImage(value || '', path, id);
-			} else {
-				control = '<input type="text" id="' + id + '" class="form-control" value="' + esc(value || '') + '" data-description-path="' + path + '" />';
+				return control + '</select>';
 			}
 
-			return '<div class="dc-ad-field"><label for="' + id + '">' + esc(field.label || field.key) + '</label>' + control + '</div>';
+			if (field.type === 'richtext') {
+				return '<textarea id="' + id + '" class="form-control" rows="6" data-description-richtext data-description-path="' + path + '">' + esc(value || '') + '</textarea>';
+			}
+
+			if (field.type === 'textarea') {
+				return '<textarea id="' + id + '" class="form-control" rows="3" data-description-path="' + path + '">' + esc(value || '') + '</textarea>';
+			}
+
+			if (field.type === 'image') {
+				return renderImage(value || '', path, id);
+			}
+
+			return '<input type="text" id="' + id + '" class="form-control" value="' + esc(value || '') + '" data-description-path="' + path + '" />';
+		}
+
+		function renderField(field, section, sectionIndex, row, rowIndex) {
+			var id = inputId(sectionIndex, rowIndex, field.key);
+			var label = esc(field.label || field.key);
+			var columns = field.type === 'select' && field.key === 'columns';
+			var icons = field.type === 'select' && field.ui === 'icons';
+			var groupClass = 'dc-ad-field' + (columns ? ' dc-ad-columns-field' : '') + (icons ? ' dc-ad-position-field' : '');
+
+			function control(languageId) {
+				var value = fieldValue(field, section, row, rowIndex, languageId);
+				var path = fieldPath(field, sectionIndex, row, rowIndex, languageId);
+				var controlId = languageId == null ? id : id + '-' + languageId;
+
+				return renderControl(field, value, path, controlId);
+			}
+
+			if (!field.localized) {
+				var html = control(null);
+
+				return columns || icons
+					? '<fieldset class="' + groupClass + '"><legend>' + label + '</legend>' + html + '</fieldset>'
+					: '<div class="' + groupClass + '"><label for="' + id + '">' + label + '</label>' + html + '</div>';
+			}
+
+			var group = '<div class="' + groupClass + ' dc-lang-field-group"><label>' + label + '</label>';
+
+			if (field.type === 'richtext') {
+				// TinyMCE keeps one editor per language; tabs read better than three
+				// stacked toolbars and avoid stale iframe sizes on hidden panes.
+				var tabs = '<ul class="nav nav-tabs dc-lang-tiny-tabs">';
+				var panes = '<div class="tab-content">';
+
+				languages.forEach(function (language, index) {
+					var code = String(language.name || '').slice(0, 3).toUpperCase();
+					var paneId = id + '-lang-' + language.id;
+					var active = index === 0 ? ' active' : '';
+
+					tabs += '<li class="' + (index === 0 ? 'active' : '') + '"><a href="#' + paneId + '" data-toggle="tab">'
+						+ '<span class="lang-code">' + esc(code) + '</span> <span class="lang-name">' + esc(language.name || '') + '</span></a></li>';
+					panes += '<div class="tab-pane dc-lang-tiny-pane' + active + '" id="' + paneId + '">' + control(language.id) + '</div>';
+				});
+
+				return group + tabs + '</ul>' + panes + '</div></div>';
+			}
+
+			languages.forEach(function (language) {
+				var code = String(language.name || '').slice(0, 3).toUpperCase();
+				group += '<div class="dc-lang-input">'
+					+ '<span class="lang-code" data-toggle="tooltip" title="' + esc(language.name || '') + '">' + esc(code) + '</span>'
+					+ control(language.id) + '</div>';
+			});
+
+			return group + '</div>';
 		}
 
 		function renderImage(value, path, id) {
@@ -779,6 +854,13 @@
 
 		if (window.jQuery) {
 			jQuery(document).on('shown.bs.tab', onLanguageTabShown);
+			jQuery(document).on('shown.bs.tab', 'a[data-toggle="tab"]', function (event) {
+				var pane = document.querySelector(event.target.getAttribute('href'));
+				var textarea = pane && pane.querySelector('textarea[data-description-richtext]');
+				var editor = textarea && window.tinymce && tinymce.get(textarea.id);
+
+				if (editor && editor.initialized) editor.resize();
+			});
 		} else {
 			document.addEventListener('shown.bs.tab', onLanguageTabShown);
 		}

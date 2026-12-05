@@ -494,13 +494,13 @@ return [
 			Assert::contains("include 'common/description_editor.twig'", $form, $entity . ' embeds the editor');
 
 			$mode_position = strpos($form, "include 'common/description_mode.twig'");
-			$tabs_position = strpos($form, '<ul class="nav nav-tabs" id="language">');
 			$content_position = strpos($form, '<div class="tab-content">');
+			$pane_position = strpos($form, 'class="dc-lang-pane tab-pane"');
 			$editor_position = strpos($form, "include 'common/description_editor.twig'");
-			Assert::true($mode_position !== false && $tabs_position !== false && $content_position !== false
-				&& $editor_position !== false && $mode_position < $tabs_position && $tabs_position < $content_position
-				&& $content_position < $editor_position,
-				$entity . ' puts the mode toolbar above the tabs and the editor inside the active tab pane');
+			Assert::true($mode_position !== false && $content_position !== false && $pane_position !== false
+				&& $editor_position !== false && $mode_position < $content_position && $content_position < $pane_position
+				&& $pane_position < $editor_position,
+				$entity . ' puts the mode toolbar above the language panes and the editor inside the first one');
 			Assert::contains('data-description-slot', $form, $entity . ' has a slot for the active language');
 			Assert::contains('data-description-classic-toggle', $form, $entity . ' keeps the classic copy behind a Show/Hide button');
 			Assert::contains('data-description-classic-toggle-text', $form, $entity . ' uses Show/Hide wording, not a field label');
@@ -515,10 +515,21 @@ return [
 		$mode = (string)file_get_contents(REPO_ROOT . '/upload/admin/view/template/common/description_mode.twig');
 
 		Assert::contains("jQuery(document).on('shown.bs.tab'", $editor, 'Bootstrap 3 custom tab events must be received through jQuery');
-		Assert::contains('function placeEditorInActivePane', $editor, 'the editor follows the active language tab');
+		Assert::contains('function placeEditorInActivePane', $editor, 'the editor falls back to its own pane when no tab is active');
 		Assert::contains('placeEditorInActivePane();', $editor, 'the editor is moved on init and on tab change');
+		Assert::contains('if (!field.localized)', $editor, 'localized and shared fields are rendered differently');
+		Assert::contains('languages.forEach(function (language)', $editor, 'every localized field is rendered for every language');
+		Assert::contains('dc-lang-field-group', $editor, 'localized fields share one label');
+		Assert::contains('\'<span class="lang-code" data-toggle="tooltip" title="\' + esc(language.name || \'\')', $editor, 'variants carry a compact language badge');
+		Assert::contains("'.content.' + lang", $editor, 'each variant writes to its own language path');
+		Assert::contains("if (field.type === 'richtext')", $editor, 'TinyMCE fields keep language tabs');
+		Assert::contains('dc-lang-tiny-tabs', $editor, 'one tab per language');
+		Assert::contains('dc-lang-tiny-pane', $editor, 'one TinyMCE pane per language');
+		Assert::contains('editor.resize()', $editor, 'hidden editors resize when their tab opens');
 		Assert::contains('function setClassicCopy', $editor, 'the classic field is toggled with the native Show/Hide pattern');
 		Assert::contains('function onClassicToggleClick', $editor, 'the Show/Hide button flips its own language field');
+		Assert::contains('function classicToggleFor', $editor, 'one shared button can control every language body');
+		Assert::contains("getAttribute('aria-controls') || '').split(/\\s+/)", $editor, 'aria-controls may list several classic bodies');
 		Assert::contains('document.addEventListener(\'click\', onClassicToggleClick)', $editor, 'the toggle works outside the editor root');
 		Assert::contains('toggle-left', $editor, 'the closed control uses the product-form toggle icon');
 		Assert::contains('button_show_classic_description', $editor, 'the button uses translated Show/Hide labels');
@@ -576,7 +587,7 @@ return [
 		Assert::notContains('layout-template', $partial, 'template cards do not render the layout-template icon');
 		Assert::same(1, substr_count($partial, 'class="dc-ad-templates__grid"'), 'one template grid is rendered');
 		Assert::contains('data-description-template-cards', $partial, 'template cards have a dedicated mount point');
-		Assert::notContains('dc-ad-section__language', $editor, 'the shared language tabs replace repetitive per-section badges');
+		Assert::notContains('dc-ad-section__language', $editor, 'the shared language selector replaces repetitive per-section badges');
 		Assert::contains('function renderSectionPreview', $editor, 'template cards render structural previews');
 		Assert::contains('renderPresetPreview(preset)', $editor, 'template previews derive from the preset document');
 		Assert::contains('function buildTemplates', $editor, 'the template grid is built directly');

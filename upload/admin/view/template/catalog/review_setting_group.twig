@@ -46,8 +46,8 @@
                   <div class="dcx-field">
                     <label class="dcx-label">{{ entry_group_name }}</label>
                     {% for language in languages %}
-                    <div class="dc-attr-row__value">
-                      <span class="lang-code">{{ language.code|split('-')|first|upper }}</span> <span class="lang-name">{{ language.name }}</span>
+                    <div class="dc-attr-row__value dc-lang-input">
+                      <span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
                       <input type="text" name="group_name[{{ language.language_id }}]" value="{{ group_names[language.language_id] }}" placeholder="{{ entry_group_name }}" class="form-control" />
                     </div>
                     {% endfor %}
@@ -100,14 +100,10 @@
                           <label class="dcx-checkbox-label" style="display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap;"><input type="checkbox" name="criteria_required[{{ cidx }}]" value="1" {% if row.is_required %}checked="checked"{% endif %} /> {{ column_required }}</label>
                         </div>
                       </div>
-                      <ul class="nav nav-tabs">
-                        {% for language in languages %}
-                        <li><a href="#criteria-{{ cidx }}-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                        {% endfor %}
-                      </ul>
+                      
                       <div class="tab-content dc-criteria-card__tabs">
                         {% for language in languages %}
-                        <div class="tab-pane" id="criteria-{{ cidx }}-{{ language.language_id }}">
+                        <div class="dc-lang-pane tab-pane" id="criteria-{{ cidx }}-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                           <div class="dcx-field">
                             <label class="dcx-label">{{ entry_criteria_name }}</label>
                             <input type="text" name="criteria_name[{{ cidx }}][{{ language.language_id }}]" value="{{ row.names[language.language_id].name }}" placeholder="{{ entry_criteria_name }}" class="form-control" />
@@ -156,14 +152,9 @@ function addCriteria() {
 	html += '        </select></div>';
 	html += '      <div class="dc-criteria-card__required"><label class="dcx-checkbox-label" style="display:flex; align-items:center; gap:6px; font-size:12px; white-space:nowrap;"><input type="checkbox" name="criteria_required[' + criteria_row + ']" value="1" /> {{ column_required }}</label></div>';
 	html += '    </div>';
-	html += '    <ul class="nav nav-tabs">';
-	{% for language in languages %}
-	html += '      <li><a href="#criteria-' + criteria_row + '-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>';
-	{% endfor %}
-	html += '    </ul>';
 	html += '    <div class="tab-content dc-criteria-card__tabs">';
 	{% for language in languages %}
-	html += '      <div class="tab-pane" id="criteria-' + criteria_row + '-{{ language.language_id }}">';
+	html += '      <div class="dc-lang-pane tab-pane" id="criteria-' + criteria_row + '-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
 	html += '        <div class="dcx-field"><label class="dcx-label">{{ entry_criteria_name }}</label>';
 	html += '          <input type="text" name="criteria_name[' + criteria_row + '][{{ language.language_id }}]" placeholder="{{ entry_criteria_name }}" class="form-control" /></div>';
 	html += '        <div class="dcx-field" style="margin-top:8px;"><label class="dcx-label">{{ entry_criteria_help }}</label>';
@@ -175,7 +166,6 @@ function addCriteria() {
 	html += '</div>';
 
 	$('#criteria-list').append(html);
-	$('#criteria-row' + criteria_row + ' .nav-tabs a:first').tab('show');
 	$('.criteria-empty-hint').hide();
 	lucide.createIcons();
 	criteria_row++;
@@ -188,7 +178,6 @@ $(document).on('click', '.btn-remove-criteria', function() {
 $(function() {
 	$('#button-add-criteria').on('click', addCriteria);
 	$('#criteria-list .dc-criteria-card').each(function() {
-		$(this).find('.nav-tabs a:first').tab('show');
 	});
 });
 //--></script>

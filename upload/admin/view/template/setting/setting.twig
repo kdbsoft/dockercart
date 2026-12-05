@@ -56,15 +56,10 @@
                 </ul>
                 <div class="tab-content">
                   <div class="tab-pane active" id="tab-store">
-                    <div class="dc-lang-frame">
-                    <ul class="nav nav-tabs" id="language">
-                      {% for language in languages %}
-                      <li><a href="#language-store{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                      {% endfor %}
-                    </ul>
+                                        
                     <div class="tab-content">
                       {% for language in languages %}
-                      <div class="tab-pane" id="language-store{{ language.language_id }}">
+                      <div class="dc-lang-pane tab-pane" id="language-store{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="dcx-fields">
                           <div class="dcx-field required">
                             <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }}</label>
@@ -126,7 +121,7 @@
                       </div>
                       {% endfor %}
                     </div>
-                    </div>
+                    
                     <hr>
                     <div class="dcx-fields">
                       <div class="dcx-fields dcx-fields--row">
@@ -1074,15 +1069,10 @@
                     </div>
                     <div class="dcx-section">
                       <div class="dcx-section-header"><h4><i data-lucide="building-2" width="16" height="16"></i> {{ text_invoice_seller }}</h4></div>
-                        <div class="dc-lang-frame">
-                        <ul class="nav nav-tabs" id="language-invoice">
-                          {% for language in languages %}
-                          <li><a href="#language-invoice{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                          {% endfor %}
-                        </ul>
+                                                
                         <div class="tab-content">
                           {% for language in languages %}
-                          <div class="tab-pane" id="language-invoice{{ language.language_id }}">
+                          <div class="dc-lang-pane tab-pane" id="language-invoice{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                             <div class="dcx-fields">
                               <div class="dcx-field required">
                                 <label class="dcx-label" for="input-seller-name{{ language.language_id }}">{{ entry_seller_name }}</label>
@@ -1096,7 +1086,7 @@
                           </div>
                           {% endfor %}
                         </div>
-                        </div>
+                        
                         <div class="dcx-fields" style="margin-top: 15px;">
                           <div class="dcx-field">
                             <label class="dcx-label" for="input-seller-email">{{ entry_seller_email }}</label>
@@ -1274,8 +1264,6 @@ $('select[name=\'config_country_id\']').on('change', function() {
 $('select[name=\'config_country_id\']').trigger('change');
 //--></script>
 <script type="text/javascript"><!--
-$('#language a:first').tab('show');
-$('#language-invoice a:first').tab('show');
 
 function toggleMetaTitleFromName(languageId) {
 	var checkbox = $('#input-meta-title-from-name' + languageId);

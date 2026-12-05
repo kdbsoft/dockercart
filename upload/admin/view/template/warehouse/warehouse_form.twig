@@ -50,8 +50,8 @@
 									<div class="dcx-field required">
 										<label class="dcx-label">{{ entry_name }}</label>
 										{% for language in languages %}
-										<div class="dc-attr-row__value">
-											<span class="lang-code">{{ language.code|split('-')|first|upper }}</span> <span class="lang-name">{{ language.name }}</span>
+										<div class="dc-attr-row__value dc-lang-input">
+											<span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
 											<input type="text" name="warehouse_description[{{ language.language_id }}][name]" value="{{ warehouse_description[language.language_id].name }}" placeholder="{{ entry_name }}" id="input-name{{ language.language_id }}" class="form-control{% if error_name[language.language_id] %} is-invalid{% endif %}" />
 										</div>
 										{% if error_name[language.language_id] %}
@@ -89,15 +89,10 @@
 							</div>
 							<div class="dcx-panel-body">
 								<div class="dcx-fields">
-									<div class="dc-lang-frame">
-									<ul class="nav nav-tabs" id="language-address">
-										{% for language in languages %}
-										<li{% if loop.first %} class="active"{% endif %}><a href="#language-address{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-										{% endfor %}
-									</ul>
+																		
 									<div class="tab-content">
 										{% for language in languages %}
-										<div class="tab-pane{% if loop.first %} active{% endif %}" id="language-address{{ language.language_id }}">
+										<div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="language-address{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
 											<div class="dcx-fields">
 												<div class="dcx-field">
 													<label class="dcx-label" for="input-city{{ language.language_id }}">{{ entry_city }}</label>
@@ -115,7 +110,7 @@
 										</div>
 										{% endfor %}
 									</div>
-									</div>
+									
 									<div class="dcx-field">
 										<label class="dcx-label" for="input-postcode">{{ entry_postcode }}</label>
 										<input type="text" name="postcode" id="input-postcode" value="{{ postcode }}" class="form-control" style="max-width:160px;" />
@@ -236,8 +231,8 @@
 										</div>
 										<div class="dcx-holiday-card__names">
 											{% for language in languages %}
-											<div class="dc-attr-row__value">
-												<span class="lang-code">{{ language.code|split('-')|first|upper }}</span> <span class="lang-name">{{ language.name }}</span>
+											<div class="dc-attr-row__value dc-lang-input">
+												<span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
 												<input type="text" name="holiday[{{ loop.parent.loop.index0 }}][description][{{ language.language_id }}][name]" value="{{ holiday.description[language.language_id].name }}" placeholder="{{ entry_holiday_name }}" class="form-control" />
 											</div>
 											{% endfor %}
@@ -440,12 +435,12 @@ function buildHolidayCard(idx, date, isOpen, descriptions) {
 	var checked = isOpen ? ' checked="checked"' : '';
 	var names = '';
 	$.each(dcLanguages, function(i, lang) {
-		var code = lang.code.split('-')[0].toUpperCase();
-		var lname = $('<div/>').text(lang.name || '').html();
+		var code = String(lang.name || '').slice(0, 3).toUpperCase();
+		var lname = $('<div/>').text(lang.name || '').html().replace(/"/g, '&quot;');
 		var val = (descriptions[lang.language_id] && descriptions[lang.language_id].name) ? descriptions[lang.language_id].name : '';
 		val = $('<div/>').text(val).html();
-		names += '<div class="dc-attr-row__value">'
-			+ '<span class="lang-code">' + code + '</span><span class="lang-name">' + lname + '</span>'
+		names += '<div class="dc-attr-row__value dc-lang-input">'
+			+ '<span class="lang-code" data-toggle="tooltip" title="' + lname + '">' + code + '</span>'
 			+ '<input type="text" name="holiday[' + idx + '][description][' + lang.language_id + '][name]" value="' + val + '" placeholder="{{ entry_holiday_name }}" class="form-control" />'
 			+ '</div>';
 	});
@@ -458,6 +453,11 @@ function buildHolidayCard(idx, date, isOpen, descriptions) {
 		+ '</div>'
 		+ '<div class="dcx-holiday-card__names">' + names + '</div>'
 		+ '</div>';
+}
+
+// Tooltips of dynamically added language codes (common.js only binds on ready/ajaxStop).
+function initHolidayTooltips() {
+	$('.holiday-rows [data-toggle="tooltip"]').tooltip({container: 'body', html: true});
 }
 
 function renumberHolidays() {
@@ -477,6 +477,7 @@ $('#btn-add-holiday').on('click', function() {
 	var $card = $(buildHolidayCard(idx, '', false, {}));
 	$('.holiday-rows').append($card);
 	renumberHolidays();
+	initHolidayTooltips();
 	lucide.createIcons();
 });
 
@@ -499,11 +500,11 @@ $('#btn-copy-shared').on('click', function() {
 				idx++;
 			});
 			renumberHolidays();
+			initHolidayTooltips();
 			lucide.createIcons();
 		}
 	});
 });
 
-$('#language-address a:first').tab('show');
 //--></script>
 {{ footer }}

@@ -1,11 +1,10 @@
 {#
 	Advanced Description: lightweight section editor embedded in the classic
 	product/category/manufacturer form. The mode switcher is a separate
-	partial above the language tabs (dc-opts-toolbar); this block is moved by
-	the browser module into the active language tab pane, so the composition
-	and the translated classic copy are edited in one place. Structure is
-	shared by all languages; the active Bootstrap language tab selects which
-	translated fields are shown. The whole editor document is posted as one
+	partial above the language fields (dc-opts-toolbar). All language panes
+	are visible at once and each field carries its own language code; this
+	block stays in the first pane and renders localized section fields for
+	every language under one label. Structure is shared by all languages. The whole editor document is posted as one
 	hidden JSON field and normalised by Dockercart\Description\Admin /
 	Sections before anything is stored.
 #}

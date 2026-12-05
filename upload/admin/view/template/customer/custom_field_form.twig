@@ -47,14 +47,10 @@
               </div>
             </div>
             <div class="dcx-panel-body">
-              <ul class="nav nav-tabs" id="language">
-                {% for language in languages %}
-                <li><a href="#language{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                {% endfor %}
-              </ul>
+              
               <div class="tab-content">
                 {% for language in languages %}
-                <div class="tab-pane" id="language{{ language.language_id }}">
+                <div class="dc-lang-pane tab-pane" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                   <div class="dcx-fields">
                     <div class="dcx-field required">
                       <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }}</label>
@@ -180,7 +176,7 @@
                     </span>
                     <span class="custom-field-value-entry__title">
                       {% for language in languages %}
-                      <span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ custom_field_value.custom_field_value_description[language.language_id] ? custom_field_value.custom_field_value_description[language.language_id].name : '' }}{% if not loop.last %} {% endif %}
+                      <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span> {{ custom_field_value.custom_field_value_description[language.language_id] ? custom_field_value.custom_field_value_description[language.language_id].name : '' }}{% if not loop.last %} {% endif %}
                       {% endfor %}
                     </span>
                     <div class="custom-field-value-entry__actions">
@@ -193,7 +189,7 @@
                     {% for language in languages %}
                     <div class="custom-field-value-entry__field">
                       <label class="custom-field-value-entry__label">
-                        <span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}
+                        <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span> {{ language.name }}
                       </label>
                       <input type="text" name="custom_field_value[{{ custom_field_value_row }}][custom_field_value_description][{{ language.language_id }}][name]" value="{{ custom_field_value.custom_field_value_description[language.language_id] ? custom_field_value.custom_field_value_description[language.language_id].name }}" placeholder="{{ entry_custom_value }}" class="form-control" />
                       {% if error_custom_field_value[custom_field_value_row][language.language_id] %}
@@ -268,7 +264,6 @@
     </form>
   </div>
   <script type="text/javascript"><!--
-$('#language a:first').tab('show');
 
 $('select[name=\'type\']').on('change', function() {
   if (this.value == 'select' || this.value == 'radio' || this.value == 'checkbox') {
@@ -316,7 +311,7 @@ function addCustomFieldValue() {
   html += '    <input type="hidden" name="custom_field_value[' + custom_field_value_row + '][custom_field_value_id]" value="" />';
   {% for language in languages %}
   html += '    <div class="custom-field-value-entry__field">';
-  html += '      <label class="custom-field-value-entry__label"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</label>';
+  html += '      <label class="custom-field-value-entry__label"><span class="lang-code">{{ language.name|upper|slice(0,3) }}</span> {{ language.name }}</label>';
   html += '      <input type="text" name="custom_field_value[' + custom_field_value_row + '][custom_field_value_description][{{ language.language_id }}][name]" value="" placeholder="{{ entry_custom_value }}" class="form-control" />';
   html += '    </div>';
   {% endfor %}

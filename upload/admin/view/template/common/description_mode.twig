@@ -1,9 +1,9 @@
 {#
 	Advanced Description: mode switcher shared by the product, category and
-	manufacturer forms. It sits above the language tabs exactly like the
+	manufacturer forms. It sits above the language fields exactly like the
 	information/blog Page Builder toolbar; the flat 0/1 flag is posted with
-	the ordinary entity form. The editor itself lives inside the active
-	language tab pane (see common/description_editor.twig).
+	the ordinary entity form. All language panes are visible at once and the
+	editor renders localized section fields for every language (see common/description_editor.twig).
 #}
 <div class="dc-opts-toolbar dc-ad-mode-selector" data-description-mode-root>
 	<span data-description-mode-label class="label {% if use_advanced_description %}label-primary{% else %}label-default{% endif %}">

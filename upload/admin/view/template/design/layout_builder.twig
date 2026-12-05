@@ -228,7 +228,7 @@ tailwind.config = { theme: { extend: { colors: {
 	<div class="px-3 py-3 border-b border-gray-100 space-y-2">
 		{% for language in languages %}
 		<div class="layout-name-row flex items-center gap-2">
-			<label class="text-xs text-gray-400 shrink-0">{{ language.code|split('-')|first|upper }}</label>
+			<label class="text-xs text-gray-400 shrink-0">{{ language.name|upper|slice(0,3) }}</label>
 			<input type="text" class="flex-1 min-w-0 lb-input"
 				data-language-id="{{ language.language_id }}"
 				value="{{ attribute(layout_descriptions, language.language_id).name ?? '' }}">

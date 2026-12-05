@@ -202,14 +202,10 @@
             <div class="dcx-panel-body">
               <div class="dcx-fields">
                 <div class="dcx-field">
-                  <ul class="nav nav-tabs" role="tablist">
-                    {% for language in languages %}
-                    <li{% if loop.first %} class="active"{% endif %}><a href="#section-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                    {% endfor %}
-                  </ul>
+                  
                   <div class="tab-content">
                     {% for language in languages %}
-                    <div class="tab-pane{% if loop.first %} active{% endif %}" id="section-lang-{{ language.language_id }}">
+                    <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="section-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                       <div class="dcx-fields">
                         <div class="dcx-field">
                           <label class="dcx-label">{{ entry_section_title }}</label>
@@ -260,14 +256,10 @@
                     <button type="button" onclick="$('#feature-row-{{ feature_row }}').remove();" class="btn btn-danger btn--icon dc-features-card__remove" title="{{ button_remove }}"><i data-lucide="trash-2" width="14" height="14"></i></button>
                   </div>
                   <div class="dc-features-card__body">
-                    <ul class="nav nav-tabs" role="tablist">
-                      {% for language in languages %}
-                      <li{% if loop.first %} class="active"{% endif %}><a href="#feature-{{ feature_row }}-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                      {% endfor %}
-                    </ul>
+                    
                     <div class="tab-content">
                       {% for language in languages %}
-                      <div class="tab-pane{% if loop.first %} active{% endif %}" id="feature-{{ feature_row }}-lang-{{ language.language_id }}">
+                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="feature-{{ feature_row }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="dcx-fields">
                           <div class="dcx-field">
                             <label class="dcx-label">{{ entry_title }}</label>
@@ -312,7 +304,7 @@
                   {% for language in languages %}
                   <div class="dcx-sidebar-card__link-item">
                     <label class="dcx-sidebar-card__link-label">
-                      <span class="lang-code">{{ language.code|split('-')|first|upper }}</span>
+                      <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
                       {{ language.name }}
                     </label>
                     <input type="text" name="name_translation[{{ language.language_id }}]" value="{{ name_translation[language.language_id] }}" placeholder="{{ entry_name }}" class="form-control" />
@@ -462,14 +454,9 @@ $('#button-add-feature').on('click', function() {
   html += '    <button type="button" onclick="$(\'#feature-row-' + feature_row + '\').remove();" class="btn btn-danger btn--icon dc-features-card__remove" title="{{ button_remove }}"><i data-lucide="trash-2" width="14" height="14"></i></button>';
   html += '  </div>';
   html += '  <div class="dc-features-card__body">';
-  html += '    <ul class="nav nav-tabs" role="tablist">';
-  {% for language in languages %}
-  html += '      <li{% if loop.first %} class="active"{% endif %}><a href="#feature-' + feature_row + '-lang-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>';
-  {% endfor %}
-  html += '    </ul>';
   html += '    <div class="tab-content">';
   {% for language in languages %}
-  html += '      <div class="tab-pane{% if loop.first %} active{% endif %}" id="feature-' + feature_row + '-lang-{{ language.language_id }}">';
+  html += '      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="feature-' + feature_row + '-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
   html += '        <div class="dcx-fields">';
   html += '          <div class="dcx-field">';
   html += '            <label class="dcx-label">{{ entry_title }}</label>';

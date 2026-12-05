@@ -50,15 +50,10 @@
         </div>
         <div class="dcx-panel-body">
           {% include 'common/description_mode.twig' %}
-          <div class="dc-lang-frame">
-          <ul class="nav nav-tabs" id="language">
-            {% for language in languages %}
-            <li><a href="#language{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-            {% endfor %}
-          </ul>
+                    
           <div class="tab-content">
             {% for language in languages %}
-            <div class="tab-pane" id="language{{ language.language_id }}">
+            <div class="dc-lang-pane tab-pane" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
               <div class="dcx-fields">
               <div class="dcx-field required">
                 <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }}</label>
@@ -99,7 +94,7 @@
             </div>
             {% endfor %}
           </div>
-          </div>
+          
         </div>
       </div>
       <div class="dcx-panel" style="margin-top: 16px;">
@@ -266,7 +261,7 @@
                 {% for language in languages %}
                 <div class="dcx-sidebar-card__link-item">
                   <label class="dcx-sidebar-card__link-label">
-                    <span class="lang-code">{{ language.code|split('-')|first|upper }}</span>
+                    <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
                     {{ language.name }}
                   </label>
                   <input type="text" name="category_seo_url[{{ store.store_id }}][{{ language.language_id }}]" value="{% if category_seo_url[store.store_id][language.language_id] %}{{ category_seo_url[store.store_id][language.language_id] }}{% endif %}" placeholder="{{ entry_keyword }}" class="form-control" />
@@ -341,7 +336,6 @@
 </div>
 
   <script type="text/javascript"><!--
-$('#language a:first').tab('show');
 $('[data-toggle="tooltip"]').tooltip();
 
 var relatedCategoryTreeInstance = null;

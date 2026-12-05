@@ -129,21 +129,12 @@
         </div>
         <div class="dcx-panel-body">
 
-              <div class="dc-lang-frame">
-              <ul class="nav nav-tabs" id="language">
-            {% for language in languages %}
-            <li {% if loop.first %}class="active"{% endif %}>
-              <a href="#language{{ language.language_id }}" data-toggle="tab">
-                <span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}
-              </a>
-            </li>
-            {% endfor %}
-              </ul>
+                            
 
               <div class="tab-content">
             {% set image_row = 0 %}
             {% for language in languages %}
-            <div class="tab-pane {% if loop.first %}active{% endif %}" id="language{{ language.language_id }}">
+            <div class="dc-lang-pane tab-pane {% if loop.first %}active{% endif %}" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
 
               <div id="slide-list-{{ language.language_id }}">
                 {% if banner_images[language.language_id] %}
@@ -292,7 +283,7 @@
             </div>
             {% endfor %}
               </div>
-              </div>
+              
 
         </div>{# /dcx-panel-body #}
       </div>{# /dcx-panel #}
@@ -319,7 +310,7 @@
                 {% for language in languages %}
                 <div class="dcx-sidebar-card__link-item">
                   <label class="dcx-sidebar-card__link-label">
-                    <span class="lang-code">{{ language.code|split('-')|first|upper }}</span>
+                    <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
                     {{ language.name }}
                   </label>
                   <input type="text" name="banner_description[{{ language.language_id }}][name]" value="{{ banner_descriptions[language.language_id].name ?? '' }}" placeholder="{{ entry_name }}" class="form-control" />
@@ -839,7 +830,6 @@ $(document).ready(function() {
 
     changeSlideLanguage(_dragCard, targetLangId);
 
-    $(this).tab('show');
 
     renumberSlides(_dragSrcLangId);
     renumberSlides(targetLangId);
@@ -872,8 +862,7 @@ $(document).ready(function() {
     });
   });
 
-  $('#language a:first').tab('show');
-
+  
 });
 </script>
 

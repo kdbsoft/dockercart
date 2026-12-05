@@ -65,15 +65,10 @@
               <div><div class="dcx-panel-title">{{ text_multilingual_settings }}</div></div>
             </div>
             <div class="dcx-panel-body">
-              <div class="dc-lang-frame">
-              <ul class="nav nav-tabs" id="language">
-                {% for language in languages %}
-                <li><a href="#language{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.code|split('-')|first|upper }}</span> {{ language.name }}</a></li>
-                {% endfor %}
-              </ul>
+                            
               <div class="tab-content">
                 {% for language in languages %}
-                <div class="tab-pane" id="language{{ language.language_id }}">
+                <div class="dc-lang-pane tab-pane" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                   <div class="dcx-fields">
                     <div class="dcx-field">
                       <label class="dcx-label" for="input-title-{{ language.language_id }}">{{ entry_title }}</label>
@@ -107,7 +102,7 @@
                 </div>
                 {% endfor %}
               </div>
-              </div>
+              
             </div>
           </div>
         </div>
@@ -138,7 +133,7 @@
                   {% for language in languages %}
                   <div class="dcx-sidebar-card__link-item">
                     <label class="dcx-sidebar-card__link-label">
-                      <span class="lang-code">{{ language.code|split('-')|first|upper }}</span>
+                      <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
                       {{ language.name }}
                     </label>
                     <input type="text" name="name_translation[{{ language.language_id }}]" value="{{ name_translation[language.language_id] }}" placeholder="{{ entry_name }}" class="form-control" />
@@ -335,7 +330,6 @@
 .dc-newsletter-empty p { margin: 0; font-size: 13px; }
 </style>
 <script type="text/javascript"><!--
-$('#language a:first').tab('show');
 $('#button-import').on('click', function() {
   var formData = new FormData($('#form-import')[0]);
   $.ajax({
