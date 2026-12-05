@@ -1,3 +1,9 @@
+## [3.62.3](https://github.com/kdbsoft/dockercart/compare/v3.62.2...v3.62.3) (2026-12-05)
+
+### Bug Fixes
+
+* **order:** localize pseudo payment method titles in admin ([1943ec0](https://github.com/kdbsoft/dockercart/commit/1943ec0df4263b9799a5f66d47436bd7d9367055))
+
 ## [3.62.2](https://github.com/kdbsoft/dockercart/compare/v3.62.1...v3.62.2) (2026-12-05)
 
 ### Bug Fixes
