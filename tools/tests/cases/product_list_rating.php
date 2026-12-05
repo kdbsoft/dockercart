@@ -18,15 +18,18 @@ if (!class_exists('ReviewRating', false)) {
 }
 
 /**
- * Files that build a product rating for a list/card (native listings, blog
- * recommendations and the customer storefront API).
+ * Files that build a product rating for a list/card (native listings and the
+ * customer storefront API).
+ *
+ * Blog recommendations are no longer listed here: they render rows from
+ * `ModelCatalogProduct::getProductsByIds()` (the catalogue model source below),
+ * so they cannot drift into an unfiltered aggregate of their own.
  *
  * @return array<string, string>
  */
 function product_list_rating_sources(): array {
 	return array(
 		'catalog product model'   => 'catalog/model/catalog/product.php',
-		'blog product cards'      => 'catalog/model/extension/module/dockercart_blog_post.php',
 		'customer storefront API' => 'system/library/dockercart/api/store_catalog.php',
 	);
 }

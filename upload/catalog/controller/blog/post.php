@@ -220,9 +220,10 @@ class ControllerBlogPost extends Controller {
 					$image = $this->model_tool_image->resize('placeholder.png', 200, 200);
 				}
 
-				// Was taxing every item with the *store* tax class (`config_tax_class_id`)
-				// and formatting in the store currency — the product's own class and the
-				// visitor's currency are what the rest of the storefront uses (docs §29).
+				// The rows are already priced by the catalogue model (ProductPricingCalculator
+				// inside getProductsByIds(): tier, customer-group price/multiplier, special,
+				// default variant) and normalised to the base currency, so only presentation
+				// is left: tax class, tax-on-top, guest visibility, «цена по запросу», stock.
 				$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product);
 
 				$price   = $pricing['price'];

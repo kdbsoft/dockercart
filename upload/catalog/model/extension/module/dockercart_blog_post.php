@@ -269,42 +269,74 @@ class ModelExtensionModuleDockercartBlogPost extends Model {
 		return $query->rows;
 	}
 
+	/**
+	 * Recommended products of a post, in the administrator's order.
+	 *
+	 * The rows come from ModelCatalogProduct::getProductsByIds() — the same path
+	 * every storefront listing uses — so a blog card renders the price of the
+	 * product page: ProductPricingCalculator (quantity tier, customer-group price,
+	 * group discount/markup, special, default variant) normalises the row to the
+	 * base currency and PricePresenter only presents it.
+	 *
+	 * This method used to price the post's own SELECT: a special subquery pinned
+	 * to `config_customer_group_id`, no group price / group multiplier / tier, and
+	 * one cache entry shared by every visitor — so the card could show another
+	 * group's special and disagree with the product page (docs §29).
+	 *
+	 * @param int $post_id
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function getPostProducts($post_id) {
-		$cache_key = 'blog.recommendations.products.v2.' . (int)$post_id . '.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id');
+		// Cache the selection only. Prices are per-visitor (customer group) and
+		// must not be served from a shared entry; the rows themselves are the
+		// catalogue model's job. The key matches the one the blog admin model
+		// deletes on save (`deleteRecommendationCache()`).
+		$cache_key = 'blog.recommendations.products.' . (int)$post_id . '.' . (int)$this->config->get('config_language_id') . '.' . (int)$this->config->get('config_store_id');
 
-		$data = $this->cache->get($cache_key);
+		$product_ids = $this->cache->get($cache_key);
 
-		if ($data !== false) {
-			return $data;
+		if (!is_array($product_ids)) {
+			$query = $this->db->query("SELECT p.product_id
+					FROM `" . DB_PREFIX . "blog_post_to_product` bptp
+					LEFT JOIN `" . DB_PREFIX . "product` p ON (bptp.product_id = p.product_id)
+					LEFT JOIN `" . DB_PREFIX . "product_description` pd ON (p.product_id = pd.product_id)
+					LEFT JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p.product_id = p2s.product_id)
+					WHERE bptp.post_id = '" . (int)$post_id . "'
+					AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "'
+					AND p.status = '1'
+					AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "'
+					ORDER BY (p.quantity <= 0 AND p.preorder = '0') ASC, p.sort_order, pd.name");
+
+			$product_ids = array();
+
+			foreach ($query->rows as $row) {
+				$product_id = (int)$row['product_id'];
+
+				if ($product_id > 0 && !in_array($product_id, $product_ids, true)) {
+					$product_ids[] = $product_id;
+				}
+			}
+
+			$this->cache->set($cache_key, $product_ids, 3600);
 		}
 
-		$query = $this->db->query("SELECT p.product_id, pd.name, pd.description, p.image, p.price, p.currency_id, p.call_for_price, p.tax_class_id, p.quantity, p.preorder,
-					(SELECT price FROM `" . DB_PREFIX . "product_special` ps WHERE ps.product_id = p.product_id AND ps.customer_group_id = '" . (int)$this->config->get('config_customer_group_id') . "' AND ((ps.date_start = '0000-00-00' OR ps.date_start < NOW()) AND (ps.date_end = '0000-00-00' OR ps.date_end > NOW())) ORDER BY ps.priority ASC, ps.price ASC LIMIT 1) AS special,
-					(SELECT AVG(rating) AS total FROM `" . DB_PREFIX . "review` r1 WHERE r1.product_id = p.product_id AND r1.status = '1' AND r1.parent_id IS NULL AND r1.rating > 0 GROUP BY r1.product_id) AS rating,
-					p.manufacturer_id, m.name as manufacturer
-				FROM `" . DB_PREFIX . "blog_post_to_product` bptp
-				LEFT JOIN `" . DB_PREFIX . "product` p ON (bptp.product_id = p.product_id)
-				LEFT JOIN `" . DB_PREFIX . "product_description` pd ON (p.product_id = pd.product_id)
-				LEFT JOIN `" . DB_PREFIX . "product_to_store` p2s ON (p.product_id = p2s.product_id)
-				LEFT JOIN `" . DB_PREFIX . "manufacturer` m ON (p.manufacturer_id = m.manufacturer_id)
-				WHERE bptp.post_id = '" . (int)$post_id . "'
-				AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "'
-				AND p.status = '1'
-				AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "'
-				ORDER BY (p.quantity <= 0 AND p.preorder = '0') ASC, p.sort_order, pd.name");
-
-		// Multi-currency: normalise the product price/special (raw DB amounts in
-		// the product's own currency) to the store base currency before caching.
-		foreach ($query->rows as &$row) {
-			$currency_id = isset($row['currency_id']) ? (int)$row['currency_id'] : 0;
-			$row['price'] = $this->currency->convertProductPrice($row['price'], $currency_id);
-			$row['special'] = ($row['special'] === null) ? null : $this->currency->convertProductPrice((float)$row['special'], $currency_id);
+		if (empty($product_ids)) {
+			return array();
 		}
-		unset($row);
 
-		$this->cache->set($cache_key, $query->rows, 3600);
+		$this->load->model('catalog/product');
 
-		return $query->rows;
+		$products_info = $this->model_catalog_product->getProductsByIds($product_ids);
+
+		$products = array();
+
+		foreach ($product_ids as $product_id) {
+			if (isset($products_info[(int)$product_id])) {
+				$products[] = $products_info[(int)$product_id];
+			}
+		}
+
+		return $products;
 	}
 
 	public function getPostProductCategories($post_id) {

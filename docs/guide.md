@@ -4557,12 +4557,21 @@ visits products and adds wishlist rows):
 - **`blog/post.php` taxed every recommended product with the *store* tax class
   (`config_tax_class_id`) and formatted it in the *store* currency.** A visitor
   browsing in another currency saw blog-rail prices in the wrong currency, and a
-  product with its own tax class was taxed as the global one. The controller now
-  uses the product's own `tax_class_id` (added to
-  `ModelExtensionModuleDockercartBlogPost::getPostProducts()`) and the session
-  currency. In the demo configuration (single currency, no global tax class) the
-  rendered page is unchanged — the fix shows only when the two differ, so do not
-  expect the snapshot to move.
+  product with its own tax class was taxed as the global one. The rail now takes
+  its rows from `ModelCatalogProduct::getProductsByIds()`
+  (`ModelExtensionModuleDockercartBlogPost::getPostProducts()` caches the
+  administrator's product-id pick only), so it carries the product's own
+  `tax_class_id`, the base-currency price and — unlike before — the
+  `ProductPricingCalculator` result: customer-group price/multiplier, quantity
+  tier, special and default-variant price. It used to price its own SELECT (a
+  special subquery pinned to one customer group, cached for an hour under a key
+  **without** the group), so a logged-in customer could be served another
+  group's special and the card could disagree with the product page. In the demo
+  configuration (single currency, no global tax class, one group) the rendered
+  page is unchanged — the fix shows only when the two differ, so do not expect
+  the snapshot to move. Pinned by `tools/tests/cases/blog_recommendations_pricing.php`
+  (the catalogue model cannot be instantiated in the suite: the *admin* model
+  owns the same class name there).
 - **`account/viewed` no longer prints a discount badge on a request-only
   product.** Product 5001 is `call_for_price = 1`; the old code formatted a price
   and a `-6%` badge next to the «Request price» control. The presenter returns
@@ -4606,8 +4615,10 @@ by the number of calls you removed.
 
 Surfaces that must never re-derive the rule are also asserted by name
 (`PricePresenter::…` in the file, no `tax->calculate(` / `convertProductPrice(` in
-it): the comparison page, the comparison block, the four product modules and the
-five catalogue listings. A new inline copy is caught immediately.
+it): the comparison page, the comparison block, the four product modules, the
+five catalogue listings and the blog product rail
+(`tools/tests/cases/blog_recommendations_pricing.php`). A new inline copy is
+caught immediately.
 
 Golden-coverage caveat: the demo data renders `featured` and `latest` on the home
 page (so those two are compared page-level), but has **no** `bestseller`/`special`
