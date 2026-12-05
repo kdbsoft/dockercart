@@ -1,3 +1,5 @@
+## [3.62.1](https://github.com/kdbsoft/dockercart/compare/v3.62.0...v3.62.1) (2026-12-05)
+
 ## [3.62.0](https://github.com/kdbsoft/dockercart/compare/v3.61.2...v3.62.0) (2026-12-05)
 
 ### Features
