@@ -2325,6 +2325,28 @@ autocomplete (icons in `common/header.twig` → `getLucideIcon()`).
   index). It runs at first boot and as the daily `manticore_search_reindex` scheduler
   task, and is also exposed as the module's **Reindex** button.
 
+### Attributes declared but never written
+
+A column may exist in `manticore.conf` without the indexer ever sending it — Manticore fills
+it with the type default (`0`) on every `REPLACE`. That is not a cache of product data and
+must not become one: **a search attribute has to answer a query the search path actually
+runs** (a filter, a sort or a display field read from the result row).
+
+The `products` table carries one such column today: **`special` is declared but never
+written**. Special prices live per customer group (`oc_product_special.customer_group_id`)
+and per variant, so a single float can only describe one group — the indexer used to write
+the cheapest match of *any* group, which is wrong for everyone else. It was also dead: the
+search path sends `store_id`/`language_id`/`status`/`category_id`/`manufacturer_id` filters,
+sorts by `price`/`title`/`date_added` only (`ModelCatalogProduct`'s `sort` switch and
+`ModelCommonAdminSearch`), and the result rows are used for `id` — cards are built from
+`ModelCatalogProduct`, which resolves price/special per group. Do **not** re-add it (and do
+not add a `sort=special` option without a per-group index): drop the column together with
+the next Manticore restart.
+
+`tools/tests/cases/search_index_fields.php` pins this: every `$doc` key of `index*()` must be
+declared in the matching table, and `products` may declare exactly one column it never
+writes (`special`).
+
 ### Adding a searchable entity
 
 1. Declare the RT table in `docker/manticore/manticore.conf` (fields + attrs +

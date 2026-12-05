@@ -261,7 +261,6 @@ class ModelExtensionModuleDockercartSearch extends Model {
             'status'           => (int)$product['status'],
             'quantity'         => (int)$product['quantity'],
             'price'            => (float)$this->currency->convertProductPrice($product['price'], isset($product['currency_id']) ? (int)$product['currency_id'] : 0),
-            'special'          => 0.0,
             'date_added'       => strtotime($product['date_added']),
             'date_modified'    => strtotime($product['date_modified']),
             'title'            => $product['name'],
@@ -370,19 +369,15 @@ class ModelExtensionModuleDockercartSearch extends Model {
         }
         $doc['out_of_stock'] = $out_of_stock ? 1 : 0;
 
-        // Get special price if exists
-        $special_query = $this->db->query("
-            SELECT price FROM " . DB_PREFIX . "product_special
-            WHERE product_id = '" . (int)$product_id . "'
-            AND ((date_start = '0000-00-00' OR date_start < NOW())
-            AND (date_end = '0000-00-00' OR date_end > NOW()))
-            ORDER BY priority ASC, price ASC
-            LIMIT 1
-        ");
-
-        if ($special_query->num_rows) {
-            $doc['special'] = (float)$this->currency->convertProductPrice($special_query->row['price'], isset($product['currency_id']) ? (int)$product['currency_id'] : 0);
-        }
+        // NOTE: the `special` attribute stays in manticore.conf but is deliberately NOT
+        // written here. A single float cannot describe a special price: specials are per
+        // customer group (oc_product_special.customer_group_id) and per variant, so any
+        // one value is wrong for every other buyer — and nothing reads it either (result
+        // rows are used for `id` only, cards are built from ModelCatalogProduct, and
+        // sorting is limited to price/title/date_added). Writing it was dead weight plus
+        // one SELECT per (product × language) on every reindex. The column survives only
+        // because dropping it needs a Manticore restart — drop it together with the next
+        // one. See docs/guide.md §20.
 
         // Insert/replace in Manticore
         return $manticore->replace('products', $doc);
