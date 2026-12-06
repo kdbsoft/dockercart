@@ -1,3 +1,20 @@
+## [3.64.0](https://github.com/kdbsoft/dockercart/compare/v3.63.0...v3.64.0) (2026-12-06)
+
+### Features
+
+* **order:** localize order snapshots across all display surfaces ([120de54](https://github.com/kdbsoft/dockercart/commit/120de54042a42b75b4ae83023165b71863aed3de))
+
+### Bug Fixes
+
+* **cache:** forward the TTL passed to Cache::set() ([7050e76](https://github.com/kdbsoft/dockercart/commit/7050e760524702b894aaa3788f36c4465f65cb95))
+
+### Performance Improvements
+
+* **cache:** cache storefront reference data and bust it on writes ([d89b85a](https://github.com/kdbsoft/dockercart/commit/d89b85a13765a7f47bfb9bbddf59e641a816967a))
+* **cart:** move guest cart cleanup to an hourly scheduler task ([b35b28d](https://github.com/kdbsoft/dockercart/commit/b35b28d92c45621386f0578a6c39a74c66a6fbdf))
+* **pricing:** price variants and lines with one bulk pass ([1d7aeb3](https://github.com/kdbsoft/dockercart/commit/1d7aeb3f5eaf7a88deb91020a8475a3efb5ab2df))
+* **startup:** drop the per-request markup_percent column probe ([2544e35](https://github.com/kdbsoft/dockercart/commit/2544e35ec31909062d2b05c14932f189778d1961))
+
 ## [3.63.0](https://github.com/kdbsoft/dockercart/compare/v3.62.3...v3.63.0) (2026-12-05)
 
 ### Features
