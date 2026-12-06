@@ -25,20 +25,12 @@ class Cart
         $this->weight = $registry->get("weight");
         $this->currency = $registry->get("currency");
 
-        // Remove guest carts (customer_id = 0) that are older than 30 days to avoid accumulation when session IDs rotate
-        $this->db->query(
-            "DELETE FROM " .
-                DB_PREFIX .
-                "cart WHERE customer_id = '0' AND date_added < DATE_SUB(NOW(), INTERVAL 30 DAY)",
-        );
-
-        // Prune stale order-creation claims (abandoned checkouts) so a session
-        // id that is never reused cannot accumulate rows forever.
-        $this->db->query(
-            "DELETE FROM " .
-                DB_PREFIX .
-                "order_claim WHERE date_added < DATE_SUB(NOW(), INTERVAL 1 DAY)",
-        );
+        // Janitor work (guest carts older than 30 days, stale checkout claims)
+        // lives in the `cart_gc` scheduler task, not here: these DELETEs used to
+        // run on every page view — a write transaction per visitor for rows no
+        // request can reach (carts are addressed by session/customer id, and a
+        // claim older than 15 minutes never blocks a new order).
+        // See bin/dockercart_cart_gc.php and migration 20261212_cart_gc_task.sql.
 
         // Try to recover guest carts when session id has changed by using a persistent cookie.
         // This helps when session storage or session IDs rotate but the user returns shortly after.
