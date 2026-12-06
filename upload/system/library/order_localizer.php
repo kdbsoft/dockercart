@@ -25,6 +25,10 @@ class OrderLocalizer {
 	 * so the stored snapshot (written in the customer's language) can be
 	 * re-rendered in the panel's language like an extension title.
 	 *
+	 * Explicit entries win when the pack key is not the standard
+	 * `heading_title`; other pseudo codes are resolved by convention — see
+	 * pseudoMethodTitle() (`extension/module/<code>` → `heading_title`).
+	 *
 	 * code => [language file, key]
 	 */
 	private const PSEUDO_PAYMENT_METHODS = [
@@ -33,8 +37,8 @@ class OrderLocalizer {
 
 	private $registry;
 	private $tableExistsCache = null;
-	/** @var array<string, string|null> pseudo payment code => resolved title */
-	private array $pseudo_payment_titles = [];
+	/** @var array<string, string|null> pseudo payment/shipping code => resolved title */
+	private array $pseudo_method_titles = [];
 	private ?string $language_code = null;
 	private ?\Dockercart\PaymentMethods $payment_methods = null;
 	private ?\Dockercart\ShippingMethods $shipping_methods = null;
@@ -60,18 +64,10 @@ class OrderLocalizer {
 				return $row['title'];
 			}
 
-			if (isset(self::PSEUDO_PAYMENT_METHODS[$code])) {
-				if (!array_key_exists($code, $this->pseudo_payment_titles)) {
-					[$file, $key] = self::PSEUDO_PAYMENT_METHODS[$code];
+			$title = $this->pseudoMethodTitle($code);
 
-					$this->pseudo_payment_titles[$code] = $this->loadLanguageKey($file, $key);
-				}
-
-				$title = $this->pseudo_payment_titles[$code];
-
-				if ($title !== null && $title !== '') {
-					return $title;
-				}
+			if ($title !== null && $title !== '') {
+				return $title;
 			}
 		}
 
@@ -82,8 +78,10 @@ class OrderLocalizer {
 	 * Localized shipping method title for an order row.
 	 */
 	public function shippingMethodTitle(array $order): string {
-		if (!empty($order['shipping_code'])) {
-			$row = $this->shippingMethods()->quote((string)$order['shipping_code'], $this->languageId());
+		$code = (string)($order['shipping_code'] ?? '');
+
+		if ($code !== '') {
+			$row = $this->shippingMethods()->quote($code, $this->languageId());
 
 			if ($row !== null && $row['title'] !== '') {
 				$title = $row['title'];
@@ -92,6 +90,12 @@ class OrderLocalizer {
 					$title .= ' (' . $row['delivery_time'] . ')';
 				}
 
+				return $title;
+			}
+
+			$title = $this->pseudoMethodTitle($code);
+
+			if ($title !== null && $title !== '') {
 				return $title;
 			}
 		}
@@ -159,11 +163,11 @@ class OrderLocalizer {
 	/**
 	 * Localized order total title.
 	 *
-	 * Known total codes are re-rendered from their extension language file in
-	 * the display language; coupon/reward/voucher keep the parenthesized token
-	 * (coupon code / points) from the stored title; the shipping total mirrors
-	 * the resolved shipping method title; tax titles fall back to the stored
-	 * snapshot because the tax rate id is not kept in oc_order_total.
+	 * Known total codes are re-rendered from their language file in the display
+	 * language; coupon/reward/voucher keep the parenthesized token (coupon code /
+	 * points) from the stored title; the shipping total mirrors the resolved
+	 * shipping method title; tax titles fall back to the stored snapshot because
+	 * the tax rate id is not kept in oc_order_total.
 	 */
 	public function totalTitle(array $total, string $shipping_method_title = ''): string {
 		$code = (string)($total['code'] ?? '');
@@ -174,22 +178,26 @@ class OrderLocalizer {
 		}
 
 		$key_map = [
-			'sub_total'    => 'text_sub_total',
-			'total'        => 'text_total',
-			'handling'     => 'text_handling',
-			'low_order_fee' => 'text_low_order_fee',
-			'credit'       => 'text_credit',
-			'coupon'       => 'text_coupon',
-			'reward'       => 'text_reward',
-			'voucher'      => 'text_voucher',
+			'sub_total'      => ['extension/total/sub_total', 'text_sub_total'],
+			'total'          => ['extension/total/total', 'text_total'],
+			'handling'       => ['extension/total/handling', 'text_handling'],
+			'low_order_fee'  => ['extension/total/low_order_fee', 'text_low_order_fee'],
+			'credit'         => ['extension/total/credit', 'text_credit'],
+			'coupon'         => ['extension/total/coupon', 'text_coupon'],
+			'reward'         => ['extension/total/reward', 'text_reward'],
+			'voucher'        => ['extension/total/voucher', 'text_voucher'],
+			// The bundle discount has no total extension pack of its own: its title
+			// is written from the cart pack at checkout.
+			'product_bundle' => ['checkout/cart', 'text_bundle_discount'],
 		];
 
 		if (!isset($key_map[$code])) {
 			return $stored;
 		}
 
-		$key = $key_map[$code];
-		$title = $this->loadLanguageKey('extension/total/' . $code, $key);
+		[$file, $key] = $key_map[$code];
+
+		$title = $this->loadLanguageKey($file, $key);
 
 		if ($title === null) {
 			return $stored;
@@ -290,6 +298,43 @@ class OrderLocalizer {
 	}
 
 	/**
+	 * Title of a code the storefront wrote itself, in the display language.
+	 *
+	 * An explicit `PSEUDO_PAYMENT_METHODS` entry wins (its pack key is not the
+	 * standard one). Any other code without a dot is treated as a storefront
+	 * module with its own pack: `extension/module/<code>` → `heading_title`
+	 * (e.g. `oneclickcheckout`). A dotted code is a real extension quote and is
+	 * never resolved here. The code is sanitized before it reaches a path.
+	 */
+	private function pseudoMethodTitle(string $code): ?string {
+		if (isset(self::PSEUDO_PAYMENT_METHODS[$code])) {
+			[$file, $key] = self::PSEUDO_PAYMENT_METHODS[$code];
+
+			if (!array_key_exists($code, $this->pseudo_method_titles)) {
+				$this->pseudo_method_titles[$code] = $this->loadLanguageKey($file, $key);
+			}
+
+			return $this->pseudo_method_titles[$code];
+		}
+
+		if (strpos($code, '.') !== false) {
+			return null;
+		}
+
+		$code = (string)preg_replace('/[^A-Za-z0-9_]/', '', $code);
+
+		if ($code === '') {
+			return null;
+		}
+
+		if (!array_key_exists($code, $this->pseudo_method_titles)) {
+			$this->pseudo_method_titles[$code] = $this->modulePackTitle($code);
+		}
+
+		return $this->pseudo_method_titles[$code];
+	}
+
+	/**
 	 * The core's grouped-payment-method resolver, memoized per instance.
 	 */
 	private function paymentMethods(): \Dockercart\PaymentMethods {
@@ -324,44 +369,87 @@ class OrderLocalizer {
 	}
 
 	/**
-	 * Load a language key from a language file, preferring the session language
-	 * object and falling back to the storefront language directory (total
-	 * extension files live in catalog/language, which is unreachable through
-	 * the admin's own Language instance).
+	 * Load a language key from a storefront language file in the display language.
+	 *
+	 * The file is always read directly: in admin the panel's language object
+	 * already holds other packs, so `get()` cannot tell a missing pack from a
+	 * loaded one (a missing total/module pack would return `sale/order`'s key);
+	 * in catalog `Language::load()` would merge the pack into the shared object
+	 * and could leak its keys into later controller code.
 	 */
 	private function loadLanguageKey(string $file, string $key): ?string {
-		$this->language->load($file);
+		return $this->languageKeyFromDirectory($this->languageDirectory(), $this->displayLanguageCode(), $file, $key);
+	}
 
-		$title = $this->language->get($key);
+	/**
+	 * `heading_title` of a storefront module pack for the display language.
+	 *
+	 * A pseudo code is written by a storefront module whose route carries the
+	 * platform prefix (`oneclickcheckout` → `extension/module/dockercart_oneclickcheckout`),
+	 * so both spellings are tried. The file is read directly for the same reason
+	 * as in loadLanguageKey().
+	 */
+	private function modulePackTitle(string $code): ?string {
+		$language_code = $this->displayLanguageCode();
+		$directory = $this->languageDirectory();
 
-		if ($title !== $key && $title !== '') {
-			return $title;
+		foreach (['', 'dockercart_'] as $prefix) {
+			$title = $this->languageKeyFromDirectory($directory, $language_code, 'extension/module/' . $prefix . $code, 'heading_title');
+
+			if ($title !== null && $title !== '') {
+				return $title;
+			}
 		}
 
-		if (!defined('DIR_CATALOG') || !is_dir(DIR_CATALOG . 'language')) {
+		return null;
+	}
+
+	/**
+	 * Storefront language directory reachable from this app (catalog's own in
+	 * admin, DIR_LANGUAGE in catalog; '' when neither is available).
+	 */
+	private function languageDirectory(): string {
+		if (defined('DIR_CATALOG') && is_dir(DIR_CATALOG . 'language')) {
+			return DIR_CATALOG . 'language/';
+		}
+
+		return defined('DIR_LANGUAGE') ? DIR_LANGUAGE : '';
+	}
+
+	/**
+	 * One key of a language file, read from the given directory for a language
+	 * code. A missing file or key yields null.
+	 */
+	private function languageKeyFromDirectory(string $directory, string $language_code, string $file, string $key): ?string {
+		if ($directory === '' || $language_code === '') {
 			return null;
 		}
 
-		$language_code = $this->languageCode();
-
-		if ($language_code === '') {
-			$language_code = (string)$this->config->get('config_language');
-		}
-
-		$path = DIR_CATALOG . 'language/' . $language_code . '/' . $file . '.php';
+		$path = rtrim($directory, '/') . '/' . $language_code . '/' . $file . '.php';
 
 		if (!is_file($path)) {
 			return null;
 		}
 
 		$_ = array();
-		require($path);
 
-		if (!isset($_[$key]) || $_[$key] === '') {
+		require $path;
+
+		if (!isset($_[$key]) || (string)$_[$key] === '') {
 			return null;
 		}
 
 		return (string)$_[$key];
+	}
+
+	/**
+	 * Language code (e.g. 'en-gb') for the display language, or the configured
+	 * default when the row is gone.
+	 */
+	private function displayLanguageCode(): string {
+		$language_code = $this->languageCode();
+
+		return $language_code !== '' ? $language_code : (string)$this->config->get('config_language');
 	}
 
 	/**

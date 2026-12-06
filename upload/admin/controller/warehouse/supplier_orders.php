@@ -348,6 +348,10 @@ class ControllerWarehouseSupplierOrders extends Controller {
 
 		$today = date('Y-m-d');
 
+		// The line name is the order snapshot (written in the customer's
+		// checkout language); show it in the viewer's language.
+		$order_localizer = new OrderLocalizer($this->registry);
+
 		foreach ($results as $result) {
 			$status = (string)($result['supplier_status'] ?? '') !== '' ? (string)$result['supplier_status'] : 'pending';
 			$deadline_days = null;
@@ -369,7 +373,7 @@ class ControllerWarehouseSupplierOrders extends Controller {
 				'product_href' => $this->url->link('catalog/product/edit', 'user_token=' . $this->session->data['user_token'] . '&product_id=' . (int)$result['product_id'], true),
 				'supplier_name' => $result['supplier_name'] ? $result['supplier_name'] : $result['warehouse_name'],
 				'customer' => trim($result['customer_firstname'] . ' ' . $result['customer_lastname']),
-				'name' => $result['name'],
+				'name' => $order_localizer->productName($result),
 				'model' => $result['model'],
 				'variant_sku' => $result['variant_sku'],
 				'quantity' => $result['quantity'],

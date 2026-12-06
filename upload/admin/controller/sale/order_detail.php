@@ -625,27 +625,31 @@ class ControllerSaleOrderDetail extends Controller {
 
 		$this->load->model('sale/order');
 
-		$orders = [];
-
-		foreach ($ids as $order_id) {
-			if ($this->model_sale_order->getOrder($order_id)) {
-				$this->model_sale_order->updateInvoiceNo($order_id);
-				$orders[] = $this->buildPrintData($order_id);
-			}
-		}
-
-		if (!$orders) {
-			$this->response->redirect($this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'], true));
-			return;
-		}
-
-		$filename = count($orders) === 1
-			? 'order-' . $orders[0]['order_id'] . '.pdf'
-			: 'orders-' . implode('-', array_column($orders, 'order_id')) . '.pdf';
-
+		// Switch before the data is assembled: buildPrintData() resolves product
+		// names, option values, method titles and totals through OrderLocalizer,
+		// so it must run in the same language as the PDF template (single
+		// print() already does this).
 		$previous_language = $this->switchToInvoiceLanguage();
 
 		try {
+			$orders = [];
+
+			foreach ($ids as $order_id) {
+				if ($this->model_sale_order->getOrder($order_id)) {
+					$this->model_sale_order->updateInvoiceNo($order_id);
+					$orders[] = $this->buildPrintData($order_id);
+				}
+			}
+
+			if (!$orders) {
+				$this->response->redirect($this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'], true));
+				return;
+			}
+
+			$filename = count($orders) === 1
+				? 'order-' . $orders[0]['order_id'] . '.pdf'
+				: 'orders-' . implode('-', array_column($orders, 'order_id')) . '.pdf';
+
 			$this->sendPdf(
 				$this->load->view('sale/order_detail_print', ['orders' => $orders, 'print_date' => date($this->language->get('datetime_format'))]),
 				$filename

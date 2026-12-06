@@ -145,7 +145,10 @@ class ControllerAccountReturn extends Controller {
 			$data['lastname'] = $return_info['lastname'];
 			$data['email'] = $return_info['email'];
 			$data['telephone'] = $return_info['telephone'];
-			$data['product'] = $return_info['product'];
+			$data['product'] = (new OrderLocalizer($this->registry))->productName([
+				'product_id' => (int)($return_info['product_id'] ?? 0),
+				'name'       => (string)($return_info['product'] ?? ''),
+			]);
 			$data['model'] = $return_info['model'];
 			$data['quantity'] = $return_info['quantity'];
 			$data['reason'] = $return_info['reason'];

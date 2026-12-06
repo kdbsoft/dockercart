@@ -1203,13 +1203,13 @@ referenced entity or translation is gone:
 
 | Method | Resolves from | Fallback |
 |---|---|---|
-| `paymentMethodTitle($order)` | `payment_code` → the extension's declared checkout methods (`Dockercart\PaymentMethods`, `getCheckoutMethods()` on its admin model) → `title` | stored `payment_method` |
-| `shippingMethodTitle($order)` | `shipping_code` → the extension's declared quotes (`Dockercart\ShippingMethods`, `getCheckoutQuotes()` on its admin model) → `title` + `delivery_time` | stored `shipping_method` |
+| `paymentMethodTitle($order)` | `payment_code` → the extension's declared checkout methods (`Dockercart\PaymentMethods`, `getCheckoutMethods()` on its admin model) → `title`; a **pseudo** code (no dot) → the module pack (see the notes) | stored `payment_method` |
+| `shippingMethodTitle($order)` | `shipping_code` → the extension's declared quotes (`Dockercart\ShippingMethods`, `getCheckoutQuotes()` on its admin model) → `title` + `delivery_time`; a pseudo code → the module pack | stored `shipping_method` |
 | `paymentEntryTitle($payment)` | like `paymentMethodTitle` but for `oc_order_payment` rows | stored |
 | `productName($order_product)` | `oc_product_description.name` by `product_id` | stored `name` |
 | `optionName($order_option)` | `product_option_id` → `oc_option_description.name` | stored `name` |
 | `optionValue($order_option)` | `product_option_value_id` → `oc_option_value_description.name` for select/radio/checkbox/color/image; free text (text/date/file) kept as stored | stored `value` |
-| `totalTitle($total, $shipping_title)` | `shipping` → resolved shipping method; `sub_total/total/handling/low_order_fee/credit` → `text_*` keys from `extension/total/{code}` (language files live in `catalog/language/` — the resolver falls back to `DIR_CATALOG . 'language/{code}/...'` when the admin's own `Language` object cannot see them); `coupon/reward/voucher` → same key + parenthesized token re-extracted from the stored title | stored `title` |
+| `totalTitle($total, $shipping_title)` | `shipping` → resolved shipping method; `sub_total/total/handling/low_order_fee/credit` → `text_*` keys from `extension/total/{code}`; `product_bundle` → `text_bundle_discount` from `checkout/cart` (the bundle total has no extension pack of its own); `coupon/reward/voucher` → same key + parenthesized token re-extracted from the stored title. Language files live in `catalog/language/`: in admin the resolver reads them directly for the display language, in catalog the session `Language` object is the storefront language | stored `title` |
 | `countryName($order, $type)` / `zoneName($order, $type)` | `oc_country_description` / `oc_zone_description` by `{payment\|shipping}_country_id` / `_zone_id` (`COALESCE` to `oc_country.name` / `oc_zone.name`; table presence checked via `information_schema`, cached) | stored `_country` / `_zone` snapshot |
 | `historyComment($entry)` | checkout-time `order_payment_method` marker (`comment_key` + `comment_params.code`) → re-renders `title` + `description` of the declared checkout method in the display language | `null` → caller uses stored comment |
 
@@ -1222,17 +1222,26 @@ Notes:
   display language, falling back to the order-time snapshot.
 - Order status names were already multilingual (`oc_order_status` is
   `PRIMARY KEY (order_status_id, language_id)`, joined on the viewer's language).
-- `cfp_request` is a **pseudo** payment code: a price request is a zero-priced
-  order written by the storefront module, not by a payment extension. Its
-  `payment_method` snapshot carries the *customer's* language («Price request»
-  for an en-gb visitor), so `paymentMethodTitle()` maps the code to
-  `text_request_order` in
-  `catalog/language/{code}/extension/module/dockercart_cfp_request.php` — the
-  same `DIR_CATALOG` fallback the total titles use — and the panel (latest
-  orders, order list, order details, CSV export, account pages) shows it in the
-  viewer's language instead. Any future code the storefront writes itself
-  belongs in `OrderLocalizer::PSEUDO_PAYMENT_METHODS` (`code => [language file,
-  key]`); an unknown code keeps the stored snapshot as before.
+- A **pseudo** code is a payment/shipping code the storefront writes itself
+  instead of a payment/shipping extension: a call-for-price request
+  (`cfp_request`), a 1-click checkout (`oneclickcheckout`), a storefront-written
+  shipping method. Its snapshot carries the *customer's* language, so the
+  resolver re-renders it from the module pack:
+  - an explicit `OrderLocalizer::PSEUDO_PAYMENT_METHODS` entry wins when the
+    pack key is not the standard one — `cfp_request` maps to
+    `text_request_order` in
+    `catalog/language/{code}/extension/module/dockercart_cfp_request.php`;
+  - any other code **without a dot** is resolved by convention:
+    `extension/module/<code>` → `heading_title`, then the platform prefix
+    `extension/module/dockercart_<code>` (e.g. `oneclickcheckout` →
+    `dockercart_oneclickcheckout`). The module ships `heading_title` in its
+    storefront packs; the code is sanitized before it is used in a path. The
+    file is read directly — the panel's `Language` object already holds other
+    packs, so a missing pack must not be answered from its `heading_title`;
+  - a **dotted** code is a real extension quote and is never treated as a
+    module; an unknown code keeps the stored snapshot as before.
+  The panel (latest orders, order list, order details, CSV export) and the
+  customer's account pages share the resolver.
 - A grouped payment or shipping method's contract (`getCheckoutMethods()` /
   `getCheckoutQuotes()`) lives on the extension's **admin** model, so the panel
   always re-localizes the title. The storefront account page resolves it only
@@ -1246,11 +1255,23 @@ Notes:
 Resolution is applied in **controllers** (display layer) only — models keep
 returning raw snapshots for reports and emails:
 
-- Admin: `sale/order_detail` (detail, print, timeline, payments, address
-  country/zone via `formatAddress`), `sale/order` (list),
-  `extension/dashboard/recent` (cards + product names).
-- Catalog: `account/order` (customer order info: methods, products, options,
-  totals, payments, address country/zone, order history comments).
+- Admin: `sale/order_detail` (detail, print, invoice — the bulk
+  `printSelected` switches to the invoice language **before**
+  `buildPrintData()`, so the PDF labels and the resolved names share one
+  language; timeline; payments; address country/zone via `formatAddress`),
+  `sale/order` (list, CSV export, the payment/shipment modals and
+  `formatOrderAddress()` for the quick-edit/API address response), `sale/return`
+  (list column, CSV export, form product rows), `warehouse/supplier_orders`
+  (dropship list), `extension/dashboard/recent` (cards + product names),
+  `extension/dashboard/dockercart_top_products` (its cache key follows
+  `config_language_id`).
+- Catalog: `account/order` (methods, products, options, totals, payments,
+  address country/zone, order history comments **and** the structured
+  `text_payment_note_*` notes), `account/return` (return product name).
+- Reports (`extension/report/*`) keep the raw snapshots — they aggregate rows
+  across orders and languages by design.
+- The admin REST API (`/v1/orders`, store API) returns the stored snapshots as
+  data — it is not a display surface and never translates them.
 - Emails (`mail/order.php`) are unchanged — they use the order's own language.
 
 ### Structured Timeline Notes
@@ -1270,7 +1291,11 @@ reversals) are stored with an i18n key so they render in the viewer's language:
 - Note keys live in `admin/language/{en-gb,ru-ua,uk-ua}/sale/order.php`
   (`text_payment_note_*`, `text_payment_reversal_comment`,
   `text_overpayment_reversal_comment`). Keep all three locales in sync when
-  adding new keys.
+  adding new keys. The customer-facing subset is mirrored in
+  `catalog/language/{en-gb,ru-ua,uk-ua}/account/order.php`
+  (`text_payment_note_*`), and `account/order` renders `comment_key` +
+  `comment_params` exactly like the admin timeline — the panel writes the note
+  in its own language, the customer reads it in theirs.
 - Manual notes/comments typed by an admin are free text and are never
   translated.
 - The checkout (`extension/payment/dockercart_universal` `confirm()`) writes the

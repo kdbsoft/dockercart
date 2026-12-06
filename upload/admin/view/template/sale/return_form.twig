@@ -121,7 +121,7 @@
                     <label class="return-item-row__check">
                       <input type="checkbox" class="return-item-check" name="products[{{ loop.index0 }}][checked]" value="1" {% if rp.checked %}checked{% endif %} onchange="returnItemChanged(this)" />
                     </label>
-                    <span class="return-item-row__name">{{ rp.name }}{% if rp.model %} <span class="text-muted">({{ rp.model }})</span>{% endif %}</span>
+                    <span class="return-item-row__name">{{ rp.display_name|default(rp.name) }}{% if rp.model %} <span class="text-muted">({{ rp.model }})</span>{% endif %}</span>
                     <input type="number" class="form-control return-item-qty" name="products[{{ loop.index0 }}][quantity]" min="0" max="{{ rp.ordered }}" value="{{ rp.quantity }}" {% if not rp.checked %}disabled{% endif %} onchange="returnItemChanged(this)" oninput="returnItemChanged(this)" />
                     <span class="return-item-row__ordered">/ {{ rp.ordered }}</span>
                   </div>

@@ -63,3 +63,11 @@ $_['text_flow_terminal'] = 'Заказ завершён';
 // Returns
 $_['text_returned']          = 'Возврат';
 $_['text_returned_status']   = 'Возврат: %s';
+
+// Auto-generated order history notes (same keys the panel writes)
+$_['text_payment_note_received']     = 'Платёж получен: %s (оплачено %s из %s)';
+$_['text_payment_note_reversed']     = 'Платёж отменён: -%s';
+$_['text_payment_note_overpaid']     = 'Внимание: переплата по заказу %s';
+$_['text_payment_note_total_changed'] = 'Сумма заказа изменена: %s → %s';
+$_['text_payment_note_total_changed_overpaid'] = 'Внимание: оплачено %s, что превышает новую сумму заказа';
+$_['text_payment_note_overpaid_removed'] = 'Переплата убрана: -%s';

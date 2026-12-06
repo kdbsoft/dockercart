@@ -555,6 +555,21 @@ class ControllerAccountOrder extends Controller {
 
 				if ($resolved !== null) {
 					$comment = $resolved;
+				} elseif ((string)($result['comment_key'] ?? '') !== '') {
+					// Auto-generated panel notes (payment received, total changed, …)
+					// carry a key: render them in the customer's language instead of
+					// the panel language the note was written in.
+					$translated = $this->language->get($result['comment_key']);
+
+					if ($translated !== $result['comment_key']) {
+						$params = json_decode((string)($result['comment_params'] ?? ''), true);
+
+						if (is_array($params) && count($params) > 0) {
+							$translated = sprintf($translated, ...array_values($params));
+						}
+
+						$comment = $translated;
+					}
 				}
 
 				$data['histories'][] = array(

@@ -56,7 +56,10 @@ class ControllerExtensionDashboardDockercartTopProducts extends Controller {
 
 		$period = isset($this->request->get['period']) ? $this->request->get['period'] : 'month';
 
-		$cache_key = 'dash_dc_top_products_' . $this->config->get('config_admin_language') . '_' . $period;
+		// The product names in the rows come from order snapshots; the cache key
+		// must follow the resolved viewer language (config_language_id), not only
+		// the configured default.
+		$cache_key = 'dash_dc_top_products_' . (int)$this->config->get('config_language_id') . '_' . $period;
 		$cached = $this->cache->get($cache_key);
 		if ($cached !== false) {
 			$this->response->addHeader('Content-Type: application/json');
@@ -82,6 +85,8 @@ class ControllerExtensionDashboardDockercartTopProducts extends Controller {
 		$json = array();
 		$json['items'] = array();
 
+		$order_localizer = new OrderLocalizer($this->registry);
+
 		$rank = 1;
 		foreach ($results as $result) {
 			$meta = (string)(int)$result['quantity'] . ' ' . $this->language->get('text_pcs');
@@ -92,7 +97,7 @@ class ControllerExtensionDashboardDockercartTopProducts extends Controller {
 
 			$json['items'][] = array(
 				'rank'  => $rank,
-				'name'  => $result['name'],
+				'name'  => $order_localizer->productName($result),
 				'meta'  => $meta,
 				'value' => $this->currency->format($result['total'], $this->config->get('config_currency'))
 			);

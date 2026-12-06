@@ -1583,6 +1583,8 @@ class ControllerSaleOrder extends Controller {
 			$format = '{firstname} {lastname}' . "\n" . '{company}' . "\n" . '{address_1}' . "\n" . '{address_2}' . "\n" . '{city} {postcode}' . "\n" . '{zone}' . "\n" . '{country}';
 		}
 
+		$order_localizer = new OrderLocalizer($this->registry);
+
 		$find = array('{firstname}', '{lastname}', '{company}', '{address_1}', '{address_2}', '{city}', '{postcode}', '{zone}', '{zone_code}', '{country}');
 		$replace = array(
 			'firstname' => isset($order_info[$prefix . 'firstname']) ? $order_info[$prefix . 'firstname'] : '',
@@ -1592,9 +1594,9 @@ class ControllerSaleOrder extends Controller {
 			'address_2' => isset($order_info[$prefix . 'address_2']) ? $order_info[$prefix . 'address_2'] : '',
 			'city'      => isset($order_info[$prefix . 'city']) ? $order_info[$prefix . 'city'] : '',
 			'postcode'  => isset($order_info[$prefix . 'postcode']) ? $order_info[$prefix . 'postcode'] : '',
-			'zone'      => isset($order_info[$prefix . 'zone']) ? $order_info[$prefix . 'zone'] : '',
+			'zone'      => $order_localizer->zoneName($order_info, $type),
 			'zone_code' => isset($order_info[$prefix . 'zone_code']) ? $order_info[$prefix . 'zone_code'] : '',
-			'country'   => isset($order_info[$prefix . 'country']) ? $order_info[$prefix . 'country'] : ''
+			'country'   => $order_localizer->countryName($order_info, $type)
 		);
 
 		return str_replace(array("\r\n", "\r", "\n"), '<br />', preg_replace(array("/\s\s+/", "/\r\r+/", "/\n\n+/"), '<br />', trim(str_replace($find, $replace, $format))));

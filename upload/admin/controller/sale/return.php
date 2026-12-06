@@ -288,6 +288,8 @@ class ControllerSaleReturn extends Controller {
 
 		$rows = array();
 
+		$order_localizer = new OrderLocalizer($this->registry);
+
 		foreach ($ids as $return_id) {
 			$return_info = $this->model_sale_return->getReturn($return_id);
 
@@ -303,7 +305,7 @@ class ControllerSaleReturn extends Controller {
 				$return_info['firstname'] . ' ' . $return_info['lastname'],
 				$return_info['email'],
 				$return_info['telephone'],
-				$return_info['product'],
+				$order_localizer->productName(['product_id' => (int)($return_info['product_id'] ?? 0), 'name' => (string)($return_info['product'] ?? '')]),
 				$return_info['model'],
 				isset($quantities[(int)$return_id]) ? $quantities[(int)$return_id] : 0,
 				$this->language->get($type),
@@ -530,12 +532,14 @@ class ControllerSaleReturn extends Controller {
 
 		$results = $this->model_sale_return->getReturns($filter_data);
 
+		$order_localizer = new OrderLocalizer($this->registry);
+
 		foreach ($results as $result) {
 			$data['returns'][] = array(
 				'return_id'     => $result['return_id'],
 				'order_id'      => $result['order_id'],
 				'customer'      => $result['customer'],
-				'product'       => $result['product'],
+				'product'       => $order_localizer->productName(['product_id' => (int)($result['product_id'] ?? 0), 'name' => (string)($result['product'] ?? '')]),
 				'model'         => $result['model'],
 				'return_status' => $result['return_status'],
 				'date_added'    => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
@@ -1010,13 +1014,21 @@ class ControllerSaleReturn extends Controller {
 
 		$data['return_products'] = array();
 
+		$order_localizer = new OrderLocalizer($this->registry);
+
 		if (is_array($this->request->post['products'] ?? null)) {
 			foreach ($this->request->post['products'] as $product) {
 				$data['return_products'][] = array(
 					'order_product_id' => (int)($product['order_product_id'] ?? 0),
 					'product_id'       => (int)($product['product_id'] ?? 0),
 					'variant_id'       => (int)($product['variant_id'] ?? 0),
+					// `name` is the order snapshot (posted back unchanged); the label
+					// follows the viewer's language.
 					'name'             => $product['name'] ?? '',
+					'display_name'     => $order_localizer->productName([
+						'product_id' => (int)($product['product_id'] ?? 0),
+						'name'       => (string)($product['name'] ?? ''),
+					]),
 					'model'            => $product['model'] ?? '',
 					'ordered'          => (int)($product['ordered'] ?? 0),
 					'quantity'         => (int)($product['quantity'] ?? 0),
@@ -1041,6 +1053,7 @@ class ControllerSaleReturn extends Controller {
 					'product_id'       => (int)$product['product_id'],
 					'variant_id'       => (int)$product['variant_id'],
 					'name'             => $product['name'],
+					'display_name'     => $order_localizer->productName($product),
 					'model'            => $product['model'],
 					'ordered'          => $ordered_by_opid[(int)$product['order_product_id']] ?? (int)$product['quantity'],
 					'quantity'         => (int)$product['quantity'],
@@ -1060,6 +1073,7 @@ class ControllerSaleReturn extends Controller {
 					'product_id'       => (int)$order_product['product_id'],
 					'variant_id'       => (int)($order_product['variant_id'] ?? 0),
 					'name'             => $order_product['name'],
+					'display_name'     => $order_localizer->productName($order_product),
 					'model'            => $order_product['model'],
 					'ordered'          => (int)$order_product['quantity'],
 					'quantity'         => 0,

@@ -68,3 +68,11 @@ $_['text_flow_terminal'] = 'Order completed';
 // Returns
 $_['text_returned']          = 'Return';
 $_['text_returned_status']   = 'Return: %s';
+
+// Auto-generated order history notes (same keys the panel writes)
+$_['text_payment_note_received']     = 'Payment received: %s (paid %s of %s)';
+$_['text_payment_note_reversed']     = 'Payment reversed: -%s';
+$_['text_payment_note_overpaid']     = 'Warning: order is overpaid by %s';
+$_['text_payment_note_total_changed'] = 'Order total changed: %s → %s';
+$_['text_payment_note_total_changed_overpaid'] = 'Warning: paid amount %s exceeds the new order total';
+$_['text_payment_note_overpaid_removed'] = 'Overpayment removed: -%s';
