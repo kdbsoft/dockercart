@@ -183,6 +183,15 @@ Tailwind utilities so the built output stays in sync.
   variant-aware via `cfp_variant_id`) stay for cards and the comparison table. Totals of
   fully priced bundles are the **sum of `unit_price_taxed`** (base currency, tax applied),
   never a second currency conversion and never a second tax pass.
+- **Never loop `ProductPricingCalculator::calculate()` over variants or products.**
+  Use `calculateVariants()` (every variant of one product — the product page),
+  `calculateLines()` (bulk, read-only display — bundle members, cross-sell) or
+  `calculateForLines()` (cart/order, adds the BXGY layer). The single-item call
+  costs ~8 queries; the loop over 32 variants cost 490 on every page view.
+  `ProductConfigurable`/`ProductPricingCalculator` cache their reads in a
+  request-scoped static memo — any new *writer* of variant/configurable data
+  must start with `self::flushRequestMemo()` (`variant_price_bulk.php` guards
+  both rules).
 - **A price on a storefront surface goes through `Dockercart\Catalog\PricePresenter`**
   (`upload/system/library/dockercart/catalog/price_presenter.php`) — base currency, special,
   tax, guest visibility (`config_customer_price`), «цена по запросу» and availability in one
@@ -298,6 +307,28 @@ Tailwind utilities so the built output stays in sync.
   `docker compose exec -T apache php /var/www/html/bin/dockercart_similar_index.php`
   (the scheduled task is incremental; `--full` forces a whole-catalogue sweep, the
   admin button does the same above `Similarity::SYNC_LIMIT` in the background).
+
+## Storefront object cache (Redis)
+
+- Reference data that cannot change inside a request is cached by the **catalog** model and
+dropped by the **admin** model that writes the table — add the `cache->delete()` in the
+same commit as the read cache, or the storefront serves a stale layout / a payment method
+that was just uninstalled for up to an hour. Current pairs (see `docs/guide.md`,
+*Cache & Redis*): `layout.*` (four layout columns per page, `'route' LIKE route` = scan),
+`module.*`, `banner.*`, `extension.*`, `event.catalog`.
+- `Cache::set($key, $value, $expire = null)` honours the TTL now (it used to be dropped, so
+everything lived 3600 s). Anything that must happen **once a day** (auto-renew markers,
+`86400`) depends on this — do not "simplify" the third argument away.
+- Do **not** cache `oc_setting` (the settings form rewrites ~100 keys per save) or
+`customer_group` (a stale `discount_percent`/`markup_percent` is a wrong price).
+- **SQL migrations cannot call those admin models.** `scripts/run-migrations.sh` and `update.sh`
+run `bin/dockercart_cache_bust.php` after applying anything, which drops the five prefixes (never
+`FLUSHDB` — sessions may live in the same Redis). `tools/tests/cases/reference_data_cache.php`
+scans `upload/` for writers of those tables: a new one without `cache->delete()` fails the build.
+- Per-request housekeeping belongs in a scheduler task, not in a library constructor:
+`Cart\Cart` no longer runs `DELETE … cart` / `DELETE … order_claim` on every page
+view — the hidden `cart_gc` task (`bin/dockercart_cart_gc.php`, hourly) owns them.
+Same pattern for `session_gc`.
 
 ## Store settings (`oc_setting`) — save semantics
 

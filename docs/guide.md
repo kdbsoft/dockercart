@@ -435,6 +435,40 @@ load the same file without needing URL environment variables.
 | `REDIS_PASSWORD` | — | Redis password |
 | `REDIS_MAXMEMORY` | `256mb` | Redis maxmemory limit |
 
+`Cache::set($key, $value, $expire = null)` honours the third argument (it used
+to be dropped by every adaptor, so *everything* lived exactly `cache_expire` =
+3600 s — a 5-minute dashboard block and the 1-day auto-renew marker included).
+Omit it to get `cache_expire`; pass seconds for anything shorter or longer.
+Redis writes with `SETEX` (value + TTL in one command).
+
+**What is cached on the storefront** (each entry is dropped by the admin model
+that writes the table — add the `cache->delete()` when you add a writer):
+
+| Key | Read by | Dropped by |
+|---|---|---|
+| `layout.route.<store>.<md5(route)>`, `layout.modules.<id>.<md5(position)>` | the four layout columns on every page — the SQL is `'route' LIKE route`, a scan + filesort | `admin/model/design/layout.php`, `setting/store.php`, `setting/module.php` (they write `layout_module`) |
+| `module.<module_id>` | every module instance on a page | `admin/model/setting/module.php` |
+| `banner.<id>.<language>` | home page banners | `admin/model/design/banner.php`, `localisation/language.php` |
+| `extension.<type>` | checkout totals / shipping / payment lists | `admin/model/setting/extension.php`, `setting/event.php`, `module/dockercart_compare.php` |
+| `event.catalog` | the event dispatcher, once per request | `admin/model/setting/event.php` |
+
+**Not cached on purpose:** customer groups (a stale `discount_percent` /
+`markup_percent` is a wrong price, and the row is read twice per request at
+most — `ProductPricingCalculator` already memoizes it) and `oc_setting` (the
+store-settings form rewrites ~100 keys per save via `editSetting`, so no
+invalidation hook can be trusted).
+
+A **migration** cannot call an admin model, so `bin/dockercart_cache_bust.php`
+drops those five prefixes whenever `scripts/run-migrations.sh` (entrypoint,
+`make migrate`, `make start`) or `update.sh` applied at least one file: a deploy
+never serves a pre-migration layout or listener list. It never flushes the whole
+database — the same Redis may hold sessions (`SESSION_ENGINE=redis`).
+
+`tools/tests/cases/reference_data_cache.php` **scans `upload/`** for SQL that
+writes one of these tables and fails when a writer does not call
+`cache->delete('<prefix>')`, so a new writer cannot silently bypass
+invalidation; the expected writer set is pinned there as well.
+
 #### SSL / Let's Encrypt
 
 | Variable | Default | Description |
@@ -866,7 +900,9 @@ make scheduler-status     # Check if running
 System tasks (`is_system = 1` rows) are not listed in Tools → Scheduler — they
 are infrastructure, registered by migrations and meant to stay on the schedule
 the migration sets: `webhook_deliver` (every minute), `webhook_cleanup` (daily),
-`session_gc` (hourly, see [Sessions](#sessions)), `backup_s3` (host cron only).
+`session_gc` (hourly, see [Sessions](#sessions)), `cart_gc` (hourly, guest carts
+and stale checkout claims — see [Storefront cache](#cache--redis)), `backup_s3`
+(host cron only).
 
 ---
 
@@ -4552,6 +4588,37 @@ in another currency. So:
 Nothing in the storefront computes a price by hand any more: `MAX_RAW_PRICE_CALLS`
 is **0** and the test fails on the first new `$tax->calculate()` call. See the debt budget below before
 touching any of them.
+
+### One formula, four entry points
+
+`ProductPricingCalculator` is the only place the buyer price is derived, and it
+offers four ways in — pick by shape, never by convenience:
+
+| Call | Shape | Cost |
+| --- | --- | --- |
+| `calculate($product, $variant, $qty, $options)` | one line | ~8 queries (memoized per request) |
+| `calculateVariants($product, $variant_rows, $qty)` | every variant of **one** product (product page selector) | ~10 queries regardless of variant count |
+| `calculateLines($lines)` | many lines, read-only display (bundle member cards, cross-sell) | ~6 bulk queries + memoized rows |
+| `calculateForLines($lines)` | cart / order lines | `calculateLines()` + the BXGY promo layer |
+
+**Do not loop `calculate()` over products or variants.** That was the product
+page: 32 variants → ~490 queries per view, half of them literal repeats of the
+same row. `calculateVariants()` takes the rows from
+`ProductConfigurable::getVariants()` (which is itself bulk and request-memoized)
+and prices them from the same bulk maps the cart uses; both paths end in
+`priceForLine()`, so the numbers cannot drift.
+
+`ProductConfigurable` and `ProductPricingCalculator` keep a **request-scoped
+static memo** (`$request_memo`) of everything that does not depend on the line:
+configurable/variant rows, axis values, variant group price/special/tier, the
+customer-group multiplier, reward points, the default variant. Every mutator in
+`ProductConfigurable` starts with `self::flushRequestMemo()` (which also clears
+the calculator's), so a read that follows a write in the same request — the
+admin product form — is never stale. A new writer **must** call it too.
+
+`tools/tests/cases/variant_price_bulk.php` guards the wiring (bulk calls in
+place, both paths through `priceForLine()`, a flush in every mutator);
+`pricing_tiers.php` still owns the tier rule itself.
 
 ### Bundle price requests (one set, several lines)
 
