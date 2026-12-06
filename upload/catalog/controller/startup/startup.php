@@ -302,18 +302,12 @@ class ControllerStartupStartup extends Controller {
 		$customer_group_id = (int)$this->config->get('config_customer_group_id');
 
 		if ($customer_group_id > 0) {
-			$has_markup_percent = false;
-			$markup_column_query = $this->db->query("SHOW COLUMNS FROM " . DB_PREFIX . "customer_group LIKE 'markup_percent'");
-
-			if ($markup_column_query->num_rows) {
-				$has_markup_percent = true;
-			}
-
-			if ($has_markup_percent) {
-				$customer_group_query = $this->db->query("SELECT discount_percent, markup_percent FROM " . DB_PREFIX . "customer_group WHERE customer_group_id = '" . $customer_group_id . "'");
-			} else {
-				$customer_group_query = $this->db->query("SELECT discount_percent FROM " . DB_PREFIX . "customer_group WHERE customer_group_id = '" . $customer_group_id . "'");
-			}
+			// `markup_percent` is part of the schema since migration
+			// 20260416_add_customer_group_markup.sql (and init.sql), so the
+			// column probe that used to guard this SELECT is gone: a
+			// `SHOW COLUMNS` on every single request was paying a round trip
+			// for a compatibility question the migrations already answered.
+			$customer_group_query = $this->db->query("SELECT discount_percent, markup_percent FROM " . DB_PREFIX . "customer_group WHERE customer_group_id = '" . $customer_group_id . "'");
 
 			if ($customer_group_query->num_rows) {
 				$customer_group_discount = (float)$customer_group_query->row['discount_percent'];
@@ -324,14 +318,12 @@ class ControllerStartupStartup extends Controller {
 					$customer_group_discount = 100;
 				}
 
-				if ($has_markup_percent) {
-					$customer_group_markup = (float)$customer_group_query->row['markup_percent'];
+				$customer_group_markup = (float)$customer_group_query->row['markup_percent'];
 
-					if ($customer_group_markup < 0) {
-						$customer_group_markup = 0;
-					} elseif ($customer_group_markup > 100) {
-						$customer_group_markup = 100;
-					}
+				if ($customer_group_markup < 0) {
+					$customer_group_markup = 0;
+				} elseif ($customer_group_markup > 100) {
+					$customer_group_markup = 100;
 				}
 
 				if ($customer_group_discount > 0 && $customer_group_markup > 0) {
