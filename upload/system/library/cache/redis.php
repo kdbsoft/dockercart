@@ -24,14 +24,13 @@ class Redis {
 		return json_decode($data, true);
 	}
 
-	public function set($key, $value) {
-		$status = $this->cache->set(CACHE_PREFIX . $key, json_encode($value));
+	public function set($key, $value, $expire = null) {
+		$expire = ($expire === null || (int) $expire <= 0) ? (int) $this->expire : (int) $expire;
 
-		if ($status) {
-			$this->cache->expire(CACHE_PREFIX . $key, $this->expire);
-		}
-
-		return $status;
+		// SETEX keeps the payload and its TTL in one atomic command: a SET
+		// followed by a separate EXPIRE leaves a key that never expires if the
+		// second round trip fails.
+		return $this->cache->setex(CACHE_PREFIX . $key, $expire, json_encode($value));
 	}
 
 	public function delete($key) {

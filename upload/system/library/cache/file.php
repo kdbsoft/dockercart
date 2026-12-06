@@ -41,10 +41,12 @@ class File {
 		return false;
 	}
 
-	public function set($key, $value) {
+	public function set($key, $value, $expire = null) {
+		$expire = ($expire === null || (int) $expire <= 0) ? (int) $this->expire : (int) $expire;
+
 		$this->delete($key);
 
-		$file = DIR_CACHE . 'cache.' . preg_replace('/[^A-Z0-9\._-]/i', '', $key) . '.' . (time() + $this->expire);
+		$file = DIR_CACHE . 'cache.' . preg_replace('/[^A-Z0-9\._-]/i', '', $key) . '.' . (time() + $expire);
 
 		$handle = fopen($file, 'w');
 

@@ -48,15 +48,17 @@ class Cache {
 	}
 	
     /**
-     * 
+     * Sets a cache entry.
      *
      * @param	string	$key	The cache key
 	 * @param	string	$value	The cache value
-	 * 
-	 * @return	string
+	 * @param	int		$expire	Optional TTL in seconds; defaults to the engine's
+	 *							`cache_expire`. Before this argument was forwarded the
+	 *							adaptors silently ignored it, so a 5-minute dashboard block
+	 *							and a 1-day "run once" marker both lived exactly one hour.
      */
-	public function set($key, $value) {
-		return $this->adaptor->set($key, $value);
+	public function set($key, $value, $expire = null) {
+		return $this->adaptor->set($key, $value, $expire);
 	}
    
     /**
