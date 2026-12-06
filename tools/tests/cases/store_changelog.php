@@ -8,6 +8,11 @@
  * and javascript: scrubbing) and the block sits below the description with its
  * own top offset.
  *
+ * The portal stores changelogs as plain text (one change per line), which dropped
+ * into a <div> collapsed into one run-on paragraph; `changelogHtml()` turns the
+ * lines into paragraphs and list items and leaves legacy HTML rows to the
+ * sanitizer.
+ *
  * @package    DockerCart
  * @subpackage Tests
  */
@@ -96,6 +101,45 @@ return [
 		Assert::same('', $html);
 	},
 
+	'changelog: plain text lines become a list, not one run-on paragraph' => static function (): void {
+		$html = changelog_store()->getChangelogHtml([
+			['version' => '1.0.0', 'changelog' => 'seed'],
+			['version' => '1.1.0', 'changelog' => "- First change.\n- Second change."],
+		], '1.0.0');
+
+		Assert::contains('<ul><li>First change.</li><li>Second change.</li></ul>', $html, 'each line is its own item');
+		Assert::notContains("First change.\n- Second", $html, 'the raw newlines must not reach the page');
+	},
+
+	'changelog: paragraphs and bullets render side by side' => static function (): void {
+		$html = DockercartExtensionStore::changelogHtml("Intro line.\n\n- one\n- two\n\nClosing line.");
+
+		Assert::same(
+			'<p>Intro line.</p><ul><li>one</li><li>two</li></ul><p>Closing line.</p>',
+			$html,
+			'a list closes on the first non-bullet line'
+		);
+	},
+
+	'changelog: plain text is escaped, never rendered as markup' => static function (): void {
+		$html = DockercartExtensionStore::changelogHtml("- a <script>alert(1)</script>\n- b & c");
+
+		Assert::contains('&lt;script&gt;', $html, 'the tag shows as text');
+		Assert::notContains('<script>', $html);
+		Assert::contains('b &amp; c', $html, 'ampersands are escaped too');
+	},
+
+	'changelog: legacy HTML keeps the sanitizer, no extra wrapping' => static function (): void {
+		$html = DockercartExtensionStore::changelogHtml('<p>Old <strong>notes</strong></p><ul><li>one</li></ul>');
+
+		Assert::same('<p>Old <strong>notes</strong></p><ul><li>one</li></ul>', $html);
+	},
+
+	'changelog: CRLF bodies and empty bodies' => static function (): void {
+		Assert::same('<ul><li>a</li><li>b</li></ul>', DockercartExtensionStore::changelogHtml("- a\r\n- b\r\n"));
+		Assert::same('', DockercartExtensionStore::changelogHtml("  \n  "));
+	},
+
 	'template: update changelog is injected as HTML and offset from the description' => static function (): void {
 		$template = repo_file('upload/admin/view/template/extension/store.twig');
 
@@ -111,7 +155,7 @@ return [
 	'controller: rich text from the catalog goes through the shared sanitizer' => static function (): void {
 		$controller = repo_file('upload/admin/controller/extension/store.php');
 
-		Assert::contains('DockercartExtensionStore::sanitizeHtml((string) $offer->changelog)', $controller);
+		Assert::contains('DockercartExtensionStore::changelogHtml((string) $offer->changelog)', $controller, 'plain-text changelogs are rendered, not pasted');
 		Assert::contains('DockercartExtensionStore::sanitizeHtml((string) $offer->description)', $controller);
 		Assert::notContains("strip_tags((string) \$offer->description", $controller, 'the allowlist lives in the library');
 	},

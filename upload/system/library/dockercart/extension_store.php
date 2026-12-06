@@ -339,6 +339,60 @@ class DockercartExtensionStore {
 		return $html;
 	}
 
+	/**
+	 * Renders a changelog body for the store card and the "what's new" block.
+	 *
+	 * The portal stores changelogs as plain text, one change per line, and older
+	 * rows still carry a little block HTML (`<p>`, `<ul>`). Plain text dropped into
+	 * a <div> loses its line breaks — a bulleted list used to run together into one
+	 * paragraph — so it becomes real paragraphs and list items here. Text that
+	 * already has block markup keeps the old path: sanitize it, do not re-wrap it.
+	 *
+	 * @param string $text changelog body from the catalog feed or the licensing API
+	 *
+	 * @return string HTML for `.store-changelog-content`
+	 */
+	public static function changelogHtml(string $text): string {
+		$text = trim(str_replace(array("\r\n", "\r"), "\n", $text));
+
+		if ($text === '') {
+			return '';
+		}
+
+		// Legacy rows are markup already; wrapping them again would nest paragraphs.
+		if (preg_match('#<(?:p|ul|ol|li|br|div|h[1-6])\b#i', $text)) {
+			return self::sanitizeHtml($text);
+		}
+
+		$html = '';
+		$items = array();
+
+		foreach (explode("\n", $text) as $line) {
+			$line = trim($line);
+
+			if (preg_match('/^[-*\x{2022}]\s+(.*)$/u', $line, $match)) {
+				$items[] = '<li>' . htmlspecialchars($match[1], ENT_QUOTES, 'UTF-8') . '</li>';
+
+				continue;
+			}
+
+			if ($items) {
+				$html .= '<ul>' . implode('', $items) . '</ul>';
+				$items = array();
+			}
+
+			if ($line !== '') {
+				$html .= '<p>' . htmlspecialchars($line, ENT_QUOTES, 'UTF-8') . '</p>';
+			}
+		}
+
+		if ($items) {
+			$html .= '<ul>' . implode('', $items) . '</ul>';
+		}
+
+		return $html;
+	}
+
 	public function buildCategoriesTree(SimpleXMLElement $yml): array {
 		$categories = array();
 		$children = array();
@@ -872,7 +926,7 @@ class DockercartExtensionStore {
 			if ($changelog !== '') {
 				$html .= '<div class="store-changelog-version">';
 				$html .= '<strong>v' . htmlspecialchars($v, ENT_QUOTES, 'UTF-8') . '</strong>';
-				$html .= '<div class="store-changelog-content">' . self::sanitizeHtml($changelog) . '</div>';
+				$html .= '<div class="store-changelog-content">' . self::changelogHtml($changelog) . '</div>';
 				$html .= '</div>';
 			}
 		}

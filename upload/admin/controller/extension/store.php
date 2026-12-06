@@ -202,7 +202,7 @@ class ControllerExtensionStore extends Controller {
 					$yml_changelog = '';
 
 					if (isset($offer->changelog)) {
-						$yml_changelog = DockercartExtensionStore::sanitizeHtml((string) $offer->changelog);
+						$yml_changelog = DockercartExtensionStore::changelogHtml((string) $offer->changelog);
 					}
 
 					foreach ($offer->param as $param) {
