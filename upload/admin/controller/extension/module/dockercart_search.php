@@ -857,6 +857,8 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
     private function registerMenuEvent() {
         $this->load->model('setting/event');
         $this->db->query("DELETE FROM `" . DB_PREFIX . "event` WHERE `code` = 'dockercart_search_admin_menu'");
+
+        $this->cache->delete('event');
         $this->model_setting_event->addEvent(
             'dockercart_search_admin_menu',
             'admin/view/common/column_left/before',

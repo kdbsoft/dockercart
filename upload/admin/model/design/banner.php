@@ -25,6 +25,9 @@ class ModelDesignBanner extends Model {
 			}
 		}
 
+		// The storefront caches banner → images per language.
+		$this->cache->delete('banner');
+
 		return $banner_id;
 	}
 
@@ -50,16 +53,22 @@ class ModelDesignBanner extends Model {
 				}
 			}
 		}
+
+		$this->cache->delete('banner');
 	}
 
 	public function deleteBanner($banner_id) {
 		$this->db->query("DELETE FROM " . DB_PREFIX . "banner WHERE banner_id = '" . (int)$banner_id . "'");
 		$this->db->query("DELETE FROM " . DB_PREFIX . "banner_description WHERE banner_id = '" . (int)$banner_id . "'");
 		$this->db->query("DELETE FROM " . DB_PREFIX . "banner_image WHERE banner_id = '" . (int)$banner_id . "'");
+
+		$this->cache->delete('banner');
 	}
 
 	public function editBannerField($banner_id, $status) {
 		$this->db->query("UPDATE " . DB_PREFIX . "banner SET status = '" . (int)$status . "' WHERE banner_id = '" . (int)$banner_id . "'");
+
+		$this->cache->delete('banner');
 	}
 
 	public function getBannerDescriptions($banner_id) {

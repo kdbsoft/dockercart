@@ -13,6 +13,7 @@ class ModelSettingStore extends Model {
 		}
 
 		$this->cache->delete('store');
+		$this->cache->delete('layout');
 
 		return $store_id;
 	}
@@ -28,6 +29,7 @@ class ModelSettingStore extends Model {
 		$this->db->query("DELETE FROM " . DB_PREFIX . "layout_route WHERE store_id = '" . (int)$store_id . "'");
 
 		$this->cache->delete('store');
+		$this->cache->delete('layout');
 	}
 
 	public function getStore($store_id) {

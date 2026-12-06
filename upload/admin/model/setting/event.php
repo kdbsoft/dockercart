@@ -2,29 +2,43 @@
 class ModelSettingEvent extends Model {
 	public function addEvent($code, $trigger, $action, $status = 1, $sort_order = 0) {
 		$this->db->query("INSERT INTO `" . DB_PREFIX . "event` SET `code` = '" . $this->db->escape($code) . "', `trigger` = '" . $this->db->escape($trigger) . "', `action` = '" . $this->db->escape($action) . "', `sort_order` = '" . (int)$sort_order . "', `status` = '" . (int)$status . "'");
-	
+
+		// The storefront caches the catalog listener list.
+		$this->cache->delete('event');
+
 		return $this->db->getLastId();
 	}
 
 	public function deleteEvent($event_id) {
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "event` WHERE `event_id` = '" . (int)$event_id . "'");
+
+		$this->cache->delete('event');
 	}
 	
 	public function deleteEventByCode($code) {
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "event` WHERE `code` = '" . $this->db->escape($code) . "'");
+
+		$this->cache->delete('event');
 	}
 
 	public function enableEvent($event_id) {
 		$this->db->query("UPDATE `" . DB_PREFIX . "event` SET `status` = '1' WHERE event_id = '" . (int)$event_id . "'");
+
+		$this->cache->delete('event');
 	}
 	
 	public function disableEvent($event_id) {
 		$this->db->query("UPDATE `" . DB_PREFIX . "event` SET `status` = '0' WHERE event_id = '" . (int)$event_id . "'");
+
+		$this->cache->delete('event');
 	}
 	
 	public function uninstall($type, $code) {
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "extension` WHERE `type` = '" . $this->db->escape($type) . "' AND `code` = '" . $this->db->escape($code) . "'");
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "setting` WHERE `code` = '" . $this->db->escape($code) . "'");
+
+		$this->cache->delete('event');
+		$this->cache->delete('extension');
 	}
 
 	public function getEvent($event_id) {

@@ -28,9 +28,23 @@ class ModelSettingExtension extends Model {
 	 * @return array<int, array>
 	 */
 	public function getExtensions($type) {
+		// Same key as the catalog copy of this model (only one of the two can
+		// be loaded per request) — one cache entry per type, dropped by
+		// install()/uninstall() below and by ModelSettingEvent::uninstall().
+		$cache_key = 'extension.' . (string)$type;
+		$extensions = $this->cache->get($cache_key);
+
+		if (is_array($extensions)) {
+			return $extensions;
+		}
+
 		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "extension` WHERE `type` = '" . $this->db->escape($type) . "'");
 
-		return $query->rows;
+		$extensions = $query->rows;
+
+		$this->cache->set($cache_key, $extensions);
+
+		return $extensions;
 	}
 
 	public function install($type, $code) {
@@ -39,11 +53,15 @@ class ModelSettingExtension extends Model {
 		if (!in_array($code, $extensions)) {
 			$this->db->query("INSERT INTO `" . DB_PREFIX . "extension` SET `type` = '" . $this->db->escape($type) . "', `code` = '" . $this->db->escape($code) . "'");
 		}
+
+		$this->cache->delete('extension');
 	}
 
 	public function uninstall($type, $code) {
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "extension` WHERE `type` = '" . $this->db->escape($type) . "' AND `code` = '" . $this->db->escape($code) . "'");
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "setting` WHERE `code` = '" . $this->db->escape($type . '_' . $code) . "'");
+
+		$this->cache->delete('extension');
 	}	
 
 	public function addExtensionInstall($filename, $extension_download_id = 0) {

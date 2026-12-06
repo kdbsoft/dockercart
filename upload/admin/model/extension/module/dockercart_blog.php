@@ -52,6 +52,8 @@ class ModelExtensionModuleDockercartBlog extends Model {
 		// Some older installers/modules may have inserted empty codes which later break layout saving
 		try {
 			$this->db->query("DELETE FROM `" . DB_PREFIX . "layout_module` WHERE code = '' OR code IS NULL");
+			// The storefront caches layout → modules; this deletes rows directly.
+			$this->cache->delete('layout');
 			$this->log->write('DockerCart Blog install: cleaned up empty layout_module entries');
 		} catch (Exception $e) {
 			$this->log->write('DockerCart Blog install: failed to cleanup layout_module - ' . $e->getMessage());

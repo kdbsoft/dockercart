@@ -17,6 +17,9 @@ class ModelDesignLayout extends Model {
 
 		$this->db->query("INSERT INTO " . DB_PREFIX . "layout SET name = '" . $this->db->escape($name) . "'");
 
+		// The storefront caches route → layout and layout → modules.
+		$this->cache->delete('layout');
+
 		$layout_id = $this->db->getLastId();
 
 		$this->saveLayoutDescriptions($layout_id, $data);
@@ -53,6 +56,8 @@ class ModelDesignLayout extends Model {
 
 		$this->db->query("UPDATE " . DB_PREFIX . "layout SET name = '" . $this->db->escape($name) . "' WHERE layout_id = '" . (int)$layout_id . "'");
 
+		$this->cache->delete('layout');
+
 		$this->saveLayoutDescriptions($layout_id, $data);
 
 		$this->db->query("DELETE FROM " . DB_PREFIX . "layout_route WHERE layout_id = '" . (int)$layout_id . "'");
@@ -80,6 +85,8 @@ class ModelDesignLayout extends Model {
 		$this->db->query("DELETE FROM " . DB_PREFIX . "category_to_layout WHERE layout_id = '" . (int)$layout_id . "'");
 		$this->db->query("DELETE FROM " . DB_PREFIX . "product_to_layout WHERE layout_id = '" . (int)$layout_id . "'");
 		$this->db->query("DELETE FROM " . DB_PREFIX . "information_to_layout WHERE layout_id = '" . (int)$layout_id . "'");
+
+		$this->cache->delete('layout');
 	}
 
 	public function getLayoutDescriptions($layout_id) {

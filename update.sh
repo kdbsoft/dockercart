@@ -578,3 +578,15 @@ for migration in "$@"; do
 done
 
 log "Done. Applied: $applied_count, skipped: $skipped_count"
+
+# A migration can add reference data the storefront caches (an `oc_event`
+# listener, an `oc_extension` row, a layout). SQL cannot call the admin models
+# that normally drop those cache prefixes, so bust them here — best effort,
+# never fatal. Same rule as scripts/run-migrations.sh.
+if [ "$applied_count" -gt 0 ]; then
+    if compose exec -T apache php /var/www/html/bin/dockercart_cache_bust.php --quiet; then
+        log "Busted the reference-data cache (layout/module/banner/extension/event)."
+    else
+        log "Warning: cache bust failed (entries expire on their own)."
+    fi
+fi

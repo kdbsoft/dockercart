@@ -38,6 +38,8 @@ class ModelExtensionModuleDockercartCompare extends Model {
 	public function install() {
 		$this->db->query("INSERT IGNORE INTO `" . DB_PREFIX . "extension` (`type`, `code`) VALUES ('module', 'dockercart_compare')");
 
+		$this->cache->delete('extension');
+
 		$this->load->model('setting/setting');
 
 		$defaults = array(

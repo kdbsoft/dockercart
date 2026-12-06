@@ -849,6 +849,9 @@ class ControllerExtensionModuleDockercartCheckout extends Controller
                     "'",
             );
 
+            // The storefront caches the catalog listener list.
+            $this->cache->delete('event');
+
             // Add event
             $this->model_setting_event->addEvent(
                 $event["code"],
@@ -960,6 +963,8 @@ class ControllerExtensionModuleDockercartCheckout extends Controller
                 DB_PREFIX .
                 "event` WHERE `code` LIKE 'dockercart_checkout_%'",
         );
+
+        $this->cache->delete('event');
 
         // Remove SEO URLs
         $this->db->query(

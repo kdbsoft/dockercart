@@ -131,3 +131,23 @@ for migration in "${files[@]}"; do
 done
 
 echo "run-migrations: done. Applied: $applied, skipped: $skipped"
+
+# A migration can add reference data the storefront caches (an `oc_event`
+# listener, an `oc_extension` row, a layout). SQL has no way to call the admin
+# models that normally drop those cache prefixes, so a deploy would keep serving
+# the pre-migration copy for the whole TTL. Bust the prefixes here — best effort,
+# never fatal: a Redis hiccup must not turn a good migration into a failed one.
+if [ "$applied" -gt 0 ]; then
+    bust_script=""
+
+    for candidate in /var/www/html/bin/dockercart_cache_bust.php "$REPO_DIR/upload/bin/dockercart_cache_bust.php"; do
+        if [ -f "$candidate" ]; then
+            bust_script="$candidate"
+            break
+        fi
+    done
+
+    if [ -n "$bust_script" ] && command -v php >/dev/null 2>&1; then
+        php "$bust_script" --quiet || echo "run-migrations: WARNING: cache bust failed (entries expire on their own)"
+    fi
+fi
