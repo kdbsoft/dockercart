@@ -34,6 +34,27 @@ class ProductPricingCalculator
     private $cg_multiplier;
     private $cg_multiplier_loaded = false;
 
+    /**
+     * Request-scoped memo for the reads that do not depend on the line
+     * (customer-group multiplier, product-level special / group price /
+     * discount, reward points, default variant).
+     *
+     * One storefront request builds the calculator many times — once per
+     * product card, once per variant loop, once per related block — and each
+     * instance used to re-read the same rows. Nothing writes these tables
+     * during a request; `ProductConfigurable::flushRequestMemo()` (called by
+     * every mutator) clears this map as well, so an admin read after a write
+     * still sees fresh data.
+     *
+     * @var array<string,mixed>
+     */
+    private static $request_memo = array();
+
+    public static function flushRequestMemo()
+    {
+        self::$request_memo = array();
+    }
+
     public function __construct($registry, array $config = [])
     {
         $this->registry = $registry;
@@ -83,14 +104,13 @@ class ProductPricingCalculator
         $tax_class_id = 0;
 
         if ($variant_id > 0) {
-            $variant_query = $this->db->query("SELECT price, model, sku FROM `" . DB_PREFIX . "product_variant` WHERE variant_id = '" . (int) $variant_id . "' AND status = '1'");
+            $variant = $this->getVariantRow($variant_id);
 
-            if (!$variant_query->num_rows) {
+            if ($variant === null) {
                 // Вариант не найден/отключён — считаем как обычный товар.
                 $variant_id = 0;
                 $is_configurable = true;
             } else {
-                $variant = $variant_query->row;
                 $price = (float) $variant['price'];
                 $variant_sku = isset($variant['sku']) ? (string) $variant['sku'] : '';
                 $model = !empty($variant['model']) ? $variant['model'] : (!empty($variant['sku']) ? $variant['sku'] : '');
@@ -98,13 +118,11 @@ class ProductPricingCalculator
         }
 
         if ($variant_id <= 0) {
-            $product_query = $this->db->query("SELECT price, tax_class_id, model, sku FROM `" . DB_PREFIX . "product` WHERE product_id = '" . (int) $product_id . "'");
+            $row = $this->getProductRow($product_id);
 
-            if (!$product_query->num_rows) {
+            if ($row === null) {
                 return $this->emptyResult($product_id, 0, '', 0, 0, 0.0, $quantity);
             }
-
-            $row = $product_query->row;
             $price = (float) $row['price'];
             $tax_class_id = (int) $row['tax_class_id'];
             $model = $row['model'];
@@ -238,15 +256,7 @@ class ProductPricingCalculator
 
         $option_price = $this->calculateOptionPrice($product_id, $options);
 
-        $reward = 0;
-
-        if ($this->customer_group_id) {
-            $reward_query = $this->db->query("SELECT points FROM `" . DB_PREFIX . "product_reward` WHERE product_id = '" . $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "'");
-
-            if ($reward_query->num_rows) {
-                $reward = (int) $reward_query->row['points'];
-            }
-        }
+        $reward = $this->getReward((int) $product_id);
 
         return array(
             'price'             => round((float) $price, 4),
@@ -275,6 +285,61 @@ class ProductPricingCalculator
         if (empty($lines)) {
             return array('pricing' => array(), 'promo' => array('bxgy' => array(), 'gifts' => array()));
         }
+
+        $pricing = $this->calculateLines($lines);
+
+        // Промо-слой поверх базовых цен: BXGY + подарки.
+        $promo_lines = array();
+
+        foreach ($lines as $line) {
+            $key = (int) $line['product_id'] . ':' . (int) ($line['variant_id'] ?? 0);
+
+            if (!isset($pricing[$key])) {
+                continue;
+            }
+
+            $promo_lines[] = array(
+                'product_id'   => (int) $line['product_id'],
+                'variant_id'   => (int) ($line['variant_id'] ?? 0),
+                'quantity'     => max(0.0, (float) ($line['quantity'] ?? 0)),
+                'price'        => (float) $pricing[$key]['price'] + (float) $pricing[$key]['option_price'],
+                'tax_class_id' => (int) $pricing[$key]['tax_class_id'],
+            );
+        }
+
+        $bxgy = array();
+
+        if (!empty($promo_lines)) {
+            $bxgy_lib = new \Bxgy($this->registry);
+            $bxgy = $bxgy_lib->getPerProductDiscountsFor($promo_lines);
+        }
+
+        return array(
+            'pricing' => $pricing,
+            'promo'   => array(
+                'bxgy'  => $bxgy,
+                'gifts' => array(),
+            ),
+        );
+    }
+
+    /**
+     * Base prices for many lines — calculateForLines() without the promo layer.
+     *
+     * Use it where BXGY/gift rows are irrelevant (read-only price display):
+     * the promo step is an extra query pair a bundle or cross-sell block does
+     * not need.
+     *
+     * @param array $lines [['product_id'=>, 'variant_id'=>, 'quantity'=>], ...]
+     * @return array "product_id:variant_id" => pricing (same shape as calculate())
+     */
+    public function calculateLines(array $lines)
+    {
+        if (empty($lines)) {
+            return array();
+        }
+
+        $pricing = array();
 
         // Накопленное количество по паре product_id:variant_id.
         $accum = array();
@@ -323,44 +388,87 @@ class ProductPricingCalculator
             );
         }
 
-        // Промо-слой поверх базовых цен: BXGY + подарки.
-        $promo_lines = array();
 
-        foreach ($lines as $line) {
-            $key = (int) $line['product_id'] . ':' . (int) ($line['variant_id'] ?? 0);
+        return $pricing;
+    }
 
-            if (!isset($pricing[$key])) {
+    /**
+     * Цена/спеццена всех вариантов ОДНОГО товара — страница товара, где нужны
+     * цены каждого варианта для селектора.
+     *
+     * Цикл `calculate()` стоил ~8 запросов на вариант (спеццена, группа, тир,
+     * спеццена варианта, дата окончания, reward, сам вариант). Здесь те же
+     * данные читаются картами на весь товар, а строки вариантов приходят от
+     * вызывающего (`ProductConfigurable::getVariants()`, который к тому же
+     * кэширует их на время запроса). Формула не дублируется: обе ветки идут
+     * через priceForLine(), поэтому страница, корзина и админка по-прежнему
+     * считают одинаково.
+     *
+     * @param int   $product_id
+     * @param array $variant_rows строки из ProductConfigurable::getVariants()
+     * @param float $quantity     накопленное количество (1 на странице товара)
+     * @return array variant_id => pricing (тот же формат, что у calculate())
+     */
+    public function calculateVariants($product_id, array $variant_rows, $quantity = 1)
+    {
+        $product_id = (int) $product_id;
+        $quantity = max(1.0, (float) $quantity);
+        $result = array();
+
+        if ($product_id <= 0 || empty($variant_rows)) {
+            return $result;
+        }
+
+        $product_ids = array($product_id);
+
+        $product_cg_price_map = $this->bulkProductCustomerGroupPrices($product_ids);
+        $product_discount_map = $this->bulkProductDiscounts($product_ids);
+        $product_special_map = $this->bulkProductSpecials($product_ids);
+
+        $pc = new \ProductConfigurable($this->registry);
+        $variant_pricing = $pc->getVariantPricingByProductIds($product_ids, $this->customer_group_id);
+        $configurable_data = $pc->getConfigurableDataByProductIds($product_ids);
+        $default_variants = $pc->getDefaultVariantsByProductIds($product_ids);
+
+        $cg_multiplier = $this->getMultiplier();
+        $is_configurable = isset($configurable_data['configurable'][$product_id]);
+
+        foreach ($variant_rows as $variant_row) {
+            $variant_id = (int) ($variant_row['variant_id'] ?? 0);
+
+            // Disabled variants are hidden by getVariants() already; keep the
+            // guard so a hand-built row cannot be priced as if it were active.
+            if ($variant_id <= 0 || empty($variant_row['status'])) {
                 continue;
             }
 
-            $promo_lines[] = array(
-                'product_id'   => (int) $line['product_id'],
-                'variant_id'   => (int) ($line['variant_id'] ?? 0),
-                'quantity'     => max(0.0, (float) ($line['quantity'] ?? 0)),
-                'price'        => (float) $pricing[$key]['price'] + (float) $pricing[$key]['option_price'],
-                'tax_class_id' => (int) $pricing[$key]['tax_class_id'],
+            $result[$variant_id] = $this->priceForLine(
+                $product_id,
+                $variant_id,
+                $quantity,
+                $product_cg_price_map,
+                $product_discount_map,
+                $product_special_map,
+                $variant_pricing,
+                $default_variants,
+                $cg_multiplier,
+                $is_configurable,
+                $variant_row
             );
         }
 
-        $bxgy = array();
-
-        if (!empty($promo_lines)) {
-            $bxgy_lib = new \Bxgy($this->registry);
-            $bxgy = $bxgy_lib->getPerProductDiscountsFor($promo_lines);
-        }
-
-        return array(
-            'pricing' => $pricing,
-            'promo'   => array(
-                'bxgy'  => $bxgy,
-                'gifts' => array(),
-            ),
-        );
+        return $result;
     }
 
     /* ────────────────────────── внутренняя лестница ────────────────────────── */
 
-    private function priceForLine($product_id, $variant_id, $quantity, array $product_cg_price_map, array $product_discount_map, array $product_special_map, array $variant_pricing, array $default_variants, $cg_multiplier, $is_configurable)
+    /**
+     * @param array|null $variant_row A variant row already loaded by the caller
+     *                                (`ProductConfigurable::getVariants()`), so a
+     *                                bulk call does not re-read it per line.
+     * @param array|null $product_row The product row, once loaded by the caller.
+     */
+    private function priceForLine($product_id, $variant_id, $quantity, array $product_cg_price_map, array $product_discount_map, array $product_special_map, array $variant_pricing, array $default_variants, $cg_multiplier, $is_configurable, $variant_row = null, $product_row = null)
     {
         $quantity = max(1.0, (float) $quantity);
 
@@ -370,27 +478,33 @@ class ProductPricingCalculator
 
         // Базовая цена: вариант или товар.
         if ($variant_id > 0) {
-            $variant_query = $this->db->query("SELECT price, model, sku, status FROM `" . DB_PREFIX . "product_variant` WHERE variant_id = '" . $variant_id . "'");
+            if ($variant_row === null) {
+                // Memoized: the same variant is priced by several blocks in one
+                // request (buy box, bundle, compare, CFP).
+                $variant_row = $this->getVariantRow($variant_id);
+            }
 
-            if (!$variant_query->num_rows || !(int) $variant_query->row['status']) {
+            if ($variant_row === null) {
                 $variant_id = 0;
                 $is_configurable = true;
             } else {
-                $row = $variant_query->row;
+                $row = $variant_row;
                 $price = (float) $row['price'];
                 $model = !empty($row['model']) ? $row['model'] : (!empty($row['sku']) ? $row['sku'] : '');
-                $variant_sku = $row['sku'];
+                $variant_sku = (string) ($row['sku'] ?? '');
             }
         }
 
         if ($variant_id <= 0) {
-            $product_query = $this->db->query("SELECT price, tax_class_id, model, sku FROM `" . DB_PREFIX . "product` WHERE product_id = '" . $product_id . "'");
+            if ($product_row === null) {
+                $product_row = $this->getProductRow($product_id);
+            }
 
-            if (!$product_query->num_rows) {
+            if ($product_row === null) {
                 return $this->emptyResult($product_id, 0, '', 0, 0, 0.0, $quantity);
             }
 
-            $row = $product_query->row;
+            $row = $product_row;
             $price = (float) $row['price'];
             $tax_class_id = (int) $row['tax_class_id'];
             $model = $row['model'];
@@ -516,15 +630,7 @@ class ProductPricingCalculator
             $special_date_end = $product_special_date_end;
         }
 
-        $reward = 0;
-
-        if ($this->customer_group_id) {
-            $reward_query = $this->db->query("SELECT points FROM `" . DB_PREFIX . "product_reward` WHERE product_id = '" . $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "'");
-
-            if ($reward_query->num_rows) {
-                $reward = (int) $reward_query->row['points'];
-            }
-        }
+        $reward = $this->getReward((int) $product_id);
 
         return array(
             'price'             => round((float) $price, 4),
@@ -550,9 +656,15 @@ class ProductPricingCalculator
             return null;
         }
 
-        $query = $this->db->query("SELECT price, date_end FROM `" . DB_PREFIX . "product_special` WHERE product_id = '" . (int) $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY priority ASC, price ASC, product_special_id ASC LIMIT 1");
+        $memo_key = 'product_special.' . (int) $product_id . '.' . $this->customer_group_id;
 
-        return $query->num_rows ? $query->row : null;
+        if (!array_key_exists($memo_key, self::$request_memo)) {
+            $query = $this->db->query("SELECT price, date_end FROM `" . DB_PREFIX . "product_special` WHERE product_id = '" . (int) $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY priority ASC, price ASC, product_special_id ASC LIMIT 1");
+
+            self::$request_memo[$memo_key] = $query->num_rows ? $query->row : null;
+        }
+
+        return self::$request_memo[$memo_key];
     }
 
     private function getProductCustomerGroupPrice($product_id)
@@ -561,9 +673,15 @@ class ProductPricingCalculator
             return null;
         }
 
-        $query = $this->db->query("SELECT price FROM `" . DB_PREFIX . "dockercart_product_customer_group_price` WHERE product_id = '" . (int) $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "'");
+        $memo_key = 'product_cg_price.' . (int) $product_id . '.' . $this->customer_group_id;
 
-        return $query->num_rows ? (float) $query->row['price'] : null;
+        if (!array_key_exists($memo_key, self::$request_memo)) {
+            $query = $this->db->query("SELECT price FROM `" . DB_PREFIX . "dockercart_product_customer_group_price` WHERE product_id = '" . (int) $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "'");
+
+            self::$request_memo[$memo_key] = $query->num_rows ? (float) $query->row['price'] : null;
+        }
+
+        return self::$request_memo[$memo_key];
     }
 
     private function getProductDiscount($product_id, $quantity)
@@ -572,9 +690,16 @@ class ProductPricingCalculator
             return null;
         }
 
-        $query = $this->db->query("SELECT price FROM `" . DB_PREFIX . "product_discount` WHERE product_id = '" . (int) $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "' AND quantity <= '" . (float) $quantity . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY quantity DESC, priority ASC, price ASC LIMIT 1");
+        $quantity = max(1.0, (float) $quantity);
+        $memo_key = 'product_discount.' . (int) $product_id . '.' . $this->customer_group_id . '.' . rtrim(rtrim(number_format($quantity, 4, '.', ''), '0'), '.');
 
-        return $query->num_rows ? (float) $query->row['price'] : null;
+        if (!array_key_exists($memo_key, self::$request_memo)) {
+            $query = $this->db->query("SELECT price FROM `" . DB_PREFIX . "product_discount` WHERE product_id = '" . (int) $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "' AND quantity <= '" . (float) $quantity . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY quantity DESC, priority ASC, price ASC LIMIT 1");
+
+            self::$request_memo[$memo_key] = $query->num_rows ? (float) $query->row['price'] : null;
+        }
+
+        return self::$request_memo[$memo_key];
     }
 
     private function getVariantCustomerGroupPrice($variant_id)
@@ -610,11 +735,74 @@ class ProductPricingCalculator
         return $pc->getVariantDiscountPrice((int) $variant_id, $this->customer_group_id, $quantity);
     }
 
+    /**
+     * `SELECT price, model, sku FROM product_variant … status = '1'` memoized
+     * for the request: the product page prices its default variant from several
+     * blocks (buy box, compare, bundle, CFP) and used to re-read the same row.
+     */
+    private function getVariantRow($variant_id)
+    {
+        $memo_key = 'calc_variant_row.' . (int) $variant_id;
+
+        if (!array_key_exists($memo_key, self::$request_memo)) {
+            $query = $this->db->query("SELECT price, model, sku FROM `" . DB_PREFIX . "product_variant` WHERE variant_id = '" . (int) $variant_id . "' AND status = '1'");
+
+            self::$request_memo[$memo_key] = $query->num_rows ? $query->row : null;
+        }
+
+        return self::$request_memo[$memo_key];
+    }
+
+    /**
+     * `SELECT price, tax_class_id, model, sku FROM product` memoized for the
+     * request (same reason as getVariantRow()).
+     */
+    private function getProductRow($product_id)
+    {
+        $memo_key = 'calc_product_row.' . (int) $product_id;
+
+        if (!array_key_exists($memo_key, self::$request_memo)) {
+            $query = $this->db->query("SELECT price, tax_class_id, model, sku FROM `" . DB_PREFIX . "product` WHERE product_id = '" . (int) $product_id . "'");
+
+            self::$request_memo[$memo_key] = $query->num_rows ? $query->row : null;
+        }
+
+        return self::$request_memo[$memo_key];
+    }
+
+    /**
+     * Reward points for a product in the active customer group (0 = none).
+     * Memoized: a product page asks for it once per variant and a listing once
+     * per card, but the answer only depends on (product, group).
+     */
+    private function getReward($product_id)
+    {
+        if (!$this->customer_group_id) {
+            return 0;
+        }
+
+        $memo_key = 'reward.' . (int) $product_id . '.' . $this->customer_group_id;
+
+        if (!array_key_exists($memo_key, self::$request_memo)) {
+            $query = $this->db->query("SELECT points FROM `" . DB_PREFIX . "product_reward` WHERE product_id = '" . (int) $product_id . "' AND customer_group_id = '" . $this->customer_group_id . "'");
+
+            self::$request_memo[$memo_key] = $query->num_rows ? (int) $query->row['points'] : 0;
+        }
+
+        return self::$request_memo[$memo_key];
+    }
+
     private function isDefaultVariant($product_id, $variant_id)
     {
-        $query = $this->db->query("SELECT default_variant_id FROM `" . DB_PREFIX . "product_configurable` WHERE product_id = '" . (int) $product_id . "' AND default_variant_id IS NOT NULL AND default_variant_id > 0");
+        $memo_key = 'default_variant.' . (int) $product_id;
 
-        return $query->num_rows && (int) $query->row['default_variant_id'] === (int) $variant_id;
+        if (!array_key_exists($memo_key, self::$request_memo)) {
+            $query = $this->db->query("SELECT default_variant_id FROM `" . DB_PREFIX . "product_configurable` WHERE product_id = '" . (int) $product_id . "' AND default_variant_id IS NOT NULL AND default_variant_id > 0");
+
+            self::$request_memo[$memo_key] = ($query->num_rows) ? (int) $query->row['default_variant_id'] : 0;
+        }
+
+        return self::$request_memo[$memo_key] > 0 && self::$request_memo[$memo_key] === (int) $variant_id;
     }
 
     /* ────────────────────────── данные (bulk) ────────────────────────── */
@@ -627,11 +815,21 @@ class ProductPricingCalculator
             return $map;
         }
 
+        $key_ids = array_values(array_unique(array_map('intval', $product_ids)));
+        sort($key_ids);
+        $memo_key = 'bulk_cg_prices.' . $this->customer_group_id . '.' . implode(',', $key_ids);
+
+        if (array_key_exists($memo_key, self::$request_memo)) {
+            return self::$request_memo[$memo_key];
+        }
+
         $query = $this->db->query("SELECT product_id, price FROM `" . DB_PREFIX . "dockercart_product_customer_group_price` WHERE product_id IN (" . implode(',', $product_ids) . ") AND customer_group_id = '" . $this->customer_group_id . "'");
 
         foreach ($query->rows as $row) {
             $map[(int) $row['product_id']] = (float) $row['price'];
         }
+
+        self::$request_memo[$memo_key] = $map;
 
         return $map;
     }
@@ -644,11 +842,21 @@ class ProductPricingCalculator
             return $map;
         }
 
+        $key_ids = array_values(array_unique(array_map('intval', $product_ids)));
+        sort($key_ids);
+        $memo_key = 'bulk_discounts.' . $this->customer_group_id . '.' . implode(',', $key_ids);
+
+        if (array_key_exists($memo_key, self::$request_memo)) {
+            return self::$request_memo[$memo_key];
+        }
+
         $query = $this->db->query("SELECT product_id, price, quantity, priority FROM `" . DB_PREFIX . "product_discount` WHERE product_id IN (" . implode(',', $product_ids) . ") AND customer_group_id = '" . $this->customer_group_id . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY quantity DESC, priority ASC, price ASC");
 
         foreach ($query->rows as $row) {
             $map[(int) $row['product_id']][] = $row;
         }
+
+        self::$request_memo[$memo_key] = $map;
 
         return $map;
     }
@@ -661,11 +869,21 @@ class ProductPricingCalculator
             return $map;
         }
 
+        $key_ids = array_values(array_unique(array_map('intval', $product_ids)));
+        sort($key_ids);
+        $memo_key = 'bulk_specials.' . $this->customer_group_id . '.' . implode(',', $key_ids);
+
+        if (array_key_exists($memo_key, self::$request_memo)) {
+            return self::$request_memo[$memo_key];
+        }
+
         $query = $this->db->query("SELECT product_id, price, priority, date_end FROM `" . DB_PREFIX . "product_special` WHERE product_id IN (" . implode(',', $product_ids) . ") AND customer_group_id = '" . $this->customer_group_id . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY priority ASC, price ASC, product_special_id ASC");
 
         foreach ($query->rows as $row) {
             $map[(int) $row['product_id']][] = $row;
         }
+
+        self::$request_memo[$memo_key] = $map;
 
         return $map;
     }
@@ -890,16 +1108,19 @@ class ProductPricingCalculator
             return 1.0;
         }
 
-        $query = $this->db->query("SELECT discount_percent, markup_percent FROM `" . DB_PREFIX . "customer_group` WHERE customer_group_id = '" . $this->customer_group_id . "'");
+        $memo_key = 'group_multiplier.' . $this->customer_group_id;
 
-        if (!$query->num_rows) {
-            return 1.0;
+        if (!array_key_exists($memo_key, self::$request_memo)) {
+            $query = $this->db->query("SELECT discount_percent, markup_percent FROM `" . DB_PREFIX . "customer_group` WHERE customer_group_id = '" . $this->customer_group_id . "'");
+
+            if (!$query->num_rows) {
+                self::$request_memo[$memo_key] = 1.0;
+            } else {
+                self::$request_memo[$memo_key] = $this->buildMultiplier((float) $query->row['discount_percent'], (float) $query->row['markup_percent']);
+            }
         }
 
-        $discount = (float) $query->row['discount_percent'];
-        $markup = (float) $query->row['markup_percent'];
-
-        return $this->buildMultiplier($discount, $markup);
+        return self::$request_memo[$memo_key];
     }
 
     private function buildMultiplier($discount, $markup)

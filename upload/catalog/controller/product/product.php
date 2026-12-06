@@ -838,17 +838,13 @@ class ControllerProductProduct extends Controller {
 				$default_variant = !empty($configurable['default_variant_id']) ? $pc->getVariant($configurable['default_variant_id']) : array();
 
 				// Единый калькулятор цены вариантов (та же формула, что в
-				// корзине и админке заказов): цена/спеццена варианта.
+				// корзине и админке заказов): цена/спеццена варианта для каждого
+				// варианта — одним bulk-расчётом. Цикл calculate() стоил ~8
+				// запросов на вариант (спеццена, группа, тир, reward, сам
+				// вариант); calculateVariants() читает те же данные картами на
+				// весь товар и переиспользует строки из getVariants().
 				$variant_calculator = new ProductPricingCalculator($this->registry);
-				$variant_pricing = array();
-
-				foreach ($variants as $v) {
-					if (empty($v['status'])) {
-						continue;
-					}
-
-					$variant_pricing[(int)$v['variant_id']] = $variant_calculator->calculate((int)$product_id, (int)$v['variant_id'], 1);
-				}
+				$variant_pricing = $variant_calculator->calculateVariants((int)$product_id, $variants);
 
 				// Disabled variants are already excluded by getVariants()
 				// (the library filters status = 1 at the source).
@@ -1730,6 +1726,39 @@ class ControllerProductProduct extends Controller {
 			$pc_bundle = new ProductConfigurable($this->registry);
 			$calculator_bundle = new ProductPricingCalculator($this->registry);
 
+			// Prices of every pinned variant in one bulk pass: the loop below
+			// used calculate() per member (~8 queries each) for what is a
+			// read-only price display. Same formula, same priceForLine().
+			// A member that appears twice is left to calculate(): the bulk path
+			// accumulates quantity per line, and a bundle card always prices a
+			// member at quantity 1.
+			$bundle_line_keys = array();
+
+			foreach ($bundle_products as $bp) {
+				if (!empty($bp['variant_id'])) {
+					$key = (int)$bp['product_id'] . ':' . (int)$bp['variant_id'];
+					$bundle_line_keys[$key] = isset($bundle_line_keys[$key]) ? $bundle_line_keys[$key] + 1 : 1;
+				}
+			}
+
+			$bundle_pricing_lines = array();
+
+			foreach ($bundle_line_keys as $key => $count) {
+				if ($count > 1) {
+					continue;
+				}
+
+				[$bundle_line_product_id, $bundle_line_variant_id] = array_map('intval', explode(':', $key));
+
+				$bundle_pricing_lines[] = array(
+					'product_id' => $bundle_line_product_id,
+					'variant_id' => $bundle_line_variant_id,
+					'quantity'   => 1,
+				);
+			}
+
+			$bundle_variant_pricing = $calculator_bundle->calculateLines($bundle_pricing_lines);
+
 			foreach ($bundle_products as $bp) {
 				$bp_product_id = (int)$bp['product_id'];
 				$bp_variant_id = isset($bp['variant_id']) ? (int)$bp['variant_id'] : 0;
@@ -1769,7 +1798,9 @@ class ControllerProductProduct extends Controller {
 
 					// Amounts the calculator hands back are in the product's own
 					// currency; `present()` normalises them (its override contract).
-					$pricing = $calculator_bundle->calculate($bp_product_id, $bp_variant_id, 1);
+					$pricing = isset($bundle_variant_pricing[$bp_product_id . ':' . $bp_variant_id])
+						? $bundle_variant_pricing[$bp_product_id . ':' . $bp_variant_id]
+						: $calculator_bundle->calculate($bp_product_id, $bp_variant_id, 1);
 
 					if ($pricing['special'] !== null) {
 						$amounts['base'] = (float)$pricing['base_price'];

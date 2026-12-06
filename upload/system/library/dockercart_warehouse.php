@@ -1044,6 +1044,14 @@ class DockercartWarehouse {
 				break;
 			}
 		}
+
+		// This is the one writer of `oc_product.quantity` / `oc_product_variant.
+		// quantity` that does not go through ProductConfigurable, so drop its
+		// request memo by hand: an order placed and a stock figure rendered in
+		// the same request must not disagree.
+		if (class_exists('ProductConfigurable', false)) {
+			\ProductConfigurable::flushRequestMemo();
+		}
 	}
 
 	/**

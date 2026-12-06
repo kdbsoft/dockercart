@@ -4,12 +4,37 @@
 class ProductConfigurable {
 	private $registry;
 
+	/**
+	 * Request-scoped read memo, shared by every instance in the process.
+	 *
+	 * A single storefront request reads the same variant rows many times: the
+	 * product page once per axis, the search module once per result card, the
+	 * pricing calculator once per line. Prices do not change inside a request,
+	 * so the reads are memoized; every mutator below drops the memo first, so a
+	 * read that follows a write in the same request still sees the new data.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private static $request_memo = array();
+
 	public function __construct($registry) {
 		$this->registry = $registry;
 	}
 
 	public function __get($key) {
 		return $this->registry->get($key);
+	}
+
+	/**
+	 * Drops the request-scoped read memo (and the pricing calculator's, which
+	 * reads the same rows). Call before any write to variant/configurable data.
+	 */
+	public static function flushRequestMemo() {
+		self::$request_memo = array();
+
+		if (class_exists('ProductPricingCalculator', false)) {
+			\ProductPricingCalculator::flushRequestMemo();
+		}
 	}
 
 	// Trim DECIMAL(15,8) noise: "100.00000000" -> "100", "10.50000000" -> "10.5"
@@ -24,6 +49,8 @@ class ProductConfigurable {
 	}
 
 	public function setConfigurableOptions($product_id, $option_ids) {
+		self::flushRequestMemo();
+
 		$old_option_ids = array();
 		$old_query = $this->db->query("SELECT option_id FROM " . DB_PREFIX . "product_configurable_option WHERE product_id = '" . (int)$product_id . "'");
 
@@ -105,6 +132,8 @@ class ProductConfigurable {
 	}
 
 	public function setConfigurable($product_id, $is_configurable) {
+		self::flushRequestMemo();
+
 		$this->db->query("INSERT INTO " . DB_PREFIX . "product_configurable SET product_id = '" . (int)$product_id . "', is_configurable = '" . (int)$is_configurable . "' ON DUPLICATE KEY UPDATE is_configurable = '" . (int)$is_configurable . "'");
 
 		$this->touchProduct($product_id);
@@ -113,14 +142,55 @@ class ProductConfigurable {
 	public function getConfigurableOptions($product_id) {
 		$query = $this->db->query("SELECT pco.option_id, pco.position, o.type, od.name FROM " . DB_PREFIX . "product_configurable_option pco LEFT JOIN `" . DB_PREFIX . "option` o ON (pco.option_id = o.option_id) LEFT JOIN " . DB_PREFIX . "option_description od ON (o.option_id = od.option_id) WHERE pco.product_id = '" . (int)$product_id . "' AND od.language_id = '" . (int)$this->config->get('config_language_id') . "' ORDER BY pco.position ASC");
 
+		if (!$query->rows) {
+			return array();
+		}
+
+		// All axis value lists in one query instead of getOptionValues() per
+		// axis: a 4-axis product used to cost 5 round trips on every render.
+		$values_by_option = $this->getOptionValuesByOptionIds(array_column($query->rows, 'option_id'), (int)$product_id);
+
 		$options = array();
 
 		foreach ($query->rows as $row) {
-			$row['values'] = $this->getOptionValues($row['option_id'], $product_id);
+			$row['values'] = isset($values_by_option[(int)$row['option_id']]) ? $values_by_option[(int)$row['option_id']] : array();
 			$options[] = $row;
 		}
 
 		return $options;
+	}
+
+	/**
+	 * Values of many axes of one product, grouped by option_id.
+	 *
+	 * Only option values that belong to at least one ENABLED variant
+	 * (status = 1) are returned — disabled variants are hidden from the
+	 * storefront, same rule as disabled products.
+	 *
+	 * @param array<int,int> $option_ids
+	 * @return array<int,array<int,array<string,mixed>>> option_id => rows
+	 */
+	private function getOptionValuesByOptionIds(array $option_ids, $product_id) {
+		$option_ids = array_values(array_unique(array_map('intval', $option_ids)));
+		$option_ids = array_values(array_filter($option_ids));
+
+		$result = array();
+
+		if (empty($option_ids)) {
+			return $result;
+		}
+
+		$query = $this->db->query("SELECT pov.option_id, ov.option_value_id, ovd.name, ov.color_code FROM " . DB_PREFIX . "product_option_value pov INNER JOIN " . DB_PREFIX . "product_variant_value pvv ON (pvv.product_id = pov.product_id AND pvv.option_id = pov.option_id AND pvv.option_value_id = pov.option_value_id) INNER JOIN " . DB_PREFIX . "product_variant pv ON (pv.variant_id = pvv.variant_id) LEFT JOIN " . DB_PREFIX . "option_value ov ON (pov.option_value_id = ov.option_value_id) LEFT JOIN " . DB_PREFIX . "option_value_description ovd ON (ov.option_value_id = ovd.option_value_id) WHERE pov.product_id = '" . (int)$product_id . "' AND pov.option_id IN (" . implode(',', $option_ids) . ") AND pv.status = '1' AND ovd.language_id = '" . (int)$this->config->get('config_language_id') . "' GROUP BY pov.option_id, ov.option_value_id, ovd.name, ov.color_code ORDER BY pov.option_id ASC, ov.sort_order ASC");
+
+		foreach ($query->rows as $row) {
+			$result[(int)$row['option_id']][] = array(
+				'option_value_id' => $row['option_value_id'],
+				'name'            => $row['name'],
+				'color_code'      => $row['color_code'],
+			);
+		}
+
+		return $result;
 	}
 
 	public function getOptionValues($option_id, $product_id = null) {
@@ -139,40 +209,117 @@ class ProductConfigurable {
 	}
 
 	public function getVariants($product_id) {
+		$product_id = (int)$product_id;
+		$memo_key = 'variants.' . $product_id;
+
+		if (array_key_exists($memo_key, self::$request_memo)) {
+			return self::$request_memo[$memo_key];
+		}
+
 		// Only ENABLED variants (status = 1) — disabled variants are hidden
 		// from the storefront, same rule as disabled products.
-		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "product_variant WHERE product_id = '" . (int)$product_id . "' AND status = '1' ORDER BY sort_order ASC, variant_id ASC");
+		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "product_variant WHERE product_id = '" . $product_id . "' AND status = '1' ORDER BY sort_order ASC, variant_id ASC");
 
 		$variants = array();
 
-		foreach ($query->rows as $variant) {
-			$variant['values'] = $this->getVariantValues($variant['variant_id']);
-			$variants[] = $variant;
+		if ($query->rows) {
+			$variant_ids = array();
+
+			foreach ($query->rows as $variant) {
+				$variant_ids[] = (int)$variant['variant_id'];
+			}
+
+			// One bulk read instead of getVariantValues() per variant (N+1).
+			$values_by_variant = $this->getVariantValuesByVariantIds($variant_ids);
+
+			foreach ($query->rows as $variant) {
+				$variant_id = (int)$variant['variant_id'];
+				$variant['values'] = isset($values_by_variant[$variant_id]) ? $values_by_variant[$variant_id] : array();
+				$variants[] = $variant;
+			}
 		}
+
+		self::$request_memo[$memo_key] = $variants;
 
 		return $variants;
 	}
 
 	public function getVariant($variant_id) {
-		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
+		$variant_id = (int)$variant_id;
+		$memo_key = 'variant.' . $variant_id;
+
+		if (array_key_exists($memo_key, self::$request_memo)) {
+			return self::$request_memo[$memo_key];
+		}
+
+		$variant = array();
+		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . $variant_id . "'");
 
 		if ($query->num_rows) {
 			$variant = $query->row;
 			$variant['values'] = $this->getVariantValues($variant_id);
-
-			return $variant;
 		}
 
-		return array();
+		self::$request_memo[$memo_key] = $variant;
+
+		return $variant;
 	}
 
 	public function getVariantValues($variant_id) {
-		$query = $this->db->query("SELECT pvv.*, ovd.name FROM " . DB_PREFIX . "product_variant_value pvv LEFT JOIN " . DB_PREFIX . "option_value_description ovd ON (pvv.option_value_id = ovd.option_value_id) WHERE pvv.variant_id = '" . (int)$variant_id . "' AND ovd.language_id = '" . (int)$this->config->get('config_language_id') . "' ORDER BY pvv.option_id ASC");
+		$variant_id = (int)$variant_id;
+		$values = $this->getVariantValuesByVariantIds(array($variant_id));
 
-		return $query->rows;
+		return isset($values[$variant_id]) ? $values[$variant_id] : array();
+	}
+
+	/**
+	 * Values of many variants in one query, memoized per variant id.
+	 *
+	 * Same rows and same per-variant order (option_id ASC) as the single
+	 * lookup, so callers cannot tell the two apart.
+	 *
+	 * @param array<int,int> $variant_ids
+	 * @return array<int,array<int,array<string,mixed>>> variant_id => rows
+	 */
+	private function getVariantValuesByVariantIds(array $variant_ids) {
+		$result = array();
+		$missing = array();
+
+		foreach ($variant_ids as $variant_id) {
+			$variant_id = (int)$variant_id;
+			$memo_key = 'values.' . $variant_id;
+
+			if (array_key_exists($memo_key, self::$request_memo)) {
+				$result[$variant_id] = self::$request_memo[$memo_key];
+			} else {
+				$missing[$variant_id] = $memo_key;
+			}
+		}
+
+		if ($missing) {
+			$language_id = (int)$this->config->get('config_language_id');
+
+			$query = $this->db->query("SELECT pvv.*, ovd.name FROM " . DB_PREFIX . "product_variant_value pvv LEFT JOIN " . DB_PREFIX . "option_value_description ovd ON (pvv.option_value_id = ovd.option_value_id) WHERE pvv.variant_id IN (" . implode(',', array_keys($missing)) . ") AND ovd.language_id = '" . $language_id . "' ORDER BY pvv.variant_id ASC, pvv.option_id ASC");
+
+			foreach (array_keys($missing) as $variant_id) {
+				self::$request_memo['values.' . $variant_id] = array();
+			}
+
+			foreach ($query->rows as $row) {
+				self::$request_memo['values.' . (int)$row['variant_id']][] = $row;
+			}
+
+			foreach ($missing as $variant_id => $memo_key) {
+				$result[$variant_id] = self::$request_memo[$memo_key];
+			}
+		}
+
+		return $result;
 	}
 
 	public function addVariant($product_id, $data) {
+		self::flushRequestMemo();
+
 		$variant_hash = $this->buildVariantHashFromValues(isset($data['values']) ? $data['values'] : array());
 
 		if ($variant_hash !== '') {
@@ -204,6 +351,8 @@ class ProductConfigurable {
 	}
 
 	public function updateVariant($variant_id, $data) {
+		self::flushRequestMemo();
+
 		$variant_query = $this->db->query("SELECT product_id FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
 
 		if (!$variant_query->num_rows) {
@@ -290,6 +439,8 @@ class ProductConfigurable {
 	}
 
 	public function updateVariantQuantity($variant_id, $quantity) {
+		self::flushRequestMemo();
+
 		$variant_query = $this->db->query("SELECT product_id FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
 
 		if (!$variant_query->num_rows) {
@@ -305,6 +456,8 @@ class ProductConfigurable {
 	}
 
 	public function updateVariantPrice($variant_id, $price) {
+		self::flushRequestMemo();
+
 		$variant_query = $this->db->query("SELECT product_id FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
 
 		if (!$variant_query->num_rows) {
@@ -317,6 +470,8 @@ class ProductConfigurable {
 	}
 
 	public function updateVariantPricing($variant_id, $price, array $cg_prices = array()) {
+		self::flushRequestMemo();
+
 		$variant_query = $this->db->query("SELECT product_id FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
 
 		if (!$variant_query->num_rows) {
@@ -346,6 +501,8 @@ class ProductConfigurable {
 	}
 
 	public function deleteVariant($variant_id) {
+		self::flushRequestMemo();
+
 		$variant_query = $this->db->query("SELECT product_id FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
 
 		$product_id = 0;
@@ -389,6 +546,8 @@ class ProductConfigurable {
 	}
 
 	public function deleteAllVariants($product_id) {
+		self::flushRequestMemo();
+
 		$variant_ids = array();
 		$query = $this->db->query("SELECT variant_id FROM " . DB_PREFIX . "product_variant WHERE product_id = '" . (int)$product_id . "'");
 
@@ -430,6 +589,8 @@ class ProductConfigurable {
 	 * @param bool $purge_variants When true, deletes variants + axes. Default true.
 	 */
 	public function disableConfigurable($product_id, $purge_variants = true) {
+		self::flushRequestMemo();
+
 		$axis_query = $this->db->query("SELECT option_id FROM " . DB_PREFIX . "product_configurable_option WHERE product_id = '" . (int)$product_id . "'");
 		$axis_option_ids = array();
 
@@ -457,6 +618,8 @@ class ProductConfigurable {
 	}
 
 	public function setDefaultVariant($variant_id) {
+		self::flushRequestMemo();
+
 		$variant_query = $this->db->query("SELECT product_id FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
 
 		if ($variant_query->num_rows) {
@@ -488,33 +651,42 @@ class ProductConfigurable {
 	}
 
 	public function getDefaultVariant($product_id) {
-		$config_query = $this->db->query("SELECT default_variant_id FROM " . DB_PREFIX . "product_configurable WHERE product_id = '" . (int)$product_id . "'");
+		$product_id = (int)$product_id;
+		$memo_key = 'default_variant.' . $product_id;
 
-		if ($config_query->num_rows && $config_query->row['default_variant_id']) {
-			return $this->getVariant($config_query->row['default_variant_id']);
+		if (!array_key_exists($memo_key, self::$request_memo)) {
+			$config_query = $this->db->query("SELECT default_variant_id FROM " . DB_PREFIX . "product_configurable WHERE product_id = '" . $product_id . "'");
+
+			self::$request_memo[$memo_key] = ($config_query->num_rows && $config_query->row['default_variant_id']) ? (int)$config_query->row['default_variant_id'] : 0;
 		}
 
-		return array();
+		return self::$request_memo[$memo_key] ? $this->getVariant(self::$request_memo[$memo_key]) : array();
 	}
 
 	public function getConfigurable($product_id) {
-		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "product_configurable WHERE product_id = '" . (int)$product_id . "' AND is_configurable = '1'");
+		$product_id = (int)$product_id;
+		$memo_key = 'config.' . $product_id;
 
-		if ($query->num_rows) {
-			return $query->row;
+		if (array_key_exists($memo_key, self::$request_memo)) {
+			return self::$request_memo[$memo_key];
 		}
 
-		return array();
+		$configurable = array();
+		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "product_configurable WHERE product_id = '" . $product_id . "' AND is_configurable = '1'");
+
+		if ($query->num_rows) {
+			$configurable = $query->row;
+		}
+
+		self::$request_memo[$memo_key] = $configurable;
+
+		return $configurable;
 	}
 
 	public function isConfigurable($product_id) {
-		$query = $this->db->query("SELECT is_configurable FROM " . DB_PREFIX . "product_configurable WHERE product_id = '" . (int)$product_id . "'");
-
-		if ($query->num_rows) {
-			return (int)$query->row['is_configurable'] === 1;
-		}
-
-		return false;
+		// Same answer as "SELECT is_configurable", derived from the memoized
+		// row so the product page does not read oc_product_configurable twice.
+		return !empty($this->getConfigurable($product_id));
 	}
 
 	/**
@@ -529,6 +701,12 @@ class ProductConfigurable {
 		}
 
 		$ids = array_values(array_unique(array_map('intval', $product_ids)));
+		$memo_key = 'variant_stocks.' . implode(',', $ids);
+
+		if (array_key_exists($memo_key, self::$request_memo)) {
+			return self::$request_memo[$memo_key];
+		}
+
 		$query = $this->db->query("SELECT product_id, SUM(CASE WHEN quantity > 0 THEN 1 ELSE 0 END) AS variants_in_stock, COUNT(*) AS total_variants FROM " . DB_PREFIX . "product_variant WHERE product_id IN (" . implode(',', $ids) . ") AND status = '1' GROUP BY product_id");
 
 		foreach ($query->rows as $row) {
@@ -537,6 +715,8 @@ class ProductConfigurable {
 				'total_variants'    => (int)$row['total_variants'],
 			);
 		}
+
+		self::$request_memo[$memo_key] = $result;
 
 		return $result;
 	}
@@ -610,6 +790,8 @@ class ProductConfigurable {
 	}
 
 	public function updateVariantDimensions($variant_id, $length, $width, $height, $weight) {
+		self::flushRequestMemo();
+
 		$variant_query = $this->db->query("SELECT product_id FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
 
 		if (!$variant_query->num_rows) {
@@ -624,6 +806,8 @@ class ProductConfigurable {
 	// Partial update of code columns only — unlike updateVariant(), absent
 	// keys keep their current values instead of wiping the row.
 	public function updateVariantCodes($variant_id, array $codes) {
+		self::flushRequestMemo();
+
 		$allowed = array('sku', 'upc', 'ean', 'jan', 'isbn', 'mpn');
 
 		$update = '';
@@ -650,6 +834,8 @@ class ProductConfigurable {
 	}
 
 	public function updateVariantImage($variant_id, $image) {
+		self::flushRequestMemo();
+
 		$variant_query = $this->db->query("SELECT product_id FROM " . DB_PREFIX . "product_variant WHERE variant_id = '" . (int)$variant_id . "'");
 
 		if (!$variant_query->num_rows) {
@@ -729,24 +915,32 @@ class ProductConfigurable {
 	}
 
 	public function getVariantCustomerGroupPrice($variant_id, $customer_group_id) {
-		$query = $this->db->query("SELECT price FROM " . DB_PREFIX . "dockercart_product_variant_customer_group_price WHERE variant_id = '" . (int)$variant_id . "' AND customer_group_id = '" . (int)$customer_group_id . "'");
+		$memo_key = 'variant_cg_price.' . (int)$variant_id . '.' . (int)$customer_group_id;
 
-		if ($query->num_rows) {
-			return (float)$query->row['price'];
+		if (!array_key_exists($memo_key, self::$request_memo)) {
+			$query = $this->db->query("SELECT price FROM " . DB_PREFIX . "dockercart_product_variant_customer_group_price WHERE variant_id = '" . (int)$variant_id . "' AND customer_group_id = '" . (int)$customer_group_id . "'");
+
+			self::$request_memo[$memo_key] = $query->num_rows ? (float)$query->row['price'] : null;
 		}
 
-		return null;
+		return self::$request_memo[$memo_key];
 	}
 
 	public function setVariantCustomerGroupPrice($variant_id, $customer_group_id, $price) {
+		self::flushRequestMemo();
+
 		$this->db->query("INSERT INTO " . DB_PREFIX . "dockercart_product_variant_customer_group_price SET variant_id = '" . (int)$variant_id . "', customer_group_id = '" . (int)$customer_group_id . "', price = '" . (float)$price . "' ON DUPLICATE KEY UPDATE price = '" . (float)$price . "'");
 	}
 
 	public function deleteVariantCustomerGroupPrice($variant_id, $customer_group_id) {
+		self::flushRequestMemo();
+
 		$this->db->query("DELETE FROM " . DB_PREFIX . "dockercart_product_variant_customer_group_price WHERE variant_id = '" . (int)$variant_id . "' AND customer_group_id = '" . (int)$customer_group_id . "'");
 	}
 
 	public function deleteAllVariantCustomerGroupPrices($variant_id) {
+		self::flushRequestMemo();
+
 		$this->db->query("DELETE FROM " . DB_PREFIX . "dockercart_product_variant_customer_group_price WHERE variant_id = '" . (int)$variant_id . "'");
 	}
 
@@ -835,30 +1029,43 @@ class ProductConfigurable {
 	}
 
 	public function getVariantSpecialPrice($variant_id, $customer_group_id) {
-		$query = $this->db->query("SELECT price FROM " . DB_PREFIX . "dockercart_product_variant_special WHERE variant_id = '" . (int)$variant_id . "' AND customer_group_id = '" . (int)$customer_group_id . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY priority ASC, price ASC LIMIT 1");
+		$memo_key = 'variant_special.' . (int)$variant_id . '.' . (int)$customer_group_id;
 
-		if ($query->num_rows) {
-			return (float)$query->row['price'];
+		if (!array_key_exists($memo_key, self::$request_memo)) {
+			$query = $this->db->query("SELECT price FROM " . DB_PREFIX . "dockercart_product_variant_special WHERE variant_id = '" . (int)$variant_id . "' AND customer_group_id = '" . (int)$customer_group_id . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY priority ASC, price ASC LIMIT 1");
+
+			self::$request_memo[$memo_key] = $query->num_rows ? (float)$query->row['price'] : null;
 		}
 
-		return null;
+		return self::$request_memo[$memo_key];
 	}
 
 	public function getVariantSpecialEndDate($variant_id, $customer_group_id) {
+		$memo_key = 'variant_special_end.' . (int)$variant_id . '.' . (int)$customer_group_id;
+
+		if (array_key_exists($memo_key, self::$request_memo)) {
+			return self::$request_memo[$memo_key];
+		}
+
+		$result = null;
 		$query = $this->db->query("SELECT date_end FROM " . DB_PREFIX . "dockercart_product_variant_special WHERE variant_id = '" . (int)$variant_id . "' AND customer_group_id = '" . (int)$customer_group_id . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY priority ASC, price ASC LIMIT 1");
 
 		if ($query->num_rows) {
 			$date_end = (string)$query->row['date_end'];
 
 			if ($date_end !== '' && $date_end !== '0000-00-00' && $date_end !== '0000-00-00 00:00:00') {
-				return strtotime($date_end);
+				$result = strtotime($date_end);
 			}
 		}
 
-		return null;
+		self::$request_memo[$memo_key] = $result;
+
+		return $result;
 	}
 
 	public function setVariantSpecials($variant_id, $specials) {
+		self::flushRequestMemo();
+
 		$this->db->query("DELETE FROM " . DB_PREFIX . "dockercart_product_variant_special WHERE variant_id = '" . (int)$variant_id . "'");
 
 		foreach ($specials as $special) {
@@ -871,6 +1078,8 @@ class ProductConfigurable {
 	}
 
 	public function deleteAllVariantSpecials($variant_id) {
+		self::flushRequestMemo();
+
 		$this->db->query("DELETE FROM " . DB_PREFIX . "dockercart_product_variant_special WHERE variant_id = '" . (int)$variant_id . "'");
 	}
 
@@ -895,6 +1104,15 @@ class ProductConfigurable {
 		$ids = array_values(array_unique(array_map('intval', $product_ids)));
 		$in = implode(',', $ids);
 		$language_id = (int)$this->config->get('config_language_id');
+
+		$key_ids = $ids;
+		sort($key_ids);
+		$memo_key = 'configurable_data.' . (int)$this->config->get('config_language_id') . '.' . implode(',', $key_ids);
+
+		if (array_key_exists($memo_key, self::$request_memo)) {
+			return self::$request_memo[$memo_key];
+		}
+
 
 		$config_query = $this->db->query("SELECT * FROM " . DB_PREFIX . "product_configurable WHERE product_id IN (" . $in . ") AND is_configurable = '1'");
 
@@ -981,6 +1199,8 @@ class ProductConfigurable {
 			unset($variants);
 		}
 
+		self::$request_memo[$memo_key] = $result;
+
 		return $result;
 	}
 
@@ -997,6 +1217,15 @@ class ProductConfigurable {
 
 		$ids = array_values(array_unique(array_map('intval', $product_ids)));
 		$language_id = (int)$this->config->get('config_language_id');
+
+		$key_ids = $ids;
+		sort($key_ids);
+		$memo_key = 'default_variants.' . (int)$this->config->get('config_language_id') . '.' . implode(',', $key_ids);
+
+		if (array_key_exists($memo_key, self::$request_memo)) {
+			return self::$request_memo[$memo_key];
+		}
+
 
 		$config_query = $this->db->query("SELECT product_id, default_variant_id FROM " . DB_PREFIX . "product_configurable WHERE product_id IN (" . implode(',', $ids) . ") AND default_variant_id IS NOT NULL AND default_variant_id > 0");
 
@@ -1037,6 +1266,8 @@ class ProductConfigurable {
 			}
 		}
 
+		self::$request_memo[$memo_key] = $result;
+
 		return $result;
 	}
 
@@ -1061,6 +1292,15 @@ class ProductConfigurable {
 		$ids = array_values(array_unique(array_map('intval', $product_ids)));
 		$in = implode(',', $ids);
 
+		$key_ids = $ids;
+		sort($key_ids);
+		$memo_key = 'variant_pricing.' . (int)$customer_group_id . '.' . implode(',', $key_ids);
+
+		if (array_key_exists($memo_key, self::$request_memo)) {
+			return self::$request_memo[$memo_key];
+		}
+
+
 		$cg_query = $this->db->query("SELECT pv.product_id, cgp.variant_id, cgp.price FROM " . DB_PREFIX . "dockercart_product_variant_customer_group_price cgp INNER JOIN " . DB_PREFIX . "product_variant pv ON (cgp.variant_id = pv.variant_id) WHERE pv.product_id IN (" . $in . ") AND cgp.customer_group_id = '" . (int)$customer_group_id . "'");
 
 		foreach ($cg_query->rows as $row) {
@@ -1080,6 +1320,8 @@ class ProductConfigurable {
 		foreach ($discounts_query->rows as $row) {
 			$result['discounts'][(int)$row['variant_id']][] = $row;
 		}
+
+		self::$request_memo[$memo_key] = $result;
 
 		return $result;
 	}
@@ -1108,16 +1350,20 @@ class ProductConfigurable {
 	}
 
 	public function getVariantDiscountPrice($variant_id, $customer_group_id, $quantity) {
-		$query = $this->db->query("SELECT price FROM " . DB_PREFIX . "dockercart_product_variant_discount WHERE variant_id = '" . (int)$variant_id . "' AND customer_group_id = '" . (int)$customer_group_id . "' AND quantity <= '" . (int)$quantity . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY quantity DESC, priority ASC, price ASC LIMIT 1");
+		$memo_key = 'variant_discount.' . (int)$variant_id . '.' . (int)$customer_group_id . '.' . (int)$quantity;
 
-		if ($query->num_rows) {
-			return (float)$query->row['price'];
+		if (!array_key_exists($memo_key, self::$request_memo)) {
+			$query = $this->db->query("SELECT price FROM " . DB_PREFIX . "dockercart_product_variant_discount WHERE variant_id = '" . (int)$variant_id . "' AND customer_group_id = '" . (int)$customer_group_id . "' AND quantity <= '" . (int)$quantity . "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY quantity DESC, priority ASC, price ASC LIMIT 1");
+
+			self::$request_memo[$memo_key] = $query->num_rows ? (float)$query->row['price'] : null;
 		}
 
-		return null;
+		return self::$request_memo[$memo_key];
 	}
 
 	public function setVariantDiscounts($variant_id, $discounts) {
+		self::flushRequestMemo();
+
 		$this->db->query("DELETE FROM " . DB_PREFIX . "dockercart_product_variant_discount WHERE variant_id = '" . (int)$variant_id . "'");
 
 		foreach ($discounts as $discount) {
@@ -1130,6 +1376,8 @@ class ProductConfigurable {
 	}
 
 	public function deleteAllVariantDiscounts($variant_id) {
+		self::flushRequestMemo();
+
 		$this->db->query("DELETE FROM " . DB_PREFIX . "dockercart_product_variant_discount WHERE variant_id = '" . (int)$variant_id . "'");
 	}
 
@@ -1146,6 +1394,8 @@ class ProductConfigurable {
 	 * @param array $discount_rows  flat list of product_discount-style rows with variant_id
 	 */
 	public function applyVariantPromotions($product_id, array $special_rows = array(), array $discount_rows = array()) {
+		self::flushRequestMemo();
+
 		$product_id = (int)$product_id;
 
 		if (!$product_id) {

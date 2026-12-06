@@ -531,6 +531,30 @@ class ModelCatalogProduct extends Model {
 			$cg_price_map = isset($pricing['cg_prices']) ? $pricing['cg_prices'] : array();
 			$specials_map = isset($pricing['specials']) ? $pricing['specials'] : array();
 
+			// Default-variant prices for the whole batch in ONE pass. The loop
+			// below used to call calculate() per configurable product (~8
+			// queries each) although the batch can be priced like a cart line
+			// list — same ProductPricingCalculator formula, same bulk maps.
+			$default_variant_pricing = array();
+			$default_pricing_lines = array();
+
+			foreach ($default_variants as $default_pid => $default_row) {
+				if (empty($default_row) || !isset($default_row['price']) || $default_row['price'] === '' || (float)$default_row['price'] <= 0) {
+					continue;
+				}
+
+				$default_pricing_lines[(int)$default_pid] = array(
+					'product_id' => (int)$default_pid,
+					'variant_id' => (int)$default_row['variant_id'],
+					'quantity'   => 1,
+				);
+			}
+
+			if ($default_pricing_lines) {
+				$default_calculator = new ProductPricingCalculator($this->registry);
+				$default_variant_pricing = $default_calculator->calculateLines(array_values($default_pricing_lines));
+			}
+
 			foreach ($configurable_data['configurable'] as $pid => $config_row) {
 				if (!isset($product_data[$pid])) {
 					continue;
@@ -558,11 +582,13 @@ class ModelCatalogProduct extends Model {
 					// Default variant price/special via the shared
 					// ProductPricingCalculator (same formula as the cart and
 					// admin) — replaces the inline group-%/special re-derivation.
-					if (isset($default_variant['price']) && $default_variant['price'] !== '' && (float)$default_variant['price'] > 0) {
+					$default_pricing = isset($default_variant_pricing[(int)$pid . ':' . (int)$default_variant['variant_id']])
+						? $default_variant_pricing[(int)$pid . ':' . (int)$default_variant['variant_id']]
+						: null;
+
+					if ($default_pricing !== null) {
 						$data['base_price'] = $data['price'];
 
-						$calculator = new ProductPricingCalculator($this->registry);
-						$default_pricing = $calculator->calculate((int)$pid, (int)$default_variant['variant_id'], 1);
 						$currency_id = isset($data['currency_id']) ? (int)$data['currency_id'] : 0;
 
 						if ($default_pricing['special'] !== null) {
