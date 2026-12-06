@@ -1,3 +1,10 @@
+## [3.64.1](https://github.com/kdbsoft/dockercart/compare/v3.64.0...v3.64.1) (2026-12-06)
+
+### Bug Fixes
+
+* **compare:** opaque first column and unpinned product block ([350fda3](https://github.com/kdbsoft/dockercart/commit/350fda371f4ab29f358f6d98e8b783def97d036e))
+* **extension-store:** render plain-text changelogs as paragraphs and lists ([1032d86](https://github.com/kdbsoft/dockercart/commit/1032d86de0972f82131d7a578a96107837699261))
+
 ## [3.64.0](https://github.com/kdbsoft/dockercart/compare/v3.63.0...v3.64.0) (2026-12-06)
 
 ### Features
