@@ -1,11 +1,13 @@
 {#
   "Compare with similar products" table.
 
-  Layout: one pinned first column that holds BOTH the row label and the viewed
+  Layout: one accented first column that holds BOTH the row label and the viewed
   product's own value ("Цена: 164 426 ₴"), headed by the product identity
   (thumbnail, name, price, CTA) — that removes the empty corner cell a separate
   label column used to leave, and saves a whole column on mobile. Competitors
-  follow as plain value columns.
+  follow as plain value columns. The table scrolls as one: the first column is
+  not pinned (only the comparison page pins its label column), so on a phone
+  every column stays reachable.
 
   Rows come prebuilt from oc_dockercart_product_compare (the scheduler worker
   parsed and ordered them): advantages on top, every cell flagged with its own
@@ -78,7 +80,7 @@
       <caption class="sr-only">{{ text_compare_heading }}</caption>
       <thead>
         <tr>
-          <th scope="col" class="sticky left-0 z-20 bg-blue-50/60 px-3 py-3 text-left align-top border-b-2 border-blue-500" style="width: {{ compare_own_width }}%" data-dc-compare-own data-product-id="{{ product_id }}" data-variant-id="{{ compare_own_variant_id|default(0) }}" data-default-thumb="{{ compare_own_thumb }}" data-preorder="{{ is_preorder ? 1 : 0 }}">
+          <th scope="col" class="bg-blue-50 px-3 py-3 text-left align-top border-b-2 border-blue-500" style="width: {{ compare_own_width }}%" data-dc-compare-own data-product-id="{{ product_id }}" data-variant-id="{{ compare_own_variant_id|default(0) }}" data-default-thumb="{{ compare_own_thumb }}" data-preorder="{{ is_preorder ? 1 : 0 }}">
             {# Full-bleed tile: the shot fills the whole box (object-cover), so a
                portrait or wide photo cannot leave white bands inside the frame. #}
             <span class="block h-24 w-24 overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm sm:h-32 sm:w-32">
@@ -134,7 +136,7 @@
       <tbody class="divide-y divide-gray-50">
         {% if compare_show_price %}
         <tr>
-          <th scope="row" class="sticky left-0 z-10 bg-blue-50/60 px-3 py-2.5 text-left text-xs font-normal">
+          <th scope="row" class="bg-blue-50 px-3 py-2.5 text-left text-xs font-normal">
             <span class="text-gray-500">{{ text_compare_price }}</span>
             {% if compare_own_call_for_price %}
             <span class="ml-1.5 font-semibold text-blue-600">{{ text_compare_call_for_price }}</span>
@@ -159,7 +161,7 @@
         {% endif %}
         {% if compare_show_stock %}
         <tr>
-          <th scope="row" class="sticky left-0 z-10 bg-blue-50/60 px-3 py-2.5 text-left text-xs font-normal">
+          <th scope="row" class="bg-blue-50 px-3 py-2.5 text-left text-xs font-normal">
             <span class="text-gray-500">{{ text_compare_stock }}</span>
             {% if is_in_stock %}
             <span class="ml-1.5 inline-flex items-center gap-1 font-semibold text-emerald-600" data-dc-compare-own-stock data-in-stock-text="{{ text_compare_in_stock }}" data-out-of-stock-text="{{ text_compare_out_of_stock }}"><i data-lucide="circle-check" width="13" height="13"></i> <span data-dc-compare-own-stock-text>{{ text_compare_in_stock }}</span></span>
@@ -180,7 +182,7 @@
         {% endif %}
         {% if compare_show_rating %}
         <tr>
-          <th scope="row" class="sticky left-0 z-10 bg-blue-50/60 px-3 py-2.5 text-left text-xs font-normal">
+          <th scope="row" class="bg-blue-50 px-3 py-2.5 text-left text-xs font-normal">
             <span class="text-gray-500">{{ text_compare_rating }}</span>
             {% if rating %}
             <span class="ml-1.5 inline-flex items-center gap-1 font-semibold text-gray-800"><i data-lucide="star" width="13" height="13" class="text-amber-400"></i> {{ rating|number_format(1) }}</span>
@@ -207,7 +209,7 @@
            values themselves stay neutral — colouring the copy made rows look
            like errors instead of explaining the difference. #}
         <tr class="{% if loop.index0 >= compare_visible %}dc-compare-row-hidden hidden {% endif %}{% if row.state == 'better' %}bg-emerald-50/30{% endif %}" data-dc-compare-row>
-          <th scope="row" class="sticky left-0 z-10 px-3 py-2.5 text-left text-xs font-normal {% if row.state == 'better' %}bg-emerald-50/40{% else %}bg-blue-50/60{% endif %}">
+          <th scope="row" class="px-3 py-2.5 text-left text-xs font-normal {% if row.state == 'better' %}bg-emerald-50{% else %}bg-blue-50{% endif %}">
             <span class="text-gray-500">{{ row.label }}:</span>
             <span class="ml-1.5 inline-flex flex-wrap items-center gap-1 {% if row.state == 'better' %}font-semibold text-gray-900{% elseif row.state == 'worse' %}text-gray-400{% else %}text-gray-700{% endif %}">
               {% if own.best %}<i data-lucide="check" width="12" height="12" class="shrink-0 text-emerald-600" aria-label="{{ text_compare_best }}"></i>{% endif %}

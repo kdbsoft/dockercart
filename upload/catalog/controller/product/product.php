@@ -2896,7 +2896,7 @@ class ControllerProductProduct extends Controller {
 
 		$similarity = new \Dockercart\Catalog\Similarity($this->registry);
 
-		// The variant is part of the identity of the pinned column (image, href
+		// The variant is part of the identity of the viewed column (image, href
 		// and «compare all» key), so it belongs in the cache key too.
 		// The comparison thumbnail size is part of the cached payload (it carries the
 		// resized URLs), so a theme change must not keep serving the old resolution.

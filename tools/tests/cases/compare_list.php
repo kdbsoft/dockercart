@@ -113,9 +113,26 @@ return array(
 		Assert::contains("\$attr_map[\$attr_id]['differs']", $controller, 'the page marks differing rows');
 		Assert::contains('attribute.differs', $template, 'and renders the marker');
 
-		foreach (array('rounded-3xl', 'shadow-sm', 'bg-blue-50/60', 'sticky left-0', 'border-blue-500', 'data-lucide') as $anchor) {
+		foreach (array('rounded-3xl', 'shadow-sm', 'bg-blue-50', 'sticky left-0', 'border-blue-500', 'data-lucide') as $anchor) {
 			Assert::contains($anchor, $template, 'shared style anchor missing: ' . $anchor);
 		}
+
+		// The tinted first column must be opaque on both surfaces: the comparison
+		// page pins it, so competitor cells scroll underneath it, and a translucent
+		// background lets their text ghost through the row labels — users read that
+		// as a rendering bug. `bg-emerald-50/40` was the same mistake on a
+		// "better" row.
+		$block = (string)file_get_contents(UPLOAD_DIR . '/catalog/view/theme/dockercart/template/product/partials/compare_similar.twig');
+
+		foreach (array('comparison page' => $template, 'product block' => $block) as $surface => $markup) {
+			Assert::notContains('bg-blue-50/60', $markup, $surface . ': the first column background must be opaque');
+			Assert::notContains('bg-emerald-50/40', $markup, $surface . ': a tinted row header must be opaque too');
+		}
+
+		// The product-page block scrolls as a whole: pinning the first column
+		// made its labels ride over the competitor cells and covered most of the
+		// table on a phone. Only the comparison page keeps a pinned label column.
+		Assert::notContains('sticky', $block, 'the product block must scroll as a whole, with no pinned column');
 
 		foreach (array('en-gb', 'ru-ua', 'uk-ua') as $locale) {
 			$file = (string)file_get_contents(UPLOAD_DIR . '/catalog/language/' . $locale . '/product/compare.php');

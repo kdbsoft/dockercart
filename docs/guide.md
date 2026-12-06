@@ -3913,11 +3913,14 @@ the current language.
 
 ## 28. Compare with Similar Products (product page)
 
-The product page carries a comparison table: the viewed product in a pinned,
-accented first column and 2–3 similar products from the same category next to it.
-Rows are price, availability, rating and the product characteristics, ordered so
-the viewed product's advantages come first. Everything is precomputed by the
-scheduler — a page hit renders already-parsed, already-ordered rows.
+The product page carries a comparison table: the viewed product in an accented
+first column and 2–3 similar products from the same category next to it. The
+whole table scrolls horizontally — the first column is **not** pinned (only the
+comparison page pins its label column), so on a phone every column stays
+reachable. Rows are price, availability, rating and the product characteristics,
+ordered so the viewed product's advantages come first. Everything is
+precomputed by the scheduler — a page hit renders already-parsed, already-ordered
+rows.
 
 ### Visibility: module master switch + per-category tri-state
 
@@ -4354,7 +4357,7 @@ exactly 1.5× a competitor column and all competitors are equal. An auto-layout
 table with `w-full` cells (the obvious first attempt) hands the leftover width to
 a single column and produces one giant column plus slivers.
 
-The table has **one pinned column**, not two: it carries both the row label and
+The table has **one first column**, not two: it carries both the row label and
 the viewed product's own value (`Цена: 164 426 ₴`), and its header follows the
 same block order as the competitor columns — thumbnail above the name, then the
 price (with the struck-through original when a special applies), then the CTA.
@@ -4368,7 +4371,7 @@ the click to a smooth `scrollIntoView()` on `[data-dc-scroll-to]`. Competitors k
 empty corner cell a separate label column used to leave and saves a whole column
 on mobile. The values themselves stay neutral; only the dynamics badges are
 coloured: a positive delta (`+40%`, that cell is better) is emerald, a negative
-one (`-40%`, it is behind) is rose. The pinned column now shows its own delta as
+one (`-40%`, it is behind) is rose. The viewed column now shows its own delta as
 well, so «we are behind by 40%» is visible without reading the rival's badge.
 The best cell keeps its green check and a winning row keeps its soft green tint.
 The remaining differences sit behind *Show all differences*, and *Compare all*
@@ -4378,7 +4381,7 @@ viewed product first, then every column) and opens the comparison page.
 rows, performs that one POST and fires `dc:compare_view` / `dc:compare_cta` for
 analytics — no request on load.
 
-The pinned column follows the selected configurable variant. `getCompareBlock()`
+The viewed column follows the selected configurable variant. `getCompareBlock()`
 receives the variant id, option label and image (and the block cache key carries
 the variant), the CTA keeps `variant_id`, and «Compare all» posts the viewed key
 as `product_id:variant_id`; `replace()` parses and validates that suffix with the
