@@ -1749,7 +1749,44 @@ class ControllerStartupSeoUrl extends Controller
             }
         }
 
-        return true;
+        // The route has to resolve to a controller file. Without this check any
+        // unknown dash URL ("kitchen-2", the old keyword of a deleted product)
+        // was taken for a generated route and 301'd to "/kitchen/2" — a route
+        // that cannot be dispatched, so the visitor got a redirect to a 404 and
+        // any redirect rule configured for the original URL never fired.
+        return $this->controllerRouteExists($potential_route);
+    }
+
+    /**
+     * Whether the route maps to a controller file of the current application.
+     *
+     * Resolved the way Action::__construct() resolves it: the trailing segments
+     * may be a method, so the deepest existing controller file wins
+     * (account/return/add → account/return.php).
+     */
+    private function controllerRouteExists($route)
+    {
+        $parts = explode(
+            "/",
+            preg_replace('/[^a-zA-Z0-9_\/]/', "", (string) $route),
+        );
+
+        while ($parts) {
+            if (
+                is_file(
+                    DIR_APPLICATION .
+                        "controller/" .
+                        implode("/", $parts) .
+                        ".php",
+                )
+            ) {
+                return true;
+            }
+
+            array_pop($parts);
+        }
+
+        return false;
     }
 
     /**
