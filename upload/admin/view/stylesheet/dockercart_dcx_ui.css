@@ -1937,6 +1937,7 @@ div.dcx-field.required > .dcx-label:before {
 .dc-lang-variant + .dc-lang-variant { margin-top: 6px; }
 .dc-lang-field-group .dc-lang-input + .dc-lang-input { margin-top: 6px; }
 /* TinyMCE fields keep language tabs: one editor is shown at a time. */
+.dc-lang-tiny-group[hidden] { display: none !important; }
 .dc-lang-tiny-tabs { margin: 0 0 8px; }
 .dc-lang-tiny-tabs > li > a { padding: 4px 8px; font-size: 12px; }
 .dc-lang-tiny-tabs .lang-name { margin-left: 2px; }

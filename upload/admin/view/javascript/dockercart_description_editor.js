@@ -144,6 +144,13 @@
 		function setClassicCopy(body, open) {
 			body.style.display = open ? '' : 'none';
 
+			// The classic bodies are grouped with their label and the language
+			// tab strip by dockercart_language_inline.js. Hide that whole block,
+			// otherwise the tabs stay visible above nothing when the classic
+			// description is collapsed.
+			var group = body.closest('.dc-lang-tiny-group');
+			if (group) group.hidden = !open;
+
 			var toggle = classicToggleFor(body);
 			if (!toggle) return;
 

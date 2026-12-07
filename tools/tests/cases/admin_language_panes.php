@@ -86,6 +86,17 @@ return [
 		Assert::contains('function tinyTabs', $js, 'TinyMCE groups switch to language tabs');
 	},
 
+	'the classic description copy collapses with its language group' => static function (): void {
+		$js = repo_file('upload/admin/view/javascript/dockercart_description_editor.js');
+
+		Assert::contains("body.closest('.dc-lang-tiny-group')", $js, 'the toggle targets the grouped classic block');
+		Assert::contains('group.hidden = !open;', $js, 'the label and language tabs collapse with the classic fields');
+
+		$css = repo_file('upload/admin/view/stylesheet/dockercart_dcx_ui.css');
+
+		Assert::contains('.dc-lang-tiny-group[hidden] { display: none !important; }', $css, 'the grouped classic block can be collapsed');
+	},
+
 	'CSS keeps every former pane visible' => static function (): void {
 		$css = repo_file('upload/admin/view/stylesheet/dockercart_dcx_ui.css');
 
