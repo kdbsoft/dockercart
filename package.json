@@ -1,6 +1,6 @@
 {
   "name": "dockercart-theme-tailwind",
-  "version": "3.64.1",
+  "version": "3.64.2",
   "private": true,
   "devDependencies": {
     "@commitlint/cli": "^20.5.2",

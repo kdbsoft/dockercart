@@ -1,3 +1,9 @@
+## [3.64.2](https://github.com/kdbsoft/dockercart/compare/v3.64.1...v3.64.2) (2026-12-07)
+
+### Bug Fixes
+
+* **seo-url:** only redirect generated routes with a controller file ([7420b09](https://github.com/kdbsoft/dockercart/commit/7420b09000244969f5097490ba8171d4a7642633))
+
 ## [3.64.1](https://github.com/kdbsoft/dockercart/compare/v3.64.0...v3.64.1) (2026-12-06)
 
 ### Bug Fixes
