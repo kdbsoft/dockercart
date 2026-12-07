@@ -2307,6 +2307,14 @@ class ModelCatalogProduct extends Model
 
     public function deleteProduct($product_id)
     {
+        // Variants first: the product row is guarded by fk_pv_product CASCADE
+        // (migration 20260721), so deleting it drops oc_product_variant before
+        // ProductConfigurable::deleteAllVariants() could enumerate the ids - and
+        // with the ids gone the variant-level child rows (promo prices, stock,
+        // holds, configurable axes) would be left behind as ghosts.
+        $pc = new ProductConfigurable($this->registry);
+        $pc->deleteAllVariants($product_id);
+
         $this->db->query(
             "DELETE FROM " .
                 DB_PREFIX .
@@ -2498,11 +2506,25 @@ class ModelCatalogProduct extends Model
         $this->load->model("design/seo_url");
         $this->model_design_seo_url->invalidateSeoUrlCache();
 
-        $pc = new ProductConfigurable($this->registry);
-        // deleteAllVariants handles cache invalidation + touchProduct; FK CASCADE
-        // (migration 20260721_add_product_variant_fk.sql) is a second-level guard
-        // for direct SQL deletes but does not replace this PHP cleanup.
-        $pc->deleteAllVariants($product_id);
+        // deleteAllVariants ran at the top (it must see the variant ids while the
+        // product still exists); the FK fk_ws_product / fk_sr_product
+        // (migration 20261207_warehouse_stock_product_fk.sql) is the second-level
+        // guard for direct SQL deletes. The movement journal is deliberately left
+        // alone: it is history, like oc_order_product.
+        $this->db->query(
+            "DELETE FROM " .
+                DB_PREFIX .
+                "warehouse_stock WHERE product_id = '" .
+                (int) $product_id .
+                "'",
+        );
+        $this->db->query(
+            "DELETE FROM " .
+                DB_PREFIX .
+                "stock_reservation WHERE product_id = '" .
+                (int) $product_id .
+                "'",
+        );
 
         $this->cache->delete("product");
         $this->cache->delete('category.product_related.' . (int)$product_id);

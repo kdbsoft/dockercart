@@ -1637,7 +1637,28 @@ allocation/UI, not the write path):
   is always reached (returned by the method) — never silently dropped.
   Caches recompute afterwards.
 - deleting a variant purges its stock rows + holds always (no ghost
-  quantities, also when warehouses are off);
+  quantities, also when warehouses are off), and its promo rows
+  (`dockercart_product_variant_customer_group_price` / `_special` / `_discount`) —
+  the last three also carry `fk_*_variant` CASCADE
+  (`migrations/20261207_variant_promo_fk.sql`), because `fk_pv_product` drops the
+  variants with the product row and the PHP cleanup can no longer enumerate their
+  ids: `deleteProduct()` therefore calls `deleteAllVariants()` **before** deleting
+  the product row;
+- deleting a **product** purges them too (`deleteProduct()`), including the
+  `variant_id = 0` head row that `deleteAllVariants()` never touches — a
+  leftover row is not harmless: the matrix lists it with a blank name, editing
+  that cell journals a movement and publishes `stock.changed` for a product
+  nobody can fetch, and the warehouse card counts it. FK `fk_ws_product` /
+  `fk_sr_product` (`migrations/20261207_warehouse_stock_product_fk.sql`) is the
+  second-level guard for direct SQL deletes (no FK on `variant_id`: `0` is the
+  head-row sentinel, so it would reject every simple product). The movement
+  journal is **not** cascaded — it is history, like `oc_order_product`. Late
+  movements into a vanished position are refused (`DockercartWarehouse::exists()`)
+  instead of re-creating a row: an order line reassigned to another warehouse
+  answers `text_warehouse_move_failed`, an in-flight transfer with such a line
+  cannot be completed until it is removed. A product restored from the recycle bin
+  comes back **under its original `product_id`** together with its warehouse rows
+  (§33), so the quantity cache is re-derived from them and no backfill is needed;
 - the product form shows a hint under Qty linking to the stock card modal.
 
 Multi-warehouse distribution stays a Warehouses-section task: catalog edits
