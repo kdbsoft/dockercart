@@ -1903,24 +1903,17 @@ class ControllerCheckoutDockercartCheckout extends Controller
             unset($this->session->data["reward"]);
             $json["success"] = $this->language->get("text_reward_removed");
         } else {
-            $available = $this->customer->getRewardPoints();
-            $points_total = 0;
+            // "How many points may be spent" is shared with the cart page
+            // (Dockercart\Checkout\Reward) — one rule, one error message.
+            $maximum = \Dockercart\Checkout\Reward::maximum(
+                (int) $this->customer->getRewardPoints(),
+                $this->cart->getProducts(),
+            );
 
-            foreach ($this->cart->getProducts() as $product) {
-                if ($product["points"]) {
-                    $points_total += $product["points"];
-                }
-            }
-
-            if ($points > $available) {
+            if ($points > $maximum) {
                 $json["error"] = sprintf(
                     $this->language->get("error_reward_max"),
-                    $available,
-                );
-            } elseif ($points > $points_total) {
-                $json["error"] = sprintf(
-                    $this->language->get("error_reward_max"),
-                    $points_total,
+                    $maximum,
                 );
             } else {
                 $this->session->data["reward"] = $points;
