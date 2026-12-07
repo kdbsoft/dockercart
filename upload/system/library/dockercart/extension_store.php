@@ -902,35 +902,95 @@ class DockercartExtensionStore {
 		);
 	}
 
-	public function getChangelogHtml(array $versions, string $from_version): string {
-		$html = '';
-		$from_found = $from_version === '' || $from_version === '0.0.0';
+	/**
+	 * Renders the "what's new" list: the version being installed plus every
+	 * intermediate release, newest first.
+	 *
+	 * The catalog returns versions newest-first, and the old implementation kept
+	 * walking *past* the installed version after it found it — so an update to
+	 * 1.9 while running 1.8 also listed 1.7 and older releases as "what's new".
+	 * Bound both ends explicitly and sort, so neither the API order nor a gap in
+	 * the release history can flip the list again.
+	 *
+	 * @param array<int, array<string, mixed>> $versions     versions from the store API
+	 * @param string                           $from_version installed version ('' or '0.0.0' = fresh install)
+	 * @param string                           $to_version   version being installed ('' = resolve the current one)
+	 *
+	 * @return string HTML for `.store-changelog-version` blocks
+	 */
+	public function getChangelogHtml(array $versions, string $from_version, string $to_version = ''): string {
+		$from = trim($from_version);
+		$to = trim($to_version);
+		$fresh_install = $from === '' || $from === '0.0.0';
+
+		if ($fresh_install && $to === '') {
+			$to = $this->getCurrentVersion($versions);
+		}
+
+		$list = array();
 
 		foreach ($versions as $ver) {
-			$v = $ver['version'] ?? '';
+			$v = (string)($ver['version'] ?? '');
 
-			if (!$from_found) {
-				if (version_compare($v, $from_version, '<=')) {
-					$from_found = true;
+			if ($v === '' || trim((string)($ver['changelog'] ?? '')) === '') {
+				continue;
+			}
+
+			if ($to !== '' && version_compare($v, $to, '>')) {
+				continue;
+			}
+
+			if ($fresh_install) {
+				// A fresh install has no "from" boundary — the target release is the story.
+				if ($to !== '' && version_compare($v, $to, '!=')) {
+					continue;
 				}
-
+			} elseif (version_compare($v, $from, '<=')) {
 				continue;
 			}
 
-			if ($v === $from_version) {
-				continue;
-			}
+			$list[] = $ver;
+		}
 
-			$changelog = (string)($ver['changelog'] ?? '');
+		usort($list, static function (array $a, array $b): int {
+			return version_compare((string)$b['version'], (string)$a['version']);
+		});
 
-			if ($changelog !== '') {
-				$html .= '<div class="store-changelog-version">';
-				$html .= '<strong>v' . htmlspecialchars($v, ENT_QUOTES, 'UTF-8') . '</strong>';
-				$html .= '<div class="store-changelog-content">' . self::changelogHtml($changelog) . '</div>';
-				$html .= '</div>';
-			}
+		$html = '';
+
+		foreach ($list as $ver) {
+			$v = (string)$ver['version'];
+
+			$html .= '<div class="store-changelog-version">';
+			$html .= '<strong>v' . htmlspecialchars($v, ENT_QUOTES, 'UTF-8') . '</strong>';
+			$html .= '<div class="store-changelog-content">' . self::changelogHtml((string)$ver['changelog']) . '</div>';
+			$html .= '</div>';
 		}
 
 		return $html;
+	}
+
+	/**
+	 * The version an install/update would land on: the row the API marks as
+	 * current, else the highest version in the list.
+	 *
+	 * @param array<int, array<string, mixed>> $versions
+	 */
+	public function getCurrentVersion(array $versions): string {
+		$highest = '';
+
+		foreach ($versions as $ver) {
+			$v = (string)($ver['version'] ?? '');
+
+			if (!empty($ver['isCurrent'])) {
+				return $v;
+			}
+
+			if ($v !== '' && ($highest === '' || version_compare($v, $highest, '>'))) {
+				$highest = $v;
+			}
+		}
+
+		return $highest;
 	}
 }

@@ -139,6 +139,14 @@ rendered as HTML, filtered through `DockercartExtensionStore::sanitizeHtml()`
 scrubbing), so formatting shows up instead of escaped markup while scripts are
 dropped.
 
+The modal's **What's New** block shows the update path, not the whole history:
+`DockercartExtensionStore::getChangelogHtml()` takes the installed version and
+the target version (`getCurrentVersion()` — the row the API marks `isCurrent`)
+as bounds and lists only the releases in between, newest first. For a fresh
+install it shows the target release only. The catalog returns versions
+newest-first, so the range is filtered and sorted rather than walked — the old
+walk kept emitting releases *older* than the installed one.
+
 ---
 
 ## 2. Architecture

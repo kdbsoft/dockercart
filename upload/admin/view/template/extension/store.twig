@@ -278,8 +278,7 @@
         </div>
         <div class="store-modal-description" id="store-modal-description"></div>
         <div class="store-modal-params" id="store-modal-params"></div>
-        <div class="store-modal-changelog" id="store-modal-changelog"></div>
-        <div class="store-modal-update-changelog" id="store-modal-update-changelog" style="display:none;"></div>
+        <div class="store-modal-changelog" id="store-modal-changelog" style="display:none;"></div>
 
       </div>
       <div class="modal-footer store-modal-footer">
@@ -356,7 +355,6 @@ $(document).ready(function() {
 	var $modalBuy = $('#store-modal-buy');
 	var $modalBuyText = $('#store-modal-buy-text');
 	var $modalChangelog = $('#store-modal-changelog');
-	var $modalUpdateChangelog = $('#store-modal-update-changelog');
 	var $modalInstallBtn = $('#store-modal-install-btn');
 	var $modalUpdateBtn = $('#store-modal-update-btn');
 
@@ -415,7 +413,6 @@ $(document).ready(function() {
 		$modalInstallBtn.hide();
 		$modalUpdateBtn.hide();
 		$modalChangelog.html('').hide();
-		$modalUpdateChangelog.html('').hide();
 		$modalBuyText.text('{{ text_buy }}');
 		$modalIndicators.empty();
 		$modalCarouselInner.empty();
@@ -451,16 +448,17 @@ $(document).ready(function() {
 				$modalParams.html(paramsHtml).show();
 			}
 
-			if (data.changelog) {
-				var changelogHtml = '<div class="store-changelog-title">{{ text_changelog|escape('js') }}</div>';
-				changelogHtml += '<div class="store-changelog-content">' + data.changelog + '</div>';
-				$modalChangelog.html(changelogHtml).show();
-			}
+			// One "What's new" block. For an update the server sends the target
+			// version plus every intermediate release (newest first); otherwise it
+			// sends the current release notes. The old layout rendered the feed
+			// changelog and a second, differently ordered list — the same release
+			// twice, next to releases older than the installed one.
+			var whatsNew = data.update_changelog || data.changelog;
 
-			if (data.update_changelog) {
-				var updateHtml = '<div class="store-changelog-title">{{ text_whats_new|escape('js') }} ' + data.version + '</div>';
-				updateHtml += data.update_changelog;
-				$modalUpdateChangelog.html(updateHtml).show();
+			if (whatsNew) {
+				var changelogHtml = '<div class="store-changelog-title">{{ text_changelog|escape('js') }}</div>';
+				changelogHtml += whatsNew;
+				$modalChangelog.html(changelogHtml).show();
 			}
 
 			var state = data.state || 'buy';

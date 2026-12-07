@@ -422,12 +422,6 @@
 	margin-top: 16px;
 }
 
-.store-modal-update-changelog {
-	margin-top: 16px;
-	padding-top: 16px;
-	border-top: 1px solid var(--dc-gray-100);
-}
-
 .store-changelog-title {
 	font-size: 14px;
 	font-weight: 600;

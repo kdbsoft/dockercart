@@ -303,22 +303,38 @@ class ControllerExtensionStore extends Controller {
 
 					$versions = $store->getModuleVersions($sku);
 
-					if (empty($versions)) {
-						$versions = array();
-
-						if ($offer_data['version']) {
-							$versions[] = array(
+					if (empty($versions) && $offer_data['version']) {
+						$versions = array(
+							array(
 								'version' => $offer_data['version'],
 								'changelog' => $yml_changelog,
 								'isCurrent' => true,
-							);
-						}
+							),
+						);
 					}
 
+					$target_version = $store->getCurrentVersion($versions);
+
+					if ($target_version === '') {
+						$target_version = (string) $offer_data['version'];
+					}
+
+					// The feed's changelog is the current release's notes; the versions
+					// API sometimes has no body for that row, so keep the feed text as
+					// a fallback instead of showing an empty "what's new" block.
+					foreach ($versions as &$ver) {
+						if ((string) ($ver['version'] ?? '') === $target_version && trim((string) ($ver['changelog'] ?? '')) === '') {
+							$ver['changelog'] = $yml_changelog;
+						}
+					}
+					unset($ver);
+
 					$offer_data['versions'] = $versions;
+					$offer_data['changelog'] = $store->getChangelogHtml($versions, '', $target_version);
+					$offer_data['update_changelog'] = '';
 
 					if ($offer_data['installed_version'] && $offer_data['update_available']) {
-						$offer_data['update_changelog'] = $store->getChangelogHtml($versions, $offer_data['installed_version']);
+						$offer_data['update_changelog'] = $store->getChangelogHtml($versions, (string) $offer_data['installed_version'], $target_version);
 					}
 
 					$json = $offer_data;

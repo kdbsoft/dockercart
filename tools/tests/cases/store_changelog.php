@@ -13,6 +13,12 @@
  * lines into paragraphs and list items and leaves legacy HTML rows to the
  * sanitizer.
  *
+ * The store modal used to print two blocks: the feed changelog (the latest
+ * release) and a second list built by walking the newest-first versions array —
+ * which, once it met the installed version, kept going and listed the *older*
+ * releases as "what's new". The block now shows exactly the target version and
+ * the intermediate ones, ordered newest first.
+ *
  * @package    DockerCart
  * @subpackage Tests
  */
@@ -84,6 +90,62 @@ return [
 		Assert::contains('v1.2.0', $html);
 	},
 
+	'changelog: the newest-first API order lists newer releases, not older ones' => static function (): void {
+		// The catalog returns versions newest-first. The old walk stopped at the
+		// installed version and then kept emitting *older* releases.
+		$versions = array_reverse(changelog_versions());
+
+		$html = changelog_store()->getChangelogHtml($versions, '1.0.0');
+
+		Assert::contains('v1.1.0', $html, 'newer releases are still listed');
+		Assert::contains('v1.2.0', $html);
+		Assert::notContains('v1.0.0', $html, 'the installed release is not "what\'s new"');
+
+		$html = changelog_store()->getChangelogHtml($versions, '1.1.0');
+
+		Assert::notContains('v1.0.0', $html, 'releases older than the installed one must not appear');
+		Assert::contains('v1.2.0', $html);
+	},
+
+	'changelog: the target version and the intermediate ones, newest first' => static function (): void {
+		$html = changelog_store()->getChangelogHtml(changelog_versions(), '1.0.0', '1.2.0');
+
+		Assert::contains('v1.1.0', $html);
+		Assert::contains('v1.2.0', $html);
+		Assert::notContains('v1.0.0', $html);
+		Assert::true(
+			strpos($html, 'v1.2.0') < strpos($html, 'v1.1.0'),
+			'the version being installed comes before the intermediate ones'
+		);
+	},
+
+	'changelog: releases above the target are not listed' => static function (): void {
+		$html = changelog_store()->getChangelogHtml(changelog_versions(), '1.0.0', '1.1.0');
+
+		Assert::contains('v1.1.0', $html);
+		Assert::notContains('v1.2.0', $html, 'a version newer than the target is not part of this update');
+	},
+
+	'changelog: a fresh install shows only the target release' => static function (): void {
+		$html = changelog_store()->getChangelogHtml(changelog_versions(), '', '1.2.0');
+
+		Assert::contains('v1.2.0', $html);
+		Assert::notContains('v1.1.0', $html);
+		Assert::notContains('v1.0.0', $html);
+	},
+
+	'changelog: the target is the isCurrent row, else the highest version' => static function (): void {
+		$store = changelog_store();
+
+		Assert::same('1.2.0', $store->getCurrentVersion(array_reverse(changelog_versions())), 'no flag means the highest version');
+		Assert::same('1.1.0', $store->getCurrentVersion([
+			['version' => '1.2.0', 'isCurrent' => false],
+			['version' => '1.1.0', 'isCurrent' => true],
+			['version' => '1.0.0', 'isCurrent' => false],
+		]), 'the API flag wins even when the list is not sorted');
+		Assert::same('', $store->getCurrentVersion([]));
+	},
+
 	'changelog: the body is rendered as HTML, not as escaped text' => static function (): void {
 		$html = changelog_store()->getChangelogHtml(changelog_versions(), '1.0.0');
 
@@ -140,16 +202,19 @@ return [
 		Assert::same('', DockercartExtensionStore::changelogHtml("  \n  "));
 	},
 
-	'template: update changelog is injected as HTML and offset from the description' => static function (): void {
+	'template: one "what\'s new" block renders the version list' => static function (): void {
 		$template = repo_file('upload/admin/view/template/extension/store.twig');
 
-		Assert::contains('$modalUpdateChangelog.html(updateHtml).show();', $template, 'the block must accept markup');
-		Assert::contains("text_whats_new|escape('js')", $template);
+		Assert::contains('$modalChangelog.html(changelogHtml).show();', $template, 'the block must accept markup');
+		Assert::contains("text_changelog|escape('js')", $template);
+		Assert::notContains('store-modal-update-changelog', $template, 'the second, duplicate changelog block is gone');
+		Assert::notContains('text_whats_new', $template);
 
 		$css = repo_file('upload/admin/view/stylesheet/dockercart_store.css');
 
-		Assert::contains(".store-modal-update-changelog {\n\tmargin-top: 16px;", $css, 'the block needs a top offset');
+		Assert::contains(".store-modal-changelog {\n\tmargin-top: 16px;", $css, 'the block needs a top offset');
 		Assert::contains('.store-changelog-version {', $css);
+		Assert::notContains('.store-modal-update-changelog', $css);
 	},
 
 	'controller: rich text from the catalog goes through the shared sanitizer' => static function (): void {
@@ -158,5 +223,7 @@ return [
 		Assert::contains('DockercartExtensionStore::changelogHtml((string) $offer->changelog)', $controller, 'plain-text changelogs are rendered, not pasted');
 		Assert::contains('DockercartExtensionStore::sanitizeHtml((string) $offer->description)', $controller);
 		Assert::notContains("strip_tags((string) \$offer->description", $controller, 'the allowlist lives in the library');
+		Assert::contains("getChangelogHtml(\$versions, '', \$target_version)", $controller, 'no installed version = the current release only');
+		Assert::contains("getChangelogHtml(\$versions, (string) \$offer_data['installed_version'], \$target_version)", $controller, 'an update lists the target and the intermediate releases');
 	},
 ];
