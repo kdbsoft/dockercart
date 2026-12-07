@@ -1,3 +1,16 @@
+## [3.66.0](https://github.com/kdbsoft/dockercart/compare/v3.65.0...v3.66.0) (2026-12-07)
+
+### Features
+
+* **recycle-bin:** restore deleted products under their original id ([f1ab67a](https://github.com/kdbsoft/dockercart/commit/f1ab67ada54130f30ab0ac44e14da38d98ad486c))
+* **warehouse:** add an absolute per-warehouse quantity writer ([6718427](https://github.com/kdbsoft/dockercart/commit/67184272747aceb5b562869289d35401c76ac974))
+
+### Bug Fixes
+
+* **catalog:** play the product video in its own modal ([aefd3ee](https://github.com/kdbsoft/dockercart/commit/aefd3ee8223a1e5a61d027af162c78e44f46022d))
+* **catalog:** purge variant promo and stock rows on product delete ([33790b9](https://github.com/kdbsoft/dockercart/commit/33790b97a10919303ea476d483b62327842b7d26))
+* **extension-store:** list only releases the update installs ([b7a0b4d](https://github.com/kdbsoft/dockercart/commit/b7a0b4d91d46593e638ea9fa8fa40ab58c47f2b4))
+
 ## [3.65.0](https://github.com/kdbsoft/dockercart/compare/v3.64.2...v3.65.0) (2026-12-07)
 
 ### Features
