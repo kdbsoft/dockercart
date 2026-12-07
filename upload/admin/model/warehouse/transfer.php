@@ -160,6 +160,15 @@ class ModelWarehouseTransfer extends Model {
 			$warehouse = new \DockercartWarehouse($this->registry);
 
 			foreach ($items as $item) {
+				// A position whose product/variant was deleted meanwhile can never be
+				// completed: moveStock() would refuse it and the transfer would claim
+				// stock moved where nothing did. Block until the line is removed.
+				if (!$warehouse->exists((int)$item['product_id'], (int)$item['variant_id'])) {
+					return false;
+				}
+			}
+
+			foreach ($items as $item) {
 				$warehouse->moveStock(
 					(int)$transfer['from_warehouse_id'],
 					(int)$transfer['to_warehouse_id'],

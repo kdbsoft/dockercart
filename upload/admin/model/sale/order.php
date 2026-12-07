@@ -2065,6 +2065,13 @@ class ModelSaleOrder extends Model {
 
 		$target_info = $warehouse->getWarehouse($to_warehouse_id);
 
+		// The line's product (or variant) was deleted from the catalog since the
+		// order was placed: refuse instead of re-creating a stock row and updating
+		// the snapshot for a position that no longer exists.
+		if (!$warehouse->exists((int)$line['product_id'], (int)$line['variant_id'])) {
+			return null;
+		}
+
 		$warehouse->moveStock(
 			$from_warehouse_id,
 			$to_warehouse_id,

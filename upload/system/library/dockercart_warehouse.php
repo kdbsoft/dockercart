@@ -778,6 +778,148 @@ class DockercartWarehouse {
 	}
 
 	/**
+	 * Absolute per-warehouse write: "warehouse W must hold $quantity of this
+	 * line". The counterpart of adjustStock(): the value is absolute, not a
+	 * signed delta, so the method computes and journals the difference.
+	 *
+	 * Semantics:
+	 *  - $quantity is clamped at 0; delta = target - stored quantity.
+	 *  - `unlimited` / `lead_time` are written only when their key is present
+	 *    in $options and not null. Absent/null means "keep the stored value",
+	 *    so a file/feed without that column cannot clear a manual dropship
+	 *    flag, and a sentinel total is not mistaken for a quantity change.
+	 *  - a missing row is only materialised when $quantity > 0 or
+	 *    `unlimited === true`: "0 and not unlimited" is exactly what a missing
+	 *    row already means.
+	 *  - when the quantity and flags already match the stored row nothing is
+	 *    written: changed=false, no movement — an export → import round-trip
+	 *    stays idempotent.
+	 *  - a quantity change journals exactly one 'adjustment' movement (and
+	 *    therefore publishes stock.changed) through journalMovement(), never a
+	 *    direct INSERT.
+	 *  - a configurable product carries no head-level stock (variant_id = 0):
+	 *    changed=false with reason='configurable_head'. No exception is
+	 *    thrown; the caller decides whether that is an error or a line to
+	 *    skip.
+	 *  - `subtract = 0` (preorder) is not filtered here: the caller owns
+	 *    tracksStock(), matching the admin stock matrix.
+	 *  - `$options[reference|comment|user_id]` land in the journal verbatim
+	 *    ('admin-cell', 'admin-csv', 'excel-import:<id>', 'yml-import:<id>').
+	 *
+	 * Opens its own transaction and rewrites the denormalised caches through
+	 * recomputeTotals() once, for the one product. A caller that already holds
+	 * a transaction (batch import, stock matrix CSV) MUST use
+	 * setWarehouseQuantityWithoutTransaction() instead: a nested
+	 * START TRANSACTION implicitly commits the outer one in MySQL and breaks
+	 * its atomicity.
+	 *
+	 * @param array{unlimited?:bool|null, lead_time?:int|null, reference?:string, comment?:string, user_id?:int} $options
+	 * @return array{created:bool, changed:bool, quantity:float, delta:float, reason:string}
+	 */
+	public function setWarehouseQuantity(int $warehouse_id, int $product_id, int $variant_id, float $quantity, array $options = []): array {
+		$this->db->query("START TRANSACTION");
+
+		try {
+			$result = $this->setWarehouseQuantityWithoutTransaction($warehouse_id, $product_id, $variant_id, $quantity, $options);
+
+			// Only a real write can change a cache (the quantity or the
+			// unlimited sentinel); a no-op import round-trip stays query-free.
+			if ($result['changed']) {
+				$this->recomputeTotals($product_id);
+			}
+
+			$this->db->query("COMMIT");
+		} catch (\Throwable $e) {
+			$this->db->query("ROLLBACK");
+
+			throw $e;
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Same as setWarehouseQuantity() but assumes the caller already holds a
+	 * transaction (no START/COMMIT/ROLLBACK) and does not call
+	 * recomputeTotals() — a batch caller recomputes once per product after all
+	 * lines are written.
+	 *
+	 * @param array{unlimited?:bool|null, lead_time?:int|null, reference?:string, comment?:string, user_id?:int} $options
+	 * @return array{created:bool, changed:bool, quantity:float, delta:float, reason:string}
+	 */
+	public function setWarehouseQuantityWithoutTransaction(int $warehouse_id, int $product_id, int $variant_id, float $quantity, array $options = []): array {
+		$warehouse_id = (int)$warehouse_id;
+		$product_id = (int)$product_id;
+		$variant_id = (int)$variant_id;
+
+		// Configurable products carry no head-level stock: their variants do.
+		if (!$variant_id && $this->isConfigurableProduct($product_id)) {
+			return ['created' => false, 'changed' => false, 'quantity' => 0.0, 'delta' => 0.0, 'reason' => 'configurable_head'];
+		}
+
+		// Match the DECIMAL(15,4) column: 1.234567 is stored as 1.2346 and the
+		// returned quantity must be the value that is actually stored.
+		$target = round(max(0.0, $quantity), 4);
+
+		// null/absent = "do not touch" (see the method contract).
+		$unlimited = array_key_exists('unlimited', $options) && $options['unlimited'] !== null ? ((bool)$options['unlimited'] ? 1 : 0) : null;
+		$lead_time = array_key_exists('lead_time', $options) && $options['lead_time'] !== null ? (int)$options['lead_time'] : null;
+
+		// Existence is decided by a SELECT, not by ROW_COUNT/affected rows
+		// after the INSERT: those cannot tell "created" from "already there".
+		$existing = $this->db->query("SELECT `stock_id` FROM `" . DB_PREFIX . "warehouse_stock` WHERE `warehouse_id` = '" . (int)$warehouse_id . "' AND `product_id` = '" . (int)$product_id . "' AND `variant_id` = '" . (int)$variant_id . "'");
+
+		$created = false;
+
+		if (!$existing->num_rows) {
+			if ($target <= 0 && $unlimited !== 1) {
+				return ['created' => false, 'changed' => false, 'quantity' => 0.0, 'delta' => 0.0, 'reason' => ''];
+			}
+
+			// ON DUPLICATE KEY guards the INSERT/INSERT race: both writers end
+			// up on the same row and serialize on the SELECT ... FOR UPDATE.
+			$this->db->query("INSERT INTO `" . DB_PREFIX . "warehouse_stock` (`warehouse_id`, `product_id`, `variant_id`, `quantity`, `unlimited`, `lead_time`)
+				VALUES ('" . (int)$warehouse_id . "', '" . (int)$product_id . "', '" . (int)$variant_id . "', '0', '0', '0')
+				ON DUPLICATE KEY UPDATE `stock_id` = LAST_INSERT_ID(`stock_id`)");
+
+			$created = true;
+		}
+
+		$lock = $this->db->query("SELECT `stock_id`, `quantity`, `unlimited`, `lead_time` FROM `" . DB_PREFIX . "warehouse_stock` WHERE `warehouse_id` = '" . (int)$warehouse_id . "' AND `product_id` = '" . (int)$product_id . "' AND `variant_id` = '" . (int)$variant_id . "' FOR UPDATE");
+
+		$current = (float)$lock->row['quantity'];
+		$stored_unlimited = (int)$lock->row['unlimited'];
+		$stored_lead_time = (int)$lock->row['lead_time'];
+		$delta = round($target - $current, 4);
+
+		if (abs($delta) <= 0.0001) {
+			// Sub-precision noise (and the -0.0 rounding can produce) is not a
+			// stock movement; flags can still make this a real write.
+			$delta = 0.0;
+		}
+
+		$changed = $delta !== 0.0
+			|| ($unlimited !== null && $unlimited !== $stored_unlimited)
+			|| ($lead_time !== null && $lead_time !== $stored_lead_time);
+
+		if (!$changed) {
+			return ['created' => $created, 'changed' => false, 'quantity' => $current, 'delta' => 0.0, 'reason' => ''];
+		}
+
+		$this->db->query("UPDATE `" . DB_PREFIX . "warehouse_stock` SET `quantity` = '" . (float)$target . "', `unlimited` = '" . (int)($unlimited ?? $stored_unlimited) . "', `lead_time` = '" . (int)($lead_time ?? $stored_lead_time) . "' WHERE `stock_id` = '" . (int)$lock->row['stock_id'] . "'");
+
+		if ($delta !== 0.0) {
+			$this->journalMovement($warehouse_id, $product_id, $variant_id, $delta, 'adjustment', [
+				'reference' => (string)($options['reference'] ?? ''),
+				'comment'   => (string)($options['comment'] ?? ''),
+				'user_id'   => (int)($options['user_id'] ?? 0),
+			], $target);
+		}
+
+		return ['created' => $created, 'changed' => true, 'quantity' => $target, 'delta' => $delta, 'reason' => ''];
+	}
+
+	/**
 	 * Apply a signed delta to a single warehouse stock row (clamped at 0),
 	 * inside the calling transaction. The row is created on demand and locked
 	 * FOR UPDATE so concurrent mutations serialize on it. Writes a movement
@@ -826,6 +968,28 @@ class DockercartWarehouse {
 		$query = $this->db->query("SELECT `subtract` FROM `" . DB_PREFIX . "product` WHERE `product_id` = '" . (int)$product_id . "'");
 
 		return $query->num_rows > 0 && (int)$query->row['subtract'] === 1;
+	}
+
+	/**
+	 * Does the catalog row behind a stock position still exist?
+	 *
+	 * A deleted product (or variant) must never get a stock row re-created by a
+	 * late movement: `fk_ws_product` rejects such an INSERT at the SQL level, so
+	 * the warehouse writers that `tracksStock()` does not already guard ask here
+	 * first and answer "no" instead of throwing. Unlike `tracksStock()` this says
+	 * nothing about `subtract`, so a non-tracked (preorder) line can still be
+	 * moved between warehouses.
+	 */
+	public function exists(int $product_id, int $variant_id = 0): bool {
+		if ($product_id <= 0) {
+			return false;
+		}
+
+		if ($variant_id > 0) {
+			return (bool)$this->db->query("SELECT 1 FROM `" . DB_PREFIX . "product_variant` WHERE `variant_id` = '" . (int)$variant_id . "' AND `product_id` = '" . (int)$product_id . "'")->num_rows;
+		}
+
+		return (bool)$this->db->query("SELECT 1 FROM `" . DB_PREFIX . "product` WHERE `product_id` = '" . (int)$product_id . "'")->num_rows;
 	}
 
 	/**
@@ -928,6 +1092,12 @@ class DockercartWarehouse {
 		}
 
 		if (!$variant_id && $this->isConfigurableProduct($product_id)) {
+			return false;
+		}
+
+		// Nothing to move: the product/variant was deleted after the movement was
+		// scheduled (in-flight transfer, order line reassignment).
+		if (!$this->exists($product_id, $variant_id)) {
 			return false;
 		}
 

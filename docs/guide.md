@@ -1643,6 +1643,39 @@ allocation/UI, not the write path):
 Multi-warehouse distribution stays a Warehouses-section task: catalog edits
 only ever move the default-warehouse line.
 
+### Absolute per-warehouse writes
+
+A position is written absolutely — "warehouse W must hold N of
+product/variant V" — through `DockercartWarehouse::setWarehouseQuantity()`
+(the counterpart of the delta-based `adjustStock()`). It clamps the quantity
+at 0, computes `delta = N − stored`, writes `unlimited`/`lead_time` **only
+when the option key is present and not null** (an import feed without that
+column must not clear a manual dropship flag), journals one `adjustment`
+movement for a real quantity change (so `stock.changed` and the audit keep
+their single write path) and recomputes the denormalised caches. A missing
+row is created only for `N > 0` or `unlimited = true`; writing the same
+value and flags twice is a no-op (`changed = false`, no movement). The head
+row (`variant_id = 0`) of a configurable product is refused with
+`reason = 'configurable_head'` — no exception, the caller decides whether it
+is an error or a line to skip.
+
+```php
+$result = $warehouse->setWarehouseQuantity($warehouse_id, $product_id, $variant_id, 12, [
+    'reference' => 'excel-import:41',   // lands in oc_warehouse_stock_movement
+    'user_id'   => $user_id,
+    // omit `unlimited`/`lead_time` (or pass null) to keep the stored values
+]);
+
+// repeat with the same arguments: ['changed' => false, 'delta' => 0.0] — nothing written
+```
+
+The method opens its own transaction. **Inside an existing transaction use
+`setWarehouseQuantityWithoutTransaction()`** — it neither opens a transaction
+nor recomputes totals (a batch caller recomputes once per product afterwards);
+a nested `START TRANSACTION` would implicitly commit the outer one. The admin
+stock matrix and its CSV import use exactly these two variants (`reference`
+`admin-cell` / `admin-csv`).
+
 ### Availability display
 
 - Admin stock matrix (Warehouses → Stock) shows **Qty / Reserved / Available**

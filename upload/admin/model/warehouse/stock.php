@@ -190,48 +190,31 @@ class ModelWarehouseStock extends Model {
 	}
 
 	/**
-	 * Atomic update of one cell's quantity/unlimited/lead_time, rewriting the
-	 * denormalised cache + a movement journal entry (adjustment).
+	 * Atomic update of one matrix cell's quantity/unlimited/lead_time through
+	 * the core absolute writer (movement journal 'adjustment', reference
+	 * 'admin-cell', denormalised cache recomputed once).
 	 */
 	public function setCell(int $stock_id, float $quantity, bool $unlimited, int $lead_time): void {
-		$row = $this->db->query("SELECT * FROM `" . DB_PREFIX . "warehouse_stock` WHERE `stock_id` = '" . (int)$stock_id . "'");
+		$row = $this->db->query("SELECT `warehouse_id`, `product_id`, `variant_id` FROM `" . DB_PREFIX . "warehouse_stock` WHERE `stock_id` = '" . (int)$stock_id . "'");
 
 		if (!$row->num_rows) {
 			return;
 		}
 
-		$stock = $row->row;
-		$old_qty = (float)$stock['quantity'];
-
-		$delta = $quantity - $old_qty;
-
 		$warehouse = new \DockercartWarehouse($this->registry);
 
-		$this->db->query("START TRANSACTION");
-
-		try {
-			$this->db->query("UPDATE `" . DB_PREFIX . "warehouse_stock` SET `quantity` = '" . (float)$quantity . "', `unlimited` = '" . (int)(int)$unlimited . "', `lead_time` = '" . (int)$lead_time . "' WHERE `stock_id` = '" . (int)$stock_id . "'");
-
-			if (abs($delta) > 0.0001) {
-				$warehouse->journalMovement(
-					(int)$stock['warehouse_id'],
-					(int)$stock['product_id'],
-					(int)$stock['variant_id'],
-					$delta,
-					'adjustment',
-					['reference' => 'admin-cell', 'user_id' => (int)($this->user ? $this->user->getId() : 0)],
-					$quantity
-				);
-			}
-
-			$warehouse->recomputeTotals((int)$stock['product_id']);
-
-			$this->db->query("COMMIT");
-		} catch (\Throwable $e) {
-			$this->db->query("ROLLBACK");
-
-			throw $e;
-		}
+		$warehouse->setWarehouseQuantity(
+			(int)$row->row['warehouse_id'],
+			(int)$row->row['product_id'],
+			(int)$row->row['variant_id'],
+			$quantity,
+			[
+				'unlimited' => $unlimited,
+				'lead_time' => $lead_time,
+				'reference' => 'admin-cell',
+				'user_id'   => (int)($this->user ? $this->user->getId() : 0),
+			]
+		);
 	}
 
 	/**
@@ -272,10 +255,11 @@ class ModelWarehouseStock extends Model {
 	}
 
 	/**
-	 * Bulk-update stock cells (CSV import). Only rows whose values actually
-	 * change are written; quantity deltas get an adjustment movement
-	 * (reference 'admin-csv') and denormalised totals are recomputed once per
-	 * affected product.
+	 * Bulk-update stock cells (CSV import). Every row goes through the core
+	 * absolute writer inside one transaction; rows whose quantity and flags
+	 * already match are a no-op (not counted). Quantity deltas get an
+	 * adjustment movement (reference 'admin-csv') and denormalised totals are
+	 * recomputed once per affected product.
 	 *
 	 * @param array<int, array{stock_id:int, quantity:float, unlimited:bool, lead_time:int}> $updates
 	 * @return int number of rows actually changed
@@ -285,43 +269,36 @@ class ModelWarehouseStock extends Model {
 		$product_ids = [];
 
 		$warehouse = new \DockercartWarehouse($this->registry);
+		$user_id = (int)($this->user ? $this->user->getId() : 0);
 
 		$this->db->query("START TRANSACTION");
 
 		try {
 			foreach ($updates as $update) {
-				$row = $this->db->query("SELECT * FROM `" . DB_PREFIX . "warehouse_stock` WHERE `stock_id` = '" . (int)$update['stock_id'] . "'");
+				$row = $this->db->query("SELECT `warehouse_id`, `product_id`, `variant_id` FROM `" . DB_PREFIX . "warehouse_stock` WHERE `stock_id` = '" . (int)$update['stock_id'] . "'");
 
 				if (!$row->num_rows) {
 					continue;
 				}
 
-				$stock = $row->row;
-				$quantity = (float)$update['quantity'];
-				$unlimited = (int)$update['unlimited'];
-				$lead_time = (int)$update['lead_time'];
+				$result = $warehouse->setWarehouseQuantityWithoutTransaction(
+					(int)$row->row['warehouse_id'],
+					(int)$row->row['product_id'],
+					(int)$row->row['variant_id'],
+					(float)$update['quantity'],
+					[
+						'unlimited' => (bool)$update['unlimited'],
+						'lead_time' => (int)$update['lead_time'],
+						'reference' => 'admin-csv',
+						'user_id'   => $user_id,
+					]
+				);
 
-				if (abs($quantity - (float)$stock['quantity']) < 0.0001 && $unlimited === (int)$stock['unlimited'] && $lead_time === (int)$stock['lead_time']) {
+				if (!$result['changed']) {
 					continue;
 				}
 
-				$delta = $quantity - (float)$stock['quantity'];
-
-				$this->db->query("UPDATE `" . DB_PREFIX . "warehouse_stock` SET `quantity` = '" . $quantity . "', `unlimited` = '" . $unlimited . "', `lead_time` = '" . $lead_time . "' WHERE `stock_id` = '" . (int)$update['stock_id'] . "'");
-
-				if (abs($delta) > 0.0001) {
-					$warehouse->journalMovement(
-						(int)$stock['warehouse_id'],
-						(int)$stock['product_id'],
-						(int)$stock['variant_id'],
-						$delta,
-						'adjustment',
-						['reference' => 'admin-csv', 'user_id' => (int)($this->user ? $this->user->getId() : 0)],
-						$quantity
-					);
-				}
-
-				$product_ids[(int)$stock['product_id']] = true;
+				$product_ids[(int)$row->row['product_id']] = true;
 				$changed++;
 			}
 
