@@ -1,3 +1,13 @@
+## [3.65.0](https://github.com/kdbsoft/dockercart/compare/v3.64.2...v3.65.0) (2026-12-07)
+
+### Features
+
+* **cart:** update the cart page without a page reload ([7b88079](https://github.com/kdbsoft/dockercart/commit/7b8807941ad10cbe1cc73c644feaf33fdcfe3efd))
+
+### Bug Fixes
+
+* **admin:** collapse the classic description language group ([e7a08dc](https://github.com/kdbsoft/dockercart/commit/e7a08dcfded122a0f321b1b12f30c6a205f36b9f))
+
 ## [3.64.2](https://github.com/kdbsoft/dockercart/compare/v3.64.1...v3.64.2) (2026-12-07)
 
 ### Bug Fixes
