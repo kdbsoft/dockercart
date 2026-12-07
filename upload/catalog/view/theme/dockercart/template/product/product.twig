@@ -65,27 +65,21 @@
     transform: rotate(-45deg);
   }
 
-  /* ── 3D Modal (vanilla, no Bootstrap) ──────────────── */
+  /* ── Media modals — 3D / 360° / video (vanilla, no Bootstrap) ──────────────── */
   .dc-modal-overlay { position: fixed; inset: 0; z-index: 1050; background: rgba(0,0,0,0.5); }
   .dc-modal-overlay.dc-hidden { display: none; }
-  #model-3d-modal { position: fixed; z-index: 1060; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90vw; display: none; }
-  #model-3d-modal.dc-open { display: block; }
-  #model-3d-modal .modal-dialog { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 90vw; margin: 0 auto; }
-  #model-3d-modal .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #e5e7eb; }
-  #model-3d-modal .modal-header .close { background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280; padding: 0; line-height: 1; }
-  #model-3d-modal .modal-header .close:hover { color: #111827; }
-  #model-3d-modal .modal-title { margin: 0; font-size: 16px; font-weight: 600; }
-  #model-3d-modal .modal-body { padding: 0; }
+  #model-3d-modal, #image-360-modal, #video-modal { position: fixed; z-index: 1060; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90vw; display: none; }
+  #model-3d-modal.dc-open, #image-360-modal.dc-open, #video-modal.dc-open { display: block; }
+  #model-3d-modal .modal-dialog, #image-360-modal .modal-dialog, #video-modal .modal-dialog { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 90vw; margin: 0 auto; }
+  #model-3d-modal .modal-header, #image-360-modal .modal-header, #video-modal .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #e5e7eb; }
+  #model-3d-modal .modal-header .close, #image-360-modal .modal-header .close, #video-modal .modal-header .close { background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280; padding: 0; line-height: 1; }
+  #model-3d-modal .modal-header .close:hover, #image-360-modal .modal-header .close:hover, #video-modal .modal-header .close:hover { color: #111827; }
+  #model-3d-modal .modal-title, #image-360-modal .modal-title, #video-modal .modal-title { margin: 0; font-size: 16px; font-weight: 600; }
+  #model-3d-modal .modal-body, #image-360-modal .modal-body, #video-modal .modal-body { padding: 0; }
+  #video-modal { width: min(90vw, 1000px, calc((100vh - 120px) * 16 / 9)); }
+  #video-modal .modal-body { background: #000; }
 
   /* ── 360° Viewer (vanilla, no Bootstrap) ─────────────── */
-  #image-360-modal { position: fixed; z-index: 1060; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90vw; display: none; }
-  #image-360-modal.dc-open { display: block; }
-  #image-360-modal .modal-dialog { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 90vw; margin: 0 auto; }
-  #image-360-modal .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #e5e7eb; }
-  #image-360-modal .modal-header .close { background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280; padding: 0; line-height: 1; }
-  #image-360-modal .modal-header .close:hover { color: #111827; }
-  #image-360-modal .modal-title { margin: 0; font-size: 16px; font-weight: 600; }
-  #image-360-modal .modal-body { padding: 0; }
   .dc-360-stage { position: relative; width: min(90vw, 70vh); height: min(90vw, 70vh); max-width: 100%; max-height: 70vh; margin: 0 auto; overflow: hidden; background: #fff; user-select: none; touch-action: pan-y; cursor: grab; }
   .dc-360-stage.dc-360-dragging { cursor: grabbing; }
   .dc-360-stage img { display: block; max-width: none; }
@@ -120,23 +114,12 @@
               <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> {{ text_zoom }}
             </span>
             {% if video_type and video_url %}
-            <span id="dc-video-overlay" role="button" tabindex="0" onclick="event.stopPropagation(); toggleProductVideo()" onkeydown="if(event.key==='Enter'){event.stopPropagation(); toggleProductVideo()}" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 flex items-center justify-center rounded-full bg-gray-900/60 hover:bg-gray-900/80 text-white backdrop-blur-sm cursor-pointer transition-transform duration-200 hover:scale-110 hover:shadow-xl" aria-label="{{ text_video }}">
+            <span id="dc-video-overlay" role="button" tabindex="0" onclick="event.stopPropagation(); openVideoModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); event.stopPropagation(); openVideoModal()}" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 flex items-center justify-center rounded-full bg-gray-900/60 hover:bg-gray-900/80 text-white backdrop-blur-sm cursor-pointer transition-transform duration-200 hover:scale-110 hover:shadow-xl" aria-label="{{ text_video }}">
               <i data-lucide="play" class="w-12 h-12"></i>
             </span>
             {% endif %}
           </button>
         </div>
-        {% if video_type and video_url %}
-        <div id="dc-video-player" class="rounded-3xl border border-gray-100 bg-gray-50 overflow-hidden" style="display:none;">
-          {% if video_type == 'youtube' %}
-          <iframe src="" id="dc-youtube-iframe" data-src="{{ video_url }}" class="w-full aspect-video" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe>
-          {% elseif video_type == 'mp4' %}
-          <video id="dc-mp4-video" class="w-full aspect-video" controls playsinline preload="metadata">
-            <source src="{{ video_url }}" type="video/mp4">
-          </video>
-          {% endif %}
-        </div>
-        {% endif %}
         {% if images or model_3d or (video_type and video_url) or (image_360_enabled and image_360_url) %}
         <div class="grid grid-cols-4 gap-3 mt-3">
           <button class="dc-thumb active relative rounded-2xl border-2 overflow-hidden" data-img="{{ display is not empty ? display : 'image/no_image.png' }}" data-display="{{ display is not empty ? display : 'image/no_image.png' }}" data-popup="{{ popup is not empty ? popup : 'image/no_image.png' }}" data-orientation="{{ image_orientation }}">
@@ -191,6 +174,27 @@
       <script type="module">
         import '@google/model-viewer';
       </script>
+      {% endif %}
+
+      <!-- Video Modal -->
+      {% if video_type and video_url %}
+      <div id="video-modal">
+        <div class="modal-dialog">
+          <div class="modal-header">
+            <h4 class="modal-title">{{ heading_title }} — {{ text_video }}</h4>
+            <button type="button" class="close" onclick="closeVideoModal()" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          </div>
+          <div class="modal-body">
+            {% if video_type == 'youtube' %}
+            <iframe id="dc-youtube-iframe" data-src="{{ video_url }}" class="w-full aspect-video block" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+            {% elseif video_type == 'mp4' %}
+            <video id="dc-mp4-video" class="w-full aspect-video block bg-black" controls playsinline preload="metadata">
+              <source src="{{ video_url }}" type="video/mp4">
+            </video>
+            {% endif %}
+          </div>
+        </div>
+      </div>
       {% endif %}
 
       <!-- 360° Image Modal -->
@@ -1367,15 +1371,6 @@ const initGallery = () => {
         if (btn.dataset.popup) mainImg.dataset.popup = btn.dataset.popup;
       }
 
-      // Сховати відео-плеєр при перемиканні на зображення
-      const videoPlayer = document.getElementById('dc-video-player');
-      if (videoPlayer) videoPlayer.style.display = 'none';
-      if (mainImg) mainImg.style.display = '';
-      if (zoomBtn) zoomBtn.style.display = '';
-
-      const mp4Video = document.getElementById('dc-mp4-video');
-      if (mp4Video) mp4Video.pause();
-
       syncVideoOverlay();
       activeIdx = idx;
     });
@@ -1536,48 +1531,59 @@ document.addEventListener('DOMContentLoaded', function() {
   onScroll();
 })();
 
-function toggleProductVideo() {
-  var player = document.getElementById('dc-video-player');
-  var mainImg = document.getElementById('dc-main-img');
-  var zoomBtn = document.getElementById('dc-zoom-btn');
+/* ── Video modal (same pattern as the 3D viewer) ──────── */
+function openVideoModal() {
+  var modal = document.getElementById('video-modal');
+  if (!modal) return;
 
-  if (!player) return;
+  var backdrop = document.getElementById('dc-modal-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'dc-modal-backdrop';
+    backdrop.className = 'dc-modal-overlay dc-hidden';
+    backdrop.addEventListener('click', function(e) {
+      if (e.target === backdrop) closeVideoModal();
+    });
+    document.body.appendChild(backdrop);
+  }
+  backdrop.classList.remove('dc-hidden');
+  modal.classList.add('dc-open');
+  document.body.style.overflow = 'hidden';
 
-  if (player.style.display === 'none') {
-    player.style.display = 'block';
-    if (mainImg) mainImg.style.display = 'none';
-    if (zoomBtn) zoomBtn.style.display = 'none';
+  // The embed is loaded on the first open only, so a page view never pulls
+  // a YouTube player (or starts buffering the mp4).
+  var youtubeIframe = document.getElementById('dc-youtube-iframe');
+  if (youtubeIframe && !youtubeIframe.getAttribute('src')) {
+    youtubeIframe.src = youtubeIframe.dataset.src;
+  }
 
-    var youtubeIframe = document.getElementById('dc-youtube-iframe');
-    if (youtubeIframe && !youtubeIframe.src) {
-      youtubeIframe.src = youtubeIframe.dataset.src;
-    }
-
-    var mp4Video = document.getElementById('dc-mp4-video');
-    if (mp4Video) {
-      mp4Video.currentTime = 0;
-      mp4Video.play().catch(function() {});
-    }
-  } else {
-    player.style.display = 'none';
-    if (mainImg) mainImg.style.display = '';
-    if (zoomBtn) zoomBtn.style.display = '';
-
-    var mp4Video = document.getElementById('dc-mp4-video');
-    if (mp4Video) mp4Video.pause();
-
-    var restoreThumb = dcActiveImageThumb || document.querySelector('.dc-thumb');
-    document.querySelectorAll('.dc-thumb').forEach(function(t) { t.classList.remove('active'); });
-    if (restoreThumb) restoreThumb.classList.add('active');
-
-    var videoOverlay = document.getElementById('dc-video-overlay');
-    if (videoOverlay) {
-      var allThumbs = [...document.querySelectorAll('.dc-thumb:not(.dc-thumb-media)')];
-      var isMain = !allThumbs.length || dcActiveImageThumb === allThumbs[0];
-      videoOverlay.style.display = isMain ? '' : 'none';
-    }
+  var mp4Video = document.getElementById('dc-mp4-video');
+  if (mp4Video) {
+    mp4Video.currentTime = 0;
+    mp4Video.play().catch(function() {});
   }
 }
+
+function closeVideoModal() {
+  var modal = document.getElementById('video-modal');
+  var backdrop = document.getElementById('dc-modal-backdrop');
+  if (modal) modal.classList.remove('dc-open');
+  if (backdrop) backdrop.classList.add('dc-hidden');
+  document.body.style.overflow = '';
+
+  // Dropping the src stops playback; the next open restores it from data-src.
+  var youtubeIframe = document.getElementById('dc-youtube-iframe');
+  if (youtubeIframe && youtubeIframe.getAttribute('src')) youtubeIframe.removeAttribute('src');
+
+  var mp4Video = document.getElementById('dc-mp4-video');
+  if (mp4Video) mp4Video.pause();
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Escape') return;
+  var modal = document.getElementById('video-modal');
+  if (modal && modal.classList.contains('dc-open')) closeVideoModal();
+});
 
 function open3DViewer(btn) {
   var modal = document.getElementById('model-3d-modal');

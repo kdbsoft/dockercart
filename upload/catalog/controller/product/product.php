@@ -2461,7 +2461,9 @@ class ControllerProductProduct extends Controller {
 			if (preg_match('/[A-Za-z0-9_-]{11}/', $video_id, $m)) {
 				$video_id = $m[0];
 			}
-			$data['video_url'] = 'https://www.youtube.com/embed/' . urlencode($video_id) . '?autoplay=1&mute=1&loop=1&playlist=' . urlencode($video_id) . '&controls=0&showinfo=0&rel=0&enablejsapi=1';
+			// The player now lives in the gallery modal (a deliberate click), so it
+			// keeps its controls instead of autoplaying muted as a decorative loop.
+			$data['video_url'] = 'https://www.youtube.com/embed/' . urlencode($video_id) . '?autoplay=1&rel=0&playsinline=1';
 		} elseif ($data['video_type'] === 'mp4' && $data['video']) {
 			if (filter_var($data['video'], FILTER_VALIDATE_URL)) {
 				$data['video_url'] = $data['video'];
