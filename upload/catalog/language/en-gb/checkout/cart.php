@@ -49,3 +49,4 @@ $_['text_bxgy_percent_badge']  = 'Second item: -%s%%';
 $_['text_model']               = 'Product Code:';
 
 $_['error_csrf'] = 'Invalid security token, please try again.';
+$_['error_cart_update'] = 'Could not update the cart. Please try again.';

@@ -147,59 +147,69 @@ function dcCloseCart() {
 }
 
 /* ── Refresh — replace widget HTML returned by server */
-/* openAfter=true  → animate drawer in (new add); false → restore silently if already open */
+/*
+ * dcApplyCartWidget(html, openAfter) swaps the cart button + drawer with markup
+ * produced by common/cart. Every cart AJAX answer already carries that markup
+ * (`cart_widget`), so a cart-page change updates the header in the same request
+ * instead of asking for common/cart/info again.
+ * openAfter=true  → animate drawer in (new add); false → restore silently if already open
+ */
+function dcApplyCartWidget(html, openAfter) {
+  if (!html) return;
+
+  var drawer = document.getElementById('cart-drawer');
+  // drawer is open when translate-x-full has been removed by dcOpenCart
+  var drawerOpen = !openAfter && drawer && !drawer.classList.contains('translate-x-full');
+  var tmp = document.createElement('div'); tmp.innerHTML = html;
+  var newBtn   = tmp.querySelector('#cart-btn');
+  var newModal = tmp.querySelector('#cart-modal');
+
+  // Replace cart button
+  var oldBtn = document.getElementById('cart-btn');
+  if (newBtn && oldBtn) {
+    oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+  }
+
+  // Replace modal safely (it may live on <body> or header)
+  var oldModal = document.getElementById('cart-modal');
+  if (newModal) {
+    if (oldModal && oldModal.parentNode) {
+      oldModal.parentNode.replaceChild(newModal, oldModal);
+    } else {
+      document.body.appendChild(newModal);
+    }
+  }
+
+  if (openAfter) {
+    // Fresh open — use normal animated dcOpenCart()
+    dcOpenCart();
+  } else if (drawerOpen) {
+    // Drawer was already open — restore instantly without flash
+    var nd = document.getElementById('cart-drawer');
+    var nm = document.getElementById('cart-modal');
+    if (nd && nm) {
+      nd.style.transitionDuration  = '0s';
+      nm.style.transitionDuration  = '0s';
+      nd.classList.remove('translate-x-full');
+      nm.classList.remove('opacity-0', 'pointer-events-none');
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+          nd.style.transitionDuration = '';
+          nm.style.transitionDuration = '';
+        });
+      });
+    }
+  }
+
+  if (window.lucide) { lucide.createIcons(); }
+}
+
 function dcRefreshCart(openAfter) {
   // common/cart/info calls setOutput(); common/cart index() only returns (used as sub-controller)
   fetch('index.php?route=common/cart/info', { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
     .then(function (r) { return r.text(); })
-      .then(function (html) {
-        var drawer = document.getElementById('cart-drawer');
-        // drawer is open when translate-x-full has been removed by dcOpenCart
-        var drawerOpen = !openAfter && drawer && !drawer.classList.contains('translate-x-full');
-        var tmp = document.createElement('div'); tmp.innerHTML = html;
-        var newBtn   = tmp.querySelector('#cart-btn');
-        var newModal = tmp.querySelector('#cart-modal');
-
-        // Replace cart button
-        var oldBtn = document.getElementById('cart-btn');
-        if (newBtn && oldBtn) {
-          oldBtn.parentNode.replaceChild(newBtn, oldBtn);
-        }
-
-        // Replace modal safely (it may live on <body> or header)
-        var oldModal = document.getElementById('cart-modal');
-        if (newModal) {
-          if (oldModal && oldModal.parentNode) {
-            oldModal.parentNode.replaceChild(newModal, oldModal);
-          } else {
-            document.body.appendChild(newModal);
-          }
-        }
-
-        if (openAfter) {
-          // Fresh open — use normal animated dcOpenCart()
-          dcOpenCart();
-        } else if (drawerOpen) {
-          // Drawer was already open — restore instantly without flash
-          var nd = document.getElementById('cart-drawer');
-          var nm = document.getElementById('cart-modal');
-          if (nd && nm) {
-            nd.style.transitionDuration  = '0s';
-            nm.style.transitionDuration  = '0s';
-            nd.classList.remove('translate-x-full');
-            nm.classList.remove('opacity-0', 'pointer-events-none');
-            document.body.style.overflow = 'hidden';
-            requestAnimationFrame(function() {
-              requestAnimationFrame(function() {
-                nd.style.transitionDuration = '';
-                nm.style.transitionDuration = '';
-              });
-            });
-          }
-        }
-
-        if (window.lucide) { lucide.createIcons(); }
-      });
+    .then(function (html) { dcApplyCartWidget(html, openAfter); });
 }
 
 /* ── Cart actions (use existing OC routes) */
@@ -214,7 +224,7 @@ function dcCartUpdate(cartId, quantity) {
   var qty = dcNormalizeQtyCart(quantity, 0);
   if (!qty || qty <= 0) { dcCartRemove(cartId); return; }
   // send as quantity[cart_id]=qty so controller can foreach the quantity array
-  var body = 'quantity[' + encodeURIComponent(cartId) + ']=' + encodeURIComponent(dcFormatQty(qty));
+  var body = 'quantity[' + encodeURIComponent(cartId) + ']=' + encodeURIComponent(dcFormatQty(qty)) + '&csrf_token=' + encodeURIComponent(window.dcCsrfToken || '');
   fetch('index.php?route=checkout/cart/edit', { credentials: 'same-origin', method: 'POST', headers: { 'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest' }, body: body })
     .then(function() { dcRefreshCart(false); });
 }
@@ -380,7 +390,7 @@ window.cart = window.cart || {
         dcRefreshCart(true);
       });
   },
-  update: function (cartId, quantity) { var body = 'quantity[' + encodeURIComponent(cartId) + ']=' + encodeURIComponent(quantity); fetch('index.php?route=checkout/cart/edit', { credentials: 'same-origin', method: 'POST', headers: { 'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest' }, body: body }).then(dcRefreshCart); },
+  update: function (cartId, quantity) { var body = 'quantity[' + encodeURIComponent(cartId) + ']=' + encodeURIComponent(quantity) + '&csrf_token=' + encodeURIComponent(window.dcCsrfToken || ''); fetch('index.php?route=checkout/cart/edit', { credentials: 'same-origin', method: 'POST', headers: { 'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest' }, body: body }).then(function () { dcRefreshCart(false); }); },
   remove: function (cartId) { dcCartRemove(cartId); }
 };
 
