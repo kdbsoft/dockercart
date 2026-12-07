@@ -8,13 +8,24 @@ class ModelToolRecycleBin extends Model
 
     /**
      * Per-entity descriptor map. `table`/`pk` are the primary table and its
-     * auto-increment column. `description` is the multilingual description
-     * table (row keys must unravel from ODBC style). `to_store` holds the
-     * multi-store mapping table (nil when the entity has none). `seo_query`
-     * is the query prefix used when writing oc_seo_url. `fk_reset` lists
-     * columns on the primary table that are reset to 0 / NULL on restore
-     * because their target rows may themselves have been deleted (best-effort
-     * fidelity). `cache_keys` are cleared on restore/purge.
+     * auto-increment column; `restore_pk` keeps that id on restore, so the trash
+     * undoes the delete instead of cloning the row into a new id (the id must be
+     * free, restore refuses otherwise). `description` is the multilingual
+     * description table (row keys must unravel from ODBC style). `to_store`
+     * holds the multi-store mapping table (nil when the entity has none).
+     * `related` lists the child tables captured with the row and re-inserted in
+     * order on restore: `fk` is a column pointing at the primary id, `via` names
+     * a parent child table whose `<key>` values select the rows (for tables that
+     * carry no primary id of their own), `keep_pk` re-inserts the child rows with
+     * their original ids. `seo_query` is the query prefix used when writing
+     * oc_seo_url. `file_payload` names the child table/column whose values are
+     * storage keys under documents/product/ — the payload is copied into
+     * storage/trash/<trash_id>/ on capture and copied back on restore.
+     * `fk_reset` lists columns on the primary table that are reset to 0 / NULL on
+     * restore because their target rows may themselves have been deleted
+     * (best-effort fidelity); `fk_verify` maps such a column to the table it
+     * references, so a target that still exists is kept instead of reset.
+     * `cache_keys` are cleared on restore/purge.
      *
      * @return array<string, array<string, mixed>>
      */
@@ -32,7 +43,53 @@ class ModelToolRecycleBin extends Model
                 'seo_query'   => 'product_id=',
                 'seo_table'   => 'seo_url',
                 'fk_reset'    => array('manufacturer_id', 'main_category_id'),
+                'fk_verify'   => array(
+                    'manufacturer_id' => array('table' => 'manufacturer', 'column' => 'manufacturer_id'),
+                    'main_category_id' => array('table' => 'category', 'column' => 'category_id'),
+                ),
+                'restore_pk'  => true,
                 'cache_keys'  => array('product'),
+                'file_payload' => array('table' => 'product_file', 'column' => 'storage_key'),
+                // Order matters: it mirrors the FK graph, so a restore never
+                // inserts a child before its parent (fk_pv_product,
+                // fk_pvv_variant, fk_ws_product, fk_pc_product, fk_pco_product).
+                // Every table deleteProduct()/deleteAllVariants()/
+                // deleteFilesByProduct() removes must be listed here - the
+                // recycle-bin test fails the build when one is missing.
+                'related'     => array(
+                    array('table' => 'product_option', 'fk' => 'product_id', 'keep_pk' => true),
+                    array('table' => 'product_option_value', 'fk' => 'product_id', 'keep_pk' => true),
+                    array('table' => 'dockercart_product_option_value_customer_group_price', 'via' => array('table' => 'product_option_value', 'key' => 'product_option_value_id')),
+                    array('table' => 'product_variant', 'fk' => 'product_id', 'keep_pk' => true),
+                    array('table' => 'product_variant_value', 'fk' => 'product_id', 'keep_pk' => true),
+                    array('table' => 'dockercart_product_variant_customer_group_price', 'via' => array('table' => 'product_variant', 'key' => 'variant_id')),
+                    array('table' => 'dockercart_product_variant_special', 'via' => array('table' => 'product_variant', 'key' => 'variant_id')),
+                    array('table' => 'dockercart_product_variant_discount', 'via' => array('table' => 'product_variant', 'key' => 'variant_id')),
+                    array('table' => 'product_configurable', 'fk' => 'product_id', 'keep_pk' => true),
+                    array('table' => 'product_configurable_option', 'fk' => 'product_id'),
+                    array('table' => 'warehouse_stock', 'fk' => 'product_id', 'keep_pk' => true),
+                    array('table' => 'product_file', 'fk' => 'product_id', 'keep_pk' => true),
+                    array('table' => 'product_file_description', 'via' => array('table' => 'product_file', 'key' => 'product_file_id')),
+                    array('table' => 'product_attribute', 'fk' => 'product_id'),
+                    array('table' => 'product_discount', 'fk' => 'product_id'),
+                    array('table' => 'product_image', 'fk' => 'product_id'),
+                    array('table' => 'product_related', 'fk' => 'product_id'),
+                    array('table' => 'product_related_category', 'fk' => 'product_id'),
+                    array('table' => 'product_upsell', 'fk' => 'product_id'),
+                    array('table' => 'product_accessory', 'fk' => 'product_id'),
+                    array('table' => 'product_fbt', 'fk' => 'product_id'),
+                    array('table' => 'product_similar', 'fk' => 'product_id'),
+                    array('table' => 'product_reward', 'fk' => 'product_id'),
+                    array('table' => 'product_special', 'fk' => 'product_id'),
+                    array('table' => 'product_gift', 'fk' => 'product_id'),
+                    array('table' => 'product_bxgy', 'fk' => 'product_id'),
+                    array('table' => 'dockercart_product_customer_group_price', 'fk' => 'product_id'),
+                    array('table' => 'product_to_category', 'fk' => 'product_id'),
+                    array('table' => 'product_to_download', 'fk' => 'product_id'),
+                    array('table' => 'product_to_layout', 'fk' => 'product_id'),
+                    array('table' => 'review', 'fk' => 'product_id', 'keep_pk' => true),
+                    array('table' => 'coupon_product', 'fk' => 'product_id'),
+                ),
             ),
             'category'   => array(
                 'entity_type' => 'category',
@@ -157,6 +214,23 @@ class ModelToolRecycleBin extends Model
      */
     public function capture(string $entity_type, int $entity_id, int $deleted_by = 0): void
     {
+        try {
+            $this->captureSnapshot($entity_type, $entity_id, $deleted_by);
+        } catch (\Throwable $e) {
+            // A snapshot problem must never block the delete it describes (the
+            // same rule as the webhook outbox): log it and let the delete run.
+            if ($this->registry->has('log')) {
+                $this->log->write('Recycle bin: capturing ' . $entity_type . ' #' . $entity_id . ' failed: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Build and store the snapshot (called from capture(), which swallows any
+     * failure so a delete is never blocked by the trash).
+     */
+    protected function captureSnapshot(string $entity_type, int $entity_id, int $deleted_by): void
+    {
         $descriptors = $this->getEntityDescriptors();
 
         if (!isset($descriptors[$entity_type]) || $entity_id <= 0) {
@@ -185,7 +259,18 @@ class ModelToolRecycleBin extends Model
 
         if (!empty($descriptor['related'])) {
             foreach ($descriptor['related'] as $rel) {
-                $related[$rel['table']] = $this->fetchRelated($rel['table'], $rel['fk'], (string) $entity_id);
+                if (isset($rel['via'])) {
+                    // Child table without the primary id: select it through the
+                    // parent rows captured just before (variants, option values,
+                    // attachments).
+                    $related[$rel['table']] = $this->fetchRelatedVia(
+                        $rel['table'],
+                        $rel['via']['key'],
+                        isset($related[$rel['via']['table']]) ? $related[$rel['via']['table']] : array()
+                    );
+                } else {
+                    $related[$rel['table']] = $this->fetchRelated($rel['table'], $rel['fk'], (string) $entity_id);
+                }
             }
         }
 
@@ -206,7 +291,20 @@ class ModelToolRecycleBin extends Model
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
 
-        // Avoid double-capture when a record is deleted more than once.
+        // Avoid double-capture when a record is deleted more than once. The
+        // replaced entry's payload folder goes with it, otherwise the copies
+        // would pile up under an id nothing points at any more.
+        $previous = $this->db->query(
+            "SELECT `trash_id` FROM `" . DB_PREFIX . "trash`
+             WHERE `entity_type` = '" . $this->db->escape($entity_type) . "'
+               AND `entity_id` = '" . (int) $entity_id . "'
+               AND `restored_at` IS NULL"
+        );
+
+        foreach ($previous->rows as $row) {
+            $this->purgePayloads((int) $row['trash_id']);
+        }
+
         $this->db->query(
             "DELETE FROM `" . DB_PREFIX . "trash`
              WHERE `entity_type` = '" . $this->db->escape($entity_type) . "'
@@ -223,11 +321,23 @@ class ModelToolRecycleBin extends Model
              `deleted_by`  = '" . (int) $deleted_by . "',
              `deleted_at`  = NOW()"
         );
+
+        $trash_id = (int) $this->db->getLastId();
+
+        if ($trash_id > 0 && !empty($descriptor['file_payload'])) {
+            $table = $descriptor['file_payload']['table'];
+
+            $this->stashPayloads($trash_id, isset($related[$table]) ? $related[$table] : array(), (string) $descriptor['file_payload']['column']);
+        }
     }
 
     public function getTrash(array $data = array()): array
     {
-        $sql = "SELECT t.*, u.username AS deleted_username
+        // Explicit columns: `data` now carries the whole product snapshot (stock
+        // rows, variants, options, ...), and the list never reads it - only
+        // getTrashEntry() does.
+        $sql = "SELECT t.trash_id, t.entity_type, t.entity_id, t.name, t.deleted_by, t.deleted_at, t.restored_at,
+                       u.username AS deleted_username
                 FROM `" . DB_PREFIX . "trash` t
                 LEFT JOIN `" . DB_PREFIX . "user` u ON (u.user_id = t.deleted_by)
                 WHERE t.restored_at IS NULL
@@ -304,7 +414,9 @@ class ModelToolRecycleBin extends Model
     {
         $query = $this->db->query(
             "SELECT * FROM `" . DB_PREFIX . "trash`
-             WHERE trash_id = '" . (int) $trash_id . "' LIMIT 1"
+             WHERE trash_id = '" . (int) $trash_id . "'
+               AND restored_at IS NULL
+             LIMIT 1"
         );
 
         if (!$query->num_rows) {
@@ -315,10 +427,28 @@ class ModelToolRecycleBin extends Model
     }
 
     /**
-     * Restore an entity from trash (re-insert with new auto-increment ID).
+     * Reason the last restore() failed ('id_taken'), so the controller can
+     * explain it instead of the generic "could not restore" message.
+     */
+    protected $restore_error = '';
+
+    public function getRestoreError(): string
+    {
+        return $this->restore_error;
+    }
+
+    /**
+     * Restore an entity from trash.
+     *
+     * Entities with `restore_pk` come back under their original id - the trash is
+     * an undo, not a clone - and their child rows are re-inserted as captured. If
+     * that id has been taken in the meantime the restore is refused
+     * (`id_taken`) rather than silently duplicating the entity.
      */
     public function restore(int $trash_id): bool
     {
+        $this->restore_error = '';
+
         $entry = $this->getTrashEntry($trash_id);
 
         if (empty($entry)) {
@@ -339,6 +469,12 @@ class ModelToolRecycleBin extends Model
         }
 
         $descriptor = $descriptors[$entity_type];
+
+        if (!empty($descriptor['restore_pk']) && $this->primaryIdExists($descriptor, (int) ($data['primary'][$descriptor['pk']] ?? 0))) {
+            $this->restore_error = 'id_taken';
+
+            return false;
+        }
 
         $this->db->query("START TRANSACTION");
 
@@ -382,8 +518,56 @@ class ModelToolRecycleBin extends Model
             $this->db->query("COMMIT");
         } catch (\Exception $e) {
             $this->db->query("ROLLBACK");
+            $this->logRestoreFailure($trash_id, $e);
 
             return false;
+        } catch (\Throwable $e) {
+            $this->db->query("ROLLBACK");
+            $this->logRestoreFailure($trash_id, $e);
+
+            return false;
+        }
+
+        try {
+            $this->afterRestore($entity_type, $descriptor, (int) $new_id, $trash_id);
+        } catch (\Throwable $e) {
+            // The rows are committed already: a cache/index hiccup must not turn a
+            // successful restore into an error page.
+            $this->logRestoreFailure($trash_id, $e);
+        }
+
+        return true;
+    }
+
+    /**
+     * A refused restore is otherwise silent (the controller shows one generic
+     * message), so the reason goes to storage/logs/error.log.
+     */
+    protected function logRestoreFailure(int $trash_id, \Throwable $e): void
+    {
+        if ($this->registry->has('log')) {
+            $this->log->write('Recycle bin: restoring entry #' . $trash_id . ' failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Side effects that must follow a committed restore: caches, the denormalised
+     * quantity cache (the stock rows are the source of truth again), the search
+     * index and the attachment payloads.
+     */
+    protected function afterRestore(string $entity_type, array $descriptor, int $entity_id, int $trash_id): void
+    {
+        if ($entity_type === 'product') {
+            // Variants/options were written behind ProductConfigurable's back.
+            if (class_exists('ProductConfigurable', false)) {
+                \ProductConfigurable::flushRequestMemo();
+            }
+
+            // Re-derive oc_product.quantity from the restored warehouse rows: the
+            // cache must equal the source of truth, not the snapshot.
+            $warehouse = new \DockercartWarehouse($this->registry);
+
+            $warehouse->recomputeTotals($entity_id);
         }
 
         foreach ($descriptor['cache_keys'] as $cache_key) {
@@ -398,7 +582,35 @@ class ModelToolRecycleBin extends Model
 
         $this->cache->delete('seo_url');
 
-        return true;
+        if ($entity_type === 'product' && $this->registry->has('event')) {
+            // Re-index the restored product the same way addProduct() does; with
+            // the module absent there is no listener and the daily
+            // manticore_search_reindex task is the fallback.
+            $this->event->trigger('model/catalog/product/addProduct/after', array($entity_id));
+        }
+
+        // The payloads now live next to their entries again; the copies only
+        // existed to survive the delete.
+        $this->restorePayloads($trash_id);
+        $this->purgePayloads($trash_id);
+    }
+
+    /**
+     * Does the entity id from the snapshot already exist? Only checked for
+     * descriptors that restore under the original id.
+     */
+    protected function primaryIdExists(array $descriptor, int $entity_id): bool
+    {
+        if ($entity_id <= 0) {
+            return true;
+        }
+
+        $query = $this->db->query(
+            "SELECT 1 FROM `" . DB_PREFIX . $descriptor['table'] . "`
+             WHERE `" . $descriptor['pk'] . "` = '" . (int) $entity_id . "' LIMIT 1"
+        );
+
+        return $query->num_rows > 0;
     }
 
     /**
@@ -407,6 +619,10 @@ class ModelToolRecycleBin extends Model
      */
     public function purge(int $trash_id): void
     {
+        // The attachment copies only exist to survive the delete; once the
+        // snapshot is gone nothing can restore them any more.
+        $this->purgePayloads($trash_id);
+
         $this->db->query(
             "DELETE FROM `" . DB_PREFIX . "trash` WHERE trash_id = '" . (int) $trash_id . "'"
         );
@@ -483,6 +699,162 @@ class ModelToolRecycleBin extends Model
         return $query->rows;
     }
 
+    /**
+     * Child rows selected through a parent child table (`via` in the descriptor):
+     * the `<key>` values come from the rows already captured for that parent.
+     *
+     * @param array<int, array<string, mixed>> $parent_rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchRelatedVia(string $table, string $key, array $parent_rows): array
+    {
+        $ids = array();
+
+        foreach ($parent_rows as $row) {
+            $id = (int) ($row[$key] ?? 0);
+
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        if (!$ids) {
+            return array();
+        }
+
+        $query = $this->db->query(
+            "SELECT * FROM `" . DB_PREFIX . $table . "`
+             WHERE `" . $key . "` IN (" . implode(',', $ids) . ")"
+        );
+
+        return $query->rows;
+    }
+
+    /**************************************************************************
+     * Attachment payloads
+     *
+     * The physical files live outside the webroot; the trash keeps its own copy
+     * so the product delete's unlink cannot lose them and a restore hands them
+     * back byte for byte.
+     **************************************************************************/
+
+    /**
+     * Folder holding the payload copies of one trash entry.
+     */
+    protected function payloadDirectory(int $trash_id): string
+    {
+        return DIR_STORAGE . 'trash/' . $trash_id . '/';
+    }
+
+    /**
+     * Live attachment directory (`uploads` in the product-file model). Reused so
+     * a change of the storage layout cannot split the trash from the originals;
+     * resolved at runtime because the admin models are not autoloadable and a
+     * static class-constant reference is invisible to the analyser.
+     */
+    protected function attachmentDirectory(): string
+    {
+        if (!class_exists('ModelCatalogProductFile')) {
+            $this->load->model('catalog/product_file');
+        }
+
+        return DIR_STORAGE . constant('ModelCatalogProductFile::STORAGE_DIR');
+    }
+
+    /**
+     * Copy the attachment payloads into the entry folder.
+     *
+     * A copy, never a move: `deleteProduct()` unlinks the originals right after
+     * the capture, but until it does, a failed delete must leave a working
+     * product - and its downloads - untouched.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     */
+    protected function stashPayloads(int $trash_id, array $rows, string $column): void
+    {
+        if (!$rows) {
+            return;
+        }
+
+        $source = $this->attachmentDirectory();
+        $target = $this->payloadDirectory($trash_id);
+
+        foreach ($rows as $row) {
+            $key = basename((string) ($row[$column] ?? ''));
+
+            if ($key === '' || $key === '.' || $key === '..') {
+                continue;
+            }
+
+            $file = $source . $key;
+
+            if (!is_file($file)) {
+                continue;
+            }
+
+            if (!is_dir($target) && !@mkdir($target, 0775, true) && !is_dir($target)) {
+                return;
+            }
+
+            @copy($file, $target . $key);
+        }
+    }
+
+    /**
+     * Copy the entry's payloads back next to the restored rows.
+     */
+    protected function restorePayloads(int $trash_id): void
+    {
+        $source = $this->payloadDirectory($trash_id);
+
+        if (!is_dir($source)) {
+            return;
+        }
+
+        $target = $this->attachmentDirectory();
+
+        if (!is_dir($target) && !@mkdir($target, 0775, true) && !is_dir($target)) {
+            return;
+        }
+
+        foreach ((array) glob($source . '*') as $file) {
+            $key = basename((string) $file);
+
+            if ($key === '' || $key === '.' || $key === '..' || !is_file((string) $file)) {
+                continue;
+            }
+
+            @copy((string) $file, $target . $key);
+        }
+    }
+
+    /**
+     * Drop the entry's payload folder (purge, retention, replaced capture).
+     */
+    protected function purgePayloads(int $trash_id): void
+    {
+        $directory = rtrim($this->payloadDirectory($trash_id), '/');
+
+        if ($trash_id <= 0 || !is_dir($directory)) {
+            return;
+        }
+
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+
+        foreach ($files as $file) {
+            if ($file->isDir()) {
+                @rmdir($file->getPathname());
+            } else {
+                @unlink($file->getPathname());
+            }
+        }
+
+        @rmdir($directory);
+    }
+
     private function resolveName(string $entity_type, array $descriptor, array $primary, array $description): string
     {
         if ($entity_type === 'customer') {
@@ -525,12 +897,17 @@ class ModelToolRecycleBin extends Model
         $columns = array();
         $values  = array();
 
+        // A descriptor with restore_pk is a true undo: the row comes back under
+        // its original id, so child rows and external references (order lines,
+        // API consumers, analytics) keep pointing at it.
+        $restore_pk = !empty($descriptor['restore_pk']);
+
         foreach ($row as $column => $value) {
-            if ($column === $descriptor['pk']) {
+            if ($column === $descriptor['pk'] && !$restore_pk) {
                 continue;
             }
 
-            if (in_array($column, $descriptor['fk_reset'], true)) {
+            if (in_array($column, $descriptor['fk_reset'], true) && !$this->referenceExists($descriptor, $column, $value)) {
                 $value = 0;
             }
 
@@ -547,7 +924,9 @@ class ModelToolRecycleBin extends Model
              VALUES (" . implode(', ', $values) . ")"
         );
 
-        $new_id = (int) $this->db->getLastId();
+        // An explicit primary key does not set LAST_INSERT_ID(), so the id comes
+        // from the snapshot in restore_pk mode.
+        $new_id = $restore_pk ? (int) ($row[$descriptor['pk']] ?? 0) : (int) $this->db->getLastId();
 
         if ($descriptor['primary_name'] !== '' && $new_id > 0) {
             $default_name = $this->resolveDescriptionName($descriptor, $descriptions);
@@ -564,6 +943,29 @@ class ModelToolRecycleBin extends Model
         return $new_id;
     }
 
+    /**
+     * Is the target of a reset-on-restore FK still there?
+     *
+     * `fk_verify` maps such a column to the table/column it references, so a
+     * restore keeps the link when the target survived the retention window and
+     * only blanks it when it really is gone.
+     */
+    private function referenceExists(array $descriptor, string $column, $value): bool
+    {
+        $target = $descriptor['fk_verify'][$column] ?? array();
+
+        if (empty($target['table']) || empty($target['column']) || (int) $value <= 0) {
+            return false;
+        }
+
+        $query = $this->db->query(
+            "SELECT 1 FROM `" . DB_PREFIX . $target['table'] . "`
+             WHERE `" . $target['column'] . "` = '" . (int) $value . "' LIMIT 1"
+        );
+
+        return $query->num_rows > 0;
+    }
+
     private function insertRelatedRow(string $table, array $row): void
     {
         if (!$row) {
@@ -578,10 +980,16 @@ class ModelToolRecycleBin extends Model
             $values[]  = $value === null ? 'NULL' : "'" . $this->db->escape((string) $value) . "'";
         }
 
-        $this->db->query(
-            "INSERT INTO `" . DB_PREFIX . $table . "` (" . implode(', ', $columns) . ")
-             VALUES (" . implode(', ', $values) . ")"
-        );
+        try {
+            $this->db->query(
+                "INSERT INTO `" . DB_PREFIX . $table . "` (" . implode(', ', $columns) . ")
+                 VALUES (" . implode(', ', $values) . ")"
+            );
+        } catch (\Throwable $e) {
+            // A bare "Duplicate entry" says nothing about which child table is
+            // at fault, and the delete is long gone by the time this surfaces.
+            throw new \RuntimeException('Recycle bin: inserting into ' . $table . ' failed: ' . $e->getMessage(), 0, $e);
+        }
     }
 
     private function reinsertDescriptions(array $descriptor, int $new_id, array $rows): void
@@ -620,8 +1028,18 @@ class ModelToolRecycleBin extends Model
             $rel = $map[$table] ?? null;
 
             foreach ($rows as $row) {
-                if ($rel !== null && !empty($rel['pk'])) {
-                    unset($row[$rel['pk']]);
+                if ($rel !== null) {
+                    // `keep_pk` re-inserts the child rows under their original
+                    // ids, so intra-child references (variant -> variant value,
+                    // option -> option value, file -> description) stay valid
+                    // without any id mapping. Only the primary FK is re-pointed.
+                    if (empty($rel['keep_pk']) && !empty($rel['pk'])) {
+                        unset($row[$rel['pk']]);
+                    }
+
+                    if (!empty($rel['fk'])) {
+                        $row[$rel['fk']] = $new_id;
+                    }
                 }
 
                 if (isset($row['order_id'])) {

@@ -46,4 +46,5 @@ $_['entry_entity_type']          = 'Entity type';
 
 // Error
 $_['error_restore']              = 'Warning: Unable to restore the selected items.';
+$_['error_restore_id_taken']     = 'Warning: A record with the same ID already exists, so the item cannot be restored under its original ID. Remove that record first.';
 $_['error_permission']           = 'Warning: You do not have permission to restore items from the recycle bin!';

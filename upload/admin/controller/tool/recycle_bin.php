@@ -68,17 +68,26 @@ class ControllerToolRecycleBin extends Controller
         $trash_ids = array_unique(array_filter($trash_ids));
 
         $restored = 0;
+        $restore_error = '';
 
         foreach ($trash_ids as $trash_id) {
             if ($this->model_tool_recycle_bin->restore($trash_id)) {
                 ++$restored;
+            } elseif ($restore_error === '') {
+                $restore_error = $this->model_tool_recycle_bin->getRestoreError();
             }
         }
 
         if ($trash_ids) {
             if ($restored > 0) {
                 $this->session->data['success'] = sprintf($this->language->get('text_success_restore'), $restored);
-            } else {
+            }
+
+            if ($restore_error === 'id_taken') {
+                // An entity restores under its original id, so a taken id is the
+                // one failure the operator can actually fix.
+                $this->error['warning'] = $this->language->get('error_restore_id_taken');
+            } elseif ($restored === 0) {
                 $this->error['warning'] = $this->language->get('error_restore');
             }
         }

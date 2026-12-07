@@ -76,12 +76,28 @@ try {
 	// Only purge records older than the retention window. Restored entries
 	// (restored_at IS NOT NULL) are harmless to keep until then; the actual
 	// entity lives on independently of the snapshot.
-	$db->query(
-		"DELETE FROM `" . DB_PREFIX . "trash`
+	$expired = $db->query(
+		"SELECT `trash_id` FROM `" . DB_PREFIX . "trash`
 		 WHERE deleted_at < DATE_SUB(NOW(), INTERVAL " . (int) RECYCLE_BIN_RETENTION_DAYS . " DAY)"
 	);
 
-	$affected = $db->countAffected();
+	// The attachment payload copies (storage/trash/<trash_id>/) have to go with
+	// their snapshots. This script deletes rows directly, so it cannot rely on
+	// ModelToolRecycleBin::purge() doing it.
+	foreach ($expired->rows as $row) {
+		recycle_bin_purge_payloads((int) $row['trash_id']);
+	}
+
+	$affected = 0;
+
+	if ($expired->num_rows) {
+		$db->query(
+			"DELETE FROM `" . DB_PREFIX . "trash`
+			 WHERE deleted_at < DATE_SUB(NOW(), INTERVAL " . (int) RECYCLE_BIN_RETENTION_DAYS . " DAY)"
+		);
+
+		$affected = $db->countAffected();
+	}
 
 	fwrite(STDOUT, "[recycle-bin-cleanup] Purged " . (int) $affected . " expired recycle-bin record(s).\n");
 
@@ -89,4 +105,36 @@ try {
 } catch (\Throwable $e) {
 	fwrite(STDERR, "[recycle-bin-cleanup] FATAL: " . $e->getMessage() . "\n");
 	exit(1);
+}
+
+/**
+ * Drop the attachment copies of one trash entry (mirrors
+ * ModelToolRecycleBin::purgePayloads(), which the cron path does not load).
+ */
+function recycle_bin_purge_payloads(int $trash_id): void
+{
+	if ($trash_id <= 0 || !defined('DIR_STORAGE')) {
+		return;
+	}
+
+	$directory = rtrim(DIR_STORAGE . 'trash/' . $trash_id, '/');
+
+	if (!is_dir($directory)) {
+		return;
+	}
+
+	$files = new \RecursiveIteratorIterator(
+		new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+		\RecursiveIteratorIterator::CHILD_FIRST
+	);
+
+	foreach ($files as $file) {
+		if ($file->isDir()) {
+			@rmdir($file->getPathname());
+		} else {
+			@unlink($file->getPathname());
+		}
+	}
+
+	@rmdir($directory);
 }

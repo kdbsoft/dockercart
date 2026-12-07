@@ -2404,7 +2404,8 @@ Both AJAX actions reuse the `catalog/product` permission, so no new role route i
 required. On save, `ModelCatalogProduct::addProduct()` / `editProduct()` delegate to
 `ModelCatalogProductFile::saveFiles()`, which reconciles the submitted rows
 (update kept, insert new, delete missing — payload included). Deleting a product
-removes its files, and copying a product duplicates the payloads (a copy gets its
+removes its files (the payload copy parked in the recycle bin keeps them
+recoverable, see §33), and copying a product duplicates the payloads (a copy gets its
 own storage key, so the two products never share a file).
 
 Uploads use a **hard allowlist** (documents, raster images, archives and
@@ -4966,3 +4967,57 @@ Rule that made the price migration safe and applies here too: extract **one**
 block, run the snapshot harness, explain the diff, then continue. Bundling three
 extractions into one change is how a 3.5k-line method gets worse instead of
 better.
+
+## 33. Recycle Bin (full product undo)
+
+Deleting a product is undoable for 30 days. The delete events registered in
+`oc_event` (`admin/model/catalog/product/deleteProduct/before` and one per other
+entity type) call `ModelToolRecycleBin::capture()`, which stores the row, its
+descriptions, store links, SEO URLs and **every child table** in
+`oc_trash.data` (JSON). System → Recycle Bin (`tool/recycle_bin`) restores or
+purges the entries; capture is best-effort (a snapshot failure is logged and never
+blocks the delete, the same rule as the webhook outbox).
+
+Contract:
+
+- **Same id.** The product descriptor carries `restore_pk`, so a restore
+  re-inserts the row under its original `product_id`: the trash is an undo, not a
+  clone, and order lines, API consumers and analytics keep pointing at it. If that
+  id is taken (dump reset, manual row) the restore is refused with
+  `error_restore_id_taken` instead of silently duplicating the product.
+- **The snapshot covers everything the delete removes.** `related` in
+  `getEntityDescriptors()` lists the child tables with their `fk` (or `via` a
+  parent child table for tables without a `product_id`); `keep_pk` re-inserts the
+  rows under their original ids, so intra-child references (variant → variant
+  value, option → option value, file → description) stay valid with no id
+  mapping. The list order is the FK order
+  (`fk_pv_product`, `fk_pvv_variant`, `fk_pc_product`, `fk_pco_product`,
+  `fk_ws_product`). `tools/tests/cases/recycle_bin_product_restore.php` scans
+  `deleteProduct()`, `deleteAllVariants()` and `deleteFilesByProduct()` and fails
+  the build when a deleted table is missing from the snapshot.
+- **Deliberately not restored:** `oc_stock_reservation` (transient holds —
+  restoring them would double order claims and re-block stock) and the
+  `oc_warehouse_stock_movement` journal (history, never deleted). The
+  compare/similarity payloads are CASCADE-derived and rebuilt by the scheduler.
+- **Variant rows need the product row to be alive.** `fk_pv_product` CASCADE
+  drops `oc_product_variant` together with the product, so `deleteProduct()` runs
+  `ProductConfigurable::deleteAllVariants()` first (otherwise the variant ids are
+  already gone and their promo rows/stocks/holds leak as ghosts). The three
+  variant promo tables also cascade on their own (`fk_vcgp_variant`,
+  `fk_vsp_variant`, `fk_vd_variant`).
+- **Attachments.** `deleteFilesByProduct()` unlinks the payload under
+  `DIR_STORAGE . 'documents/product/'`, so `capture()` *copies* it into
+  `storage/trash/<trash_id>/` (a copy, never a move: if the delete fails the
+  product must stay working). Restore copies it back, purge drops the folder.
+- **After a restore** the model flushes `ProductConfigurable`'s request memo,
+  re-derives `oc_product.quantity` through
+  `DockercartWarehouse::recomputeTotals()` (the stock rows are the source of truth
+  again), drops the `product`/`seo_url` caches, deletes the payload copies and
+  re-indexes the product by triggering
+  `model/catalog/product/addProduct/after` (with the search module absent the
+  daily `manticore_search_reindex` task is the fallback). `getTrash()` does not
+  select `data` — the list never loads a snapshot.
+
+Retention is fixed at 30 days (`ModelToolRecycleBin::RETENTION_DAYS`, mirrored by
+`bin/dockercart_recycle_bin_cleanup.php`, which also removes the payload folders
+because it deletes rows with raw SQL).
