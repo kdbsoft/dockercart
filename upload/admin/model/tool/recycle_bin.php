@@ -747,18 +747,16 @@ class ModelToolRecycleBin extends Model
     }
 
     /**
-     * Live attachment directory (`uploads` in the product-file model). Reused so
-     * a change of the storage layout cannot split the trash from the originals;
-     * resolved at runtime because the admin models are not autoloadable and a
-     * static class-constant reference is invisible to the analyser.
+     * Live attachment directory, from the shared catalogue constant. Reused so
+     * a change of the storage layout cannot split the trash from the originals.
+     *
+     * Not read through `ModelCatalogProductFile`: that class exists twice (admin
+     * writer + storefront reader) and the analyser resolves the name to the
+     * reader, which has no STORAGE_DIR (`classConstant.notFound`).
      */
     protected function attachmentDirectory(): string
     {
-        if (!class_exists('ModelCatalogProductFile')) {
-            $this->load->model('catalog/product_file');
-        }
-
-        return DIR_STORAGE . constant('ModelCatalogProductFile::STORAGE_DIR');
+        return DIR_STORAGE . \Dockercart\Catalog\ProductFiles::STORAGE_DIR;
     }
 
     /**

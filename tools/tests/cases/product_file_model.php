@@ -201,4 +201,27 @@ return [
 
 		@unlink($outside);
 	},
+
+	/**
+	 * `ModelCatalogProductFile` exists twice (admin writer + storefront reader),
+	 * so a constant reference through that name is resolved by PHPStan to the
+	 * wrong class (`classConstant.notFound`). The directory must stay in the one
+	 * namespaced class and every consumer must read it there.
+	 */
+	'product files: the payload directory has one source of truth' => static function (): void {
+		$shared = \Dockercart\Catalog\ProductFiles::STORAGE_DIR;
+
+		Assert::same('documents/product/', $shared, 'the shared constant is the storage layout');
+		Assert::same(ModelCatalogProductFile::STORAGE_DIR, $shared, 'the admin model must alias the shared constant');
+
+		foreach (array(
+			'upload/admin/model/tool/recycle_bin.php' => 'the recycle bin copies from the live directory',
+			'upload/catalog/controller/product/product_file.php' => 'the download controller streams from the live directory',
+		) as $file => $message) {
+			$source = repo_file($file);
+
+			Assert::contains('ProductFiles::STORAGE_DIR', $source, $message . ' through the shared constant');
+			Assert::notContains("DIR_STORAGE . 'documents/product/'", $source, $file . ' must not hard-code the directory');
+		}
+	},
 ];

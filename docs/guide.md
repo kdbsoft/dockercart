@@ -2412,7 +2412,8 @@ in the customer account), these files are free for every visitor.
 | `oc_product_file_description` | localized title per `language_id` |
 
 The physical payload lives **outside the webroot** in
-`DIR_STORAGE . 'documents/product/'` under a random key
+`DIR_STORAGE . Dockercart\Catalog\ProductFiles::STORAGE_DIR`
+(`documents/product/`) under a random key
 (`bin2hex(random_bytes(16)) . '.<ext>'`). It is never served by a direct URL —
 `upload/catalog/controller/product/product_file.php` streams it with
 `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, and only
@@ -5084,7 +5085,8 @@ Contract:
   variant promo tables also cascade on their own (`fk_vcgp_variant`,
   `fk_vsp_variant`, `fk_vd_variant`).
 - **Attachments.** `deleteFilesByProduct()` unlinks the payload under
-  `DIR_STORAGE . 'documents/product/'`, so `capture()` *copies* it into
+  `DIR_STORAGE . Dockercart\Catalog\ProductFiles::STORAGE_DIR`
+  (`documents/product/`), so `capture()` *copies* it into
   `storage/trash/<trash_id>/` (a copy, never a move: if the delete fails the
   product must stay working). Restore copies it back, purge drops the folder.
 - **After a restore** the model flushes `ProductConfigurable`'s request memo,

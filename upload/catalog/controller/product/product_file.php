@@ -4,10 +4,10 @@ declare(strict_types=1);
 /**
  * Public download of a product file (instruction, datasheet, ...).
  *
- * The payload lives outside the webroot in DIR_STORAGE . 'documents/product/'
- * and is only reachable through this action, so the original filename is never
- * exposed as a path and cannot be guessed. A disabled file or a file of a
- * disabled product is not served.
+ * The payload lives outside the webroot, in the directory owned by
+ * `Dockercart\Catalog\ProductFiles::STORAGE_DIR`, and is only reachable through
+ * this action, so the original filename is never exposed as a path and cannot be
+ * guessed. A disabled file or a file of a disabled product is not served.
  */
 class ControllerProductProductFile extends Controller {
 	public function download() {
@@ -24,7 +24,7 @@ class ControllerProductProductFile extends Controller {
 		}
 
 		$storage_key = basename((string)$file_info['storage_key']);
-		$path = DIR_STORAGE . 'documents/product/' . $storage_key;
+		$path = DIR_STORAGE . \Dockercart\Catalog\ProductFiles::STORAGE_DIR . $storage_key;
 
 		if ($storage_key === '' || $storage_key === '.' || $storage_key === '..' || !is_file($path)) {
 			$this->response->redirect($this->url->link('common/home'));

@@ -12,7 +12,14 @@ declare(strict_types=1);
  * The storefront never touches this model — it uses catalog/model/catalog/product_file.
  */
 class ModelCatalogProductFile extends Model {
-	public const STORAGE_DIR = 'documents/product/';
+	/**
+	 * Payload directory (relative to DIR_STORAGE). The literal is owned by
+	 * `Dockercart\Catalog\ProductFiles`: this class name also exists in
+	 * catalog/model (the storefront reader), so a second literal here - or a
+	 * reference to this constant from other code - makes PHPStan resolve the
+	 * duplicated class to the wrong file.
+	 */
+	public const STORAGE_DIR = \Dockercart\Catalog\ProductFiles::STORAGE_DIR;
 
 	/**
 	 * All files of a product (all statuses), ordered for the admin form.
