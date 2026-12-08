@@ -55,6 +55,7 @@ $_['text_state_revoked'] = 'Revoked';
 $_['text_state_expired'] = 'Expired';
 $_['text_install_success'] = 'Extension installed successfully (v%s)';
 $_['text_update_success'] = 'Updated from v%s to v%s successfully';
+$_['text_update_sync_failed'] = 'the add-on could not be re-applied automatically — open it and save its settings (details in the error log)';
 $_['text_license_activated'] = 'License activated successfully';
 $_['text_license_key_updated'] = 'License key updated';
 $_['text_confirm_install'] = 'Are you sure you want to install this extension?';

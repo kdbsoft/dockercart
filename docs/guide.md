@@ -178,6 +178,62 @@ the *What's New* block always agree. Without the param the API answers in
 English, and since the localized YML changelog is only a fallback for an empty
 API row, the modal showed English release notes on a Russian admin.
 
+#### Update hook: re-arming an add-on without a reinstall
+
+A package update replaces the files in place and does **not** run `install()`, so
+everything a module wrote into the database once at install time — `oc_event`
+listeners, schema columns, scheduler tasks, admin menu entries, setting keys added
+by the new version — would otherwise stay at the previous version, and the only
+way to apply them would be Extensions → "−" then "+", which drops `oc_setting`
+and (for most modules) their tables. The store closes that gap right after the
+unpack: `extension/store/update` calls `extension/<type>/<code>/update` **inside
+the install transaction**, before the new version is recorded.
+
+The hook is optional and lives in the add-on's own admin controller:
+
+```php
+public function update(array $context = array()) {   // from/to version + temp token
+    if (!$this->user->hasPermission('modify', 'extension/store') && !$this->user->hasPermission('modify', 'extension/module/dockercart_foo')) {
+        return;
+    }
+
+    // Idempotent by contract: CREATE TABLE IF NOT EXISTS / ensureSchema(),
+    // deleteEventByCode() before addEvent(), registerTask() (an upsert),
+    // getSetting() + defaults for missing keys. Never editSetting($code, [...]).
+}
+```
+
+Rules the platform relies on:
+
+- **Idempotent.** `oc_event` has no unique key, so a listener is deleted by code
+  before it is added again — a second run (retry, settings save, manual call) must
+  not leave two rows, because `Event::trigger()` executes every match and the
+  handler would fire twice.
+- **Never rewrite settings.** `editSetting()` deletes every row of the code, so the
+  hook merges instead: stored values win, missing keys get their default
+  (`getSetting($code) + $defaults`). `editSettingValue()` is an unconditional
+  `UPDATE` as well, so default values go through the merge, not through it.
+- **`oc_event` only through `ModelSettingEvent`.** The model drops the storefront
+  `event.catalog` cache on every write; a raw `DELETE FROM oc_event` leaves the
+  storefront dispatching removed listeners until the TTL.
+- **Optional and non-fatal.** An add-on without `update()` behaves as before (the
+  method is missing, the loader answers `null`). If the hook throws, the update
+  still commits — the files are already replaced, so rolling back the transaction
+  would leave `installed_version` behind the code on disk — the failure is written
+  to the error log and `text_update_sync_failed` is appended to the response
+  message (`sync_warning` carries the raw error). `opcache_invalidate()` runs
+  before the call so the freshly unpacked controller cannot be served from a stale
+  opcode cache (the image sets `opcache.revalidate_freq = 2`).
+- **Store path only.** The classic installer (Extensions → Installer,
+  `.ocmod.zip`) replaces files without calling the hook; after such an install,
+  save the add-on's settings (well-behaved modules re-arm there) or reinstall it.
+- **Re-enables disabled listeners.** Like a reinstall, `update()` restores a
+  listener an operator disabled in System → Events with `status = 1`.
+
+A module that ships listeners but no hook is invisible to the store's re-arm step
+and will keep its installed-version rows — treat `update()` as part of shipping a
+new listener, not as an optional extra.
+
 ---
 
 ## 2. Architecture
