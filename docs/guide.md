@@ -170,6 +170,14 @@ install it shows the target release only. The catalog returns versions
 newest-first, so the range is filtered and sorted rather than walked — the old
 walk kept emitting releases *older* than the installed one.
 
+Changelogs are localized: the versions come from
+`/api/v1/modules/{sku}?lang=<code>` (`getModuleInfoUrl()`), the code resolved by
+`DockercartExtensionStore::resolveLanguage()` from the admin language
+(`ru-ua` → `ru`). The same language fetches the YML feed, so the description and
+the *What's New* block always agree. Without the param the API answers in
+English, and since the localized YML changelog is only a fallback for an empty
+API row, the modal showed English release notes on a Russian admin.
+
 ---
 
 ## 2. Architecture

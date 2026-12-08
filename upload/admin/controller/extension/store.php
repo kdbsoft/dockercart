@@ -198,7 +198,8 @@ class ControllerExtensionStore extends Controller {
 
 		try {
 			$store = $this->loadStore();
-			$yml = $store->getYml($store->resolveLanguage());
+			$lang = $store->resolveLanguage();
+			$yml = $store->getYml($lang);
 
 			foreach ($yml->shop->offers->offer as $offer) {
 				if ((string) $offer['id'] === $sku) {
@@ -317,7 +318,9 @@ class ControllerExtensionStore extends Controller {
 						'license_status' => $offer_data['license_status'],
 					]));
 
-					$versions = $store->getModuleVersions($sku);
+					// The versions API localizes changelogs by `lang`; the YML feed is
+					// fetched in the same language, so both blocks agree.
+					$versions = $store->getModuleVersions($sku, $lang);
 
 					if (empty($versions) && $offer_data['version']) {
 						$versions = array(

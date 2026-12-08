@@ -846,12 +846,47 @@ class DockercartExtensionStore {
 		return $body['data'];
 	}
 
-	public function getModuleInfo(string $sku): ?array {
-		if (isset($this->module_info_cache[$sku])) {
-			return $this->module_info_cache[$sku];
+	/**
+	 * Normalizes a language for the developer API: it speaks two-letter codes
+	 * (`en`, `ru`, `uk`) and answers in English for anything it does not know.
+	 * Accepts an admin locale (`ru-ua`) or an already mapped code (`ru`).
+	 */
+	private function normalizeLanguage(?string $lang): string {
+		if ($lang === null) {
+			try {
+				return $this->resolveLanguage();
+			} catch (\Throwable $e) {
+				return 'en';
+			}
 		}
 
-		$url = $this->api_url . '/api/v1/modules/' . urlencode($sku);
+		if (preg_match('/^[a-z]{2}/', strtolower(trim($lang)), $match)) {
+			return $match[0];
+		}
+
+		return 'en';
+	}
+
+	/**
+	 * URL of the module endpoint. The `lang` param localizes the version
+	 * changelogs the store modal shows as "What's New"; without it the API
+	 * answers in English even on a Russian admin, which is why the modal used
+	 * to print English release notes next to a Russian description.
+	 */
+	public function getModuleInfoUrl(string $sku, ?string $lang = null): string {
+		return $this->api_url . '/api/v1/modules/' . urlencode($sku)
+			. '?lang=' . urlencode($this->normalizeLanguage($lang));
+	}
+
+	public function getModuleInfo(string $sku, ?string $lang = null): ?array {
+		$lang = $this->normalizeLanguage($lang);
+		$cache_key = $sku . '|' . $lang;
+
+		if (isset($this->module_info_cache[$cache_key])) {
+			return $this->module_info_cache[$cache_key];
+		}
+
+		$url = $this->getModuleInfoUrl($sku, $lang);
 
 		$ch = curl_init($url);
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -882,13 +917,18 @@ class DockercartExtensionStore {
 			return null;
 		}
 
-		$this->module_info_cache[$sku] = $body['data'];
+		$this->module_info_cache[$cache_key] = $body['data'];
 
 		return $body['data'];
 	}
 
-	public function getModuleVersions(string $sku): array {
-		$data = $this->getModuleInfo($sku);
+	/**
+	 * Version list for one module — the source of the "What's New" blocks. The
+	 * language is passed through to the module endpoint so the changelogs match
+	 * the admin language (the YML feed is localized the same way).
+	 */
+	public function getModuleVersions(string $sku, ?string $lang = null): array {
+		$data = $this->getModuleInfo($sku, $lang);
 
 		return $data['versions'] ?? array();
 	}
