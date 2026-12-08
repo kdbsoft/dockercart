@@ -2030,20 +2030,11 @@ class ControllerStartupSeoUrl extends Controller
      */
     private function buildRemainingQueryString($excluded_params)
     {
-        $remaining_query = "";
-
-        foreach ($this->request->get as $key => $value) {
-            if (!in_array($key, $excluded_params)) {
-                $remaining_query .=
-                    "&" . urlencode($key) . "=" . urlencode($value);
-            }
-        }
-
-        if ($remaining_query) {
-            $remaining_query = "?" . ltrim($remaining_query, "&");
-        }
-
-        return $remaining_query;
+        // Values come from `$this->request->get`, i.e. they are already
+        // HTML-escaped by Request::clean(). Encoding them as-is doubled the
+        // entities of every redirect (`13"` → `13&quot;` → `13&amp;quot;`), so a
+        // search term could never be recovered by the destination page.
+        return \Dockercart\Request\Query::build($this->request->get, $excluded_params);
     }
 
     /**
@@ -2196,17 +2187,12 @@ class ControllerStartupSeoUrl extends Controller
             $redirect_path =
                 "/" . trim($language_prefix . $canonical_path, "/");
 
-            // Preserve query parameters (excluding _route_)
-            $query_string = "";
-            foreach ($this->request->get as $key => $value) {
-                if ($key !== "_route_" && $key !== "path") {
-                    $query_string .=
-                        ($query_string ? "&" : "?") .
-                        urlencode($key) .
-                        "=" .
-                        urlencode($value);
-                }
-            }
+            // Preserve query parameters (excluding _route_ and path) without
+            // re-escaping them — see buildRemainingQueryString().
+            $query_string = \Dockercart\Request\Query::build(
+                $this->request->get,
+                ["_route_", "path"],
+            );
 
             $redirect_url = $this->buildRedirectUrl(
                 $redirect_path . $query_string,

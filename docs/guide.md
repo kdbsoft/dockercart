@@ -2476,6 +2476,26 @@ autocomplete (icons in `common/header.twig` → `getLucideIcon()`).
   index). It runs at first boot and as the daily `manticore_search_reindex` scheduler
   task, and is also exposed as the module's **Reindex** button.
 
+### Search terms and `Request::clean()`
+
+OpenCart's `Request::clean()` runs `htmlspecialchars($value, ENT_COMPAT)` over every
+`$_GET`/`$_POST` value, so a controller never sees what the visitor typed:
+`Dell XPS 13 — 8 ГБ / 13"` arrives as `… 13&quot;`. Searching the escaped text matches
+nothing — Manticore splits the token `13&quot;` into `13 & quot & ;` (`&` is the AND
+operator) and, because adjacent terms are ANDed, the whole query silently returns zero.
+The SEO canonical redirect (`startup/seo_url`) had the mirror problem: it re-encoded the
+escaped value, so every redirect added an entity layer (`13"` → `13&quot;` →
+`13&amp;quot;`) and the destination page could never recover the inch mark.
+
+`Dockercart\Request\Query` (`system/library/dockercart/request/query.php`) is the single
+boundary: `decode()` for a term read from `$this->request->get[...]` (the storefront
+Manticore override, the autocomplete endpoint, admin `searchEntity()`), `build()` for the
+query string of a redirect. Note that `product/search.php`'s local `html_entity_decode()`
+only covered the SQL path — the Manticore override reads the raw request value, which is
+exactly how the two disagreed. Do not hand-roll `urlencode($this->request->get[...])` in
+a redirect; `tools/tests/cases/search_query_encoding.php` pins the helper, the call sites
+and the generated MATCH expression.
+
 ### Attributes declared but never written
 
 A column may exist in `manticore.conf` without the indexer ever sending it — Manticore fills

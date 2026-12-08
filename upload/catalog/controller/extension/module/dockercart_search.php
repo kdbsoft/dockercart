@@ -27,7 +27,9 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
             return;
         }
 
-        $query     = isset($this->request->get['query'])       ? trim($this->request->get['query'])         : '';
+        // Same decode as the search page: the autocomplete must find a product for
+        // the exact term the customer typed (`13"`), not for its HTML entity.
+        $query     = isset($this->request->get['query'])       ? \Dockercart\Request\Query::decode($this->request->get['query']) : '';
         $cat_filter = isset($this->request->get['category_id']) ? (int)$this->request->get['category_id']  : 0;
         $min_chars = $this->config->get('module_dockercart_search_min_chars') ?: 3;
 
@@ -144,7 +146,13 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
             return; // Not a search request
         }
 
-        $search = $this->request->get['search'];
+        // Request::clean() HTML-encodes the raw request value, so `13"` arrives as
+        // `13&quot;`. Searching the encoded text can never match (the token becomes
+        // `13 & quot & ;` in the MATCH expression), which silently zeroed every
+        // query containing quotes, apostrophes or `&` — including variant labels
+        // such as `Dell XPS 13 — 8 ГБ / 13"`. Decode once, exactly like
+        // `product/search.php` does for the SQL path.
+        $search = \Dockercart\Request\Query::decode($this->request->get['search']);
         $min_chars = $this->config->get('module_dockercart_search_min_chars') ?: 3;
 
         if (mb_strlen($search) < $min_chars) {

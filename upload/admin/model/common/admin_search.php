@@ -75,7 +75,10 @@ class ModelCommonAdminSearch extends Model {
      * @return array|false ['results' => [['id' => int, 'row' => array]], 'total' => int]
      */
     public function searchEntity($type, $query, $opts = []) {
-        $query = trim((string)$query);
+        // Decode the request-escaped term once (see Dockercart\Request\Query): the
+        // admin filters come straight from `$this->request->get[...]`, so `13"`
+        // reaches us as `13&quot;` and matched nothing at all.
+        $query = \Dockercart\Request\Query::decode($query);
 
         if ($query === '') {
             return ['results' => [], 'total' => 0];
