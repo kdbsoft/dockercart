@@ -120,7 +120,7 @@
             {% endif %}
           </button>
         </div>
-        {% if images or model_3d or (video_type and video_url) or (image_360_enabled and image_360_url) %}
+        {% if images or model_3d_url or (video_type and video_url) or (image_360_enabled and image_360_url) %}
         <div class="grid grid-cols-4 gap-3 mt-3">
           <button class="dc-thumb active relative rounded-2xl border-2 overflow-hidden" data-img="{{ display is not empty ? display : 'image/no_image.png' }}" data-display="{{ display is not empty ? display : 'image/no_image.png' }}" data-popup="{{ popup is not empty ? popup : 'image/no_image.png' }}" data-orientation="{{ image_orientation }}">
             <img src="{{ thumb is not empty ? thumb : 'image/no_image.png' }}" alt="{{ heading_title }}" class="w-full h-20 object-cover" />
@@ -135,7 +135,10 @@
             <img src="{{ image.thumb is not empty ? image.thumb : 'image/no_image.png' }}" alt="{{ heading_title }}" class="w-full h-20 object-cover" />
           </button>
           {% endfor %}
-          {% if model_3d %}
+          {# model_3d_url, not model_3d: the controller only builds the URL when the
+             GLB exists under image/, so a missing file hides the tile instead of
+             opening an empty viewer (same gate as the 360° tile). #}
+          {% if model_3d_url %}
           <button type="button" class="dc-thumb dc-thumb-media rounded-2xl border-2 border-gray-200 overflow-hidden flex flex-col items-center justify-center bg-gray-900 h-20" onclick="open3DViewer(this)">
             <i data-lucide="box" class="w-8 h-8 text-white mb-1"></i>
             <span class="text-white text-[10px]">3D</span>
@@ -152,7 +155,7 @@
       </div>
 
       <!-- 3D Model Modal -->
-      {% if model_3d %}
+      {% if model_3d_url %}
       <div id="model-3d-modal">
         <div class="modal-dialog">
           <div class="modal-header">
