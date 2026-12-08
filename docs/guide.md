@@ -536,6 +536,21 @@ to be dropped by every adaptor, so *everything* lived exactly `cache_expire` =
 Omit it to get `cache_expire`; pass seconds for anything shorter or longer.
 Redis writes with `SETEX` (value + TTL in one command).
 
+`Cache::delete($key)` takes a **prefix** — `delete('layout')` removes every
+`layout.…` entry, `delete('*')` clears the whole `CACHE_PREFIX` namespace — and
+returns the number of dropped entries. The Redis adaptor walks the keyspace with
+`SCAN` and ends the walk only when the **cursor** returns to `0`: an empty batch
+is normal in the middle of a walk (the buckets visited so far simply held none of
+the matching keys), and phpredis under the default `SCAN_NORETRY` never returns
+`false` to say "done". A loop that trusted the batch size therefore stopped at
+the first empty batch and left the rest of the prefix in place — with a few
+thousand keys in `db0` a prefix was skipped at random, so an admin save (or a
+deploy's `bin/dockercart_cache_bust.php`) reported success while the storefront
+kept the stale entry for the whole TTL. Keys are collected first (SCAN may repeat
+a key, and its iteration guarantee only covers a stable keyspace) and deleted in
+`DEL` chunks of 1000. `tools/tests/cases/cache_delete_scan.php` replays the walk
+against a scripted client.
+
 **What is cached on the storefront** (each entry is dropped by the admin model
 that writes the table — add the `cache->delete()` when you add a writer):
 

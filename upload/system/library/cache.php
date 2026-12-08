@@ -62,9 +62,15 @@ class Cache {
 	}
    
     /**
-     * 
+     * Drops every entry stored under a prefix — the argument is a prefix, not a
+     * single key: `delete('layout')` removes `layout.route.1.abc`,
+     * `layout.modules.7.xyz` and so on, `delete('*')` clears the whole
+     * `CACHE_PREFIX` namespace.
      *
-     * @param	string	$key	The cache key
+     * @param	string	$key	The cache key prefix
+     *
+     * @return	int|null	Number of dropped entries where the adaptor can count them
+     *					(redis); an adaptor that cannot report a count returns its own value.
      */
 	public function delete($key) {
 		return $this->adaptor->delete($key);

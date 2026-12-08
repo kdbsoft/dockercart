@@ -72,11 +72,15 @@ try {
 }
 
 $removed = 0;
+$dropped = array();
 $failed = array();
 
 foreach (CACHE_BUST_PREFIXES as $prefix) {
 	try {
-		$cache->delete($prefix);
+		// The adaptor returns how many entries it actually removed: a prefix that
+		// "dropped" nothing (0) is what a silent invalidation failure looks like in
+		// the deploy log, instead of an unrecoverable success message.
+		$dropped[$prefix] = (int) $cache->delete($prefix);
 		$removed++;
 	} catch (\Throwable $e) {
 		$failed[] = $prefix . ' (' . $e->getMessage() . ')';
@@ -90,6 +94,14 @@ if ($failed) {
 
 if (!$quiet) {
 	fwrite(STDOUT, '[cache-bust] Dropped ' . $removed . '/' . count(CACHE_BUST_PREFIXES) . ' prefix(es): ' . implode(', ', CACHE_BUST_PREFIXES) . ".\n");
+
+	$counts = array();
+
+	foreach ($dropped as $prefix => $count) {
+		$counts[] = $prefix . '=' . $count;
+	}
+
+	fwrite(STDOUT, '[cache-bust] Entries removed: ' . ($counts ? implode(' ', $counts) : 'none') . ".\n");
 }
 
 exit(0);

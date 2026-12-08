@@ -319,6 +319,14 @@ that was just uninstalled for up to an hour. Current pairs (see `docs/guide.md`,
 - `Cache::set($key, $value, $expire = null)` honours the TTL now (it used to be dropped, so
 everything lived 3600 s). Anything that must happen **once a day** (auto-renew markers,
 `86400`) depends on this — do not "simplify" the third argument away.
+- `Cache::delete($prefix)` takes a **prefix** and returns the number of dropped entries. The
+Redis adaptor walks the keyspace with `SCAN` and stops only when the **cursor** is back to `0`:
+an empty batch mid-walk is normal (phpredis returns `[]` then, and under the default
+`SCAN_NORETRY` it never returns `false`), so a `while ($batch = scan(…))` loop silently
+skipped every key it had not seen yet — the invalidation reported success and the entry
+stayed for the whole TTL. `tools/tests/cases/cache_delete_scan.php` pins the walk, the
+1000-key `DEL` chunks and the dedupe; `bin/dockercart_cache_bust.php` prints the per-prefix
+counts so a "dropped 0" shows up in the deploy log.
 - Do **not** cache `oc_setting` (the settings form rewrites ~100 keys per save) or
 `customer_group` (a stale `discount_percent`/`markup_percent` is a wrong price).
 - **SQL migrations cannot call those admin models.** `scripts/run-migrations.sh` and `update.sh`
