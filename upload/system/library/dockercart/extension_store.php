@@ -341,7 +341,7 @@ class DockercartExtensionStore {
 				$name = $latest[$sku]['name'] !== '' ? $latest[$sku]['name'] : $sku;
 			}
 
-			$min_version = (string)($latest[$sku]['min_version'] ?? '');
+			$min_version = $latest[$sku]['min_version'];
 
 			$updates[] = array(
 				'sku' => $sku,
