@@ -112,8 +112,18 @@ class ControllerExtensionStore extends Controller {
 		$data['selected_category'] = $selected_category;
 		$data['licenses'] = $this->getLicensesData($yml);
 
+		$data['platform_version'] = $store->platformVersion();
+
 		if ($yml !== null) {
-			$data['update_queue'] = $store->getAvailableUpdates($yml);
+			// The browser-driven batch only walks add-ons this platform can install.
+			// A newer release that requires a newer DockerCart stays visible on its card
+			// with the requirement hint instead of failing one by one in the progress log.
+			$data['update_queue'] = array_values(array_filter(
+				$store->getAvailableUpdates($yml),
+				static function (array $update): bool {
+					return !empty($update['compatible']);
+				}
+			));
 		}
 
 		$data['detail_url'] = $this->url->link('extension/store/detail', 'user_token=' . $this->session->data['user_token'], true);
@@ -254,6 +264,9 @@ class ControllerExtensionStore extends Controller {
 						}
 					}
 
+					$offer_min_version = $store->getOfferMinVersion($sku, $yml);
+					$platform_version = $store->platformVersion();
+
 					$offer_data = array(
 						'id' => $sku,
 						'sku' => $sku,
@@ -267,6 +280,9 @@ class ControllerExtensionStore extends Controller {
 						'buy_url' => $buy_url,
 						'available' => ((string) $offer['available']) === 'true',
 						'version' => $yml_version,
+						'min_version' => $offer_min_version,
+						'platform_version' => $platform_version,
+						'compatible' => !DockercartExtensionStore::requiresNewerPlatform($offer_min_version, $platform_version),
 						'installed_version' => null,
 						'is_licensed' => false,
 						'license_key' => null,
@@ -401,6 +417,10 @@ class ControllerExtensionStore extends Controller {
 				throw new DockercartStoreInstallException($this->language->get('error_already_installed'));
 			}
 
+			// The catalog is what the operator read on the store page: refuse before
+			// the download when it declares a newer platform than the one running.
+			$catalog_min_version = $this->assertCatalogCompatible($store, $sku);
+
 			$versions = $store->getModuleVersions($sku);
 
 			if (empty($versions)) {
@@ -463,7 +483,7 @@ class ControllerExtensionStore extends Controller {
 
 			$type = $this->resolvePackageType($manifest['type']);
 
-			$this->assertPackageMatches($manifest, $code, $type, $tmp_file, true);
+			$this->assertPackageMatches($manifest, $code, $type, $tmp_file, true, $catalog_min_version);
 
 			$this->session->data['store_install_token'] = $token;
 
@@ -605,6 +625,10 @@ class ControllerExtensionStore extends Controller {
 			$code = $meta['code'];
 			$type = $this->normalizeInstalledType($meta['extension_type'] ?? 'module');
 
+			// Same rule as install(): a store item that advertises a newer platform
+			// than this one must not update, even though the installed copy is older.
+			$catalog_min_version = $this->assertCatalogCompatible($store, $sku);
+
 			$versions = $store->getModuleVersions($sku);
 
 			if (empty($versions)) {
@@ -694,7 +718,7 @@ class ControllerExtensionStore extends Controller {
 			// The update archive must belong to the installed extension.
 			$manifest = $this->readPackageManifest($tmp_file);
 
-			$this->assertPackageMatches($manifest, $code, $type, $tmp_file, false);
+			$this->assertPackageMatches($manifest, $code, $type, $tmp_file, false, $catalog_min_version);
 
 			$this->load->model('setting/extension');
 
@@ -1169,6 +1193,7 @@ class ControllerExtensionStore extends Controller {
 
 		$name_map = array();
 		$version_map = array();
+		$min_version_map = array();
 
 		if ($yml !== null) {
 			foreach ($yml->shop->offers->offer as $offer) {
@@ -1185,14 +1210,24 @@ class ControllerExtensionStore extends Controller {
 
 				if (!empty($sku)) {
 					$yml_version = '';
+					$yml_min_version = '';
+
 					foreach ($offer->param as $param) {
-						if ((string)$param['code'] === 'version') {
+						$code = (string)$param['code'];
+
+						if ($code === 'version') {
 							$yml_version = (string)$param;
-							break;
+						} elseif ($code === DockercartExtensionStore::MIN_PLATFORM_PARAM) {
+							$yml_min_version = trim((string)$param);
 						}
 					}
+
 					if ($yml_version !== '') {
 						$version_map[$sku] = $yml_version;
+					}
+
+					if ($yml_min_version !== '') {
+						$min_version_map[$sku] = $yml_min_version;
 					}
 				}
 			}
@@ -1203,6 +1238,8 @@ class ControllerExtensionStore extends Controller {
 			$license['installed_version'] = null;
 			$license['latest_version'] = null;
 			$license['update_available'] = false;
+			$license['min_version'] = null;
+			$license['compatible'] = true;
 
 			if (!empty($license['sku']) && isset($name_map[$license['sku']])) {
 				$license['ext_name'] = $name_map[$license['sku']];
@@ -1228,7 +1265,13 @@ class ControllerExtensionStore extends Controller {
 				if (isset($version_map[$license['sku']])) {
 					$license['latest_version'] = $version_map[$license['sku']];
 				}
+
+				if (isset($min_version_map[$license['sku']])) {
+					$license['min_version'] = $min_version_map[$license['sku']];
+				}
 			}
+
+			$license['compatible'] = !DockercartExtensionStore::requiresNewerPlatform((string)($license['min_version'] ?? ''), $this->getPlatformVersion());
 
 			if ($license['installed_version'] && $license['latest_version']) {
 				if (version_compare($license['latest_version'], $license['installed_version'], '>')) {
@@ -1441,15 +1484,19 @@ class ControllerExtensionStore extends Controller {
 			'code'        => $value('code'),
 			'type'        => $value('type'),
 			'version'     => $value('version'),
-			'min_version' => $value('minDockerCartVersion'),
+			'min_version' => DockercartExtensionStore::manifestMinVersion($xml),
 		);
 	}
 
 	/**
 	 * Verifies that the package manifest belongs to the expected extension and
 	 * can be installed on this platform. Throws instead of writing anything.
+	 *
+	 * The minimum platform version is declared twice: by the catalog offer the
+	 * operator saw on the store page (`$catalog_min_version`) and by install.xml.
+	 * The stricter of the two wins — a package can raise the bar, never lower it.
 	 */
-	private function assertPackageMatches(array $manifest, string $code, string $type, string $zip_path, bool $require_controller): void {
+	private function assertPackageMatches(array $manifest, string $code, string $type, string $zip_path, bool $require_controller, string $catalog_min_version = ''): void {
 		if ($manifest['code'] === '') {
 			throw new DockercartStoreInstallException($this->language->get('error_package_invalid'));
 		}
@@ -1466,13 +1513,27 @@ class ControllerExtensionStore extends Controller {
 			throw new DockercartStoreInstallException(sprintf($this->language->get('error_package_no_controller'), $type, $code));
 		}
 
-		if ($manifest['min_version'] !== '') {
-			$platform_version = $this->getPlatformVersion();
+		$required = DockercartExtensionStore::strictestRequirement($catalog_min_version, (string)($manifest['min_version'] ?? ''));
 
-			if ($platform_version !== '' && version_compare($platform_version, $manifest['min_version'], '<')) {
-				throw new DockercartStoreInstallException(sprintf($this->language->get('error_min_version'), $manifest['min_version'], $platform_version));
-			}
+		if (DockercartExtensionStore::requiresNewerPlatform($required, $this->getPlatformVersion())) {
+			throw new DockercartStoreInstallException(sprintf($this->language->get('error_min_version'), $required, $this->getPlatformVersion()));
 		}
+	}
+
+	/**
+	 * Rejects an add-on whose catalog entry requires a newer platform than the
+	 * running one and returns the catalog minimum ('' when it declares none), so
+	 * the package check can re-use the value instead of parsing the catalog twice.
+	 */
+	private function assertCatalogCompatible(DockercartExtensionStore $store, string $sku): string {
+		$required = $store->getOfferMinVersion($sku);
+		$platform_version = $this->getPlatformVersion();
+
+		if (DockercartExtensionStore::requiresNewerPlatform($required, $platform_version)) {
+			throw new DockercartStoreInstallException(sprintf($this->language->get('error_min_version'), $required, $platform_version));
+		}
+
+		return $required;
 	}
 
 	private function packageContainsController(string $zip_path, string $type, string $code): bool {
@@ -1539,15 +1600,7 @@ class ControllerExtensionStore extends Controller {
 	}
 
 	private function getPlatformVersion(): string {
-		if (defined('DOCKERCART_VERSION')) {
-			return (string) DOCKERCART_VERSION;
-		}
-
-		if (defined('VERSION')) {
-			return (string) VERSION;
-		}
-
-		return '';
+		return DockercartExtensionStore::runningPlatformVersion();
 	}
 
 	/**

@@ -119,7 +119,9 @@
                                 <strong class="text-success">{{ text_free }}</strong>
                                 {% endif %}
                               </span>
-                              {% if offer.state == 'buy' %}
+                              {% if offer.state in ['install', 'update'] and not offer.compatible %}
+                              <span class="label label-warning store-card-btn-label" data-toggle="tooltip" title="{{ text_requires_platform|format(offer.min_version, platform_version) }}">{{ text_requires_platform_short|format(offer.min_version) }}</span>
+                              {% elseif offer.state == 'buy' %}
                               <a href="{{ offer.buy_url }}" class="btn btn-primary store-card-btn" target="_blank" rel="noopener">
                                 <i data-lucide="shopping-cart" width="12" height="12"></i> {{ text_buy }}
                               </a>
@@ -232,8 +234,10 @@
                         <td>{{ license.expires_at ?? '—' }}</td>
                         <td>{{ license.last_verified ?? text_no_license }}</td>
                         <td class="text-right">
-                          {% if license.update_available %}
+                          {% if license.update_available and license.compatible %}
                           <button class="btn btn-xs btn-warning store-update-btn" data-sku="{{ license.ext_sku }}" data-toggle="tooltip" title="{{ text_update }}"><i data-lucide="arrow-up" width="14" height="14"></i></button>
+                          {% elseif license.update_available %}
+                          <span class="label label-warning" data-toggle="tooltip" title="{{ text_requires_platform|format(license.min_version, platform_version) }}">{{ text_requires_platform_short|format(license.min_version) }}</span>
                           {% endif %}
                           {% if license.is_installed %}
                           <button class="btn btn-xs btn-danger store-uninstall-btn" data-sku="{{ license.ext_sku }}" data-toggle="tooltip" title="{{ text_uninstall }}"><i data-lucide="trash-2" width="14" height="14"></i></button>
@@ -279,6 +283,7 @@
         <div class="store-modal-description" id="store-modal-description"></div>
         <div class="store-modal-params" id="store-modal-params"></div>
         <div class="store-modal-changelog" id="store-modal-changelog" style="display:none;"></div>
+        <div class="alert alert-warning store-modal-alert" id="store-modal-requirement" style="display:none;"></div>
 
       </div>
       <div class="modal-footer store-modal-footer">
@@ -355,8 +360,16 @@ $(document).ready(function() {
 	var $modalBuy = $('#store-modal-buy');
 	var $modalBuyText = $('#store-modal-buy-text');
 	var $modalChangelog = $('#store-modal-changelog');
+	var $modalRequirement = $('#store-modal-requirement');
 	var $modalInstallBtn = $('#store-modal-install-btn');
 	var $modalUpdateBtn = $('#store-modal-update-btn');
+
+	// Catalog-declared platform requirement; the server enforces the same rule.
+	var requiresPlatformLabel = {{ text_requires_platform|json_encode|raw }};
+
+	function requiresPlatformText(required, current) {
+		return requiresPlatformLabel.replace('%s', required).replace('%s', current);
+	}
 
 	var currentDetail = null;
 
@@ -413,6 +426,7 @@ $(document).ready(function() {
 		$modalInstallBtn.hide();
 		$modalUpdateBtn.hide();
 		$modalChangelog.html('').hide();
+		$modalRequirement.html('').hide();
 		$modalBuyText.text('{{ text_buy }}');
 		$modalIndicators.empty();
 		$modalCarouselInner.empty();
@@ -463,6 +477,15 @@ $(document).ready(function() {
 
 			var state = data.state || 'buy';
 
+			// The add-on's store page advertises a minimum DockerCart version (catalog
+			// param min_docker_cart_version). Say so before the download instead of
+			// letting the install/update action fail with the same message after it.
+			var blocked = data.compatible === false;
+
+			if (blocked && (state === 'install' || state === 'update')) {
+				$modalRequirement.text(requiresPlatformText(data.min_version, data.platform_version)).show();
+			}
+
 			if (state === 'buy') {
 				if (data.buy_url) {
 					var priceText = '{{ text_buy }}';
@@ -473,9 +496,13 @@ $(document).ready(function() {
 					$modalBuy.attr('href', data.buy_url).show();
 				}
 			} else if (state === 'install') {
-				$modalInstallBtn.show();
+				if (!blocked) {
+					$modalInstallBtn.show();
+				}
 			} else if (state === 'update') {
-				$modalUpdateBtn.show();
+				if (!blocked) {
+					$modalUpdateBtn.show();
+				}
 			} else {
 				$modalBuy.hide();
 				$modalInstallBtn.hide();

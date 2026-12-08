@@ -9,6 +9,12 @@ class DockercartExtensionStore {
 	const LICENSING_CACHE_TTL = 1800;
 
 	/**
+	 * Catalog param carrying the platform version an add-on requires — the
+	 * "Min DockerCart Version" badge the store page renders for an offer.
+	 */
+	const MIN_PLATFORM_PARAM = 'min_docker_cart_version';
+
+	/**
 	 * Markup the store catalog is allowed to use in descriptions and changelogs.
 	 * Everything else is dropped (see sanitizeHtml()), so a vendor changelog can
 	 * be rendered as formatted HTML without scripting the admin panel.
@@ -19,12 +25,100 @@ class DockercartExtensionStore {
 	private $cache_dir;
 	private $api_url;
 
+	/**
+	 * Platform version compatibility is decided against. Defaults to the version
+	 * this request runs on; injectable so the comparison can be exercised without
+	 * defining the DOCKERCART_VERSION constant of the whole process.
+	 */
+	private $platform_version;
+
 	private $module_info_cache = array();
 
-	public function __construct($registry) {
+	public function __construct($registry, ?string $platform_version = null) {
 		$this->registry = $registry;
 		$this->cache_dir = DIR_STORAGE . 'dockercart/extension_store/';
 		$this->api_url = 'https://developer.dockercart.net';
+		$this->platform_version = $platform_version !== null ? trim($platform_version) : self::runningPlatformVersion();
+	}
+
+	/**
+	 * Version of the platform this request runs on. Every entry point
+	 * (index.php, admin/index.php, api/index.php, store-api/index.php) defines
+	 * DOCKERCART_VERSION from upload/VERSION; VERSION is the legacy fallback.
+	 */
+	public static function runningPlatformVersion(): string {
+		if (defined('DOCKERCART_VERSION')) {
+			return trim((string)DOCKERCART_VERSION);
+		}
+
+		if (defined('VERSION')) {
+			return trim((string)VERSION);
+		}
+
+		return '';
+	}
+
+	/**
+	 * The platform version this store instance compares requirements against.
+	 */
+	public function platformVersion(): string {
+		return $this->platform_version;
+	}
+
+	/**
+	 * Whether `$required` names a newer platform than `$platform`. An empty
+	 * requirement never blocks: catalog rows and packages that predate the
+	 * declaration must stay installable, exactly as before it was enforced.
+	 */
+	public static function requiresNewerPlatform(string $required, string $platform): bool {
+		$required = trim($required);
+		$platform = trim($platform);
+
+		if ($required === '' || $platform === '') {
+			return false;
+		}
+
+		return version_compare($platform, $required, '<');
+	}
+
+	/**
+	 * The stricter of several minimum-version declarations: install.xml may
+	 * raise the bar published in the catalog, it may never lower it.
+	 */
+	public static function strictestRequirement(string ...$versions): string {
+		$strictest = '';
+
+		foreach ($versions as $version) {
+			$version = trim($version);
+
+			if ($version === '') {
+				continue;
+			}
+
+			if ($strictest === '' || version_compare($version, $strictest, '>')) {
+				$strictest = $version;
+			}
+		}
+
+		return $strictest;
+	}
+
+	/**
+	 * Reads `minDockerCartVersion` out of an install.xml manifest. DOM tag
+	 * lookups are case-sensitive and the packaging has shipped the element in
+	 * several spellings, so a differently cased name used to read as "no
+	 * requirement" — a check that silently never ran.
+	 */
+	public static function manifestMinVersion(\DOMDocument $xml): string {
+		foreach ($xml->getElementsByTagName('*') as $node) {
+			$name = strtolower(str_replace('_', '', (string)$node->localName));
+
+			if ($name === 'mindockercartversion') {
+				return trim((string)$node->nodeValue);
+			}
+		}
+
+		return '';
 	}
 
 	public function resolveLanguage(): string {
@@ -187,7 +281,12 @@ class DockercartExtensionStore {
 	 * the local YML cache is used (never the network), so this is safe to call
 	 * from any admin page. Returns an empty list on any failure.
 	 *
-	 * @return array<int, array{sku: string, code: string, name: string, installed_version: string, version: string}>
+	 * Rows carry the minimum platform version the catalog declares for the SKU
+	 * and a `compatible` flag: an add-on that requires a newer DockerCart is
+	 * still listed (the badge shows there is something to install) but the
+	 * batch queue and the cards refuse to install it.
+	 *
+	 * @return array<int, array{sku: string, code: string, name: string, installed_version: string, version: string, min_version: string, compatible: bool}>
 	 */
 	public function getAvailableUpdates(?SimpleXMLElement $yml = null): array {
 		try {
@@ -242,12 +341,16 @@ class DockercartExtensionStore {
 				$name = $latest[$sku]['name'] !== '' ? $latest[$sku]['name'] : $sku;
 			}
 
+			$min_version = (string)($latest[$sku]['min_version'] ?? '');
+
 			$updates[] = array(
 				'sku' => $sku,
 				'code' => (string)($row['code'] ?? ''),
 				'name' => $name,
 				'installed_version' => $installed,
 				'version' => $latest[$sku]['version'],
+				'min_version' => $min_version,
+				'compatible' => !self::requiresNewerPlatform($min_version, $this->platformVersion()),
 			);
 		}
 
@@ -266,9 +369,45 @@ class DockercartExtensionStore {
 	}
 
 	/**
-	 * Highest catalog version (and display name) per SKU.
+	 * The minimum platform version the catalog publishes for one SKU. Reads the
+	 * local cache only (or the catalog the caller already fetched) — an install
+	 * or update request must not wait for a network round-trip just to repeat a
+	 * requirement the store page already displayed. install.xml is checked
+	 * separately, from the package itself.
+	 */
+	public function getOfferMinVersion(string $sku, ?SimpleXMLElement $yml = null): string {
+		if ($sku === '') {
+			return '';
+		}
+
+		if ($yml === null) {
+			$yml = $this->getCachedYml();
+		}
+
+		if ($yml === null || !isset($yml->shop->offers->offer)) {
+			return '';
+		}
+
+		foreach ($yml->shop->offers->offer as $offer) {
+			if ((string)$offer['id'] !== $sku) {
+				continue;
+			}
+
+			foreach ($offer->param as $param) {
+				if ((string)$param['code'] === self::MIN_PLATFORM_PARAM) {
+					return trim((string)$param);
+				}
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Highest catalog version (and display name) per SKU, together with the
+	 * minimum platform version the offer declares.
 	 *
-	 * @return array<string, array{version: string, name: string}>
+	 * @return array<string, array{version: string, name: string, min_version: string}>
 	 */
 	private function catalogLatest(SimpleXMLElement $yml): array {
 		$latest = array();
@@ -285,11 +424,15 @@ class DockercartExtensionStore {
 			}
 
 			$version = '';
+			$min_version = '';
 
 			foreach ($offer->param as $param) {
-				if ((string)$param['code'] === 'version') {
-					$version = (string)$param;
-					break;
+				$code = (string)$param['code'];
+
+				if ($code === 'version') {
+					$version = trim((string)$param);
+				} elseif ($code === self::MIN_PLATFORM_PARAM) {
+					$min_version = trim((string)$param);
 				}
 			}
 
@@ -304,7 +447,7 @@ class DockercartExtensionStore {
 			}
 
 			if (!isset($latest[$sku]) || version_compare($version, $latest[$sku]['version'], '>')) {
-				$latest[$sku] = array('version' => $version, 'name' => $name);
+				$latest[$sku] = array('version' => $version, 'name' => $name, 'min_version' => $min_version);
 			}
 		}
 
@@ -514,6 +657,8 @@ class DockercartExtensionStore {
 				$description = (string) $offer->description;
 			}
 
+			$min_version = trim((string) ($params[self::MIN_PLATFORM_PARAM]['value'] ?? ''));
+
 			$offers[] = array(
 				'id' => (string) $offer['id'],
 				'sku' => (string) $offer['id'],
@@ -527,6 +672,8 @@ class DockercartExtensionStore {
 				'buy_url' => $buy_url,
 				'available' => ((string) $offer['available']) === 'true',
 				'version' => $params['version']['value'] ?? '',
+				'min_version' => $min_version,
+				'compatible' => !self::requiresNewerPlatform($min_version, $this->platformVersion()),
 				'price_type' => $params['price_type']['value'] ?? '',
 			);
 		}

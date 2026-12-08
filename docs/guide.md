@@ -133,6 +133,29 @@ extension, so a broken package in the middle of the queue cannot abort the rest
 (the outcome is listed per add-on in the progress modal). Reload the page when
 the run finishes — the queue is rendered with the page.
 
+#### Minimum DockerCart version (`min_docker_cart_version`)
+
+An add-on declares the platform it needs in **two** places, and both are
+enforced:
+
+| Declaration | Read by | Enforced |
+|---|---|---|
+| catalog offer param `min_docker_cart_version` (the *Min DockerCart Version* badge on the add-on page) | `DockercartExtensionStore::getOfferMinVersion()` | `ControllerExtensionStore::assertCatalogCompatible()` — before the download, in `install()` **and** `update()` |
+| `install.xml` `<minDockerCartVersion>` | `DockercartExtensionStore::manifestMinVersion()` (case/`_`-insensitive) | `assertPackageMatches()` on the downloaded archive |
+
+The stricter of the two wins (`strictestRequirement()`): a package may raise the
+catalog's bar, never lower it. An **empty** declaration never blocks — legacy
+catalog rows and packages predate the check and must stay installable.
+
+`DockercartExtensionStore` stamps every offer and update row with `min_version`
+and `compatible` (compared against `platformVersion()`, injectable for tests).
+The store cards and the license table replace the *Install*/*Update* button with
+a `DockerCart X+` label, the detail modal explains the requirement instead of
+offering the action, and the browser-driven **Update All** queue only contains
+compatible rows — the sidebar badge still counts every newer release, so an
+add-on that is waiting for a platform upgrade stays visible. The server check is
+the authority; the UI flags only prevent a pointless download.
+
 Descriptions and version changelogs come from the catalog as rich text. They are
 rendered as HTML, filtered through `DockercartExtensionStore::sanitizeHtml()`
 (`HTML_ALLOWED_TAGS` allowlist plus event-handler and `javascript:` URL
