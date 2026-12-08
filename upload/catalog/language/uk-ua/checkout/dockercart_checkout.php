@@ -198,7 +198,8 @@ $_["text_shipping_address"] = "Адреса доставки";
 $_["text_shipping_method"] = "Спосіб доставки";
 $_["text_shipping_required"] =
     "Будь ласка, спочатку введіть свою адресу доставки";
-$_["text_show_summary"] = "Показати короткий зміст";
+$_["text_show_summary"] = "Показати короткий зміст замовлення";
+$_["text_hide_summary"] = "Сховати короткий зміст замовлення";
 $_["text_step"] = "Крок";
 $_["text_step_address"] = "Адреса";
 $_["text_step_cart"] = "Кошик";

@@ -206,7 +206,8 @@ $_["text_fill_shipping_to_see_payment"] =
     "Please select a shipping method to see available payment methods.";
 $_["button_decline"] = "Decline";
 $_["button_accept"] = "Accept";
-$_["text_show_summary"] = "Show summary";
+$_["text_show_summary"] = "Show order summary";
+$_["text_hide_summary"] = "Hide order summary";
 $_["text_checkout_notice"] =
     "By placing an order you agree to our terms and conditions.";
 

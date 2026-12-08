@@ -601,8 +601,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $data["text_tax"] = "Tax";
         $data["text_gift"] = $this->language->get("text_gift") ?: "Gift with Purchase";
         $data["text_free"] = $this->language->get("text_free") ?: "FREE";
-        $data["text_show_summary"] = "Show order summary";
-        $data["text_hide_summary"] = "Hide order summary";
+        $data["text_show_summary"] =
+            $this->language->get("text_show_summary") ?: "Show order summary";
+        $data["text_hide_summary"] =
+            $this->language->get("text_hide_summary") ?: "Hide order summary";
         // Avoid duplicating the agree error: the confirm() endpoint returns a structured field error.
         // Leave this empty so frontend doesn't show a second message.
         $data["text_agree_required"] = "";

@@ -1720,13 +1720,13 @@ document.addEventListener('DOMContentLoaded', () => {
           // Collapse
           orderSummaryContent.style.maxHeight = '0';
           arrow.classList.remove('rotate-180');
-          text.textContent = '{{ text_show_summary }}';
+          text.textContent = '{{ text_show_summary|e('js') }}';
           isUserExpanded = false;
         } else {
           // Expand
           orderSummaryContent.style.maxHeight = orderSummaryContent.scrollHeight + 'px';
           arrow.classList.add('rotate-180');
-          text.textContent = '{{ text_hide_summary }}';
+          text.textContent = '{{ text_hide_summary|e('js') }}';
           isUserExpanded = true;
         }
         // Mark that user manually toggled
