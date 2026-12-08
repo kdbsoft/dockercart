@@ -560,6 +560,9 @@ class ControllerExtensionStore extends Controller {
 
 		$json = array();
 
+		// Empty when the add-on's own `update` hook re-armed it cleanly.
+		$sync_error = '';
+
 		if ($this->request->server['REQUEST_METHOD'] !== 'POST') {
 			$json['error'] = 'Invalid request method';
 			$this->response->setOutput(json_encode($json));
@@ -710,15 +713,17 @@ class ControllerExtensionStore extends Controller {
 
 			$from_version = $meta['installed_version'];
 
-			$controller_result = $this->load->controller('extension/' . $type . '/' . $code . '/update', [
+			// A package update replaces the files but runs no install hook, so this is
+			// the add-on's only chance to re-arm what it wrote once at install time:
+			// `oc_event` listeners, schema columns, scheduler tasks, menu entries and
+			// setting keys added by the new version. Failures are reported, never
+			// fatal — the files are already replaced, so rolling back the transaction
+			// would leave `installed_version` behind the code on disk.
+			$sync_error = $this->runUpdateHook($type, $code, [
 				'from' => $from_version,
 				'to' => $current_version['version'],
 				'token' => $token,
 			]);
-
-			if ($controller_result instanceof \Exception) {
-				throw new DockercartStoreInstallException($controller_result->getMessage());
-			}
 
 			// Consolidate: replace the previous install record with this update's record.
 			// processInstallXml already removed the old modification row (by code),
@@ -740,6 +745,11 @@ class ControllerExtensionStore extends Controller {
 			$json['success'] = true;
 			$json['message'] = sprintf($this->language->get('text_update_success'), $from_version, $current_version['version']);
 			$json['new_version'] = $current_version['version'];
+
+			if ($sync_error !== '') {
+				$json['message'] .= ' — ' . $this->language->get('text_update_sync_failed');
+				$json['sync_warning'] = $sync_error;
+			}
 		} catch (\Throwable $e) {
 			// Best-effort rollback of files this update created; files that
 			// overwrote earlier versions are left in place.
@@ -1657,6 +1667,46 @@ class ControllerExtensionStore extends Controller {
 				unlink($file);
 			}
 		}
+	}
+
+	/**
+	 * Runs the add-on's `update` hook after its package was replaced.
+	 *
+	 * Opcache keeps a compiled script for up to `opcache.revalidate_freq`
+	 * seconds, so without the invalidation the freshly unpacked controller could
+	 * still be the previous version — one that may not implement `update()` at
+	 * all, which would silently skip the re-arm step.
+	 *
+	 * The hook is optional: an add-on without `update()` answers with a missing
+	 * method, which the loader turns into `null`.
+	 *
+	 * @param string $type extension type (module, payment, shipping, theme, ...)
+	 * @param string $code extension code
+	 * @param array<string, mixed> $context from/to versions + temp upload token
+	 * @return string empty on success, the failure message otherwise
+	 */
+	private function runUpdateHook(string $type, string $code, array $context): string {
+		$file = DIR_APPLICATION . 'controller/extension/' . $type . '/' . $code . '.php';
+
+		if (is_file($file) && function_exists('opcache_invalidate')) {
+			@opcache_invalidate($file, true);
+		}
+
+		try {
+			$result = $this->load->controller('extension/' . $type . '/' . $code . '/update', $context);
+		} catch (\Throwable $e) {
+			$this->log->write('Extension Store update: ' . $type . '/' . $code . ' update hook failed — ' . get_class($e) . ': ' . $e->getMessage());
+
+			return $e->getMessage();
+		}
+
+		if ($result instanceof \Exception) {
+			$this->log->write('Extension Store update: ' . $type . '/' . $code . ' update hook returned an error — ' . $result->getMessage());
+
+			return $result->getMessage();
+		}
+
+		return '';
 	}
 }
 
