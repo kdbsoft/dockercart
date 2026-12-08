@@ -1,3 +1,20 @@
+## [3.67.0](https://github.com/kdbsoft/dockercart/compare/v3.66.0...v3.67.0) (2026-12-08)
+
+### Features
+
+* **extension-store:** enforce the catalog's minimum platform version ([27a2bc2](https://github.com/kdbsoft/dockercart/commit/27a2bc223e279e15475f195cbca066f4e6a8a866))
+* **extension-store:** re-arm add-ons after an update ([4c56680](https://github.com/kdbsoft/dockercart/commit/4c566801e41fb4d9da9ccb353e2176ef45d98e9a))
+
+### Bug Fixes
+
+* **cache:** finish the SCAN walk on an empty batch ([dd513f9](https://github.com/kdbsoft/dockercart/commit/dd513f9fd0d3d154cd1755c766f3784d53bb26a6))
+* **catalog:** decode HTML-escaped search terms ([5892211](https://github.com/kdbsoft/dockercart/commit/58922117131b9f722dd3e5169c90f3778ce4fb12))
+* **catalog:** deep-link a searched variant label to its variant ([2fd5b50](https://github.com/kdbsoft/dockercart/commit/2fd5b50d24dee0ba69dd3e6be7ec6dd71e4c169f))
+* **catalog:** hide the 3D viewer when the model file is missing ([5acfe15](https://github.com/kdbsoft/dockercart/commit/5acfe155f531e7abc6ae2ee41165c2982c7cd58e))
+* **checkout:** drop the dead progress-step connector ([3d90a06](https://github.com/kdbsoft/dockercart/commit/3d90a060e77da26a08f385c679edbbc5f4014c70))
+* **checkout:** read the order summary toggle labels from the locale ([6831fa9](https://github.com/kdbsoft/dockercart/commit/6831fa938a8144a063f13ed67647fabfbefb4449))
+* **extension-store:** localize the store changelogs by admin language ([41260f0](https://github.com/kdbsoft/dockercart/commit/41260f050680fba2bb9937669ae2fadc6c6eb37d))
+
 ## [3.66.0](https://github.com/kdbsoft/dockercart/compare/v3.65.0...v3.66.0) (2026-12-07)
 
 ### Features
