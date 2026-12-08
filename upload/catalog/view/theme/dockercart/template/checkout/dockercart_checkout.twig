@@ -229,18 +229,11 @@ button { cursor: pointer; }
   input.flex-1 { min-width: 0; }
 }
 
+/* The connector lines are explicit flex children inside the markup. The former
+   `.progress-step::after` connector was dead (z-index: -1 behind the white bar) but
+   still pushed the last step's pseudo 50% past the container, adding 17px of
+   horizontal overflow (and a sideways scrollbar) on a 390px viewport. */
 .progress-step { position: relative; }
-
-.progress-step::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100%;
-  height: 2px;
-  background: #E5E7EB;
-  z-index: -1;
-}
 
 .progress-step.active .step-circle {
   background: #2563EB !important;
