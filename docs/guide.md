@@ -2496,6 +2496,33 @@ exactly how the two disagreed. Do not hand-roll `urlencode($this->request->get[.
 a redirect; `tools/tests/cases/search_query_encoding.php` pins the helper, the call sites
 and the generated MATCH expression.
 
+### Storefront: a searched variant label opens that variant
+
+The indexer writes `products.variant_labels` (`"<name> — <values joined by ' / '>"` plus the
+bare and the compact forms, per language), so a query like
+`Adidas Ultraboost Light — Серебро / S` finds the product through a *variant* term. The
+result card then deep-links to that variant (`…/variant-706`) instead of the default one:
+`ModelExtensionModuleDockercartSearch::resolveVariantByQuery()` scores the query tokens
+against each variant's option-value names and returns the best one as
+`matched_variant_id` (used by the search page and the header autocomplete).
+
+The matching rules are in `Dockercart\Search\VariantLabel` and they are not obvious:
+
+* **a single character is a size, matched as a whole label word** — substring matching
+  makes `S` hit `Silver` and `L` hit `Light`, every colour/size variant scores the same and
+  the tie goes to whichever row sorts first (that is how `… — Серебро / S` used to open the
+  **L** variant);
+* longer tokens stay infix/separator-insensitive (`128gb` → `128 GB`), because customers
+  drop spaces the index keeps;
+* a query token that is a **whole word of the product title** is satisfied for every
+  variant but never scores, so a bare product-name query cannot deep-link to a random
+  variant;
+* when tokens still tie (`12` is in both `12 GB` and `12 months`), the variant whose
+  label spells the query's value tokens in order wins (`matchesSequence()`).
+
+`tools/tests/cases/search_variant_label.php` pins the rules; a full sweep (every demo
+product × variant × language) resolves 771/771 labels after the fix (667/771 before it).
+
 ### Attributes declared but never written
 
 A column may exist in `manticore.conf` without the indexer ever sending it — Manticore fills

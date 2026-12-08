@@ -281,24 +281,38 @@ class ModelExtensionModuleDockercartSearch extends Model {
             $title = mb_strtolower($title_query->row['name'], 'UTF-8');
         }
 
-        // Token significance: keep tokens of length >= 2 and pure digits (e.g. "128"),
-        // plus single letters that are NOT part of the product title — those are variant
-        // values like the size "M" in "White / M". Single letters that occur in the title
-        // ("a", "и") are noise and are dropped.
-        $value_tokens = array_values(array_filter($this->splitQueryTokens($query), function ($t) use ($title) {
-            $len = mb_strlen($t, 'UTF-8');
+        // Token significance: every query token is a candidate — single letters are
+        // sizes ("S", "M", "L", "XL") and must NOT be dropped just because the
+        // letter occurs *inside* a title word. The old rule (`title contains 's'`)
+        // is why `Adidas Ultraboost Light — Серебро / S` opened the L variant:
+        // "adidas"/"boost" contain "s", the size token vanished, and the three
+        // Silver variants tied on "серебро" — the tie went to the first row.
+        $value_tokens = $this->splitQueryTokens($query);
 
-            if ($len >= 2 || ctype_digit($t)) {
-                return true;
+        // Title words, compared as whole words: a query token that IS a title word
+        // is part of the product name — satisfied for every variant, but it never
+        // scores, so a bare product-name query cannot deep-link to a variant.
+        $title_tokens = array();
+
+        foreach ($this->splitQueryTokens($title) as $title_token) {
+            $title_tokens[mb_strtolower($title_token, 'UTF-8')] = true;
+        }
+
+        // The same tokens with the product-name words removed, in query order — the
+        // expected variant label sequence ("White / 512 GB / 12 GB / 12 months").
+        $label_tokens = array();
+
+        foreach ($value_tokens as $value_token) {
+            if (!isset($title_tokens[mb_strtolower($value_token, 'UTF-8')])) {
+                $label_tokens[] = $value_token;
             }
-
-            return $len === 1 && ctype_alpha($t) && ($title === '' || mb_strpos($title, mb_strtolower($t, 'UTF-8')) === false);
-        }));
+        }
 
         if (count($value_tokens) > 0) {
 
             $best_variant   = null;
             $best_score     = 0;
+            $best_sequence  = 0;
 
             foreach ($variants as $variant) {
                 if (empty($variant['status'])) {
@@ -324,26 +338,16 @@ class ModelExtensionModuleDockercartSearch extends Model {
 
                 foreach ($value_tokens as $token) {
                     $token_lc = mb_strtolower($token, 'UTF-8');
-                    $token_compact = $this->compactLabelToken($token_lc);
 
-                    // Product-name token — always satisfied, never scores (a bare
+                    // Product-name word — always satisfied, never scores (a bare
                     // product-name query must not deep-link to an arbitrary variant).
-                    if ($title !== '' && mb_strpos($title, $token_lc) !== false) {
+                    if (isset($title_tokens[$token_lc])) {
                         continue;
                     }
 
-                    $token_matched = false;
-
-                    foreach ($names as $name) {
-                        $name_lc = mb_strtolower($name, 'UTF-8');
-
-                        if (mb_strpos($name_lc, $token_lc) !== false || ($token_compact !== '' && mb_strpos($this->compactLabelToken($name_lc), $token_compact) !== false)) {
-                            $token_matched = true;
-                            break;
-                        }
-                    }
-
-                    if ($token_matched) {
+                    // Single characters are sizes and only match whole label words;
+                    // longer ones match infix and without separators. See VariantLabel.
+                    if (\Dockercart\Search\VariantLabel::matches($token_lc, $names)) {
                         $score++;
                     } else {
                         $all_match = false;
@@ -351,10 +355,18 @@ class ModelExtensionModuleDockercartSearch extends Model {
                     }
                 }
 
+                // Labels that spell the query's value tokens in order win regardless
+                // of the token score: that is what tells "12 months" from "24 months"
+                // when both variants contain the token "12".
+                $sequence = \Dockercart\Search\VariantLabel::matchesSequence($label_tokens, $names) ? 1 : 0;
+
                 // Require at least one non-title token to have matched a value name.
-                if ($all_match && $score > 0 && $score > $best_score) {
-                    $best_score   = $score;
-                    $best_variant = $variant;
+                if ($all_match && $score > 0) {
+                    if ($sequence > $best_sequence || ($sequence === $best_sequence && $score > $best_score)) {
+                        $best_sequence = $sequence;
+                        $best_score    = $score;
+                        $best_variant  = $variant;
+                    }
                 }
             }
 
@@ -382,16 +394,6 @@ class ModelExtensionModuleDockercartSearch extends Model {
         return array_values(array_filter($tokens, function ($t) {
             return (bool)preg_match('/[\p{L}\p{N}]/u', (string)$t);
         }));
-    }
-
-    /**
-     * Compact a label token for separator-insensitive matching ("128 GB" -> "128gb").
-     *
-     * @param string $value
-     * @return string
-     */
-    private function compactLabelToken($value) {
-        return preg_replace('/[\s_\/\x{2014}\x{2013}]+/u', '', (string)$value);
     }
 
     /**
