@@ -1,3 +1,9 @@
+## [3.67.1](https://github.com/kdbsoft/dockercart/compare/v3.67.0...v3.67.1) (2026-12-08)
+
+### Bug Fixes
+
+* **extension-store:** drop redundant default for catalog min_version ([013a4d8](https://github.com/kdbsoft/dockercart/commit/013a4d87f566f87735a272e1328ffcb1edba07c1))
+
 ## [3.67.0](https://github.com/kdbsoft/dockercart/compare/v3.66.0...v3.67.0) (2026-12-08)
 
 ### Features
