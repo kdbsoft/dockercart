@@ -1,7 +1,7 @@
 <?php
 // Heading
 $_['heading_title']  = 'Лендінги';
-$_['heading_builder'] = 'Builder сторінки';
+$_['heading_builder'] = 'Конструктор сторінки';
 
 // Text
 $_['text_success']            = 'Налаштування лендінгів збережено!';
