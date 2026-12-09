@@ -166,7 +166,12 @@ mariadb: ## Open MariaDB CLI
 
 backup: ## Dump database to ./backups/ (keeps the newest 5, see BACKUP_KEEP)
 	@mkdir -p backups
-	@$(COMPOSE) exec -e MYSQL_PWD=$${MARIADB_PASSWORD:-dockercart_password} mariadb mariadb-dump -u$${MARIADB_USER:-dockercart} $${MARIADB_DATABASE:-dockercart} > backups/backup_$$(date +%Y%m%d_%H%M%S).sql
+	@# A dump contains every customer record, order and (hashed) credential: keep
+	@# it private to the operator. umask 077 -> 0600 for the file created by the
+	@# shell redirection below; the chmod covers a pre-existing file of the same
+	@# name in a re-run.
+	@umask 077; $(COMPOSE) exec -e MYSQL_PWD=$${MARIADB_PASSWORD:-dockercart_password} mariadb mariadb-dump -u$${MARIADB_USER:-dockercart} $${MARIADB_DATABASE:-dockercart} > backups/backup_$$(date +%Y%m%d_%H%M%S).sql
+	@chmod 600 backups/backup_*.sql 2>/dev/null || true
 	@# Rotation: only files this target creates (`backup_*.sql`), newest kept.
 	@# Values coming from .env may carry quotes, so the count is sanitised.
 	@KEEP=$$(printf '%s' '$(BACKUP_KEEP)' | tr -dc '0-9'); [ -n "$$KEEP" ] || KEEP=5; \

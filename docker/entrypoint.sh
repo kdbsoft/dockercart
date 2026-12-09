@@ -116,6 +116,26 @@ fix_permissions() {
 		# (Session\File::pathFor).
 		find /var/www/storage/session -type f -name 'sess_*' -perm -004 -exec chmod o-rwx {} + 2>/dev/null || true
 
+		# Application logs (error.log, webhook.log, scheduler/*) contain PII and
+		# tokens: not world-readable. Group rw stays — www-data is in the staff
+		# group and writes these files through it; 0640 would lock the app out of
+		# its own log. Setgid stays on the directory so new files inherit staff.
+		# `Log` re-applies 0660 on open so files created between restarts keep
+		# the mode too.
+		if [ -d /var/www/storage/logs ]; then
+			chgrp staff /var/www/storage/logs 2>/dev/null || true
+			# Symbolic so the setgid bit (group inheritance for new log files) is
+			# left alone: a numeric mode would clear it, and on rootless setups
+			# with an unmapped subgid it cannot be set back from inside.
+			chmod o-rwx /var/www/storage/logs 2>/dev/null || true
+			# Unconditional: this also repairs files whose group-write bit was
+			# stripped (0640), which would lock www-data out of its own log (it
+			# writes through the staff group).
+			find /var/www/storage/logs -type f \( -name '*.log' -o -name '*.txt' \) -exec chgrp staff {} + -exec chmod g+rw,o-rwx {} + 2>/dev/null || true
+		fi
+		# The storage root holds sessions, logs and uploads: no world access.
+		chmod o-rwx /var/www/storage 2>/dev/null || true
+
         # Git exclude file for extension installer (mounted from host .git/info/exclude)
         if [ -f "/var/www/git-exclude" ]; then
             chmod 666 /var/www/git-exclude 2>/dev/null || true

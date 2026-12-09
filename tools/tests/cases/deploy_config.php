@@ -130,6 +130,8 @@ return [
 			// files created by an earlier run are repaired too.
 			Assert::contains('chown 0:0 /var/log/nginx', $contents, $name . ' must take ownership of the log directory');
 			Assert::contains('chown 0:0 /var/log/nginx/*.log', $contents, $name . ' must also repair existing log files');
+			Assert::contains('chmod 640 /var/log/nginx/*.log', $contents, $name . ' must not leave logs world-readable');
+			Assert::contains('umask 027', $contents, $name . ' must create new log files (nginx -s reopen) with the same mode');
 			Assert::contains('exec /docker-entrypoint.sh nginx', $contents, $name . ' must still run the image entrypoint');
 			Assert::contains('- CHOWN', $contents, $name . ' needs CAP_CHOWN for that chown');
 		}
