@@ -1,7 +1,12 @@
 <?php
 class ModelCustomerCustomer extends Model {
 	public function addCustomer($data) {
-		$this->db->query("INSERT INTO " . DB_PREFIX . "customer SET customer_group_id = '" . (int)$data['customer_group_id'] . "', firstname = '" . trim($this->db->escape($data['firstname'])) . "', lastname = '" . trim($this->db->escape($data['lastname'])) . "', email = '" . $this->db->escape($data['email']) . "', telephone = '" . $this->db->escape($data['telephone']) . "', company = '" . $this->db->escape(isset($data['customer_company']) ? $data['customer_company'] : (isset($data['company']) ? $data['company'] : '')) . "', tax_number = '" . $this->db->escape(isset($data['tax_number']) ? $data['tax_number'] : '') . "', custom_field = '" . $this->db->escape(isset($data['custom_field']) ? json_encode($data['custom_field']) : json_encode(array())) . "', newsletter = '" . (int)$data['newsletter'] . "', salt = '" . $this->db->escape($salt = token(9)) . "', password = '" . $this->db->escape(sha1($salt . sha1($salt . sha1($data['password'])))) . "', status = '" . (int)$data['status'] . "', safe = '" . (int)$data['safe'] . "', api_status = '" . (int)($data['api_status'] ?? -1) . "', api_scopes = " . $this->scopesSql($data['api_scopes'] ?? null) . ", date_added = NOW()");
+		// Passwords are stored with Argon2id and an empty `salt`, exactly like the
+		// storefront (catalog/model/account/customer.php) does. The legacy salted
+		// triple-SHA1 format is still *verified* on login (Cart\Customer::login()
+		// upgrades it transparently) but must never be written again: it is fast to
+		// brute-force and has no work factor.
+		$this->db->query("INSERT INTO " . DB_PREFIX . "customer SET customer_group_id = '" . (int)$data['customer_group_id'] . "', firstname = '" . trim($this->db->escape($data['firstname'])) . "', lastname = '" . trim($this->db->escape($data['lastname'])) . "', email = '" . $this->db->escape($data['email']) . "', telephone = '" . $this->db->escape($data['telephone']) . "', company = '" . $this->db->escape(isset($data['customer_company']) ? $data['customer_company'] : (isset($data['company']) ? $data['company'] : '')) . "', tax_number = '" . $this->db->escape(isset($data['tax_number']) ? $data['tax_number'] : '') . "', custom_field = '" . $this->db->escape(isset($data['custom_field']) ? json_encode($data['custom_field']) : json_encode(array())) . "', newsletter = '" . (int)$data['newsletter'] . "', salt = '', password = '" . $this->db->escape(password_hash($data['password'], PASSWORD_ARGON2ID)) . "', status = '" . (int)$data['status'] . "', safe = '" . (int)$data['safe'] . "', api_status = '" . (int)($data['api_status'] ?? -1) . "', api_scopes = " . $this->scopesSql($data['api_scopes'] ?? null) . ", date_added = NOW()");
 
 		$customer_id = $this->db->getLastId();
 
@@ -28,7 +33,7 @@ class ModelCustomerCustomer extends Model {
 		$this->db->query("UPDATE " . DB_PREFIX . "customer SET customer_group_id = '" . (int)$data['customer_group_id'] . "', firstname = '" . trim($this->db->escape($data['firstname'])) . "', lastname = '" . trim($this->db->escape($data['lastname'])) . "', email = '" . $this->db->escape($data['email']) . "', telephone = '" . $this->db->escape($data['telephone']) . "', company = '" . $this->db->escape(isset($data['customer_company']) ? $data['customer_company'] : (isset($data['company']) ? $data['company'] : '')) . "', tax_number = '" . $this->db->escape(isset($data['tax_number']) ? $data['tax_number'] : '') . "', custom_field = '" . $this->db->escape(isset($data['custom_field']) ? json_encode($data['custom_field']) : json_encode(array())) . "', newsletter = '" . (int)$data['newsletter'] . "', status = '" . (int)$data['status'] . "', safe = '" . (int)$data['safe'] . "', api_status = '" . (int)($data['api_status'] ?? -1) . "', api_scopes = " . $this->scopesSql($data['api_scopes'] ?? null) . " WHERE customer_id = '" . (int)$customer_id . "'");
 
 		if ($data['password']) {
-			$this->db->query("UPDATE " . DB_PREFIX . "customer SET salt = '" . $this->db->escape($salt = token(9)) . "', password = '" . $this->db->escape(sha1($salt . sha1($salt . sha1($data['password'])))) . "' WHERE customer_id = '" . (int)$customer_id . "'");
+			$this->db->query("UPDATE " . DB_PREFIX . "customer SET salt = '', password = '" . $this->db->escape(password_hash($data['password'], PASSWORD_ARGON2ID)) . "' WHERE customer_id = '" . (int)$customer_id . "'");
 		}
 
 		$this->db->query("DELETE FROM " . DB_PREFIX . "address WHERE customer_id = '" . (int)$customer_id . "'");
