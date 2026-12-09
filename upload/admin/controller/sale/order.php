@@ -92,8 +92,6 @@ class ControllerSaleOrder extends Controller {
 			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
 		}
 
-
-
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
 		}
@@ -196,10 +194,10 @@ class ControllerSaleOrder extends Controller {
 			return;
 		}
 
-		$output = "\xEF\xBB\xBF" . $this->csvLine($headers);
+		$output = "\xEF\xBB\xBF" . \Dockercart\Admin\Csv::line($headers);
 
 		foreach ($rows as $row) {
-			$output .= $this->csvLine($row);
+			$output .= \Dockercart\Admin\Csv::line($row);
 		}
 
 		$filename = 'orders-' . date('Ymd-His') . '.csv';
@@ -209,15 +207,6 @@ class ControllerSaleOrder extends Controller {
 		$this->response->setOutput($output);
 	}
 
-	private function csvLine(array $fields): string {
-		$quoted = array();
-
-		foreach ($fields as $field) {
-			$quoted[] = '"' . str_replace('"', '""', (string)$field) . '"';
-		}
-
-		return implode(',', $quoted) . "\r\n";
-	}
 			
 	protected function getList() {
 		// Toolbar quick search: numeric terms target the order id, everything
@@ -432,8 +421,6 @@ class ControllerSaleOrder extends Controller {
 			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
 		}
 
-
-
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
 		}
@@ -626,8 +613,6 @@ class ControllerSaleOrder extends Controller {
 			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
 		}
 
-
-
 		if ($order == 'ASC') {
 			$url .= '&order=DESC';
 		} else {
@@ -678,8 +663,6 @@ class ControllerSaleOrder extends Controller {
 		if (isset($this->request->get['filter_date_added'])) {
 			$url .= '&filter_date_added=' . $this->request->get['filter_date_added'];
 		}
-
-
 
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];

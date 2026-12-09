@@ -190,10 +190,10 @@ class ControllerWarehouseStock extends Controller {
 		$out = fopen('php://output', 'w');
 		fputs($out, "\xEF\xBB\xBF"); // UTF-8 BOM
 
-		fputcsv($out, ['stock_id', 'warehouse_id', 'warehouse_name', 'product_id', 'product_name', 'model', 'variant_sku', 'quantity', 'unlimited', 'lead_time']);
+		\Dockercart\Admin\Csv::write($out, ['stock_id', 'warehouse_id', 'warehouse_name', 'product_id', 'product_name', 'model', 'variant_sku', 'quantity', 'unlimited', 'lead_time']);
 
 		foreach ($rows as $row) {
-			fputcsv($out, [
+			\Dockercart\Admin\Csv::write($out, [
 				$row['stock_id'],
 				$row['warehouse_id'],
 				$row['warehouse_name'],
