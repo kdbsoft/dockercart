@@ -71,6 +71,19 @@ try {
 		'[cart-gc] Removed ' . (int)$db->countAffected() . ' guest cart row(s) older than ' . (int)CART_GC_GUEST_CART_DAYS . " day(s).\n"
 	);
 
+	// Guest-cart recovery tokens (`oc_guest_cart`, see
+	// migration 20261215_guest_cart_token.sql) live exactly as long as the guest
+	// cart rows they point at: a token whose cart is gone can only attach an
+	// empty cart to a new session.
+	$db->query(
+		"DELETE FROM " . DB_PREFIX . "guest_cart WHERE date_modified < DATE_SUB(NOW(), INTERVAL " . (int)CART_GC_GUEST_CART_DAYS . " DAY)"
+	);
+
+	fwrite(
+		STDOUT,
+		"[cart-gc] Removed " . (int)$db->countAffected() . " expired guest cart token(s).\n"
+	);
+
 	$db->query(
 		"DELETE FROM " . DB_PREFIX . "order_claim WHERE date_added < DATE_SUB(NOW(), INTERVAL " . (int)CART_GC_ORDER_CLAIM_HOURS . " HOUR)"
 	);

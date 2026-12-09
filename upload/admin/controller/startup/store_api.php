@@ -470,11 +470,16 @@ class ControllerStartupStoreApi extends Controller {
 			return;
 		}
 
-		// A `cart_session` cookie belongs to the storefront's guest-cart
-		// recovery. Cart\Cart would move the guest rows of that session into
-		// this customer's cart, so a client could inject (or steal) a guest cart
-		// by sending the cookie. The API never reads cookies.
-		unset($this->request->cookie['cart_session'], $_COOKIE['cart_session']);
+		// Guest-cart recovery cookies belong to the storefront. Cart\Cart would
+		// move the guest rows of the linked session into this customer's cart, so
+		// a client could inject (or steal) a guest cart by sending the cookie.
+		// The API never reads cookies.
+		unset(
+			$this->request->cookie[\Dockercart\Security\GuestCart::COOKIE],
+			$this->request->cookie[\Dockercart\Security\GuestCart::LEGACY_COOKIE],
+			$_COOKIE[\Dockercart\Security\GuestCart::COOKIE],
+			$_COOKIE[\Dockercart\Security\GuestCart::LEGACY_COOKIE]
+		);
 
 		$this->session->start($scope);
 

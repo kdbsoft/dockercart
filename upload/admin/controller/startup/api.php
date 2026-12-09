@@ -46,9 +46,20 @@ class ControllerStartupApi extends Controller {
 		$this->config->set('config_error_display', false);
 		ini_set('display_errors', '0');
 
-		// startup/startup instantiates Cart\Cart, which deletes a stale
-		// "cart_session" cookie when the session id does not match. The API is
-		// stateless and must never hand out cookies, so drop them all.
+		// startup/startup instantiates Cart\Cart, which can move a guest cart
+		// when a storefront recovery cookie is present. The admin API is
+		// stateless and must never accept or hand out cookies, so drop them.
+		unset(
+			$this->request->cookie[\Dockercart\Security\GuestCart::COOKIE],
+			$this->request->cookie[\Dockercart\Security\GuestCart::LEGACY_COOKIE],
+			$_COOKIE[\Dockercart\Security\GuestCart::COOKIE],
+			$_COOKIE[\Dockercart\Security\GuestCart::LEGACY_COOKIE]
+		);
+
+		// startup/startup already built a Cart with the original cookies. Rebuild
+		// it so no guest-cart row can be moved into an API request.
+		$this->registry->set('cart', new \Cart\Cart($this->registry));
+
 		header_remove('Set-Cookie');
 
 		$this->registerHandlers($context);
