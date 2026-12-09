@@ -3,7 +3,7 @@ include .env
 export
 endif
 
-.PHONY: help migrate update start stop ftp logs logs-follow shell mariadb backup restore backup-s3 dump-init clean restart image-prune scheduler-logs scheduler-restart scheduler-reload scheduler-shell scheduler-status logrotate-install doctor
+.PHONY: help migrate update start stop ftp logs logs-follow shell mariadb backup restore backup-s3 dump-init clean restart image-prune scheduler-logs scheduler-restart scheduler-reload scheduler-shell scheduler-status logrotate-install doctor lint lint-syntax lint-tests phpstan phpstan-strict cs-fixer lint-shell lint-migrations lint-compose lint-hygiene
 
 ### Convenience variables
 # Base compose file used by commands that don't need to match the running mode
@@ -48,12 +48,124 @@ help: ## Show this help
 	@echo "  make mariadb      Open MariaDB CLI"
 	@echo "  make backup       Dump DB to ./backups/ (keeps the newest BACKUP_KEEP, default 5)"
 	@echo "  make test         Run the webhook/test suite (no DB needed)"
+	@echo "  make lint         Run every CI gate locally (syntax, tests, phpstan x2, cs-fixer, shell, migrations, compose)"
 	@echo "  make doctor       Read-only diagnostics: health checks + Traefik ACME resolver preflight"
 	@echo ""
 	@echo "See README.md for full documentation."
 
 test: ## Run the dependency-free test suite (php tools/tests/run.php)
 	@php tools/tests/run.php
+
+### Code quality — mirrors .github/workflows/Lint.yml job by job
+# CI runs the gates as separate parallel jobs, so a finding in one of them only
+# ever showed up on GitHub. `make lint` runs all of them here and reports every
+# failure at once (no fail-fast) instead of stopping at the first one. Keep the
+# target list and the CI job list in step — a gate that is not in `lint` is a
+# gate nobody runs before pushing.
+
+PHPSTAN := ./storage/vendor/bin/phpstan
+CS_FIXER := ./storage/vendor/bin/php-cs-fixer
+
+lint: ## Run every CI check locally (syntax, tests, phpstan x2, cs-fixer, shell, migrations, compose)
+	@fail=""; \
+	for t in lint-syntax lint-tests phpstan phpstan-strict cs-fixer lint-shell lint-migrations lint-compose lint-hygiene; do \
+		printf '\n\033[36m=== %s ===\033[0m\n' "$$t"; \
+		$(MAKE) --no-print-directory "$$t" || fail="$$fail $$t"; \
+	done; \
+	if [ -n "$$fail" ]; then \
+		printf '\n\033[31mFAILED:%s\033[0m\n' "$$fail"; \
+		exit 1; \
+	fi; \
+	printf '\n\033[32mAll checks passed.\033[0m\n'
+
+lint-syntax: ## CI "syntax": php -l over every PHP file (generated configs skipped)
+	@out=$$(find upload -type f -name "*.php" ! -path 'upload/config.php' \
+		! -path 'upload/admin/config.php' ! -path 'upload/api/config.php' -print0 \
+		| xargs -0 -P4 php -l -n 2>&1); rc=$$?; \
+	if [ $$rc -ne 0 ]; then printf '%s\n' "$$out" | grep -v '^No syntax errors detected' ; exit $$rc; fi; \
+	echo "PHP syntax OK ($$(printf '%s\n' "$$out" | grep -c '^No syntax errors detected') files)"
+
+lint-tests: ## CI "tests": the suite summarised to one line on success (make test prints every case)
+	@log=$$(mktemp); \
+	if $(MAKE) --no-print-directory test > "$$log" 2>&1; then \
+		tail -n 1 "$$log"; \
+	else \
+		tail -n 40 "$$log"; rm -f "$$log"; exit 1; \
+	fi; \
+	rm -f "$$log"
+
+phpstan: ## CI "phpstan": level 1 over ./upload/ (phpstan.neon)
+	@test -x $(PHPSTAN) || { echo "$(PHPSTAN) missing — run 'composer install'"; exit 1; }
+	@$(PHPSTAN) analyze -a ./storage/vendor/autoload.php --no-progress --memory-limit=512M
+
+phpstan-strict: ## CI "phpstan-strict": level 4 over the namespaced libs (phpstan.dockercart.neon)
+	@test -x $(PHPSTAN) || { echo "$(PHPSTAN) missing — run 'composer install'"; exit 1; }
+	@$(PHPSTAN) analyze -a ./storage/vendor/autoload.php -c phpstan.dockercart.neon --no-progress --memory-limit=512M
+
+cs-fixer: ## CI "cs-fixer": PHP-CS-Fixer dry run (fails on fixable files)
+	@test -x $(CS_FIXER) || { echo "$(CS_FIXER) missing — run 'composer install'"; exit 1; }
+	@# CI reports style as warnings (cs2pr --graceful-warnings) and stays green;
+	@# here it is an error, so the fix happens before the push, not after.
+	@$(CS_FIXER) fix --dry-run --diff
+
+lint-shell: ## CI "deploy-config": bash -n (+ shellcheck when installed) over the deploy scripts
+	@set -e; \
+	for f in docker/entrypoint.sh docker/manticore/entrypoint.sh docker/mysql/init.sh \
+	         docker/mysql/install-indexes.sh scripts/*.sh start.sh update.sh health-check.sh \
+	         install-backup-cron.sh setup-letsencrypt.sh; do \
+		[ -f "$$f" ] || continue; \
+		bash -n "$$f"; \
+	done; \
+	echo "bash -n OK"
+	@if command -v shellcheck >/dev/null 2>&1; then \
+		shellcheck -x docker/entrypoint.sh docker/manticore/entrypoint.sh \
+			docker/mysql/init.sh scripts/run-migrations.sh scripts/traefik-resolver.sh start.sh \
+			update.sh health-check.sh install-backup-cron.sh scripts/domain-check.sh && echo "shellcheck OK"; \
+	else \
+		echo "SKIP shellcheck (not installed)"; \
+	fi
+
+lint-migrations: ## CI "migration-smoke": migrations idempotent + utf8mb4, data migrations lint
+	@fail=0; \
+	for f in docker/mysql/migrations/*.sql; do \
+		[ -e "$$f" ] || continue; \
+		if grep -qiE '^\s*CREATE\s+TABLE' "$$f" && ! grep -qiE 'CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS' "$$f"; then \
+			echo "NOT IDEMPOTENT (missing IF NOT EXISTS): $$f"; fail=1; \
+		fi; \
+		if grep -qiE '^\s*ADD\s+(COLUMN|INDEX|KEY|CONSTRAINT)' "$$f" && ! grep -qiE 'ADD\s+(COLUMN|INDEX|KEY|CONSTRAINT)\s+IF\s+NOT\s+EXISTS' "$$f"; then \
+			echo "NOT IDEMPOTENT (missing IF NOT EXISTS): $$f"; fail=1; \
+		fi; \
+		if grep -qiE '^\s*CREATE\s+TABLE' "$$f" && ! grep -qi 'utf8mb4_unicode_ci' "$$f"; then \
+			echo "MISSING CHARSET utf8mb4_unicode_ci: $$f"; fail=1; \
+		fi; \
+	done; \
+	for f in docker/mysql/migrations/*.php; do \
+		[ -e "$$f" ] || continue; \
+		php -l -n "$$f" > /dev/null || fail=1; \
+	done; \
+	[ $$fail -eq 0 ] && echo "migrations OK" || exit 1
+
+lint-compose: ## CI "deploy-config": docker compose config for every mode file set
+	@if ! command -v docker >/dev/null 2>&1; then echo "SKIP docker compose (docker not installed)"; exit 0; fi; \
+	set -e; \
+	for files in '-f docker-compose.yml' \
+	             '-f docker-compose.traefik.yml' \
+	             '-f docker-compose.traefik.yml -f docker-compose.traefik.ssl.yml' \
+	             '-f docker-compose.traefik.yml -f docker-compose.traefik.le.yml' \
+	             '-f docker-compose.yml -f docker-compose.ssl.yml' \
+	             '-f docker-compose.yml -f docker-compose.le.yml' \
+	             '-f docker-compose.yml -f docker-compose.mariadb-port.yml'; do \
+		docker compose $$files config --quiet; \
+	done; \
+	echo "compose validation OK"
+
+lint-hygiene: ## CI "deploy-config": no dumps/backups tracked, strict-gate files present
+	@if git ls-files | grep -E '(\.bak(\..*)?$$|\.sql\.bak|init\.sql\.bak)'; then \
+		echo "Tracked backup/dump files found — remove them from git"; exit 1; \
+	fi; \
+	test -f phpstan.dockercart.neon; \
+	test -f phpstan.dockercart-baseline.neon; \
+	echo "hygiene OK"
 
 migrate: ## Apply tracked SQL migrations from docker/mysql/migrations (idempotent)
 	@echo "Applying tracked SQL migrations from docker/mysql/migrations/..."
