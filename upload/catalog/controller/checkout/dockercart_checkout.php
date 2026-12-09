@@ -231,6 +231,11 @@ class ControllerCheckoutDockercartCheckout extends Controller
             "checkout/dockercart_checkout/updateCart",
         );
 
+        // CSRF token for every state-changing checkout request (see
+        // hasValidCsrf() in this controller). The template publishes it as
+        // CONFIG.csrfToken and its ajax() helper sends X-CSRF-Token.
+        $data["csrf_token"] = $this->csrfToken();
+
         // Countries
         $this->load->model("localisation/country");
         $data["countries"] = $this->model_localisation_country->getCountries();
@@ -825,9 +830,14 @@ class ControllerCheckoutDockercartCheckout extends Controller
     public function updateCart()
     {
         $this->load->language("checkout/cart");
+        $this->load->language("checkout/dockercart_checkout");
 
         $data = $this->getJsonInput();
         $json = [];
+
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
 
         if (isset($data["cart_id"]) && isset($data["quantity"])) {
             $cart_id = (int) $data["cart_id"];
@@ -959,6 +969,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         $data = $this->getJsonInput();
         $json = [];
+
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
 
         // Validate customer data - only enforce fields marked required in admin
         if ($this->isFieldRequired("firstname")) {
@@ -1157,6 +1171,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         $input = file_get_contents("php://input");
         $data = json_decode($input, true);
+
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
 
         // Persist contact identifiers sent with the address (see frontend
         // saveShippingAddress/savePaymentAddress) so abandoned carts keep the
@@ -1458,6 +1476,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $input = file_get_contents("php://input");
         $data = json_decode($input, true);
 
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
+
         // Persist contact identifiers sent with the address (see frontend
         // savePaymentAddress/savePaymentAddressSameAsShipping).
         $this->persistContactData($data);
@@ -1669,6 +1691,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $input = file_get_contents("php://input");
         $data = json_decode($input, true);
 
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
+
         if (empty($data["shipping_method"])) {
             $json["error"] = $this->language->get("error_shipping_method");
         } else {
@@ -1742,6 +1768,9 @@ class ControllerCheckoutDockercartCheckout extends Controller
         }
 
         // Otherwise, set the selected payment method
+        if (!empty($data["payment_method"]) && !$this->guardCsrf($data)) {
+            return;
+        }
         if (
             !isset(
                 $this->session->data["payment_methods"][
@@ -1832,6 +1861,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $data = $this->getJsonInput();
         $json = [];
 
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
+
         $this->load->model("extension/total/coupon");
 
         if (empty($data["coupon"])) {
@@ -1866,6 +1899,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $data = $this->getJsonInput();
         $json = [];
 
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
+
         $this->load->model("extension/total/voucher");
 
         if (empty($data["voucher"])) {
@@ -1898,6 +1935,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         $data = $this->getJsonInput();
         $json = [];
+
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
 
         $points = isset($data["reward"]) ? abs((int) $data["reward"]) : 0;
 
@@ -2567,6 +2608,18 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         $data = $this->getJsonInput();
         $json = [];
+
+        // Placing the order is a POST-only, CSRF-protected action: a GET (link,
+        // image, prefetch) or a cross-site form must never create an order.
+        if (($this->request->server["REQUEST_METHOD"] ?? "") !== "POST") {
+            $this->sendJsonResponse(["error" => $this->language->get("error_method")]);
+
+            return;
+        }
+
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
 
         // Validate cart has products and has stock.
         if ((!$this->cart->hasProducts() && empty($this->session->data["vouchers"])) || (!$this->cart->hasStock() && !$this->config->get("config_stock_checkout"))) {
@@ -4320,6 +4373,53 @@ class ControllerCheckoutDockercartCheckout extends Controller
     }
 
     /**
+     * CSRF token accepted from the JSON body or the X-CSRF-Token header.
+     *
+     * The checkout endpoints take JSON bodies, so Controller::validateCsrf()
+     * (which reads $request->post) cannot see the token. The template's ajax()
+     * helper adds the header to every non-GET call; the body key stays for
+     * clients that post the token with the payload.
+     *
+     * @param mixed $data decoded JSON body
+     */
+    private function hasValidCsrf($data): bool
+    {
+        $token = "";
+
+        if (is_array($data) && isset($data["csrf_token"]) && is_string($data["csrf_token"])) {
+            $token = $data["csrf_token"];
+        }
+
+        if ($token === "" && isset($this->request->server["HTTP_X_CSRF_TOKEN"]) && is_string($this->request->server["HTTP_X_CSRF_TOKEN"])) {
+            $token = $this->request->server["HTTP_X_CSRF_TOKEN"];
+        }
+
+        $session_token = $this->session->data["csrf_token"] ?? "";
+
+        if ($token === "" || !is_string($session_token) || $session_token === "") {
+            return false;
+        }
+
+        return hash_equals($session_token, $token);
+    }
+
+    /**
+     * Emits the CSRF error and returns false when the request is not allowed.
+     *
+     * @param mixed $data decoded JSON body
+     */
+    private function guardCsrf($data): bool
+    {
+        if ($this->hasValidCsrf($data)) {
+            return true;
+        }
+
+        $this->sendJsonResponse(["error" => $this->language->get("error_csrf")]);
+
+        return false;
+    }
+
+    /**
      * Get default blocks
      */
     /**
@@ -4647,9 +4747,15 @@ class ControllerCheckoutDockercartCheckout extends Controller
      */
     public function abandoned()
     {
+        $this->load->language("checkout/dockercart_checkout");
+
         $json = [];
 
         $data = $this->getJsonInput();
+
+        if (!$this->guardCsrf($data)) {
+            return;
+        }
 
         if (!empty($data["email"])) {
             $this->persistContactData($data);

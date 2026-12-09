@@ -146,7 +146,7 @@ if ($config->get('session_autostart')) {
 			'expires'  => ini_get('session.cookie_lifetime') ? time() + ini_get('session.cookie_lifetime') : 0,
 			'path'     => ini_get('session.cookie_path'),
 			'domain'   => ini_get('session.cookie_domain'),
-			'secure'   => !empty($request->server['HTTPS']) || (isset($request->server['HTTP_X_FORWARDED_PROTO']) && $request->server['HTTP_X_FORWARDED_PROTO'] == 'https'),
+			'secure'   => $request->isSecure(),
 			'httponly' => true,
 			'samesite' => 'Lax',
 		]);

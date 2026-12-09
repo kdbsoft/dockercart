@@ -531,7 +531,10 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
      * @return string
      */
     private function csvField($value) {
-        return '"' . str_replace('"', '""', (string)$value) . '"';
+        // Formula injection guard: a cell that starts with `=`/`+`/`-`/`@`
+        // is executed by Excel and Sheets, and an SEO keyword or search
+        // mapping is user-editable text.
+        return '"' . str_replace('"', '""', \Dockercart\Admin\Csv::cell($value)) . '"';
     }
 
     // Event handlers (will be called by OpenCart event system)

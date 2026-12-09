@@ -99,6 +99,7 @@ $_['entry_custom_css'] = 'Custom CSS';
 $_['entry_custom_js'] = 'Custom JavaScript';
 $_['help_custom_css'] = 'Custom CSS code inserted into the <head> section of every page.';
 $_['help_custom_js'] = 'Custom JavaScript code inserted before the closing </body> tag.';
+$_['help_custom_code_superuser'] = 'Only the Administrator group can change the custom CSS/JavaScript: this code runs in every storefront visitor\'s browser.';
 
 // Section headings
 $_['text_section_general'] = 'Module Settings';

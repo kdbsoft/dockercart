@@ -150,7 +150,7 @@ class Customer {
 	}
 
 	private function isSecureRequest() {
-		return (!empty($this->request->server['HTTPS']) && ($this->request->server['HTTPS'] == 'on' || $this->request->server['HTTPS'] == '1')) || (isset($this->request->server['HTTP_X_FORWARDED_PROTO']) && $this->request->server['HTTP_X_FORWARDED_PROTO'] == 'https');
+		return $this->request->isSecure();
 	}
 
 	private function rotateSession() {

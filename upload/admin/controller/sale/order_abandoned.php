@@ -329,10 +329,10 @@ class ControllerSaleOrderAbandoned extends Controller {
 			);
 		}
 
-		$output = "\xEF\xBB\xBF" . $this->csvLine($headers);
+		$output = "\xEF\xBB\xBF" . \Dockercart\Admin\Csv::line($headers);
 
 		foreach ($rows as $row) {
-			$output .= $this->csvLine($row);
+			$output .= \Dockercart\Admin\Csv::line($row);
 		}
 
 		$filename = 'abandoned-carts-' . date('Ymd-His') . '.csv';
@@ -340,16 +340,6 @@ class ControllerSaleOrderAbandoned extends Controller {
 		$this->response->addHeader('Content-Type: text/csv; charset=UTF-8');
 		$this->response->addHeader('Content-Disposition: attachment; filename="' . $filename . '"');
 		$this->response->setOutput($output);
-	}
-
-	private function csvLine(array $fields): string {
-		$quoted = array();
-
-		foreach ($fields as $field) {
-			$quoted[] = '"' . str_replace('"', '""', (string)$field) . '"';
-		}
-
-		return implode(',', $quoted) . "\r\n";
 	}
 
 	protected function formatAge($date_added) {

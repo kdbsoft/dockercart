@@ -158,11 +158,11 @@ return [
 		}
 	},
 
-	'admin: page and layout builders are named Builder in every locale' => static function (): void {
+	'admin: page and layout builders are named consistently in every locale' => static function (): void {
 		$headings = [
 			'en-gb' => ['page' => 'Page Builder', 'layout' => 'Layout Builder'],
-			'ru-ua' => ['page' => 'Builder страницы', 'layout' => 'Builder макета'],
-			'uk-ua' => ['page' => 'Builder сторінки', 'layout' => 'Builder макета'],
+			'ru-ua' => ['page' => 'Конструктор страницы', 'layout' => 'Конструктор макета'],
+			'uk-ua' => ['page' => 'Конструктор сторінки', 'layout' => 'Конструктор макета'],
 		];
 
 		foreach ($headings as $locale => $expected) {

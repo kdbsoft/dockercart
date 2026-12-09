@@ -29,9 +29,17 @@ services:
       - -c
       - |
         set -e
+        # Access logs carry the client address, URLs and the admin query
+        # string (masked, see nginx.conf.template), error logs carry paths:
+        # no world access. umask 027 makes the files nginx creates on start-up
+        # and on `nginx -s reopen` (logrotate never uses `create`) group
+        # readable only.
+        umask 027
         mkdir -p /var/log/nginx
         chown 0:0 /var/log/nginx
+        chmod 750 /var/log/nginx 2>/dev/null || true
         chown 0:0 /var/log/nginx/*.log 2>/dev/null || true
+        chmod 640 /var/log/nginx/*.log 2>/dev/null || true
         exec /docker-entrypoint.sh nginx -g 'daemon off;'
     logging:
       driver: "json-file"

@@ -245,9 +245,30 @@ final class Validator {
 					break;
 
 				case 'no_html':
-					if (is_scalar($value) && (strpos((string)$value, '<') !== false || strpos((string)$value, '>') !== false)) {
+					// `<`/`>` would be markup wherever the value lands. Control
+					// characters (other than TAB/LF/CR, which are content) forge
+					// log lines and CSV cells and are never part of a model, SKU or
+					// tracking number. Quotes are NOT
+					// rejected: the admin form stores them escaped
+					// (Request::clean() → Serializer::encodeText()), and a legitimate
+					// value may contain one (`15" laptop`).
+					if (is_scalar($value)) {
+						$text = (string)$value;
+
+						if (strpbrk($text, '<>') !== false || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $text) === 1) {
+							$failed = true;
+							$this->addError($field, 'no_html');
+						}
+					}
+					break;
+
+				case 'path':
+					// A media path, not free text: it ends up in an `src`/`href`
+					// attribute and in file reads below DIR_IMAGE. Allow the file
+					// manager's alphabet only and refuse traversal.
+					if (!is_scalar($value) || !$this->isSafePath((string)$value)) {
 						$failed = true;
-						$this->addError($field, 'no_html');
+						$this->addError($field, 'format');
 					}
 					break;
 
@@ -273,6 +294,25 @@ final class Validator {
 
 	private function addError(string $field, string $rule): void {
 		$this->errors[$field][] = $rule;
+	}
+
+	/**
+	 * Whether a value is a relative media path (no scheme, no traversal).
+	 */
+	public function isSafePath(string $value): bool {
+		if ($value === '' || strlen($value) > 255) {
+			return false;
+		}
+
+		// Letters/digits, space, underscore, dash, dot and slashes. This covers
+		// every path the file manager can produce (`catalog/demo/x.jpg`,
+		// `blog/2026/my image.png`) and excludes `:`, `"`, `'`, `<`, `>`, `\`.
+		if (preg_match('#^[A-Za-z0-9 _\-./]+$#', $value) !== 1) {
+			return false;
+		}
+
+		// No `../` segments (nor a leading `..`).
+		return preg_match('#(^|/)\.\.(/|$)#', $value) !== 1;
 	}
 
 	private function length(string $value): int {

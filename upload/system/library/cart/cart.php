@@ -13,6 +13,8 @@ class Cart
     private $registry;
     /** @var \Cart\Currency */
     private $currency;
+    /** @var bool the guest-cart cookie was already sent in this request */
+    private $guest_cookie_sent = false;
 
     public function __construct($registry)
     {
@@ -32,53 +34,33 @@ class Cart
         // claim older than 15 minutes never blocks a new order).
         // See bin/dockercart_cart_gc.php and migration 20261212_cart_gc_task.sql.
 
-        // Try to recover guest carts when session id has changed by using a persistent cookie.
-        // This helps when session storage or session IDs rotate but the user returns shortly after.
+        // Recover guest carts when the session id has changed by using a
+        // persistent cookie. This helps when session storage or session IDs
+        // rotate (login, a new browser session) but the user returns shortly
+        // after.
+        //
+        // The cookie is *not* the session id: `Dockercart\Security\GuestCart`
+        // hands out a random token linked to the session in `oc_guest_cart`, so
+        // a script running on a storefront page cannot read a session id that
+        // also opens the admin panel (both apps share OCSESSID and DIR_SESSION).
         //
         // The whole block needs a live session: the API applications start the
         // session themselves (or not at all), and a request without a session id
         // must never rewrite cart rows or hand out a cookie.
         if (isset($registry) && $this->session->getId()) {
             // `request` may not always be in registry in some contexts, guard usage
-            if ($registry->get("request")) {
-                $request = $registry->get("request");
+            $request = $registry->get("request");
 
-                if (isset($request->cookie["cart_session"])) {
-                    $old_session = $this->db->escape(
-                        $request->cookie["cart_session"],
-                    );
+            if ($request) {
+                $guest_cookie = \Dockercart\Security\GuestCart::resolve(
+                    $this->db,
+                    (string) $this->session->getId(),
+                    (array) $request->cookie,
+                    $request->isSecure(),
+                );
 
-                    if (
-                        $old_session &&
-                        $old_session !=
-                            $this->db->escape($this->session->getId())
-                    ) {
-                        // Update any guest cart entries from the old session id to the current
-                        $this->db->query(
-                            "UPDATE " .
-                                DB_PREFIX .
-                                "cart SET session_id = '" .
-                                $this->db->escape($this->session->getId()) .
-                                "' WHERE session_id = '" .
-                                $old_session .
-                                "' AND customer_id = '0'",
-                        );
-                    }
-                }
-
-                // Ensure cookie is present for future requests. If missing or differs, set it for 30 days.
-                if (
-                    !isset($request->cookie["cart_session"]) ||
-                    $request->cookie["cart_session"] != $this->session->getId()
-                ) {
-                    @setcookie(
-                        "cart_session",
-                        $this->session->getId(),
-                        time() + 60 * 60 * 24 * 30,
-                        "/",
-                    );
-                    // Update PHP superglobal so subsequent logic in this request can read it.
-                    $_COOKIE["cart_session"] = $this->session->getId();
+                if ($guest_cookie) {
+                    $this->sendGuestCartCookie($guest_cookie);
                 }
             }
         }
@@ -125,6 +107,78 @@ class Cart
         }
     }
 
+    /**
+     * Sends the guest-cart recovery cookie and forgets the legacy one.
+     *
+     * @param array{token: string, options: array, clear_legacy: bool} $cookie
+     */
+    private function sendGuestCartCookie(array $cookie): void
+    {
+        setcookie(\Dockercart\Security\GuestCart::COOKIE, $cookie["token"], $cookie["options"]);
+
+        // One cookie per response. `$request->cookie` is a snapshot from the
+        // start of the request, so a later ensure()/resolve() call would not see
+        // this token and would issue a second one (the browser keeps the last,
+        // leaving the first mapping orphaned).
+        $this->guest_cookie_sent = true;
+
+        // Update PHP superglobal so later logic in this request sees the token.
+        $_COOKIE[\Dockercart\Security\GuestCart::COOKIE] = $cookie["token"];
+
+        if ($cookie["clear_legacy"]) {
+            setcookie(\Dockercart\Security\GuestCart::LEGACY_COOKIE, "", [
+                "expires" => time() - 3600,
+                "path" => "/",
+                "secure" => (bool) $cookie["options"]["secure"],
+                "httponly" => true,
+                "samesite" => "Lax",
+            ]);
+
+            unset($_COOKIE[\Dockercart\Security\GuestCart::LEGACY_COOKIE]);
+        }
+    }
+
+    /**
+     * Makes sure a guest with cart contents owns a recovery token, without
+     * touching the cookie when one is already present.
+     */
+    private function ensureGuestCartToken(): void
+    {
+        $request = isset($this->registry) ? $this->registry->get("request") : null;
+
+        if ($this->guest_cookie_sent || !$request || !$this->session->getId() || $this->customer->getId()) {
+            return;
+        }
+
+        $cookie = \Dockercart\Security\GuestCart::ensure(
+            $this->db,
+            (string) $this->session->getId(),
+            (array) $request->cookie,
+            $request->isSecure(),
+        );
+
+        if ($cookie) {
+            $this->sendGuestCartCookie($cookie);
+        }
+    }
+
+    /**
+     * Refreshes the token mapping when the cart changes (see GuestCart::touch())
+     * and issues the token on the first add to cart.
+     */
+    private function touchGuestCart(): void
+    {
+        $request = isset($this->registry) ? $this->registry->get("request") : null;
+
+        if (!$request || !$this->session->getId()) {
+            return;
+        }
+
+        \Dockercart\Security\GuestCart::touch($this->db, (array) $request->cookie);
+
+        $this->ensureGuestCartToken();
+    }
+
     private function normalizeQuantity($quantity, $default = 1.0)
     {
         $normalized = str_replace(",", ".", trim((string) $quantity));
@@ -153,6 +207,13 @@ class Cart
                 $this->db->escape($this->session->getId()) .
                 "'",
         );
+
+        // A guest with cart rows needs a recovery token before the session can
+        // rotate (login, new browser session); the first call issues the cookie
+        // once, later requests carrying it are a no-op here.
+        if (!$this->customer->getId() && $cart_query->num_rows) {
+            $this->ensureGuestCartToken();
+        }
 
         // Bulk lookup maps (N+1 killer): built once per getProducts() call,
         // consumed inside the per-line loop below.
@@ -968,6 +1029,10 @@ class Cart
         }
 
         $this->products_cache = null;
+
+        // Keep the guest-cart token alive while the cart is in use and create
+        // it on the very first add (a brand-new visitor has no cookie yet).
+        $this->touchGuestCart();
     }
 
     public function update($cart_id, $quantity)

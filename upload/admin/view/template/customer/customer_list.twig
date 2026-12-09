@@ -52,7 +52,7 @@
               <input type="checkbox" name="selected[]" value="{{ customer.customer_id }}" />
               {% endif %}
             </td>
-            <td class="text-left"><a href="{{ customer.edit }}" class="row-title-link">{{ customer.name }}</a>{% if customer.unlock %}<a href="{{ customer.unlock }}" data-toggle="tooltip" title="{{ text_unlock }}" class="dc-row-icon"><i data-lucide="lock-open" width="13" height="13"></i></a>{% endif %}{% for store in customer.store %}<a href="{{ store.href }}" target="_blank" data-toggle="tooltip" title="{{ store.name }}" class="dc-row-icon"><i data-lucide="log-in" width="13" height="13"></i></a>{% endfor %}</td>
+            <td class="text-left"><a href="{{ customer.edit }}" class="row-title-link">{{ customer.name }}</a>{% if customer.unlock %}<a href="{{ customer.unlock }}" data-toggle="tooltip" title="{{ text_unlock }}" class="dc-row-icon"><i data-lucide="lock-open" width="13" height="13"></i></a>{% endif %}{% if can_login %}{% for store in customer.store %}<a href="{{ store.href }}" target="_blank" data-toggle="tooltip" title="{{ store.name }}" class="dc-row-icon"><i data-lucide="log-in" width="13" height="13"></i></a>{% endfor %}{% endif %}</td>
             <td class="text-left">{{ customer.email }}</td>
             <td class="text-left">{{ customer.customer_group }}</td>
             <td class="text-left">{{ customer.status }}</td>

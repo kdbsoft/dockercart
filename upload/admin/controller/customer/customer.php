@@ -620,6 +620,10 @@ class ControllerCustomerCustomer extends Controller {
 		$data['delete'] = $this->url->link('customer/customer/delete', 'user_token=' . $this->session->data['user_token'] . $url, true);
 		$data['text_list_subtitle'] = $this->language->get('text_list_subtitle');
 
+		// The impersonation icon is only rendered for roles that may use it; the
+		// controller enforces the same capability (login()).
+		$data['can_login'] = $this->userCanModify('customer/customer');
+
 		$this->load->model('setting/store');
 
 		$stores = $this->model_setting_store->getStores();
@@ -660,16 +664,18 @@ class ControllerCustomerCustomer extends Controller {
 
 			$store_data = array();
 
-			$store_data[] = array(
-				'name' => $this->config->get('config_name'),
-				'href' => $this->url->link('customer/customer/login', 'user_token=' . $this->session->data['user_token'] . '&customer_id=' . $result['customer_id'] . '&store_id=0', true)
-			);
-
-			foreach ($stores as $store) {
+			if ($data['can_login']) {
 				$store_data[] = array(
-					'name' => $store['name'],
-					'href' => $this->url->link('customer/customer/login', 'user_token=' . $this->session->data['user_token'] . '&customer_id=' . $result['customer_id'] . '&store_id=' . $store['store_id'], true)
+					'name' => $this->config->get('config_name'),
+					'href' => $this->url->link('customer/customer/login', 'user_token=' . $this->session->data['user_token'] . '&customer_id=' . $result['customer_id'] . '&store_id=0', true)
 				);
+
+				foreach ($stores as $store) {
+					$store_data[] = array(
+						'name' => $store['name'],
+						'href' => $this->url->link('customer/customer/login', 'user_token=' . $this->session->data['user_token'] . '&customer_id=' . $result['customer_id'] . '&store_id=' . $store['store_id'], true)
+					);
+				}
 			}
 
 			$data['customers'][] = array(
@@ -1584,8 +1590,28 @@ class ControllerCustomerCustomer extends Controller {
 	}
 
 	public function login() {
+		// Impersonation opens the storefront as the selected customer, including
+		// their orders and saved addresses. A read-only role (e.g. accountant)
+		// must not be able to do it: the route's `access` permission only means
+		// "may open the customer list", so the capability is checked separately
+		// and `modify customer/customer` is required.
+		if (!$this->userCanModify('customer/customer')) {
+			$this->log->write(
+				'Customer impersonation denied: user ' . (int)$this->user->getId() . ' (' . (string)$this->user->getUserName() . ')' .
+				' lacks modify customer/customer; requested customer ' . (int)($this->request->get['customer_id'] ?? 0)
+			);
+
+			$action = new Action('error/permission');
+
+			$action->execute($this->registry);
+
+			return;
+		}
+
+		$this->load->language('customer/customer');
+
 		if (isset($this->request->get['customer_id'])) {
-			$customer_id = $this->request->get['customer_id'];
+			$customer_id = (int)$this->request->get['customer_id'];
 		} else {
 			$customer_id = 0;
 		}
@@ -1595,6 +1621,13 @@ class ControllerCustomerCustomer extends Controller {
 		$customer_info = $this->model_customer_customer->getCustomer($customer_id);
 
 		if ($customer_info) {
+			// Make the impersonation traceable: the storefront session carries the
+			// customer id, the admin log records who handed it out and when.
+			$this->log->write(
+				'Customer impersonation: user ' . (int)$this->user->getId() . ' (' . (string)$this->user->getUserName() . ')' .
+				' logged in as customer ' . (int)$customer_id . ' (' . (string)$customer_info['email'] . ')'
+			);
+
 			// Create token to login with
 			$token = token(64);
 

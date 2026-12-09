@@ -130,6 +130,10 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
         $data['dockercart_theme_messenger_fab_status'] = ($fab_raw === null) ? 0 : (int)$fab_raw;
 
         /* ── Custom CSS/JS ── */
+        // Arbitrary CSS/JS runs in every storefront visitor's browser, so it is
+        // a superuser capability (see _saveSettings()): a content manager must
+        // not be able to turn a role into stored XSS that reads admin sessions.
+        $data['can_custom_code'] = $this->user->isSuperuser();
         $data['dockercart_theme_custom_css'] = (string)$this->config->get('dockercart_theme_custom_css');
         $data['dockercart_theme_custom_js'] = (string)$this->config->get('dockercart_theme_custom_js');
 
@@ -282,9 +286,21 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
             'dockercart_theme_product_features' => json_encode($product_features, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'dockercart_theme_category_features' => json_encode($category_features, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'dockercart_theme_quickview_features' => json_encode($quickview_features, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'dockercart_theme_custom_css' => trim((string)($p['dockercart_theme_custom_css'] ?? '')),
-            'dockercart_theme_custom_js'  => trim((string)($p['dockercart_theme_custom_js'] ?? '')),
         ];
+
+        // Custom CSS/JS are executed by every storefront visitor's browser. A
+        // script there can read anything the page can read, so only the
+        // Administrator group (the implicit superuser) may change them. For
+        // every other role the stored values are copied back unchanged:
+        // editSetting() replaces *all* rows of this code, so simply omitting the
+        // keys would silently wipe the superuser's code on the next save.
+        if ($this->user->isSuperuser()) {
+            $settings['dockercart_theme_custom_css'] = trim((string)($p['dockercart_theme_custom_css'] ?? ''));
+            $settings['dockercart_theme_custom_js'] = trim((string)($p['dockercart_theme_custom_js'] ?? ''));
+        } else {
+            $settings['dockercart_theme_custom_css'] = (string)$this->config->get('dockercart_theme_custom_css');
+            $settings['dockercart_theme_custom_js'] = (string)$this->config->get('dockercart_theme_custom_js');
+        }
 
         // Blank out all 10 slots first (ensures removed rows are cleared)
         for ($n = 1; $n <= 10; $n++) {

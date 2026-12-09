@@ -228,6 +228,16 @@ SEED_MODE="${DOCKERCART_SEED_MODE:-demo}"
 
 if [ "$FIRST_INSTALL" = "1" ]; then
     echo -e "${YELLOW}Fresh install — schema will be seeded with DOCKERCART_SEED_MODE=${SEED_MODE}${NC}"
+
+    # The wizard already asked for confirmation when it prompted for the seed
+    # mode; this covers .env files that were copied/edited by hand or created
+    # non-interactively. Demo data ships customer accounts with the published
+    # password 'demo123' and one of them has the customer API enabled.
+    if [ "$SEED_MODE" = "demo" ] && ! is_local_domain "${DOCKERCART_DOMAIN:-}"; then
+        echo -e "${YELLOW}⚠ Demo data will be installed on the public domain '${DOCKERCART_DOMAIN}'.${NC}"
+        echo -e "${YELLOW}  Demo customers use the published password 'demo123'. Set${NC}"
+        echo -e "${YELLOW}  DOCKERCART_SEED_MODE=clean in .env before the first start for a real store.${NC}"
+    fi
 else
     echo -e "${GREEN}✓ Existing database volume (${DB_VOLUME_NAME}) — store already installed, seed mode not used${NC}"
 fi
@@ -683,7 +693,20 @@ missing_containers() {
 # repair step below, and a half-recreated stack (see the podman-compose note)
 # exits 125 while most containers are healthy. The readiness wait that follows
 # fails loudly when the stack really is unusable.
-if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then
+#
+# `up` is bounded by a timeout. The podman-compose bug can also *hang* instead
+# of exiting: the orphan pass deletes a dependency, and `up` then waits forever
+# for `condition: service_healthy` on a container that no longer exists — the
+# repair step below was never reached. A build of the apache image is the slow
+# legitimate case, so the budget is generous (START_UP_TIMEOUT, default 30 min).
+UP_TIMEOUT="${START_UP_TIMEOUT:-1800}"
+if command -v timeout >/dev/null 2>&1; then
+    UP_TIMEOUT_CMD=(timeout "$UP_TIMEOUT")
+else
+    UP_TIMEOUT_CMD=()
+fi
+
+if ! "${UP_TIMEOUT_CMD[@]}" env DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then
     echo -e "${YELLOW}⚠ 'up' exited with an error — checking whether the stack is complete anyway${NC}"
 fi
 
@@ -710,7 +733,7 @@ if [ -n "$MISSING" ]; then
     echo -e "${YELLOW}  Known podman-compose 1.6 bug: a partial recreate + '--remove-orphans'${NC}"
     echo -e "${YELLOW}  deletes a dependency container and never recreates it. Repairing...${NC}"
 
-    if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --no-build; then
+    if ! "${UP_TIMEOUT_CMD[@]}" env DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --no-build; then
         echo -e "${YELLOW}  the repair run failed too — see its output above${NC}"
     fi
 

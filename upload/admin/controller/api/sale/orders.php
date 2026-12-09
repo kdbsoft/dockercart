@@ -396,6 +396,17 @@ class ControllerApiSaleOrders extends \Dockercart\Api\Controller {
 				'tracking_number' => ['at most 10 tracking numbers separated by "|"'],
 			]);
 		}
+
+		// A tracking number is printed in the order page, the packing slip and
+		// the shipment e-mail: allow only the characters carriers use. This also
+		// keeps the value out of CSV formula territory (`=`, `+`, `@`).
+		foreach ($numbers as $number) {
+			if (preg_match('#^[A-Za-z0-9._/\-]+$#', $number) !== 1) {
+				throw new HttpException(Error::VALIDATION_FAILED, [
+					'tracking_number' => ['allowed characters: A-Z a-z 0-9 . _ | / -'],
+				]);
+			}
+		}
 	}
 
 	/**

@@ -147,7 +147,7 @@ class ControllerWarehouseSupplierOrders extends Controller {
 		$out = fopen('php://output', 'w');
 		fputs($out, "\xEF\xBB\xBF"); // UTF-8 BOM
 
-		fputcsv($out, [
+		\Dockercart\Admin\Csv::write($out, [
 			$this->language->get('column_order'),
 			$this->language->get('column_supplier'),
 			$this->language->get('column_product'),
@@ -164,7 +164,7 @@ class ControllerWarehouseSupplierOrders extends Controller {
 		foreach ($rows as $row) {
 			$csv_status = (string)($row['supplier_status'] ?? '') !== '' ? (string)$row['supplier_status'] : 'pending';
 
-			fputcsv($out, [
+			\Dockercart\Admin\Csv::write($out, [
 				$row['order_id'],
 				$row['supplier_name'],
 				$row['name'],

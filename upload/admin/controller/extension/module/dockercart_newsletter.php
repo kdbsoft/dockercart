@@ -389,10 +389,10 @@ class ControllerExtensionModuleDockercartNewsletter extends Controller {
 
         $fp = fopen('php://temp', 'r+');
 
-        fputcsv($fp, array('email', 'type', 'source', 'customer_id', 'status', 'date_added'));
+        \Dockercart\Admin\Csv::write($fp, array('email', 'type', 'source', 'customer_id', 'status', 'date_added'));
 
         foreach ($rows as $row) {
-            fputcsv($fp, array(
+            \Dockercart\Admin\Csv::write($fp, array(
                 $row['email'],
                 $row['subscriber_type'],
                 $row['source'],

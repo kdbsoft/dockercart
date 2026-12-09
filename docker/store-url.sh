@@ -188,3 +188,25 @@ store_robots_fix_sitemap() {
 
 	return 0
 }
+
+# Whether a host is *not* reachable from the internet: localhost, the reserved
+# test/private name spaces and RFC1918 / loopback addresses. Used for the demo
+# seed warning — demo data includes customer accounts with a published password,
+# which is acceptable on a developer machine and not on a public domain.
+is_local_domain() {
+	local domain
+
+	domain="$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')"
+
+	case "$domain" in
+		''|localhost|127.*|0.0.0.0|::1|\[::1\]) return 0 ;;
+		*.local|*.localhost|*.test|*.internal|*.home.arpa) return 0 ;;
+		10.*|192.168.*) return 0 ;;
+	esac
+
+	if [[ "$domain" =~ ^172\.(1[6-9]|2[0-9]|3[01])\. ]]; then
+		return 0
+	fi
+
+	return 1
+}

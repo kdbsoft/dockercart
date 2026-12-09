@@ -130,6 +130,8 @@ return [
 			// files created by an earlier run are repaired too.
 			Assert::contains('chown 0:0 /var/log/nginx', $contents, $name . ' must take ownership of the log directory');
 			Assert::contains('chown 0:0 /var/log/nginx/*.log', $contents, $name . ' must also repair existing log files');
+			Assert::contains('chmod 640 /var/log/nginx/*.log', $contents, $name . ' must not leave logs world-readable');
+			Assert::contains('umask 027', $contents, $name . ' must create new log files (nginx -s reopen) with the same mode');
 			Assert::contains('exec /docker-entrypoint.sh nginx', $contents, $name . ' must still run the image entrypoint');
 			Assert::contains('- CHOWN', $contents, $name . ' needs CAP_CHOWN for that chown');
 		}
@@ -166,9 +168,20 @@ return [
 		Assert::contains('missing_containers()', $start, 'start.sh must detect containers missing after up');
 		Assert::contains('up -d --no-build', $start, 'the repair must be a plain up (image is already built)');
 		Assert::contains(
-			'if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then',
+			'if ! "${UP_TIMEOUT_CMD[@]}" env DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then',
 			$start,
 			'a failing up must not abort the script before the repair step'
+		);
+
+		// The bug can also hang: `up` waits for `condition: service_healthy` on a
+		// container the orphan pass just deleted, and never returns — the repair
+		// step would never run. `up` must be bounded by a timeout.
+		Assert::contains('UP_TIMEOUT="${START_UP_TIMEOUT:-1800}"', $start, 'up must be time-bounded');
+		Assert::contains('timeout "$UP_TIMEOUT"', $start, 'the timeout must be applied to the compose call');
+		Assert::contains(
+			'"${UP_TIMEOUT_CMD[@]}" env DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --no-build',
+			$start,
+			'the repair run must be bounded too'
 		);
 
 		// The repair only helps if it covers the containers users actually hit.
@@ -185,5 +198,37 @@ return [
 		Assert::contains('TRAEFIK DEFAULT CERT', $health, 'the served certificate must be inspected');
 		Assert::contains('nonexistent certificate resolver', $health, 'the Traefik log mismatch must be checked');
 		Assert::contains('traefik.le', $health, 'the TLS checks must be gated on the Traefik LE mode');
+	},
+
+	'nginx: real client IP behind the proxy (rate limits and API allowlist)' => static function (): void {
+		$template = repo_file('docker/nginx/templates/nginx.conf.template');
+
+		// Without real_ip every request appears to come from the Traefik container:
+		// limit_req collapses into one global bucket and the API key IP allowlist
+		// sees the proxy address, so both are bypassable by any client.
+		Assert::contains('real_ip_header X-Forwarded-For;', $template, 'nginx must read the client IP from X-Forwarded-For');
+		Assert::contains('real_ip_recursive on;', $template, 'a chained proxy list must resolve to the client');
+
+		foreach (array('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.1/32') as $cidr) {
+			Assert::contains('set_real_ip_from ' . $cidr . ';', $template, 'trusted proxy network ' . $cidr . ' is missing');
+		}
+	},
+
+	'nginx: admin session tokens never reach the access logs' => static function (): void {
+		$template = repo_file('docker/nginx/templates/nginx.conf.template');
+
+		// `user_token` in an admin URL is a live admin credential; the log directory
+		// is a host bind mount that operators, backups and log shipping read.
+		Assert::contains('map $uri $log_args_allowed', $template, 'the log query filter must key on the URI');
+		Assert::contains('"~*^/admin(/|$)" 0;', $template, '/admin must not log its query string');
+		Assert::contains('user_token=***', $template, 'a user_token that still reaches a query must be masked');
+		Assert::contains('map $http_referer $log_referer', $template, 'an admin Referer carries the token too');
+		Assert::contains('"$log_referer"', $template, 'the log format must use the redacted referer');
+		Assert::contains('"$log_args"', $template, 'the log format must use the filtered query string');
+
+		// Both server configs use the `main` format — that is why the maps live in
+		// the template and the token mask has to be part of it.
+		Assert::contains('main buffer=', repo_file('docker/nginx/conf.d/dockercart.conf'));
+		Assert::contains('main buffer=', repo_file('docker/nginx/ssl/dockercart.ssl.conf'));
 	},
 ];
