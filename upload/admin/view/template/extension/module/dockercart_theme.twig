@@ -849,13 +849,21 @@
 
             <div id="dc-theme-tab-custom-code" class="tab-pane">
 
+            {% if not can_custom_code %}
+            <div class="alert alert-warning"><i data-lucide="shield-alert" width="16" height="16"></i> {{ help_custom_code_superuser }}</div>
+            {% endif %}
+
             {# ─────────────────────── Section: Custom CSS ───────────────────── #}
             <div class="dcx-section">
               <h4><i data-lucide="file-code" width="16" height="16"></i> {{ entry_custom_css }}</h4>
               <div class="dcx-fields">
                 <div class="dcx-field">
                   <label class="dcx-label" for="input-custom-css">{{ entry_custom_css }}</label>
+                  {% if can_custom_code %}
                   <textarea name="dockercart_theme_custom_css" id="input-custom-css" class="form-control dc-theme-code-textarea">{{ dockercart_theme_custom_css }}</textarea>
+                  {% else %}
+                  <textarea id="input-custom-css" class="form-control dc-theme-code-textarea" readonly disabled>{{ dockercart_theme_custom_css }}</textarea>
+                  {% endif %}
                   <div class="help-block">{{ help_custom_css }}</div>
                 </div>
               </div>
@@ -867,7 +875,11 @@
               <div class="dcx-fields">
                 <div class="dcx-field">
                   <label class="dcx-label" for="input-custom-js">{{ entry_custom_js }}</label>
+                  {% if can_custom_code %}
                   <textarea name="dockercart_theme_custom_js" id="input-custom-js" class="form-control dc-theme-code-textarea">{{ dockercart_theme_custom_js }}</textarea>
+                  {% else %}
+                  <textarea id="input-custom-js" class="form-control dc-theme-code-textarea" readonly disabled>{{ dockercart_theme_custom_js }}</textarea>
+                  {% endif %}
                   <div class="help-block">{{ help_custom_js }}</div>
                 </div>
               </div>

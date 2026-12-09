@@ -87,6 +87,7 @@ $_['entry_custom_css'] = 'Свій CSS';
 $_['entry_custom_js'] = 'Свій JavaScript';
 $_['help_custom_css'] = 'Свій CSS-код, який буде вставлено в <head> кожної сторінки.';
 $_['help_custom_js'] = 'Свій JavaScript-код, який буде вставлено перед закриваючим тегом </body>.';
+$_['help_custom_code_superuser'] = 'Змінювати свій CSS/JavaScript може лише група Адміністратор: цей код виконується у браузері кожного відвідувача магазину.';
 $_['text_choose_icon'] = 'Оберіть іконку';
 $_['text_close'] = 'Закрити';
 $_['text_icon_picker_aria'] = 'Вибір іконки';
