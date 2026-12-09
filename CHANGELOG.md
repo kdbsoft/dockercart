@@ -1,3 +1,23 @@
+## [3.67.2](https://github.com/kdbsoft/dockercart/compare/v3.67.1...v3.67.2) (2026-12-09)
+
+### Bug Fixes
+
+* **admin:** make theme custom css/js a superuser capability ([b8a329c](https://github.com/kdbsoft/dockercart/commit/b8a329cae456fdc61be3184edc1088f29b1e6c9f))
+* **admin:** neutralise spreadsheet formulas in csv exports ([3e38eb3](https://github.com/kdbsoft/dockercart/commit/3e38eb322edb81ce537c61f29bec8c4f72990395))
+* **admin:** require modify permission for customer impersonation ([4f40a65](https://github.com/kdbsoft/dockercart/commit/4f40a655f3858cb5717a8a5a1f0e5c6943f6bf32))
+* **admin:** write customer passwords with argon2id ([1242031](https://github.com/kdbsoft/dockercart/commit/1242031e46573636bed7029ac723f932e18b708d))
+* **api:** escape free-text identifiers written through the rest api ([80ca176](https://github.com/kdbsoft/dockercart/commit/80ca176addfbd219cb22706443f7bb8130034715))
+* **cfp:** require post, csrf token and a rate limit for price requests ([cde87dc](https://github.com/kdbsoft/dockercart/commit/cde87dc9c05d208d1622a5c582504f173c3b64a5))
+* **checkout:** require a csrf token on every state-changing action ([93bc7b5](https://github.com/kdbsoft/dockercart/commit/93bc7b509f7730531407f08b202ac721aad2f0f4))
+* **deploy:** bound the compose up call so a hung start repairs itself ([b4144cf](https://github.com/kdbsoft/dockercart/commit/b4144cf85c7c56824574629cfb410b5cdafff027))
+* **deploy:** warn before seeding demo data on a public domain ([ea6e6c0](https://github.com/kdbsoft/dockercart/commit/ea6e6c0387758678595117dbe391b0cd92e5fe47))
+* **extension-store:** install a theme package by its own code ([fe6dfef](https://github.com/kdbsoft/dockercart/commit/fe6dfef526895f518b24633f4bf470ec38cc8a91))
+* **i18n:** translate the Builder label to Ukrainian and Russian ([566e650](https://github.com/kdbsoft/dockercart/commit/566e65001879919b125e7c2fa8698372681a9510))
+* **nginx:** resolve the real client ip and redact admin tokens ([611ca49](https://github.com/kdbsoft/dockercart/commit/611ca49e40763b8150e48a8ff343d53d241b5bb0))
+* **security:** decide cookie secure flags from the request scheme ([8043b59](https://github.com/kdbsoft/dockercart/commit/8043b590139d542d7576e78d0319673daa54b636))
+* **security:** issue a random guest cart token instead of the session id ([d3770ca](https://github.com/kdbsoft/dockercart/commit/d3770ca5a39fbcd793e8575c5c3c3baefab0d17b))
+* **security:** stop exposing logs and database dumps to other users ([78ed0af](https://github.com/kdbsoft/dockercart/commit/78ed0af69c2fd07e8adcc0d7939ba3e878c4d886))
+
 ## [3.67.1](https://github.com/kdbsoft/dockercart/compare/v3.67.0...v3.67.1) (2026-12-08)
 
 ### Bug Fixes
