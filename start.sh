@@ -228,6 +228,16 @@ SEED_MODE="${DOCKERCART_SEED_MODE:-demo}"
 
 if [ "$FIRST_INSTALL" = "1" ]; then
     echo -e "${YELLOW}Fresh install — schema will be seeded with DOCKERCART_SEED_MODE=${SEED_MODE}${NC}"
+
+    # The wizard already asked for confirmation when it prompted for the seed
+    # mode; this covers .env files that were copied/edited by hand or created
+    # non-interactively. Demo data ships customer accounts with the published
+    # password 'demo123' and one of them has the customer API enabled.
+    if [ "$SEED_MODE" = "demo" ] && ! is_local_domain "${DOCKERCART_DOMAIN:-}"; then
+        echo -e "${YELLOW}⚠ Demo data will be installed on the public domain '${DOCKERCART_DOMAIN}'.${NC}"
+        echo -e "${YELLOW}  Demo customers use the published password 'demo123'. Set${NC}"
+        echo -e "${YELLOW}  DOCKERCART_SEED_MODE=clean in .env before the first start for a real store.${NC}"
+    fi
 else
     echo -e "${GREEN}✓ Existing database volume (${DB_VOLUME_NAME}) — store already installed, seed mode not used${NC}"
 fi

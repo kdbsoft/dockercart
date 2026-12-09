@@ -28,6 +28,12 @@ NC='\033[0m'
 # shellcheck disable=SC1091
 . ./scripts/project-name.sh
 
+# Host helpers (store URL derivation + the local-domain test below). Only
+# defines functions, so sourcing it here costs nothing and keeps the demo seed
+# warning in step with start.sh/health-check.sh.
+# shellcheck disable=SC1091
+. ./docker/store-url.sh
+
 gen_password() {
     local len="${1:-24}"
     head -c 16 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$len"
@@ -317,6 +323,27 @@ configure_env() {
         done
         set_env_key "$ENV_FILE" DOCKERCART_SEED_MODE "$seed_mode"
         echo -e "${GREEN}✓ Seed mode: ${seed_mode}${NC}"
+
+        # Demo data is for evaluation only: it creates customer accounts with a
+        # published password (retail@demo.local / demo123) and leaves the
+        # customer API enabled for one of them. Warn always, and make a public
+        # domain an explicit confirmation instead of a silent default.
+        if [ "$seed_mode" = "demo" ]; then
+            echo -e "${YELLOW}⚠ Demo mode creates demo customers with the published password 'demo123'${NC}"
+            echo -e "${YELLOW}  (retail@demo.local, wholesale@demo.local, vip@demo.local). Use 'clean'${NC}"
+            echo -e "${YELLOW}  for a production store — demo data is never required for the stack.${NC}"
+
+            if ! is_local_domain "$domain"; then
+                local demo_confirm=""
+                ask_value demo_confirm "Domain '${domain}' is public. Type 'demo' to confirm demo data" "" || return $?
+
+                if [ "$demo_confirm" != "demo" ]; then
+                    seed_mode="clean"
+                    set_env_key "$ENV_FILE" DOCKERCART_SEED_MODE "$seed_mode"
+                    echo -e "${GREEN}✓ Seed mode: ${seed_mode} (demo not confirmed)${NC}"
+                fi
+            fi
+        fi
     fi
 
     # --- Defaults (no prompts) ----------------------------------------------
