@@ -16,10 +16,35 @@
 class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 	const REQUEST_ORDER_STATUS_ID = 135;
 
+	/** Rate limit: at most RATE_LIMIT submissions per RATE_WINDOW seconds. */
+	const RATE_LIMIT = 5;
+	const RATE_WINDOW = 600;
+	const RATE_SESSION_KEY = 'cfp_request_log';
+
 	public function request() {
 		$this->load->language('extension/module/dockercart_cfp_request');
 
 		$json = array();
+
+		// This endpoint creates a real order without a cart, so every state
+		// change must be an explicit POST carrying this session's CSRF token.
+		// A cross-site page cannot read the token (HttpOnly session + same-origin
+		// policy) and a GET (image/prefetch) can never create an order.
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_method');
+		} elseif (!$this->validateCsrf()) {
+			$json['error'] = $this->language->get('error_csrf');
+		} elseif ($this->isRateLimited()) {
+			$json['error'] = $this->language->get('error_rate_limit');
+		}
+
+		if (isset($json['error'])) {
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
+
 
 		$this->load->model('catalog/product');
 
@@ -94,6 +119,33 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * Session-scoped throttle for the order-creating endpoint.
+	 *
+	 * CSRF keeps other sites out; this bounds what a single browser session can
+	 * create (a scripted visitor with a valid token could otherwise fill the
+	 * order list). Deliberately cheap and local: no shared counter to operate.
+	 */
+	private function isRateLimited(): bool {
+		$now = time();
+		$log = isset($this->session->data[self::RATE_SESSION_KEY]) ? (array)$this->session->data[self::RATE_SESSION_KEY] : array();
+
+		$log = array_values(array_filter($log, static function ($timestamp) use ($now) {
+			return (int)$timestamp > $now - self::RATE_WINDOW;
+		}));
+
+		if (count($log) >= self::RATE_LIMIT) {
+			$this->session->data[self::RATE_SESSION_KEY] = $log;
+
+			return true;
+		}
+
+		$log[] = $now;
+		$this->session->data[self::RATE_SESSION_KEY] = $log;
+
+		return false;
 	}
 
 	/**

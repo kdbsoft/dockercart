@@ -18,6 +18,10 @@
     return (L[key] !== undefined && L[key] !== '') ? L[key] : fallback;
   }
 
+  function escapeAttr(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   /* ── "Write to us" channel menu ───────────────────────────── */
 
   function closeWriteMenus(exceptToggle) {
@@ -134,6 +138,7 @@
         '<ul class="space-y-1 text-sm text-gray-700" id="dc-cfp-items"></ul>' +
       '</div>' +
       '<form id="dc-cfp-form" novalidate>' +
+        '<input type="hidden" name="csrf_token" value="' + escapeAttr(window.dcCsrfToken || '') + '">' +
         '<input type="hidden" name="product_id" value="0">' +
         '<input type="hidden" name="variant_id" value="0">' +
         '<input type="hidden" name="bundle_id" value="0">' +
