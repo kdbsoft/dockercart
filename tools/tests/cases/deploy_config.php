@@ -168,9 +168,20 @@ return [
 		Assert::contains('missing_containers()', $start, 'start.sh must detect containers missing after up');
 		Assert::contains('up -d --no-build', $start, 'the repair must be a plain up (image is already built)');
 		Assert::contains(
-			'if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then',
+			'if ! "${UP_TIMEOUT_CMD[@]}" env DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then',
 			$start,
 			'a failing up must not abort the script before the repair step'
+		);
+
+		// The bug can also hang: `up` waits for `condition: service_healthy` on a
+		// container the orphan pass just deleted, and never returns — the repair
+		// step would never run. `up` must be bounded by a timeout.
+		Assert::contains('UP_TIMEOUT="${START_UP_TIMEOUT:-1800}"', $start, 'up must be time-bounded');
+		Assert::contains('timeout "$UP_TIMEOUT"', $start, 'the timeout must be applied to the compose call');
+		Assert::contains(
+			'"${UP_TIMEOUT_CMD[@]}" env DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --no-build',
+			$start,
+			'the repair run must be bounded too'
 		);
 
 		// The repair only helps if it covers the containers users actually hit.

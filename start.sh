@@ -683,7 +683,20 @@ missing_containers() {
 # repair step below, and a half-recreated stack (see the podman-compose note)
 # exits 125 while most containers are healthy. The readiness wait that follows
 # fails loudly when the stack really is unusable.
-if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then
+#
+# `up` is bounded by a timeout. The podman-compose bug can also *hang* instead
+# of exiting: the orphan pass deletes a dependency, and `up` then waits forever
+# for `condition: service_healthy` on a container that no longer exists — the
+# repair step below was never reached. A build of the apache image is the slow
+# legitimate case, so the budget is generous (START_UP_TIMEOUT, default 30 min).
+UP_TIMEOUT="${START_UP_TIMEOUT:-1800}"
+if command -v timeout >/dev/null 2>&1; then
+    UP_TIMEOUT_CMD=(timeout "$UP_TIMEOUT")
+else
+    UP_TIMEOUT_CMD=()
+fi
+
+if ! "${UP_TIMEOUT_CMD[@]}" env DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --build --remove-orphans; then
     echo -e "${YELLOW}⚠ 'up' exited with an error — checking whether the stack is complete anyway${NC}"
 fi
 
@@ -710,7 +723,7 @@ if [ -n "$MISSING" ]; then
     echo -e "${YELLOW}  Known podman-compose 1.6 bug: a partial recreate + '--remove-orphans'${NC}"
     echo -e "${YELLOW}  deletes a dependency container and never recreates it. Repairing...${NC}"
 
-    if ! DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --no-build; then
+    if ! "${UP_TIMEOUT_CMD[@]}" env DOCKERCART_SEED_MODE="${SEED_MODE}" docker compose "${COMPOSE_FILES[@]}" up -d --no-build; then
         echo -e "${YELLOW}  the repair run failed too — see its output above${NC}"
     fi
 
