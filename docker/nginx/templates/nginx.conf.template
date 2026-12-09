@@ -23,13 +23,37 @@ http {
     # before the antibot rule learned to drop them). The access log therefore
     # records the method + path verbatim and only the first 200 characters of
     # the query string — enough to debug real traffic, bounded for floods.
-    map $args $log_args {
+    #
+    # Admin URLs additionally carry the admin session token in the query
+    # string (`user_token=…`), which is a full admin credential while the
+    # session lives. Those URLs are logged without the query at all, and any
+    # `user_token=` that still reaches a query (a redirect, a proxy path) is
+    # masked — the log directory is a host bind mount read by operators,
+    # backup jobs and log shipping.
+    map $uri $log_args_allowed {
+        default 1;
+        "~*^/admin(/|$)" 0;
+    }
+
+    map "$log_args_allowed:$args" $log_args_raw {
         default "";
-        "~^(?<log_args_head>.{0,200})" $log_args_head;
+        "~^1:(?<log_args_head>.{0,200})" $log_args_head;
+    }
+
+    map $log_args_raw $log_args {
+        default $log_args_raw;
+        "~^(?<log_args_prefix>.*?)user_token=[^&]*(?<log_args_tail>.*)$" "${log_args_prefix}user_token=***${log_args_tail}";
+    }
+
+    # An admin→admin Referer also contains user_token. Keep the path, drop the
+    # query when it carries a token.
+    map $http_referer $log_referer {
+        default $http_referer;
+        "~^(?<log_ref_path>[^?]*)\?[^ ]*user_token=" "${log_ref_path}?[redacted]";
     }
 
     log_format main '$remote_addr - $remote_user [$time_local] "$request_method $uri" '
-                    '$status $body_bytes_sent "$http_referer" '
+                    '$status $body_bytes_sent "$log_referer" '
                     '"$http_user_agent" "$http_x_forwarded_for" '
                     '"$ab_cf_clearance" "$ab_block" "$log_args"';
 
@@ -79,6 +103,27 @@ http {
     limit_req_zone $binary_remote_addr zone=general:10m rate=30r/s;
     limit_req_zone $binary_remote_addr zone=admin:10m rate=30r/s;
     limit_req_zone $binary_remote_addr zone=api:10m rate=100r/s;
+
+    # ==========================================================
+    # Real client IP behind a reverse proxy
+    # ==========================================================
+    # Traefik (and Cloudflare in front of it) connects from a private docker
+    # network. Without this, every request looks like it comes from the proxy:
+    # `limit_req` turns into one global bucket for the whole internet and the
+    # admin API key IP allowlist / `X-Real-IP` see the proxy address, so both
+    # can be bypassed by any client.
+    #
+    # Only private and loopback ranges are trusted, so a client that reaches
+    # the published port directly cannot forge X-Forwarded-For. Extend the
+    # list (or replace it) when the proxy lives on a routable network — see
+    # docs/guide.md → Reverse proxy & real client IP.
+    set_real_ip_from 10.0.0.0/8;
+    set_real_ip_from 172.16.0.0/12;
+    set_real_ip_from 192.168.0.0/16;
+    set_real_ip_from 127.0.0.1/32;
+    set_real_ip_from ::1/128;
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
 
     # Preserve the original request scheme forwarded by Traefik so the app can
     # set Secure cookies behind the proxy; falls back to the scheme nginx saw.

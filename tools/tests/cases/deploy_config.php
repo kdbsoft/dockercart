@@ -188,4 +188,36 @@ return [
 		Assert::contains('nonexistent certificate resolver', $health, 'the Traefik log mismatch must be checked');
 		Assert::contains('traefik.le', $health, 'the TLS checks must be gated on the Traefik LE mode');
 	},
+
+	'nginx: real client IP behind the proxy (rate limits and API allowlist)' => static function (): void {
+		$template = repo_file('docker/nginx/templates/nginx.conf.template');
+
+		// Without real_ip every request appears to come from the Traefik container:
+		// limit_req collapses into one global bucket and the API key IP allowlist
+		// sees the proxy address, so both are bypassable by any client.
+		Assert::contains('real_ip_header X-Forwarded-For;', $template, 'nginx must read the client IP from X-Forwarded-For');
+		Assert::contains('real_ip_recursive on;', $template, 'a chained proxy list must resolve to the client');
+
+		foreach (array('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.1/32') as $cidr) {
+			Assert::contains('set_real_ip_from ' . $cidr . ';', $template, 'trusted proxy network ' . $cidr . ' is missing');
+		}
+	},
+
+	'nginx: admin session tokens never reach the access logs' => static function (): void {
+		$template = repo_file('docker/nginx/templates/nginx.conf.template');
+
+		// `user_token` in an admin URL is a live admin credential; the log directory
+		// is a host bind mount that operators, backups and log shipping read.
+		Assert::contains('map $uri $log_args_allowed', $template, 'the log query filter must key on the URI');
+		Assert::contains('"~*^/admin(/|$)" 0;', $template, '/admin must not log its query string');
+		Assert::contains('user_token=***', $template, 'a user_token that still reaches a query must be masked');
+		Assert::contains('map $http_referer $log_referer', $template, 'an admin Referer carries the token too');
+		Assert::contains('"$log_referer"', $template, 'the log format must use the redacted referer');
+		Assert::contains('"$log_args"', $template, 'the log format must use the filtered query string');
+
+		// Both server configs use the `main` format — that is why the maps live in
+		// the template and the token mask has to be part of it.
+		Assert::contains('main buffer=', repo_file('docker/nginx/conf.d/dockercart.conf'));
+		Assert::contains('main buffer=', repo_file('docker/nginx/ssl/dockercart.ssl.conf'));
+	},
 ];
