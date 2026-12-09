@@ -242,3 +242,5 @@ $_["text_order_unclear_response"] =
 $_["text_free"] = "Free";
 $_["text_ships_from"] = "Ships from:";
 $_["text_pickup_from"] = "Pickup:";
+$_["error_csrf"] = "Your session has expired. Please reload the checkout page and try again.";
+$_["error_method"] = "Invalid request method.";

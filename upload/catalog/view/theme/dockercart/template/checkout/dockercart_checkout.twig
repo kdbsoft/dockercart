@@ -996,7 +996,10 @@ const CONFIG = {
     abandoned: '{{ ajax_abandoned }}'
   },
   shippingRequired: {{ shipping_required ? 'true' : 'false' }},
-  debug: {{ debug ? 'true' : 'false' }}
+  debug: {{ debug ? 'true' : 'false' }},
+  // Session CSRF token: every non-GET request below is checked server-side
+  // (ControllerExtensionCheckoutDockercartCheckout::hasValidCsrf()).
+  csrfToken: {{ csrf_token|default('')|json_encode|raw }}
 };
 
 // Saved addresses (for logged-in customers)
@@ -1103,6 +1106,14 @@ const ajax = (url, options = {}) => {
     headers: { 'Content-Type': 'application/json' },
     ...options
   };
+
+  // State-changing endpoints reject a request without the session token
+  // (CSRF). Sending it as a header keeps the payload untouched.
+  const method = String(config.method || 'GET').toUpperCase();
+
+  if (method !== 'GET' && CONFIG.csrfToken) {
+    config.headers['X-CSRF-Token'] = CONFIG.csrfToken;
+  }
 
   if (config.data) {
     config.body = JSON.stringify(config.data);
