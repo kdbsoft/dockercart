@@ -134,12 +134,37 @@ final class Product {
 	}
 
 	/**
+	 * Character limits of the plain-text product columns (VARCHAR widths).
+	 */
+	private const TEXT_LIMITS = [
+		'model' => 64,
+		'sku' => 64,
+		'upc' => 12,
+		'ean' => 14,
+		'jan' => 13,
+		'isbn' => 17,
+		'mpn' => 64,
+	];
+
+	/**
 	 * Maps the API payload keys onto the model payload keys (only present keys).
 	 */
 	private function expand(array $data): array {
 		$payload = [];
 
-		foreach (['model', 'sku', 'upc', 'ean', 'jan', 'isbn', 'mpn', 'image', 'date_available'] as $key) {
+		// Free-text identifiers are escaped exactly like the panel form stores
+		// them (Request::clean() → htmlspecialchars): the panel prints them into
+		// HTML attributes without an escape pass (Twig autoescape is off), so an
+		// unescaped quote coming from the API is an attribute breakout. The
+		// escaped value is also what the length check must see, matching the
+		// form's "validate the posted (escaped) value" behaviour.
+		foreach (self::TEXT_LIMITS as $key => $limit) {
+			if (array_key_exists($key, $data)) {
+				$payload[$key] = \Dockercart\Api\Serializer::encodeTextWithin($key, $data[$key], $limit);
+			}
+		}
+
+		foreach (['image', 'date_available'] as $key) {
 			if (array_key_exists($key, $data)) {
 				$payload[$key] = (string)$data[$key];
 			}
@@ -325,13 +350,13 @@ final class Product {
 	public function toResponse(array $product, array $extra = []): array {
 		$response = [
 			'product_id'       => (int)$product['product_id'],
-			'model'            => (string)$product['model'],
-			'sku'              => (string)($product['sku'] ?? ''),
-			'upc'              => (string)($product['upc'] ?? ''),
-			'ean'              => (string)($product['ean'] ?? ''),
-			'jan'              => (string)($product['jan'] ?? ''),
-			'isbn'             => (string)($product['isbn'] ?? ''),
-			'mpn'              => (string)($product['mpn'] ?? ''),
+			'model'            => \Dockercart\Api\Serializer::decodeText((string)$product['model']),
+			'sku'              => \Dockercart\Api\Serializer::decodeText((string)($product['sku'] ?? '')),
+			'upc'              => \Dockercart\Api\Serializer::decodeText((string)($product['upc'] ?? '')),
+			'ean'              => \Dockercart\Api\Serializer::decodeText((string)($product['ean'] ?? '')),
+			'jan'              => \Dockercart\Api\Serializer::decodeText((string)($product['jan'] ?? '')),
+			'isbn'             => \Dockercart\Api\Serializer::decodeText((string)($product['isbn'] ?? '')),
+			'mpn'              => \Dockercart\Api\Serializer::decodeText((string)($product['mpn'] ?? '')),
 			'quantity'         => (float)($product['quantity'] ?? 0),
 			'minimum'          => (float)($product['minimum'] ?? 0),
 			'quantity_step'    => (float)($product['quantity_step'] ?? 0),
@@ -427,7 +452,7 @@ final class Product {
 			'jan'              => ['string', 'max:13', 'no_html'],
 			'isbn'             => ['string', 'max:17', 'no_html'],
 			'mpn'              => ['string', 'max:64', 'no_html'],
-			'image'            => ['string', 'max:255'],
+			'image'            => ['string', 'max:255', 'path'],
 			'quantity'         => ['float', 'min:0'],
 			'minimum'          => ['float', 'min:0'],
 			'quantity_step'    => ['float', 'min:0'],
@@ -538,6 +563,14 @@ final class Product {
 
 			if ($path === '') {
 				continue;
+			}
+
+			// Gallery entries reach the same HTML attributes as the main image:
+			// reject anything that is not a plain relative media path.
+			if (!(new Validator())->isSafePath($path)) {
+				throw new HttpException(Error::VALIDATION_FAILED, [
+					'images' => ['each image must be a relative media path (letters, digits, space, _ - . /)'],
+				]);
 			}
 
 			$output[] = [
