@@ -357,6 +357,15 @@ payload). Now:
   debugging stays possible while a combinatorial flood cannot bloat the file.
   All `access_log` directives are buffered (`buffer=64k flush=1m`): one write per
   64 KB or per minute instead of one per request.
+* **Admin session tokens are never logged.** `/admin` URLs carry `user_token`
+  (a full admin credential while the session lives), and an admin→admin
+  `Referer` carries it too. `nginx.conf.template` maps the query string to `""`
+  for `/admin` URIs (`$log_args_allowed`), masks any remaining
+  `user_token=***`, and logs the Referer without its query (`$log_referer`).
+  The nginx entrypoint keeps the directory `0750` and the files `0640`
+  (`umask 027` makes new files after `nginx -s reopen` the same), and app logs
+  under `storage/logs` are `0640` (the `Log` class re-applies the mode on open,
+  the entrypoint sets the directory to `0750`).
 * To empty a log without restarting nginx (one-off cleanup, e.g. right after
   deploying this): `docker exec dockercart_nginx sh -c ': >
   /var/log/nginx/dockercart_access.log'`. nginx opens its logs with `O_APPEND`,
@@ -433,6 +442,21 @@ it now follows `SESSION_ENGINE` like every other app.
   session files are never collected, and `oc_session.expire` is indexed
   (`idx_session_expire`, migration `20261128_session_expire_index.sql`) so the
   DB part stays cheap.
+- **The guest-cart recovery cookie is not the session id.** `Cart\Cart` keeps a
+  guest's cart when the session id rotates (login, browser restart) through the
+  `guest_cart` cookie, which carries a random 256-bit token — never `OCSESSID`.
+  `Dockercart\Security\GuestCart` stores only the SHA-256 of the token in
+  `oc_guest_cart` (`token_hash`, `session_id`, `date_modified`) and maps it to
+  the session that last owned the cart: one primary-key `SELECT` on requests
+  that carry the cookie, a write only when the session id changed. The cookie is
+  `HttpOnly` + `SameSite=Lax`, and `Secure` follows `Request::isSecure()` (the
+  actual request scheme: `HTTPS=on/1` or `X-Forwarded-Proto: https`, never
+  `config_ssl`/`DOCKERCART_SSL_ENABLED`). This closes the chain *storefront XSS →
+  read a cookie → replay it as `OCSESSID` → admin panel*, because the storefront
+  and the admin panel share the session name and storage. The legacy
+  `cart_session` cookie is read once, migrated and expired. Tokens are purged by
+  the `cart_gc` worker (30 days, `oc_guest_cart`); the APIs drop both cookies
+  before `Cart\Cart` is constructed.
 
 ---
 
@@ -811,6 +835,28 @@ make start ARGS="--traefik --ssl"  # HTTPS (self-signed)
 make start ARGS="--traefik --le"   # HTTPS (Let's Encrypt)
 ```
 
+#### Real client IP behind the proxy
+
+nginx trusts `X-Forwarded-For` only from private/loopback networks
+(`set_real_ip_from 10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
+`127.0.0.1/32`, `::1/128`, `real_ip_recursive on`; see
+`docker/nginx/templates/nginx.conf.template` → *Real client IP*). Traefik
+connects from a private docker network, so `$remote_addr` — and therefore
+everything the application sees as the client — becomes the real visitor.
+
+- Without it, every request looked like it came from the Traefik container:
+  the per-IP `limit_req` zones degraded to one global bucket and the admin API
+  key IP allowlist (and audit logs) saw the proxy address, so both could be
+  bypassed by any client.
+- A direct client on the published port keeps its own address and cannot forge
+  `X-Forwarded-For` (its address is not a trusted proxy).
+- If your proxy lives on a **routable** network (or you front the stack with a
+  CDN that connects from a public range), add that CIDR to the list — or replace
+  it — and reload nginx (`docker compose exec nginx nginx -s reload`). Do not add
+  `0.0.0.0/0`.
+- Some containers (image resizing, the scheduler) talk to Apache directly and
+  are unaffected; the API key allowlist always sees what nginx forwards.
+
 In `--le` mode Traefik runs the ACME client itself: the nginx router is tagged
 `tls.certresolver=<TRAEFIK_CERTRESOLVER>` (default `letsencrypt`, see
 `docker-compose.traefik.le.yml`).
@@ -853,6 +899,21 @@ The FTP server (vsftpd) provides chrooted access to `./upload/image` for externa
 ```bash
 make ftp
 ```
+
+**Security notes (behaviour is unchanged on purpose).** The FTP profile is a
+compatibility feature for shops whose image workflow depends on it, so the
+defaults stay as they are and the risk is documented instead:
+
+| Property | Current default | Risk / mitigation |
+|---|---|---|
+| Transport | plain FTP (`FTP_PORT=21`), `FTP_TLS` off | Credentials and files cross the network in clear text. Use it only on a trusted network/VPN, or publish it through a firewall allowlist (never on a public IP without `FTP_TLS`). |
+| Write root | `./upload/image` inside the webroot | Uploaded files are reachable at `/image/...`. Both front ends refuse to execute PHP there (`docker/apache.conf` `<Directory /var/www/html/image>` + `php_admin_flag engine off`, nginx `location ~ ^/image/.*\.(php|phtml|phar)$ { deny all; }`), and `tools/tests/cases/image_php_guard.php` fails the build if that regresses. Still treat the directory as untrusted input: images are served from the store origin. |
+| Permissions | `FTP_LOCAL_UMASK=000`, `FTP_FILE_OPEN_MODE=0777` | Files written by the FTP user are group/world-writable so the panel can edit them as `www-data`. This is why nobody else should be able to log in to the host: any local user could modify a served image/HTML fragment. |
+| Password | generated by the setup wizard into `.env` (`FTP_PASS`) | Rotate it with `make ftp` after removing the container; do not reuse the admin/DB password. |
+
+The FTP container is optional (`profiles: ftp`), so it does not run unless
+`make ftp` is used. On a production store the safer pattern is SFTP/rsync over
+SSH to the host, or the panel's own file manager (which is permission-checked).
 
 ---
 
@@ -1026,6 +1087,11 @@ make backup   # Dumps database to a timestamped .sql file; keeps the newest
 make restore  # Restores from a dump file
 ```
 
+The dump is written with `umask 077` and re-chmodded to `0600`: it contains every
+customer record, order and password hash, so it must not be world-readable. Store
+backups outside the webroot; only `backups/` on the host is used by
+`make restore` (`ls -t backups/*.sql | head -1`).
+
 ### S3 Backup (optional)
 
 Off by default. Provides one-shot `tar.gz` backup of the database, uploaded images, downloads, and modifications to S3 or S3-compatible storage.
@@ -1163,6 +1229,56 @@ See [`SECURITY.md`](../SECURITY.md) for the full policy.
   `0640`, the entrypoint strips world access from older ones — flat *and*
   sharded, hence no `-maxdepth` in that `find`)
 - Image execution is disabled in Apache — do not remove this restriction
+- `upload/image` must contain media only: `tools/tests/cases/image_php_guard.php`
+  fails when a `*.php`/`*.phtml`/`*.phar` appears there or when either front end
+  stops denying execution below `/image/`
+- `make backup` writes the dump `0600` (`umask 077`); a dump contains every
+  customer record, order and password hash
+
+### Request integrity (CSRF, cookies, escaping)
+
+- **Every state-changing storefront request carries a CSRF token.**
+  `common/header` publishes the session token as `window.dcCsrfToken`; the
+  one-page checkout template adds `X-CSRF-Token` to every non-GET `ajax()` call
+  and `checkout/dockercart_checkout` validates it (`hasValidCsrf()`, body key
+  `csrf_token` or the header) in `customer`, `shipping_address`,
+  `payment_address`, `shipping_method`, `payment_method` (set branch), `coupon`,
+  `voucher`, `reward`, `updateCart`, `abandoned` and `confirm`. `confirm` is
+  **POST-only** — a GET never creates an order. The Call-for-Price modal
+  (`extension/module/dockercart_cfp_request/request`, which creates a real
+  order) is POST-only, CSRF-checked and session-throttled (5 / 10 min).
+- **Custom CSS/JS is a superuser capability.**
+  `extension/module/dockercart_theme` lets only `Cart\User::isSuperuser()`
+  (`user_group_id = 1`) write `dockercart_theme_custom_css`/`_js`; every other
+  role sees the fields read-only and a save copies the stored values back
+  (`editSetting()` replaces all rows of the code). The code runs in every
+  storefront visitor's browser, which is exactly how an injected script would
+  read an admin session.
+- **Impersonation requires `modify customer/customer`.** `customer/customer/login`
+  no longer relies on the list's `access` permission: a read-only role
+  (e.g. accountant) gets the permission page, and both the allowed and the
+  denied attempt are written to `storage/logs/error.log`. The row icon is hidden
+  when `can_login` is false.
+- **Customer passwords are Argon2id everywhere.** The admin customer model now
+  writes `password_hash(..., PASSWORD_ARGON2ID)` with `salt = ''`, like the
+  storefront; legacy salted-SHA1 hashes still verify and are upgraded on login.
+- **JSON requests are escaped like form posts.** The REST APIs bypass
+  `Request::clean()`, so free-text fields are escaped on write and decoded on
+  read (`Dockercart\Api\Serializer`). Product identifiers (`model`, `sku`, `upc`,
+  `ean`, `jan`, `isbn`, `mpn`) are escaped with their column budget;
+  `no_html` rejects `<`/`>` and control characters; `image` must be a relative
+  media path (`path` rule, no scheme, no `..`); `tracking_number` is limited to
+  `[A-Za-z0-9._|/-]`.
+- **CSV exports are formula-injection safe.** Every export goes through
+  `Dockercart\Admin\Csv` (`cell()/line()/write()`), which prefixes a cell that
+  starts with `=`, `+`, `-`, `@`, TAB or CR with an apostrophe.
+- **Demo seed data is for evaluation only.** `DOCKERCART_SEED_MODE=demo` (the
+  default) installs demo customers with the published password `demo123` and
+  leaves the customer API enabled for one of them. The wizard warns and asks for
+  an explicit confirmation when the domain is not local (``*.local``,
+  `*.test`, `localhost`, private/loopback IPs); `start.sh` warns again on a
+  fresh install. Set `DOCKERCART_SEED_MODE=clean` for a real store —
+  `docker/mysql/clean_demo.sql` removes all customers and orders.
 
 ### Admin Roles & Permissions
 
@@ -1932,6 +2048,13 @@ Conventions:
   saving the panel form), `PATCH` merges into the current document
 - order status changes always follow the configured order flow: `override` is
   rejected (`422`) and a refused transition answers `409 invalid_transition`
+- free-text fields are escaped on write and decoded on read (the API bypasses
+  `Request::clean()`): product `model`/`sku`/`upc`/`ean`/`jan`/`isbn`/`mpn` use
+  `Serializer::encodeTextWithin()`, descriptions and comments the same, and the
+  response is plain text again. `no_html` additionally rejects control
+  characters; `image` (main and gallery) must be a relative media path (letters,
+  digits, space, `_ - . /`, no scheme, no `..`); `tracking_number` accepts only
+  `[A-Za-z0-9._|/-]`
 - pagination: `?page=1&limit=20` (max 100) + per-resource filters;
   `?language=ru-ua` switches the language used for joined descriptions
 
@@ -2037,7 +2160,8 @@ per-customer scope id** (`oc_customer.api_cart_scope`, generated on first use fr
   **gift voucher** and **reward points**, which is exactly where the storefront
   total extensions read them from;
 - the id is a real session id, so it is random and never derived from the
-  customer id; `cart_session` cookies are ignored and never sent back.
+  customer id; guest-cart cookies (`guest_cart`, and the legacy `cart_session`)
+  are dropped before `Cart\Cart` is constructed and never sent back.
 
 `startup/store_api` only does this for `/v1/cart*` and `/v1/checkout*` — the
 read-only endpoints stay sessionless.

@@ -384,6 +384,37 @@ Same pattern for `session_gc`.
   (`Delivery::limits()`) live in the library, not in the worker — that is what makes them
   testable. Keep the worker as a thin send/journal loop.
 
+## Security invariants (do not regress)
+
+- **The `guest_cart` cookie is not a session id.** `Cart\Cart` recovers a guest
+  cart after session rotation through `Dockercart\Security\GuestCart`: the cookie
+  holds a random 256-bit token, the token hash (SHA-256) maps to the session in
+  `oc_guest_cart`, and only `cart_gc` (30 days) deletes rows. Never write
+  `OCSESSID` into a cookie again — the storefront and the admin panel share the
+  session name/storage, so that cookie is an admin credential. APIs drop both
+  `guest_cart` and the legacy `cart_session` before `Cart\Cart` is built.
+- **`Secure` follows the request, not the config.** Use
+  `Request::isSecure()` (`HTTPS=on/1` or `X-Forwarded-Proto: https`) for every
+  cookie; never `config_ssl` / `DOCKERCART_SSL_ENABLED` (those describe the
+  public URL, and the request may still be plain HTTP).
+- **Every state-changing storefront endpoint validates CSRF.** Checkout (one-page)
+  and the Call-for-Price order endpoint read the token from the JSON body
+  (`csrf_token`) or `X-CSRF-Token`; `confirm` is POST-only. The storefront
+  publishes `window.dcCsrfToken` from `common/header`.
+- **Custom CSS/JS in the theme is superuser-only** (`Cart\User::isSuperuser()`),
+  and a non-superuser save must copy the stored values back —
+  `editSetting('dockercart_theme', …)` replaces every row of the code.
+- **CSV exports go through `Dockercart\Admin\Csv`** (`cell()/line()/write()`);
+  formula-leading values are apostrophe-prefixed. Never call `fputcsv()` with
+  raw user data.
+- **Admin API JSON is escaped like a form post** for every field the panel
+  renders unescaped (`Serializer::encodeTextWithin()` on write,
+  `decodeText()` on read). `image` is a `path` rule, `tracking_number` an
+  allowlist, `no_html` also rejects control characters.
+- **Admin nginx logs never contain `user_token`** (`/admin` queries are dropped,
+  the rest is masked; the Referer loses its query). Logs are `0640`, backup
+  dumps `0600`.
+
 ## Admin permissions & roles
 
 - `oc_user_group.permission` holds two route lists: `access` (page opens) and `modify`
