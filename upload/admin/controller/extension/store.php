@@ -467,12 +467,6 @@ class ControllerExtensionStore extends Controller {
 				throw new DockercartStoreInstallException($this->language->get('error_download_failed'));
 			}
 
-			$code = 'dockercart_' . preg_replace('/^dockercart_/', '', $sku);
-
-			if (!preg_match('/^[a-zA-Z0-9_]+$/', $code)) {
-				throw new DockercartStoreInstallException('Invalid extension code');
-			}
-
 			$token = token(10);
 			$tmp_file = DIR_UPLOAD . $token . '.tmp';
 
@@ -480,11 +474,20 @@ class ControllerExtensionStore extends Controller {
 
 			// Validate the actual package against the store item before a single
 			// file is written or a single row is inserted: the manifest code must
-			// match the SKU-derived code, the declared type must be installable
-			// and the package must ship the controller behind extension/{type}/{code}.
+			// belong to this SKU, the declared type must be installable and the
+			// package must ship the controller behind extension/{type}/{code}.
 			$manifest = $this->readPackageManifest($tmp_file);
 
 			$type = $this->resolvePackageType($manifest['type']);
+
+			// The add-on convention is `dockercart_<sku>`, a theme's code is its
+			// directory and controller name (`boston` → theme/boston/), so the
+			// manifest decides between the two forms — expectedCodes().
+			$code = DockercartExtensionStore::resolvePackageCode($sku, $manifest['code']);
+
+			if ($code === '') {
+				throw new DockercartStoreInstallException('Invalid extension code');
+			}
 
 			$this->assertPackageMatches($manifest, $code, $type, $tmp_file, true, $catalog_min_version);
 
@@ -1014,7 +1017,11 @@ class ControllerExtensionStore extends Controller {
 			return;
 		}
 
-		$code = 'dockercart_' . preg_replace('/^dockercart_/', '', $sku);
+		// Prefer the code the install wrote — a theme's code is its directory
+		// name, so `dockercart_<sku>` would point the key at a row update() and
+		// uninstall() never read.
+		$meta = $this->loadStore()->getInstalledMeta($sku);
+		$code = $meta['code'] ?? ('dockercart_' . preg_replace('/^dockercart_/', '', $sku));
 
 		// Check if this key is already used by another module
 		$licensing = new DockercartLicensing($this->registry);

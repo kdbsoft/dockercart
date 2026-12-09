@@ -133,6 +133,31 @@ extension, so a broken package in the middle of the queue cannot abort the rest
 (the outcome is listed per add-on in the progress modal). Reload the page when
 the run finishes — the queue is rendered with the page.
 
+#### Package code: add-ons are prefixed, a theme's code is its directory
+
+A downloaded package is attributed to the store item before a single file is
+written: the manifest's `<code>` must belong to the SKU, and two forms are
+accepted (`DockercartExtensionStore::expectedCodes()`):
+
+| Package | `<code>` | Controller |
+|---|---|---|
+| add-on (module, payment, shipping, …) | `dockercart_<sku>` — `dockercart_faq` | `controller/extension/module/dockercart_faq.php` |
+| theme | `<sku>` — `boston`, because the code **is** the template directory name | `controller/extension/theme/boston.php` |
+
+`resolvePackageCode()` returns the manifest's code when it matches either form
+and the canonical `dockercart_<sku>` otherwise, so a package that belongs to a
+different store item still fails `assertPackageMatches()` with *“declares
+extension code … but the store item expects …”*. From then on the resolved code
+is the only one used: `oc_extension`, the permission grant, the install/update
+hook, the `oc_dockercart_extension_meta` row (`update()` and `uninstall()` read
+it back from there) and the license row (`activateLicense()` prefers the
+installed code, `getMergedOffers()` looks the local license up by it).
+
+A theme consequently keeps its directory name everywhere: `php
+module-packager.php boston 1.1` writes `<code>boston</code>` (the packager
+refuses a theme package without `catalog/view/theme/boston/`) and
+`release/boston.yml` uses `sku: boston`.
+
 #### Minimum DockerCart version (`min_docker_cart_version`)
 
 An add-on declares the platform it needs in **two** places, and both are

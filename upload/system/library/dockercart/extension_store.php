@@ -121,6 +121,50 @@ class DockercartExtensionStore {
 		return '';
 	}
 
+	/**
+	 * Extension codes a store item may ship, in both conventions the packages
+	 * use. An add-on carries the `dockercart_` prefix (`dockercart_faq`); a
+	 * theme's code is its template directory and controller name, so it equals
+	 * the SKU (`boston` → catalog/view/theme/boston/ +
+	 * controller/extension/theme/boston.php).
+	 *
+	 * @return array<int, string>
+	 */
+	public static function expectedCodes(string $sku): array {
+		$bare = (string)preg_replace('/^dockercart_/i', '', trim($sku));
+
+		$codes = array();
+
+		if ($bare === '') {
+			return $codes;
+		}
+
+		foreach (array('dockercart_' . $bare, $bare) as $candidate) {
+			if ($candidate !== '' && preg_match('/^[a-zA-Z0-9_]+$/', $candidate)) {
+				$codes[] = $candidate;
+			}
+		}
+
+		return array_values(array_unique($codes));
+	}
+
+	/**
+	 * Resolves the extension code a downloaded package must declare: the manifest
+	 * decides between the two accepted forms (`<code>dockercart_faq</code>` for
+	 * an add-on, `<code>boston</code>` for a theme). Anything else is a foreign
+	 * package — the canonical code is returned so the caller's mismatch check
+	 * names what the store item expected.
+	 */
+	public static function resolvePackageCode(string $sku, string $manifest_code): string {
+		$codes = self::expectedCodes($sku);
+
+		if (in_array($manifest_code, $codes, true)) {
+			return $manifest_code;
+		}
+
+		return $codes[0] ?? '';
+	}
+
 	public function resolveLanguage(): string {
 		$session = $this->registry->get('session');
 		$config = $this->registry->get('config');
@@ -723,9 +767,13 @@ class DockercartExtensionStore {
 				$offer['license_status'] = $licensed_map[$sku]['licenseStatus'] ?? null;
 			}
 
-			// Fallback: check local license by derived module_code
+			$meta = $this->getInstalledMeta($sku);
+
+			// Fallback: check the local license by the code the install wrote —
+			// a theme's code is its directory name, not `dockercart_<sku>`.
 			if (!$offer['is_licensed']) {
-				$module_code = 'dockercart_' . preg_replace('/^dockercart_/i', '', $sku);
+				$module_code = $meta['code'] ?? ('dockercart_' . preg_replace('/^dockercart_/i', '', $sku));
+
 				if (isset($local_licenses[$module_code])) {
 					$lic = $local_licenses[$module_code];
 					$offer['is_licensed'] = true;
@@ -734,7 +782,6 @@ class DockercartExtensionStore {
 				}
 			}
 
-			$meta = $this->getInstalledMeta($sku);
 			if ($meta) {
 				$offer['installed_version'] = $meta['installed_version'];
 			}
