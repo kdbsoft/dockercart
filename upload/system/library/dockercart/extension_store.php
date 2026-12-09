@@ -139,8 +139,9 @@ class DockercartExtensionStore {
 			return $codes;
 		}
 
+		// Both candidates are non-empty here: an empty `$bare` returned above.
 		foreach (array('dockercart_' . $bare, $bare) as $candidate) {
-			if ($candidate !== '' && preg_match('/^[a-zA-Z0-9_]+$/', $candidate)) {
+			if (preg_match('/^[a-zA-Z0-9_]+$/', $candidate)) {
 				$codes[] = $candidate;
 			}
 		}
