@@ -9,7 +9,7 @@ class ControllerStartupSession extends Controller {
 
 		$this->session->start($session_id);
 
-		$secure = (!empty($this->request->server['HTTPS']) && ($this->request->server['HTTPS'] == 'on' || $this->request->server['HTTPS'] == '1')) || (isset($this->request->server['HTTP_X_FORWARDED_PROTO']) && $this->request->server['HTTP_X_FORWARDED_PROTO'] == 'https');
+		$secure = $this->request->isSecure();
 
 		setcookie($this->config->get('session_name'), $this->session->getId(), [
 			'expires'  => ini_get('session.cookie_lifetime') ? time() + ini_get('session.cookie_lifetime') : 0,
