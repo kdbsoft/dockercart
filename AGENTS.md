@@ -30,23 +30,49 @@ deps only exist after a local `composer install`.
 
 ## Verifying changes (mirror CI — `.github/workflows/Lint.yml`)
 
-CI runs four parallel jobs on push to `main` and on PRs (`.github/workflows/Lint.yml`):
-`syntax`, `tests`, `phpstan`, and `cs-fixer`. Run these locally before pushing:
+CI runs seven jobs on push to `main` and on PRs (`.github/workflows/Lint.yml`):
+`syntax`, `tests`, `phpstan` (**level 1**), `phpstan-strict` (**level 4**), `cs-fixer`,
+`migration-smoke`, `deploy-config`.
 
 ```bash
-# 1. PHP syntax (skips generated config.php files)
+make lint            # every job above, in sequence, one summary at the end
+```
+
+`make lint` runs the gates as `lint-syntax`, `lint-tests`, `phpstan`, `phpstan-strict`,
+`cs-fixer`, `lint-shell`, `lint-migrations`, `lint-compose`, `lint-hygiene` — it does not
+fail fast, so one run lists every problem. Each target is also usable on its own, and
+`lint-tests` is just `make test` with the per-case output collapsed to its summary line.
+The individual commands, if you need them without make:
+
+```bash
+# 1. PHP syntax (skips generated config.php files)         → CI "syntax"
 find upload -type f -name "*.php" ! -path 'upload/config.php' ! -path 'upload/admin/config.php' ! -path 'upload/api/config.php' -print0 \
   | xargs -0 -P4 php -l -n
 
-# 2. Test suite (no DB, no network, no composer — plain PHP)
+# 2. Test suite (no DB, no network, no composer — plain PHP) → CI "tests"
 make test            # or: php tools/tests/run.php [case-filter]
 
-# 3. PHPStan (level 1, scans ./upload/ only — see phpstan.neon)
+# 3. PHPStan level 1, scans ./upload/ (phpstan.neon)        → CI "phpstan"
 ./storage/vendor/bin/phpstan analyze -a ./storage/vendor/autoload.php --no-progress --memory-limit=512M
 
-# 4. PHP-CS-Fixer (dry-run)
+# 4. PHPStan level 4, ./upload/system/library/dockercart/  → CI "phpstan-strict"
+./storage/vendor/bin/phpstan analyze -a ./storage/vendor/autoload.php -c phpstan.dockercart.neon --no-progress --memory-limit=512M
+
+# 5. PHP-CS-Fixer (dry-run)                                 → CI "cs-fixer"
 ./storage/vendor/bin/php-cs-fixer fix --dry-run --diff
 ```
+
+**Two PHPStan gates, not one.** `phpstan.neon` (level 1) is the legacy *upload-wide* gate;
+`phpstan.dockercart.neon` (level 4) covers only the namespaced `upload/system/library/dockercart/`
+libs and is the one that knows about PHPDoc types — `notIdentical.alwaysTrue` and the other
+strict-comparison findings fire there and are invisible at level 1. Findings that existed when
+the strict gate was added are frozen in `phpstan.dockercart-baseline.neon`; anything new fails
+the build, so run the strict command (or `make lint`) after touching those libraries.
+
+**`make lint` is deliberately stricter than CI on style:** the `cs-fixer` job reports through
+`cs2pr --graceful-warnings`, so a fixable file only annotates the PR — `make cs-fixer` exits
+non-zero and `make lint` fails. Fix the style locally instead of relying on the warning.
+
 
 `tools/tests/` is a dependency-free harness: `run.php` loads every
 `tools/tests/cases/*.php` file (each returns `name => callable`) and exits non-zero on
