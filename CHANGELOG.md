@@ -1,3 +1,14 @@
+## [3.69.0](https://github.com/kdbsoft/dockercart/compare/v3.68.1...v3.69.0) (2026-12-11)
+
+### Features
+
+* **catalog:** show the store e-mail on the contact page ([6b4d8b6](https://github.com/kdbsoft/dockercart/commit/6b4d8b607dc630bbbc6f3a553b27312426a9fea4))
+* **settings:** add wishlist, compare, brands and returns toggles ([6bbda78](https://github.com/kdbsoft/dockercart/commit/6bbda78643fdf9a8fce9cb78037b68e619d4d8d0))
+
+### Bug Fixes
+
+* **admin:** render untranslated language pane blocks once ([da28f51](https://github.com/kdbsoft/dockercart/commit/da28f51d380c398a682b54b588ccf34101dda667))
+
 ## [3.68.1](https://github.com/kdbsoft/dockercart/compare/v3.68.0...v3.68.1) (2026-12-11)
 
 ### Bug Fixes
