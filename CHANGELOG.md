@@ -1,3 +1,9 @@
+## [3.69.1](https://github.com/kdbsoft/dockercart/compare/v3.69.0...v3.69.1) (2026-12-11)
+
+### Bug Fixes
+
+* **landing:** resolve validation errors through the loaded language ([edd79b5](https://github.com/kdbsoft/dockercart/commit/edd79b5b328ecba047b775547c58b456289ceeb4))
+
 ## [3.69.0](https://github.com/kdbsoft/dockercart/compare/v3.68.1...v3.69.0) (2026-12-11)
 
 ### Features
