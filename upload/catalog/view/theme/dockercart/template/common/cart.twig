@@ -289,6 +289,7 @@ function dcShowToast(message) {
 }
 
 /* ── Wishlist API ───────────────────────────────────────── */
+{% if wishlist_status|default(1) %}
 window.wishlist = window.wishlist || {
   add: function(productId, variantId) {
     var body = 'product_id=' + encodeURIComponent(productId);
@@ -330,6 +331,7 @@ window.wishlist = window.wishlist || {
       });
   }
 };
+{% endif %}
 
 /* Expose OpenCart-compatible cart API (keeps existing integration) */
 window.cart = window.cart || {

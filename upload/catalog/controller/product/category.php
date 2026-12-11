@@ -277,13 +277,18 @@ class ControllerProductCategory extends Controller {
 			$data['brand_total'] = $this->getCategoryBrandCount($category_id);
 
 			// Build wishlist IDs set once before the product loop
+			// Wishlist store toggle (Settings -> Store -> Option, on by default):
+			// skip the wishlist read entirely when it is switched off.
+			$wishlist_status = $this->config->get('config_wishlist_status');
+			$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+
 			$wishlist_ids = array();
-			if ($this->customer->isLogged()) {
+			if (!empty($data['wishlist_status']) && $this->customer->isLogged()) {
 				$this->load->model('account/wishlist');
 				foreach ($this->model_account_wishlist->getWishlist() as $w) {
 					$wishlist_ids[] = (int)$w['product_id'];
 				}
-			} elseif (isset($this->session->data['wishlist'])) {
+			} elseif (!empty($data['wishlist_status']) && isset($this->session->data['wishlist'])) {
 				$wishlist_ids = array_map('intval', $this->session->data['wishlist']);
 			}
 
@@ -904,13 +909,18 @@ class ControllerProductCategory extends Controller {
 
 		$product_total = $this->model_catalog_product->getTotalProducts($filter_data);
 
+		// Wishlist store toggle (Settings -> Store -> Option, on by default):
+		// skip the wishlist read entirely when it is switched off.
+		$wishlist_status = $this->config->get('config_wishlist_status');
+		$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+
 		$wishlist_ids = array();
-		if ($this->customer->isLogged()) {
+		if (!empty($data['wishlist_status']) && $this->customer->isLogged()) {
 			$this->load->model('account/wishlist');
 			foreach ($this->model_account_wishlist->getWishlist() as $w) {
 				$wishlist_ids[] = (int)$w['product_id'];
 			}
-		} elseif (isset($this->session->data['wishlist'])) {
+		} elseif (!empty($data['wishlist_status']) && isset($this->session->data['wishlist'])) {
 			$wishlist_ids = array_map('intval', $this->session->data['wishlist']);
 		}
 

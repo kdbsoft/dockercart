@@ -146,10 +146,10 @@
       <span class="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">{{ text_sale|default('SALE') }}</span>
       {% endif %}
     {% endif %}
-    <div class="absolute top-2 right-2">
+    <div class="absolute top-2 right-2" data-card-actions>{% if wishlist_status|default(1) %}
       <button class="wishlist-btn w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center hover:bg-rose-50 transition {% if product.in_wishlist %}bg-rose-50{% endif %}" onclick="dcAddToWishlist('{{ product.product_id }}', this); event.stopPropagation();" aria-label="Add to wishlist">
         <i data-lucide="heart" class="w-3.5 h-3.5 {% if product.in_wishlist %}text-rose-500 fill-rose-400{% else %}text-gray-400{% endif %}"></i>
-      </button>
+      </button>{% endif %}
     </div>
   </div>
   <div class="flex-1 p-4 sm:p-5 flex flex-col min-w-0">
@@ -299,10 +299,10 @@
       <span class="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">{{ text_sale|default('SALE') }}</span>
       {% endif %}
     {% endif %}
-    <div class="absolute top-2 right-2">
+    <div class="absolute top-2 right-2" data-card-actions>{% if wishlist_status|default(1) %}
       <button class="wishlist-btn w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center hover:bg-rose-50 transition {% if product.in_wishlist %}bg-rose-50{% endif %}" onclick="dcAddToWishlist('{{ product.product_id }}', this); event.stopPropagation();" aria-label="Add to wishlist">
         <i data-lucide="heart" class="w-3.5 h-3.5 {% if product.in_wishlist %}text-rose-500 fill-rose-400{% else %}text-gray-400{% endif %}"></i>
-      </button>
+      </button>{% endif %}
     </div>
     <button class="quick-view-btn absolute bottom-0 left-0 right-0 py-2.5 bg-gray-900/85 {{ btn_quick_hover|default('hover:bg-blue-600') }} text-white text-[11px] font-bold uppercase tracking-widest backdrop-blur-sm transition-colors duration-200" onclick="openQuickView && openQuickView({{ product.product_id }}); event.stopPropagation();" aria-label="{{ text_quick_view }}">
       {{ text_quick_view }}

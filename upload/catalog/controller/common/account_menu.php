@@ -25,6 +25,16 @@ class ControllerCommonAccountMenu extends Controller {
 
 		$data['api_enabled'] = $api_enabled;
 
+		// Wishlist store toggle (Settings -> Store -> Option, on by default):
+		// menu items carry a `status` flag the template filters on.
+		$wishlist_status = $this->config->get('config_wishlist_status');
+		$wishlist_enabled = $wishlist_status === null || (int)$wishlist_status > 0;
+
+		// Account returns page toggle (Settings -> Store -> Option, on by
+		// default) — same `status` filtering as the wishlist entry above.
+		$return_status = $this->config->get('config_account_return_status');
+		$return_enabled = $return_status === null || (int)$return_status > 0;
+
 		$data['menu_items'] = array(
 			array(
 				'heading' => $this->language->get('text_my_account'),
@@ -48,6 +58,7 @@ class ControllerCommonAccountMenu extends Controller {
 						'text' => $this->language->get('text_wishlist'),
 						'href' => $this->url->link('account/wishlist', '', true),
 						'icon' => 'heart',
+						'status' => $wishlist_enabled ? 1 : 0,
 					),
 					'account/viewed' => array(
 						'text' => $this->language->get('text_viewed'),
@@ -91,6 +102,7 @@ class ControllerCommonAccountMenu extends Controller {
 						'text' => $this->language->get('text_return'),
 						'href' => $this->url->link('account/return', '', true),
 						'icon' => 'rotate-ccw',
+						'status' => $return_enabled ? 1 : 0,
 					),
 					'account/transaction' => array(
 						'text' => $this->language->get('text_transaction'),

@@ -62,10 +62,17 @@ class ControllerProductProduct extends Controller {
 		$this->load->model('catalog/manufacturer');
 
 		if (isset($this->request->get['manufacturer_id'])) {
-			$data['breadcrumbs'][] = array(
-				'text' => $this->language->get('text_brand'),
-				'href' => $this->url->link('product/manufacturer')
-			);
+			// The list crumb links to the A-Z page `config_manufacturer_status`
+			// may have hidden (default on, missing key = on); the brand crumb
+			// below it still describes the product's brand page.
+			$manufacturer_status = $this->config->get('config_manufacturer_status');
+
+			if ($manufacturer_status === null || (int)$manufacturer_status > 0) {
+				$data['breadcrumbs'][] = array(
+					'text' => $this->language->get('text_brand'),
+					'href' => $this->url->link('product/manufacturer')
+				);
+			}
 
 			$url = '';
 
@@ -179,13 +186,18 @@ class ControllerProductProduct extends Controller {
 		}
 
 		if ($product_info) {
+			// Wishlist store toggle (Settings -> Store -> Option, on by default):
+			// skip the wishlist read entirely when it is switched off.
+			$wishlist_status = $this->config->get('config_wishlist_status');
+			$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+
 			$wishlist_ids = array();
-			if ($this->customer->isLogged()) {
+			if (!empty($data['wishlist_status']) && $this->customer->isLogged()) {
 				$this->load->model('account/wishlist');
 				foreach ($this->model_account_wishlist->getWishlist() as $w) {
 					$wishlist_ids[] = (int)$w['variant_id'] > 0 ? (int)$w['product_id'] . ':' . (int)$w['variant_id'] : (string)(int)$w['product_id'];
 				}
-			} elseif (isset($this->session->data['wishlist'])) {
+			} elseif (!empty($data['wishlist_status']) && isset($this->session->data['wishlist'])) {
 				$wishlist_ids = array_map('strval', $this->session->data['wishlist']);
 			}
 
@@ -349,7 +361,13 @@ class ControllerProductProduct extends Controller {
 
 			$data['in_wishlist'] = in_array($wishlist_key, $wishlist_ids) ? 1 : 0;
 
-			$compare_keys = isset($this->session->data['compare']) ? array_map('strval', $this->session->data['compare']) : array();
+			// Compare store toggle (Settings -> Store -> Option, on by default):
+			// the button is hidden in the template and the endpoint is blocked.
+			$compare_status = $this->config->get('config_compare_status');
+
+			$data['compare_status'] = $compare_status === null ? 1 : (int)$compare_status;
+
+			$compare_keys = ($data['compare_status'] && isset($this->session->data['compare'])) ? array_map('strval', $this->session->data['compare']) : array();
 			$data['in_compare'] = in_array($wishlist_key, $compare_keys) ? 1 : 0;
 
 			// Build schema category from main_category_id or first assigned category
@@ -2847,11 +2865,18 @@ class ControllerProductProduct extends Controller {
 	 * @return array<string, mixed>
 	 */
 	private function getCompareBlock($product_id, $product_modified = '', $product_image = '', $own_call_for_price = false, $variant_id = 0, $variant_name = '', $variant_values = array(), $option_names = array()) {
+		// Classic-compare store toggle (Settings -> Store -> Option, on by
+		// default): the block itself stays on its module switch, but the
+		// "Compare all" link to the classic page is hidden when it is off.
+		$compare_status = $this->config->get('config_compare_status');
+		$compare_enabled = $compare_status === null || (int)$compare_status > 0;
+
 		$empty = array(
 			'compare_block'    => false,
 			'compare_own_call_for_price' => (bool)$own_call_for_price,
 			'compare_all_url'  => $this->url->link('product/compare/replace'),
 			'compare_page_url' => $this->url->link('product/compare'),
+			'compare_status'   => $compare_enabled ? 1 : 0,
 			'compare_products' => array(),
 			'compare_rows'     => array(),
 			'compare_visible'  => 0,
@@ -3086,6 +3111,7 @@ class ControllerProductProduct extends Controller {
 			// exactly what the comparison page shows.
 			'compare_all_url'  => $this->url->link('product/compare/replace'),
 			'compare_page_url' => $this->url->link('product/compare'),
+			'compare_status'   => $compare_enabled ? 1 : 0,
 			'compare_own_thumb' => $own_thumb,
 			'compare_own_variant_id'   => (int)$variant_id,
 			'compare_own_variant_name' => (string)$variant_name,

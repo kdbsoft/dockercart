@@ -824,6 +824,40 @@ class ControllerSettingStore extends Controller {
 			$data['config_review_guest'] = $this->config->get('config_review_guest');
 		}
 
+		// Wishlist/compare are on by default: a store that predates the
+		// 20261216 migration has no row yet, and the form must not show "off".
+		if (isset($this->request->post['config_wishlist_status'])) {
+			$data['config_wishlist_status'] = $this->request->post['config_wishlist_status'];
+		} elseif (isset($store_info['config_wishlist_status'])) {
+			$data['config_wishlist_status'] = $store_info['config_wishlist_status'];
+		} else {
+			$wishlist_status = $this->config->get('config_wishlist_status');
+
+			$data['config_wishlist_status'] = $wishlist_status === null ? 1 : $wishlist_status;
+		}
+
+		if (isset($this->request->post['config_compare_status'])) {
+			$data['config_compare_status'] = $this->request->post['config_compare_status'];
+		} elseif (isset($store_info['config_compare_status'])) {
+			$data['config_compare_status'] = $store_info['config_compare_status'];
+		} else {
+			$compare_status = $this->config->get('config_compare_status');
+
+			$data['config_compare_status'] = $compare_status === null ? 1 : $compare_status;
+		}
+
+		// The brands list page is on by default for the same reason: a store
+		// that predates the 20261217 migration has no row yet.
+		if (isset($this->request->post['config_manufacturer_status'])) {
+			$data['config_manufacturer_status'] = $this->request->post['config_manufacturer_status'];
+		} elseif (isset($store_info['config_manufacturer_status'])) {
+			$data['config_manufacturer_status'] = $store_info['config_manufacturer_status'];
+		} else {
+			$manufacturer_status = $this->config->get('config_manufacturer_status');
+
+			$data['config_manufacturer_status'] = $manufacturer_status === null ? 1 : $manufacturer_status;
+		}
+
 		if (isset($this->request->post['config_voucher_min'])) {
 			$data['config_voucher_min'] = $this->request->post['config_voucher_min'];
 		} elseif (isset($store_info['config_voucher_min'])) {
@@ -1142,6 +1176,17 @@ class ControllerSettingStore extends Controller {
 			$data['config_return_status_id'] = $store_info['config_return_status_id'];
 		} else {
 			$data['config_return_status_id'] = $this->config->get('config_return_status_id');
+		}
+
+		// Account returns page toggle — on by default, so a store that
+		// predates the 20261218 migration keeps the page until it is switched off.
+		if (isset($this->request->post['config_account_return_status'])) {
+			$data['config_account_return_status'] = (int)$this->request->post['config_account_return_status'];
+		} elseif (isset($store_info['config_account_return_status'])) {
+			$data['config_account_return_status'] = (int)$store_info['config_account_return_status'];
+		} else {
+			$account_return_status = $this->config->get('config_account_return_status');
+			$data['config_account_return_status'] = $account_return_status === null ? 1 : (int)$account_return_status;
 		}
 
 		$this->load->model('localisation/return_status');

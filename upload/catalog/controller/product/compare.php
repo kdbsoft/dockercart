@@ -26,7 +26,27 @@ class ControllerProductCompare extends Controller {
 		return $variant_id > 0 ? (int)$product_id . ':' . $variant_id : (string)(int)$product_id;
 	}
 
+	/**
+	 * The classic-compare store toggle (`config_compare_status`, default
+	 * on). A missing key means the store predates the 20261216 migration —
+	 * the feature stays on until the operator switches it off in Settings →
+	 * Store → Option. This gates only the classic session comparison; the
+	 * "compare with similar" product-page block has its own module switch
+	 * (`module_dockercart_compare_status`) and is untouched.
+	 */
+	private function compareEnabled() {
+		$status = $this->config->get('config_compare_status');
+
+		return $status === null || (int)$status > 0;
+	}
+
 	public function index() {
+		if (!$this->compareEnabled()) {
+			$this->response->redirect($this->url->link('common/home'));
+
+			return;
+		}
+
 		$this->load->language('product/compare');
 		// The call-for-price control in the table reuses the product page strings
 		// and the shared presentation data (phone, channels, button labels).
@@ -462,6 +482,15 @@ class ControllerProductCompare extends Controller {
 
 		$json = array();
 
+		if (!$this->compareEnabled()) {
+			$json['error'] = $this->language->get('error_disabled');
+
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
+
 		if (!$this->validateCsrf()) {
 			$json['error'] = $this->language->get('error_csrf');
 
@@ -534,6 +563,15 @@ class ControllerProductCompare extends Controller {
 		$this->load->language('product/compare');
 
 		$json = array('success' => false);
+
+		if (!$this->compareEnabled()) {
+			$json['error'] = $this->language->get('error_disabled');
+
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+
+			return;
+		}
 
 		if (!$this->validateCsrf()) {
 			$json['error'] = $this->language->get('error_csrf');
@@ -613,6 +651,15 @@ class ControllerProductCompare extends Controller {
 		$this->load->helper('plural');
 
 		$json = array();
+
+		if (!$this->compareEnabled()) {
+			$json['error'] = $this->language->get('error_disabled');
+
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
 
 		if (!$this->validateCsrf()) {
 			$json['error'] = $this->language->get('error_csrf');

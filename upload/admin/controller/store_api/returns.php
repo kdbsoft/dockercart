@@ -11,6 +11,12 @@
  * panel completes it, so the API never negotiates `amount`, `return_status_id`
  * or the contact details (they are snapshotted from the order).
  *
+ * The account returns page toggle (`config_account_return_status`, Settings
+ * -> Store -> Option, on by default) closes this controller as well: when
+ * the operator disables the returns page, every action here answers 404,
+ * exactly like the catalog page. The panel (sale/return, admin API) is a
+ * staff tool and is not affected.
+ *
  * @package    DockerCart
  * @subpackage StoreApi
  */
@@ -22,7 +28,21 @@ use Dockercart\Api\HttpException;
 use Dockercart\Api\Serializer;
 
 class ControllerStoreApiReturns extends \Dockercart\Api\Controller {
+	/**
+	 * A missing key means the store predates the 20261218 migration — the
+	 * endpoints stay available until the operator switches the page off.
+	 */
+	private function assertReturnsEnabled(): void {
+		$status = $this->config->get('config_account_return_status');
+
+		if ($status !== null && (int)$status <= 0) {
+			throw new HttpException(Error::NOT_FOUND);
+		}
+	}
+
 	public function index() {
+		$this->assertReturnsEnabled();
+
 		$this->load->model('sale/return');
 
 		$pagination = $this->pagination();
@@ -66,6 +86,8 @@ class ControllerStoreApiReturns extends \Dockercart\Api\Controller {
 	}
 
 	public function get() {
+		$this->assertReturnsEnabled();
+
 		$this->respondResource($this->returnResponse($this->param('return_id')));
 	}
 
@@ -78,6 +100,8 @@ class ControllerStoreApiReturns extends \Dockercart\Api\Controller {
 	 * store's default return status.
 	 */
 	public function add() {
+		$this->assertReturnsEnabled();
+
 		$this->load->model('sale/return');
 		$this->load->model('sale/order');
 

@@ -527,17 +527,21 @@
             {% endif %}
 
             <div class="flex items-center gap-3 w-full sm:w-auto sm:flex-shrink-0">
+              {% if wishlist_status|default(1) %}
               <button type="button" id="dc-wishlist-btn" data-product-id="{{ product_id }}" data-variant-id="0" data-in-wishlist="{{ in_wishlist|default(0) }}" title="{{ button_wishlist }}"
                 class="flex-1 sm:flex-none rounded-xl border {% if in_wishlist|default(0) %}border-rose-300 bg-rose-50{% else %}border-gray-200 hover:border-rose-300 hover:bg-rose-50{% endif %} flex items-center justify-center gap-2 transition flex-shrink-0 px-3 py-2.5">
                 <i data-lucide="heart" class="w-5 h-5 pointer-events-none {% if in_wishlist|default(0) %}text-rose-500 fill-rose-400{% else %}text-gray-500{% endif %}"></i>
                 <span class="inline sm:hidden text-sm font-semibold text-gray-600">{{ button_wishlist }}</span>
               </button>
+              {% endif %}
 
+              {% if compare_status|default(1) %}
               <button type="button" id="dc-compare-btn" data-product-id="{{ product_id }}" data-variant-id="0" data-in-compare="{{ in_compare|default(0) }}" title="{{ button_compare }}"
                 class="flex-1 sm:flex-none rounded-xl border {% if in_compare|default(0) %}border-blue-300 bg-blue-50{% else %}border-gray-200 hover:border-blue-200 hover:bg-blue-50{% endif %} flex items-center justify-center gap-2 transition flex-shrink-0 px-3 py-2.5">
                 <i data-lucide="chart-no-axes-column" class="w-5 h-5 {% if in_compare|default(0) %}text-blue-500 fill-blue-400{% else %}text-gray-500{% endif %}"></i>
                 <span class="inline sm:hidden text-sm font-semibold text-gray-600">{{ button_compare }}</span>
               </button>
+              {% endif %}
             </div>
           </div>
 
@@ -1799,6 +1803,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll(selector).forEach(function(node) { node.remove(); });
   }
 
+  {% if compare_status|default(1) %}
   window.compare = {
     _request: function(action, product_id, variant_id) {
       var body = 'product_id=' + encodeURIComponent(product_id) + '&csrf_token=' + encodeURIComponent(window.dcCsrfToken || '');
@@ -1883,6 +1888,7 @@ document.addEventListener('DOMContentLoaded', function() {
       });
     }
   };
+  {% endif %}
 
   /**
    * Keep the comparison block in step with the selected configurable variant.

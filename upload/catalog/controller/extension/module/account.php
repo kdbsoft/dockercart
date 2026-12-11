@@ -13,6 +13,16 @@ class ControllerExtensionModuleAccount extends Controller {
 		$data['password'] = $this->url->link('account/password', '', true);
 		$data['address'] = $this->url->link('account/address', '', true);
 		$data['wishlist'] = $this->url->link('account/wishlist');
+
+		// Wishlist store toggle (Settings -> Store -> Option, on by default).
+		$wishlist_status = $this->config->get('config_wishlist_status');
+
+		$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+
+		// Account returns page toggle (Settings -> Store -> Option, on by default).
+		$account_return_status = $this->config->get('config_account_return_status');
+
+		$data['account_return_status'] = $account_return_status === null ? 1 : (int)$account_return_status;
 		$data['order'] = $this->url->link('account/order', '', true);
 		$data['account_download_status'] = (int)$this->config->get('config_account_download_status');
 		$data['download'] = $data['account_download_status'] ? $this->url->link('account/download', '', true) : '';

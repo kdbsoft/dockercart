@@ -2,7 +2,29 @@
 class ControllerAccountReturn extends Controller {
 	private $error = array();
 
+	/**
+	 * The account returns page toggle (`config_account_return_status`,
+	 * Settings -> Store -> Option, on by default). A missing key means the
+	 * store predates the 20261218 migration — the page stays available until
+	 * the operator switches it off. Stored returns are never touched either
+	 * way: the panel keeps processing them, the customer just cannot reach
+	 * the page. Every action checks it first, so a direct URL (or a forged
+	 * POST to the form) is blocked, not only the menu links.
+	 */
+	private function returnEnabled() {
+		$status = $this->config->get('config_account_return_status');
+
+		return $status === null || (int)$status > 0;
+	}
+
 	public function index() {
+		if (!$this->returnEnabled()) {
+			if ($this->customer->isLogged()) {
+				$this->response->redirect($this->url->link('account/account', '', true));
+			} else {
+				$this->response->redirect($this->url->link('common/home'));
+			}
+		}
 		if (!$this->customer->isLogged()) {
 			$this->session->data['redirect'] = $this->url->link('account/return', '', true);
 
@@ -88,6 +110,14 @@ class ControllerAccountReturn extends Controller {
 	}
 
 	public function info() {
+		if (!$this->returnEnabled()) {
+			if ($this->customer->isLogged()) {
+				$this->response->redirect($this->url->link('account/account', '', true));
+			} else {
+				$this->response->redirect($this->url->link('common/home'));
+			}
+		}
+
 		$this->load->language('account/return');
 
 		if (isset($this->request->get['return_id'])) {
@@ -227,6 +257,14 @@ class ControllerAccountReturn extends Controller {
 	}
 
 	public function add() {
+		if (!$this->returnEnabled()) {
+			if ($this->customer->isLogged()) {
+				$this->response->redirect($this->url->link('account/account', '', true));
+			} else {
+				$this->response->redirect($this->url->link('common/home'));
+			}
+		}
+
 		$this->load->language('account/return');
 
 		$this->load->model('account/return');
@@ -565,6 +603,14 @@ class ControllerAccountReturn extends Controller {
 	}
 
 	public function success() {
+		if (!$this->returnEnabled()) {
+			if ($this->customer->isLogged()) {
+				$this->response->redirect($this->url->link('account/account', '', true));
+			} else {
+				$this->response->redirect($this->url->link('common/home'));
+			}
+		}
+
 		$this->load->language('account/return');
 
 		$this->document->setTitle($this->language->get('heading_title'));

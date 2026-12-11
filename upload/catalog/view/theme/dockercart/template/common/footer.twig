@@ -98,7 +98,7 @@
             {% endfor %}
           {% else %}
             <li><a href="{{ categories_link }}" class="hover:text-white transition">{{ text_catalog }}</a></li>
-            <li><a href="{{ manufacturer }}" class="hover:text-white transition">{{ text_manufacturer }}</a></li>
+            {% if manufacturer_status|default(1) %}<li><a href="{{ manufacturer }}" class="hover:text-white transition">{{ text_manufacturer }}</a></li>{% endif %}
           {% endif %}
         </ul>
       </div>
@@ -113,9 +113,9 @@
 
         <ul id="accordion-service" class="space-y-2.5 text-sm hidden lg:block">
           <li><a href="{{ contact }}" class="hover:text-white transition">{{ text_contact }}</a></li>
-          <li><a href="{{ manufacturer }}" class="hover:text-white transition">{{ text_manufacturer }}</a></li>
+          {% if manufacturer_status|default(1) %}<li><a href="{{ manufacturer }}" class="hover:text-white transition">{{ text_manufacturer }}</a></li>{% endif %}
           <li><a href="{{ categories_link }}" class="hover:text-white transition">{{ text_catalog }}</a></li>
-          <li><a href="{{ return }}" class="hover:text-white transition">{{ text_return }}</a></li>
+          {% if account_return_status|default(1) %}<li><a href="{{ return }}" class="hover:text-white transition">{{ text_return }}</a></li>{% endif %}
           <li><a href="{{ sitemap }}" class="hover:text-white transition">{{ text_sitemap }}</a></li>
         </ul>
       </div>
@@ -131,8 +131,8 @@
         <ul id="accordion-account" class="space-y-2.5 text-sm hidden lg:block">
           <li><a href="{{ account }}" class="hover:text-white transition">{{ text_login }}</a></li>
           <li><a href="{{ order }}" class="hover:text-white transition">{{ text_order }}</a></li>
-          <li><a href="{{ wishlist }}" class="hover:text-white transition">{{ text_wishlist }}</a></li>
-          <li><a href="{{ compare }}" class="hover:text-white transition">{{ text_compare|default('Compare') }}</a></li>
+          {% if wishlist_status|default(1) %}<li><a href="{{ wishlist }}" class="hover:text-white transition">{{ text_wishlist }}</a></li>{% endif %}
+          {% if compare_status|default(1) %}<li><a href="{{ compare }}" class="hover:text-white transition">{{ text_compare|default('Compare') }}</a></li>{% endif %}
           <li><a href="{{ newsletter }}" class="hover:text-white transition">{{ text_newsletter }}</a></li>
           <li><a href="{{ viewed }}" class="hover:text-white transition">{{ text_viewed }}</a></li>
         </ul>

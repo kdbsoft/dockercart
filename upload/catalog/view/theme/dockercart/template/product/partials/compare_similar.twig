@@ -57,9 +57,11 @@
          replace() understands the same `product_id:variant_id` keys as add(). #}
       {% set compare_own_key = (compare_own_variant_id is defined and compare_own_variant_id > 0) ? (product_id ~ ':' ~ compare_own_variant_id) : product_id %}
       {% set compare_all_ids = [compare_own_key]|merge(compare_products|map(p => p.product_id)) %}
+      {% if compare_status|default(1) %}
       <button type="button" id="dc-compare-all" data-compare-ids="{{ compare_all_ids|join(',') }}" data-compare-all-url="{{ compare_all_url }}" data-compare-page-url="{{ compare_page_url }}" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700 transition hover:border-blue-300 hover:text-blue-600">
         <i data-lucide="git-compare" width="13" height="13"></i> {{ text_compare_all }}
       </button>
+      {% endif %}
     </div>
   </div>
 

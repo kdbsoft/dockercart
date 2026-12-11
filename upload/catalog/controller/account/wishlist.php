@@ -15,6 +15,18 @@ class ControllerAccountWishList extends Controller {
 		return $variant_id > 0 ? (int)$product_id . ':' . $variant_id : (string)(int)$product_id;
 	}
 
+	/**
+	 * The wishlist store toggle (`config_wishlist_status`, default on).
+	 * A missing key means the store predates the 20261216 migration — the
+	 * feature stays on until the operator switches it off in Settings →
+	 * Store → Option. Stored wishlists are never touched either way.
+	 */
+	private function wishlistEnabled() {
+		$status = $this->config->get('config_wishlist_status');
+
+		return $status === null || (int)$status > 0;
+	}
+
 	private function getWishlistRows() {
 		$rows = array();
 
@@ -73,6 +85,12 @@ class ControllerAccountWishList extends Controller {
 	}
 
 	public function index() {
+		if (!$this->wishlistEnabled()) {
+			$this->response->redirect($this->url->link('common/home'));
+
+			return;
+		}
+
 		$this->load->language('account/wishlist');
 		$this->load->language('product/product');
 
@@ -344,6 +362,15 @@ class ControllerAccountWishList extends Controller {
 
 		$json = array();
 
+		if (!$this->wishlistEnabled()) {
+			$json['error'] = $this->language->get('error_disabled');
+
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
+
 		if (!$this->validateCsrf()) {
 			$json['error'] = $this->language->get('error_csrf');
 
@@ -403,6 +430,15 @@ class ControllerAccountWishList extends Controller {
 		$this->load->language('account/wishlist');
 
 		$json = array();
+
+		if (!$this->wishlistEnabled()) {
+			$json['error'] = $this->language->get('error_disabled');
+
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode($json));
+
+			return;
+		}
 
 		if (!$this->validateCsrf()) {
 			$json['error'] = $this->language->get('error_csrf');

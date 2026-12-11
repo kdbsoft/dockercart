@@ -31,7 +31,13 @@ class ControllerAccountAccount extends Controller {
 		}
 
 		$data['recent_orders'] = $recent_orders;
-		$data['total_wishlist'] = $this->model_account_wishlist->getTotalWishlist();
+
+		// Wishlist store toggle (Settings -> Store -> Option, on by default):
+		// the dashboard tile is gated on it and the count is not queried.
+		$wishlist_status = $this->config->get('config_wishlist_status');
+
+		$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+		$data['total_wishlist'] = $data['wishlist_status'] ? (int)$this->model_account_wishlist->getTotalWishlist() : 0;
 
 		$this->load->model('account/customer');
 		$data['total_reward'] = (int)$this->model_account_customer->getRewardTotal($this->customer->getId());

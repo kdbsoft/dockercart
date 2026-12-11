@@ -3718,6 +3718,14 @@ preview tokens, page slugs or whole-page composition are involved.
 | Blog post | Extensions → Modules → DockerCart Blog → Posts → edit → Description panel |
 | Storefront | product description tab / category or brand block above the listing / inside the blog article |
 
+**Brands list page toggle.** `config_manufacturer_status` (Settings → Store →
+Option → *Brands*, default on, seeded by the `20261217` migration) hides only
+the A–Z brands list (`product/manufacturer`): the route redirects to the home
+page and the footer/breadcrumb links to it disappear — the switch for
+single-brand shops. The single-brand page (`product/manufacturer/info`), the
+product-page brand block, brand search suggestions and the sitemap entries
+are unaffected.
+
 ### Mode and fallback
 
 Each entity has `use_advanced_description` (`0` = classic, `1` = sections).

@@ -2,6 +2,18 @@
 class ControllerAccountOrder extends Controller {
 	private $order_localizer = null;
 
+	/**
+	 * The account returns page toggle (`config_account_return_status`,
+	 * Settings -> Store -> Option, on by default). When off, the order pages
+	 * show no return badges and no per-product return link, and the
+	 * return-status lookups are skipped entirely.
+	 */
+	private function accountReturnEnabled() {
+		$status = $this->config->get('config_account_return_status');
+
+		return $status === null || (int)$status > 0;
+	}
+
 	private function orderLocalizer() {
 		if ($this->order_localizer === null) {
 			$this->order_localizer = new OrderLocalizer($this->registry);
@@ -133,7 +145,7 @@ class ControllerAccountOrder extends Controller {
 		$products_count = $order_ids ? $this->model_account_order->getTotalOrderProductsByOrderIds($order_ids) : array();
 		$vouchers_count = $order_ids ? $this->model_account_order->getTotalOrderVouchersByOrderIds($order_ids) : array();
 		$images_map = $order_ids ? $this->model_account_order->getOrderProductsImagesByOrderIds($order_ids) : array();
-		$returns_map = $order_ids ? $this->model_account_order->getReturnStatusByOrderIds($order_ids) : array();
+		$returns_map = ($order_ids && $this->accountReturnEnabled()) ? $this->model_account_order->getReturnStatusByOrderIds($order_ids) : array();
 		$shipping_sums_map = $order_ids ? $this->model_account_order->getShippingSumsByOrderIds($order_ids) : array();
 		$this->load->model('tool/image');
 
@@ -182,6 +194,7 @@ class ControllerAccountOrder extends Controller {
 		}
 
 		$data['flow_enabled'] = $flow['enabled'];
+		$data['account_return_status'] = $this->accountReturnEnabled() ? 1 : 0;
 
 		$pagination = new Pagination();
 		$pagination->total = $order_total;
@@ -308,9 +321,17 @@ class ControllerAccountOrder extends Controller {
 			$data['date_added'] = date($this->language->get('date_format_short'), strtotime($order_info['date_added']));
 			$data['tracking_number'] = $order_info['tracking_number'];
 
-			$return_query = $this->db->query("SELECT COUNT(*) AS total, (SELECT rs.name FROM `" . DB_PREFIX . "return` r2 LEFT JOIN `" . DB_PREFIX . "return_status` rs ON (rs.return_status_id = r2.return_status_id AND rs.language_id = '" . (int)$this->config->get('config_language_id') . "') WHERE r2.order_id = '" . (int)$order_info['order_id'] . "' ORDER BY r2.return_id DESC LIMIT 1) AS status FROM `" . DB_PREFIX . "return` WHERE order_id = '" . (int)$order_info['order_id'] . "'");
-			$data['return_count'] = (int)$return_query->row['total'];
-			$data['return_status'] = $return_query->num_rows ? (string)$return_query->row['status'] : '';
+			$return_enabled = $this->accountReturnEnabled();
+			$data['account_return_status'] = $return_enabled ? 1 : 0;
+
+			if ($return_enabled) {
+				$return_query = $this->db->query("SELECT COUNT(*) AS total, (SELECT rs.name FROM `" . DB_PREFIX . "return` r2 LEFT JOIN `" . DB_PREFIX . "return_status` rs ON (rs.return_status_id = r2.return_status_id AND rs.language_id = '" . (int)$this->config->get('config_language_id') . "') WHERE r2.order_id = '" . (int)$order_info['order_id'] . "' ORDER BY r2.return_id DESC LIMIT 1) AS status FROM `" . DB_PREFIX . "return` WHERE order_id = '" . (int)$order_info['order_id'] . "'");
+				$data['return_count'] = (int)$return_query->row['total'];
+				$data['return_status'] = $return_query->num_rows ? (string)$return_query->row['status'] : '';
+			} else {
+				$data['return_count'] = 0;
+				$data['return_status'] = '';
+			}
 
 			if ($order_info['payment_address_format']) {
 				$format = $order_info['payment_address_format'];
@@ -505,7 +526,7 @@ class ControllerAccountOrder extends Controller {
 					'href'     => $product_href,
 					'reorder'  => $reorder,
 					'order_product_id' => (int)$product['order_product_id'],
-					'return'   => $this->url->link('account/return/add', 'order_id=' . $order_info['order_id'] . '&product_id=' . $product['product_id'], true)
+					'return'   => $return_enabled ? $this->url->link('account/return/add', 'order_id=' . $order_info['order_id'] . '&product_id=' . $product['product_id'], true) : ''
 				);
 			}
 

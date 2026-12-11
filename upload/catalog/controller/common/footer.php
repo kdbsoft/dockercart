@@ -60,7 +60,12 @@ class ControllerCommonFooter extends Controller {
 		}
 
 		$data['contact'] = $this->url->link('information/contact');
-		$data['return'] = $this->url->link('account/return/add', '', true);
+
+		// Account returns page toggle (Settings -> Store -> Option, on by
+		// default) — an empty link plus the template flag hide the footer entry.
+		$account_return_status = $this->config->get('config_account_return_status');
+		$data['account_return_status'] = $account_return_status === null ? 1 : (int)$account_return_status;
+		$data['return'] = $data['account_return_status'] ? $this->url->link('account/return/add', '', true) : '';
 		$data['sitemap'] = $this->url->link('information/sitemap');
 		$data['tracking'] = $this->url->link('information/tracking');
 		$data['manufacturer'] = $this->url->link('product/manufacturer');
@@ -73,6 +78,16 @@ class ControllerCommonFooter extends Controller {
 		$data['viewed'] = $this->url->link('account/viewed', '', true);
 		$data['newsletter'] = $this->url->link('account/newsletter', '', true);
 		$data['compare'] = $this->url->link('product/compare');
+
+		// Wishlist/compare/brands store toggles (Settings -> Store -> Option,
+		// on by default) — the footer links are gated on them in the template.
+		$wishlist_status = $this->config->get('config_wishlist_status');
+		$compare_status = $this->config->get('config_compare_status');
+		$manufacturer_status = $this->config->get('config_manufacturer_status');
+
+		$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+		$data['compare_status'] = $compare_status === null ? 1 : (int)$compare_status;
+		$data['manufacturer_status'] = $manufacturer_status === null ? 1 : (int)$manufacturer_status;
 
 		$data['powered'] = sprintf($this->language->get('text_powered'), $this->config->get('config_name'), date('Y', time()));
 

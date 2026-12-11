@@ -131,6 +131,8 @@
   window.dcCompareIds = {{ compare_product_ids is defined ? compare_product_ids|json_encode|raw : '[]' }};
   window.dcCompareLabel = {{ button_compare is defined and button_compare ? '"' ~ button_compare|e('js') ~ '"' : '"Compare"' }};
   window.dcWishlistKeys = {{ wishlist_keys is defined ? wishlist_keys|json_encode|raw : '[]' }};
+  window.dcWishlistEnabled = {{ wishlist_status|default(1) ? 'true' : 'false' }};
+  window.dcCompareEnabled = {{ compare_status|default(1) ? 'true' : 'false' }};
   window.dcCsrfToken = {{ csrf_token is defined ? csrf_token|json_encode|raw : '""' }};
 </script>
 
@@ -227,17 +229,21 @@
         <!-- Right icons -->
         <div class="flex items-center gap-0.5 flex-shrink-0 ml-auto sm:ml-0">
 
+          {% if wishlist_status|default(1) %}
           <!-- Wishlist -->
           <a href="{{ wishlist }}" class="p-2 rounded-lg hover:bg-gray-100 transition relative group" title="{{ text_wishlist }}" id="wishlist-total">
             <i data-lucide="heart" class="w-5 h-5 text-gray-600 group-hover:text-rose-500 transition"></i>
             <span class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center leading-none{% if wishlist_total|default(0) <= 0 %} hidden{% endif %}">{{ wishlist_total|default(0) }}</span>
           </a>
+          {% endif %}
 
+          {% if compare_status|default(1) %}
           <!-- Compare -->
           <a href="{{ compare }}" class="p-2 rounded-lg hover:bg-gray-100 transition relative group" title="{{ text_compare|default('Compare') }}" id="compare-total">
             <i data-lucide="chart-no-axes-column" class="w-5 h-5 text-gray-600 group-hover:text-blue-500 transition"></i>
             <span class="absolute -top-1 -right-1 bg-blue-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center leading-none{% if compare_total|default(0) <= 0 %} hidden{% endif %}">{{ compare_total|default(0) }}</span>
           </a>
+          {% endif %}
 
           <!-- Cart -->
           {{ cart }}
@@ -362,9 +368,11 @@
     <a href="{{ contact }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-600 transition text-sm">
       <i data-lucide="message-circle" class="w-4 h-4"></i>{{ text_contact|default('Contact') }}
     </a>
+    {% if wishlist_status|default(1) %}
     <a href="{{ wishlist }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-600 transition text-sm">
       <i data-lucide="heart" class="w-4 h-4"></i>{{ text_wishlist }}
     </a>
+    {% endif %}
 
     {% if top_informations is defined and top_informations %}
     {% for info in top_informations %}

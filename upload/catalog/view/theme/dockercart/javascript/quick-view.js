@@ -215,9 +215,12 @@
         }
       }
 
-      // Wire wishlist button
+      // Wire wishlist button (removed entirely when the wishlist store
+      // toggle is off — `window.dcWishlistEnabled` comes from the header).
       const wishBtn = document.getElementById('qv-wishlist-btn');
-      if (wishBtn) {
+      if (wishBtn && window.dcWishlistEnabled === false) {
+        wishBtn.remove();
+      } else if (wishBtn) {
         wishBtn.dataset.inWishlist = inWishlist ? '1' : '0';
         this._applyWishlistState(wishBtn, inWishlist);
         wishBtn.onclick = (e) => {
@@ -809,6 +812,11 @@
   }
 
   window.dcToggleCompare = function(productId, clickedBtn, variantId) {
+    // Compare store toggle off: never call the (blocked) endpoint.
+    if (window.dcCompareEnabled === false) {
+      return;
+    }
+
     const key = lineKey(productId, variantId);
     const card = document.querySelector(`.product-card[data-id="${productId}"]`);
     const isInCompare = clickedBtn
@@ -879,6 +887,11 @@
   }
 
   function ensureCompareButtons(root) {
+    // Compare store toggle off: no compare buttons anywhere.
+    if (window.dcCompareEnabled === false) {
+      return;
+    }
+
     const scope = root || document;
     const cards = scope.querySelectorAll('.product-card[data-id]');
 
@@ -886,12 +899,12 @@
       const productId = card.dataset.id;
       const wishlistBtn = card.querySelector('.wishlist-btn:not(.compare-btn)');
 
-      if (!productId || !wishlistBtn) {
-        return;
-      }
+      // Anchor on the card actions wrapper, not on the wishlist button:
+      // with the wishlist switched off that button is not rendered, but
+      // the compare button must still appear on its own.
+      const actionWrap = wishlistBtn ? wishlistBtn.parentElement : card.querySelector('[data-card-actions]');
 
-      const actionWrap = wishlistBtn.parentElement;
-      if (!actionWrap) {
+      if (!productId || !actionWrap) {
         return;
       }
 
@@ -954,6 +967,11 @@
 
   // Global helper: toggle wishlist state for a product (or a product variant)
   window.dcAddToWishlist = function(productId, clickedBtn, variantId) {
+    // Wishlist store toggle off: never call the (blocked) endpoint.
+    if (window.dcWishlistEnabled === false) {
+      return;
+    }
+
     const key = lineKey(productId, variantId);
 
     // Determine current state from the clicked button or any matching card

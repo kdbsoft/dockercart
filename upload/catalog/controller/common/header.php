@@ -229,11 +229,23 @@ class ControllerCommonHeader extends Controller {
 			$data['telephone_mask'] = $country_info['phone_format'] ?? '';
 		}
 
+		// Wishlist/compare store toggles (Settings -> Store -> Option, on by
+		// default; a missing key means the 20261216 migration has not run yet).
+		// When off, the header renders no badges/links, the JS key lists stay
+		// empty and the wishlist DB read is skipped. Stored lists survive and
+		// come back when the toggle is switched on again.
+		$wishlist_status = $this->config->get('config_wishlist_status');
+		$compare_status = $this->config->get('config_compare_status');
+
+		$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+		$data['compare_status'] = $compare_status === null ? 1 : (int)$compare_status;
+
 		// Wishlist
 		$data['wishlist_keys'] = array();
 		$data['wishlist_total'] = 0;
+		$data['text_wishlist'] = sprintf($this->language->get('text_wishlist'), 0);
 
-		if ($this->customer->isLogged()) {
+		if ($data['wishlist_status'] && $this->customer->isLogged()) {
 			$this->load->model('account/wishlist');
 
 			$data['wishlist_total'] = (int)$this->model_account_wishlist->getTotalWishlist();
@@ -242,7 +254,7 @@ class ControllerCommonHeader extends Controller {
 			foreach ($this->model_account_wishlist->getWishlist() as $w) {
 				$data['wishlist_keys'][] = (int)$w['variant_id'] > 0 ? (int)$w['product_id'] . ':' . (int)$w['variant_id'] : (string)(int)$w['product_id'];
 			}
-		} else {
+		} elseif ($data['wishlist_status']) {
 			$data['wishlist_total'] = isset($this->session->data['wishlist']) && is_array($this->session->data['wishlist']) ? count($this->session->data['wishlist']) : 0;
 			$data['text_wishlist'] = sprintf($this->language->get('text_wishlist'), $data['wishlist_total']);
 
@@ -252,11 +264,13 @@ class ControllerCommonHeader extends Controller {
 		}
 
 		// Compare
-		$data['text_compare'] = sprintf($this->language->get('text_compare'), (isset($this->session->data['compare']) ? count($this->session->data['compare']) : 0));
-		$data['compare_total'] = isset($this->session->data['compare']) ? count($this->session->data['compare']) : 0;
+		$data['text_compare'] = sprintf($this->language->get('text_compare'), 0);
+		$data['compare_total'] = 0;
 		$data['compare_product_ids'] = array();
 
-		if (isset($this->session->data['compare']) && is_array($this->session->data['compare'])) {
+		if ($data['compare_status'] && isset($this->session->data['compare']) && is_array($this->session->data['compare'])) {
+			$data['compare_total'] = count($this->session->data['compare']);
+			$data['text_compare'] = sprintf($this->language->get('text_compare'), $data['compare_total']);
 			$data['compare_product_ids'] = array_values(array_unique(array_map('strval', $this->session->data['compare'])));
 		}
 

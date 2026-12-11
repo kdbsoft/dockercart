@@ -399,6 +399,32 @@
                       </div>
                     </div>
                     <div class="dcx-section">
+                      <div class="dcx-section-header"><h4><i data-lucide="heart" width="16" height="16"></i> {{ text_wishlist_compare }}</h4></div>
+                      <div class="dcx-fields">
+                        <div class="dcx-checkbox-group">
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_wishlist_status" value="0" />
+                            <input type="checkbox" name="config_wishlist_status" value="1"{% if config_wishlist_status %} checked="checked"{% endif %}> {{ entry_wishlist }}
+                          </label>
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_compare_status" value="0" />
+                            <input type="checkbox" name="config_compare_status" value="1"{% if config_compare_status %} checked="checked"{% endif %}> {{ entry_compare }}
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="dcx-section">
+                      <div class="dcx-section-header"><h4><i data-lucide="factory" width="16" height="16"></i> {{ text_manufacturer }}</h4></div>
+                      <div class="dcx-fields">
+                        <div class="dcx-checkbox-group">
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_manufacturer_status" value="0" />
+                            <input type="checkbox" name="config_manufacturer_status" value="1"{% if config_manufacturer_status %} checked="checked"{% endif %}> {{ entry_manufacturer }}
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="dcx-section">
                       <div class="dcx-section-header"><h4><i data-lucide="ticket" width="16" height="16"></i> {{ text_voucher }}</h4></div>
                       <div class="dcx-fields dcx-fields--row">
                         <div class="dcx-field required">
@@ -774,6 +800,15 @@
                     </div>
                     <div class="dcx-section">
                       <div class="dcx-section-header"><h4><i data-lucide="rotate-ccw" width="16" height="16"></i> {{ text_return }}</h4></div>
+                      <div class="dcx-fields">
+                        <div class="dcx-field" style="max-width: 50%;">
+                          <label class="dcx-checkbox-label">
+                            <input type="hidden" name="config_account_return_status" value="0" />
+                            <input type="checkbox" name="config_account_return_status" value="1"{% if config_account_return_status %} checked="checked"{% endif %}> {{ entry_account_return_status }}
+                            <span data-toggle="tooltip" title="{{ help_account_return_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                          </label>
+                        </div>
+                      </div>
                       <div class="dcx-fields dcx-fields--row">
                         <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label" for="input-return">{{ entry_return }} <span data-toggle="tooltip" title="{{ help_return }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>

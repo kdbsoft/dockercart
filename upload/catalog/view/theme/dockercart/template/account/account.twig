@@ -45,6 +45,7 @@
           </div>
           <p class="text-2xl font-extrabold text-gray-900 group-hover:text-blue-600 transition">{{ total_spent }}</p>
         </a>
+        {% if wishlist_status|default(1) %}
         <a href="{{ wishlist }}" class="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm hover:shadow-md transition group">
           <div class="flex items-center gap-2 mb-2">
             <i data-lucide="heart" class="w-4 h-4 text-rose-500"></i>
@@ -52,6 +53,7 @@
           </div>
           <p class="text-2xl font-extrabold text-gray-900 group-hover:text-blue-600 transition">{{ total_wishlist }}</p>
         </a>
+        {% endif %}
         {% if reward is not empty %}
         <a href="{{ reward }}" class="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm hover:shadow-md transition group">
           <div class="flex items-center gap-2 mb-2">

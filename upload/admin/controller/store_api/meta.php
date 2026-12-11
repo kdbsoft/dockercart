@@ -17,7 +17,21 @@
 declare(strict_types=1);
 
 class ControllerStoreApiMeta extends \Dockercart\Api\Controller {
+	/**
+	 * The return dictionaries only exist to build a POST /v1/returns payload,
+	 * so the account returns page toggle (`config_account_return_status`,
+	 * on by default) closes them together with the returns controller.
+	 */
+	private function assertReturnsEnabled(): void {
+		$status = $this->config->get('config_account_return_status');
+
+		if ($status !== null && (int)$status <= 0) {
+			throw new \Dockercart\Api\HttpException(\Dockercart\Api\Error::NOT_FOUND);
+		}
+	}
+
 	public function returnReasons() {
+		$this->assertReturnsEnabled();
 		$this->load->model('localisation/return_reason');
 
 		$rows = [];
@@ -33,6 +47,8 @@ class ControllerStoreApiMeta extends \Dockercart\Api\Controller {
 	}
 
 	public function returnActions() {
+		$this->assertReturnsEnabled();
+
 		$this->load->model('localisation/return_action');
 
 		$rows = [];

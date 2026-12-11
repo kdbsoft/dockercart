@@ -201,6 +201,12 @@ class ControllerCommonCart extends Controller {
 		$data['cart'] = $this->url->link('checkout/cart');
 		$data['checkout'] = $this->url->link('checkout/checkout', '', true);
 
+		// Wishlist store toggle (Settings -> Store -> Option, on by default):
+		// gates the `window.wishlist` JS block in the cart template.
+		$wishlist_status = $this->config->get('config_wishlist_status');
+
+		$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+
 		return $this->load->view('common/cart', $data);
 	}
 

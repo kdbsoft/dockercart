@@ -28,3 +28,4 @@ $_['column_price']  = 'Unit Price';
 $_['column_action'] = 'Action';
 // Error
 $_['error_csrf'] = 'Invalid security token, please try again.';
+$_['error_disabled'] = 'The wish list is disabled in this store.';

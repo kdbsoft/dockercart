@@ -41,3 +41,4 @@ $_['text_clear_compare'] = 'Clear comparison';
 // Error
 $_['error_csrf'] = 'Invalid security token, please try again.';
 $_['error_not_found'] = 'Could not build the comparison list — the products are no longer available.';
+$_['error_disabled'] = 'Product comparison is disabled in this store.';

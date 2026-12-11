@@ -1,6 +1,26 @@
 <?php
 class ControllerProductManufacturer extends Controller {
+	/**
+	 * The brands list page store toggle (`config_manufacturer_status`,
+	 * default on). A missing key means the store predates the 20261217
+	 * migration — the page stays on until the operator switches it off in
+	 * Settings -> Store -> Option (single-brand shops). This gates only the
+	 * A-Z list (`index()`); the single-brand page (`info()`/`loadmore()`),
+	 * the brand block on the product page and the sitemap keep working.
+	 */
+	private function brandsListEnabled() {
+		$status = $this->config->get('config_manufacturer_status');
+
+		return $status === null || (int)$status > 0;
+	}
+
 	public function index() {
+		if (!$this->brandsListEnabled()) {
+			$this->response->redirect($this->url->link('common/home'));
+
+			return;
+		}
+
 		$this->load->language('product/manufacturer');
 
 		// Additional labels
@@ -158,10 +178,14 @@ class ControllerProductManufacturer extends Controller {
 			'href' => $this->url->link('common/home')
 		);
 
-		$data['breadcrumbs'][] = array(
-			'text' => $this->language->get('text_brand'),
-			'href' => $this->url->link('product/manufacturer')
-		);
+		// The list crumb links to the A-Z page the toggle may have hidden;
+		// the brand crumb below it still describes this page.
+		if ($this->brandsListEnabled()) {
+			$data['breadcrumbs'][] = array(
+				'text' => $this->language->get('text_brand'),
+				'href' => $this->url->link('product/manufacturer')
+			);
+		}
 
 		$manufacturer_info = $this->model_catalog_manufacturer->getManufacturer($manufacturer_id);
 
@@ -753,13 +777,18 @@ class ControllerProductManufacturer extends Controller {
 		$product_total = $this->model_catalog_product->getTotalProducts($filter_data);
 		$results       = $this->model_catalog_product->getProducts($filter_data);
 
+		// Wishlist store toggle (Settings -> Store -> Option, on by default):
+		// skip the wishlist read entirely when it is switched off.
+		$wishlist_status = $this->config->get('config_wishlist_status');
+		$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+
 		$wishlist_ids = array();
-		if ($this->customer->isLogged()) {
+		if (!empty($data['wishlist_status']) && $this->customer->isLogged()) {
 			$this->load->model('account/wishlist');
 			foreach ($this->model_account_wishlist->getWishlist() as $w) {
 				$wishlist_ids[] = (int)$w['product_id'];
 			}
-		} elseif (isset($this->session->data['wishlist'])) {
+		} elseif (!empty($data['wishlist_status']) && isset($this->session->data['wishlist'])) {
 			$wishlist_ids = array_map('intval', $this->session->data['wishlist']);
 		}
 
