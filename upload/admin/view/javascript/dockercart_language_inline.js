@@ -12,7 +12,11 @@
  *
  * Panes carry data-lang-code / data-lang-name from the Twig language loop,
  * so newly added rows (options, attributes, theme features, criteria) get
- * the same treatment without a per-template JS hook.
+ * the same treatment without a per-template JS hook. A stacked variant whose
+ * block has no control to badge (a link/button/hint block) gets the badge on
+ * the block itself, so identical copies never stack language-less; blocks
+ * that are not translated at all (one builder CTA, a row-global sort_order)
+ * must be rendered once outside the per-language loop instead.
  */
 (function() {
 	'use strict';
@@ -32,6 +36,18 @@
 
 	function badge(code, name) {
 		return '<span class="lang-code" data-toggle="tooltip" title="' + escapeHtml(name) + '">' + escapeHtml(code) + '</span>';
+	}
+
+	function badgeElement(code, name) {
+		var el = document.createElement('span');
+		el.className = 'lang-code';
+		el.setAttribute('data-toggle', 'tooltip');
+		el.setAttribute('title', name);
+		el.textContent = code;
+		if (window.jQuery) {
+			window.jQuery(el).tooltip({container: 'body', html: true});
+		}
+		return el;
 	}
 
 	function alreadyInlined(el) {
@@ -187,9 +203,15 @@
 
 		var order = [];
 		var groups = {};
+		var paneMeta = new Map();
 
 		panes.forEach(function(pane) {
+			var meta = {
+				code: pane.getAttribute('data-lang-code') || '',
+				name: pane.getAttribute('data-lang-name') || ''
+			};
 			fieldBlocks(pane).forEach(function(block, index) {
+				paneMeta.set(block, meta);
 				var key = fieldKey(block, index);
 
 				if (!groups[key]) {
@@ -253,6 +275,20 @@
 
 				// The group label above covers every variant: drop the copies.
 				[].filter.call(block.children, plainLabel).forEach(function(label) { block.removeChild(label); });
+
+				// A variant without a badged control (a link, button or hint block
+				// has nothing enhancePane can badge) would otherwise stack as an
+				// identical, language-less copy of its siblings — the information
+				// builder CTA did exactly that. Badge the block itself. Shared
+				// blocks with their own language state (the advanced-description
+				// editor) and empty slot placeholders are exempt.
+				var meta = paneMeta.get(block);
+				if (group.blocks.length > 1 && meta && meta.code && block.firstElementChild
+					&& !block.hasAttribute('data-description-slot')
+					&& !block.querySelector('.dc-ad-editor')
+					&& !block.querySelector('.lang-code')) {
+					block.insertBefore(badgeElement(meta.code, meta.name), block.firstChild);
+				}
 
 				wrap.appendChild(block);
 			});

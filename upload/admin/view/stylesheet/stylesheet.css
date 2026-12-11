@@ -3887,6 +3887,17 @@ html[dir="rtl"] .dc-autocomplete-wrap .form-control {
     margin-right: 6px;
 }
 
+.dc-builder-lang-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+.dc-builder-lang-cta__actions .lang-code {
+    margin-left: 6px;
+}
+
 .dc-builder-lang-cta__title {
     text-align: left;
     font-size: 12px;

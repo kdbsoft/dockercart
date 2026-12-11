@@ -650,12 +650,16 @@
                           <label class="control-label dc-feature-label">{{ entry_feature_text }}</label>
                           <textarea name="dockercart_theme_product_features[{{ idx }}][text][{{ language.language_id }}]" rows="2" class="form-control">{{ feature.text[language.language_id]|default('') }}</textarea>
                         </div>
-                        <div class="form-group dc-theme-feature-field--last">
-                          <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
-                          <input type="number" name="dockercart_theme_product_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
-                        </div>
                       </div>
                       {% endfor %}
+                    </div>
+                    {# Row-global, not translated: one sort_order input per row,
+                       outside the language panes (inside a pane it rendered once
+                       per language under the same name; only the last copy
+                       reached POST, and the default was the language index). #}
+                    <div class="form-group dc-theme-feature-field--last">
+                      <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
+                      <input type="number" name="dockercart_theme_product_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
                     </div>
                   </div>
                   <button type="button" class="btn btn-danger btn-sm js-remove-theme-feature-row dc-theme-flex-shrink">
@@ -697,12 +701,13 @@
                           <label class="control-label dc-feature-label">{{ entry_feature_text }}</label>
                           <textarea name="dockercart_theme_category_features[{{ idx }}][text][{{ language.language_id }}]" rows="2" class="form-control">{{ feature.text[language.language_id]|default('') }}</textarea>
                         </div>
-                        <div class="form-group dc-theme-feature-field--last">
-                          <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
-                          <input type="number" name="dockercart_theme_category_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
-                        </div>
                       </div>
                       {% endfor %}
+                    </div>
+                    {# Row-global, not translated: see the product-features row. #}
+                    <div class="form-group dc-theme-feature-field--last">
+                      <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
+                      <input type="number" name="dockercart_theme_category_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
                     </div>
                   </div>
                   <button type="button" class="btn btn-danger btn-sm js-remove-theme-feature-row dc-theme-flex-shrink">
@@ -744,12 +749,13 @@
                           <label class="control-label dc-feature-label">{{ entry_feature_text }}</label>
                           <textarea name="dockercart_theme_quickview_features[{{ idx }}][text][{{ language.language_id }}]" rows="2" class="form-control">{{ feature.text[language.language_id]|default('') }}</textarea>
                         </div>
-                        <div class="form-group dc-theme-feature-field--last">
-                          <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
-                          <input type="number" name="dockercart_theme_quickview_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
-                        </div>
                       </div>
                       {% endfor %}
+                    </div>
+                    {# Row-global, not translated: see the product-features row. #}
+                    <div class="form-group dc-theme-feature-field--last">
+                      <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
+                      <input type="number" name="dockercart_theme_quickview_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
                     </div>
                   </div>
                   <button type="button" class="btn btn-danger btn-sm js-remove-theme-feature-row dc-theme-flex-shrink">
@@ -985,12 +991,12 @@
     html += '<label class="control-label dc-feature-label">{{ entry_feature_text|e('js') }}</label>';
     html += '<textarea name="' + fieldName + '[' + rowIndex + '][text][{{ language.language_id }}]" rows="2" class="form-control"></textarea>';
     html += '</div>';
+    html += '</div>';
+    {% endfor %}
+    html += '</div>';
     html += '<div class="form-group dc-theme-feature-field--last">';
     html += '<label class="control-label dc-feature-label">{{ entry_feature_sort_order|e('js') }}</label>';
     html += '<input type="number" name="' + fieldName + '[' + rowIndex + '][sort_order]" value="' + escapeHtml(sortOrder) + '" class="form-control dc-theme-sort-input" />';
-    html += '</div>';
-    html += '</div>';
-    {% endfor %}
     html += '</div>';
     html += '</div>';
     html += '<button type="button" class="btn btn-danger btn-sm js-remove-theme-feature-row dc-theme-flex-shrink"><i data-lucide="x" width="14" height="14"></i></button>';

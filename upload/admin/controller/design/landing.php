@@ -280,8 +280,8 @@ class ControllerDesignLanding extends Controller {
 		$data['languages'] = array_values($languages);
 		$data['default_language_id'] = (int)$this->config->get('config_language_id');
 
-		// Deep link from the information form opens the builder on the tab
-		// language (each information language tab carries its own button).
+		// Deep link from the information form opens the builder on the chosen
+		// language (one labelled button per language in the single CTA block).
 		$initial_language_id = (int)($this->request->get['language_id'] ?? 0);
 		$known_language_ids = array_map(static fn($language): int => (int)$language['language_id'], $languages);
 

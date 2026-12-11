@@ -1947,6 +1947,9 @@ div.dcx-field.required > .dcx-label:before {
 .dc-lang-inline { position: relative; display: flex; align-items: flex-start; gap: 6px; width: 100%; }
 .dc-lang-inline > :not(.lang-code) { flex: 1 1 auto; min-width: 0; }
 .dc-lang-inline > .lang-code { flex: 0 0 auto; font-size: 10px; font-weight: 600; padding: 2px 5px; background: var(--dc-gray-100); border-radius: 3px; color: var(--dc-text-dark); cursor: help; }
+/* Control-less variants (link/button/hint blocks) get the badge on the block
+   itself from dockercart_language_inline.js, so stacked copies stay told apart. */
+.dc-lang-variant > .lang-code { display: inline-block; margin-bottom: 6px; font-size: 10px; font-weight: 600; padding: 2px 5px; background: var(--dc-gray-100); border-radius: 3px; color: var(--dc-text-dark); cursor: help; }
 /* Compact translation rows: the language code sits inside the input and the
    full name is only shown in a tooltip on hover. */
 .dc-lang-input { position: relative; display: block; }

@@ -22,6 +22,38 @@ function admin_language_templates_for_panes(): array {
 	return $files;
 }
 
+/* Source slices of every dc-lang-pane div (server-rendered and JS-built
+   rows alike), cut by div balance; used to prove what a pane may contain. */
+function admin_language_pane_segments(string $source): array {
+	$segments = [];
+	$lines = explode("\n", $source);
+	$count = count($lines);
+
+	for ($i = 0; $i < $count; $i++) {
+		if (strpos($lines[$i], 'dc-lang-pane') === false || strpos($lines[$i], '<div') === false) {
+			continue;
+		}
+
+		$depth = 0;
+		$segment = [];
+
+		for ($j = $i; $j < $count; $j++) {
+			$segment[] = $lines[$j];
+			$depth += substr_count($lines[$j], '<div');
+			$depth -= substr_count($lines[$j], '</div>');
+
+			if ($j > $i && $depth <= 0) {
+				break;
+			}
+		}
+
+		$segments[] = implode("\n", $segment);
+		$i = $j;
+	}
+
+	return $segments;
+}
+
 return [
 	'no language tab strip remains in the admin templates' => static function (): void {
 		$pattern = '~<a\b[^>]*data-toggle="tab"[^>]*>(?:(?!</a>).)*?<span class="lang-code">~s';
@@ -108,6 +140,76 @@ return [
 		$css = repo_file('upload/admin/view/stylesheet/dockercart_dcx_ui.css');
 
 		Assert::contains('.dc-lang-tiny-group[hidden] { display: none !important; }', $css, 'the grouped classic block can be collapsed');
+	},
+
+	'every named control inside a language pane is per-language' => static function (): void {
+		// A named control without a language in its name inside a pane renders
+		// once per language under the SAME name: stacked copies with badges,
+		// and only the last copy reaches POST (theme feature sort_order did
+		// this). Row-global fields belong outside the pane; the whole-pane
+		// hidden-flag loops of the settings meta-title switch carry their own
+		// language id and stay exempt by construction.
+		$bad = [];
+
+		foreach (admin_language_templates_for_panes() as $path => $source) {
+			foreach (admin_language_pane_segments($source) as $segment) {
+				foreach (explode("\n", $segment) as $line) {
+					if (strpos($line, 'language_id') !== false || strpos($line, 'language.code') !== false) {
+						continue;
+					}
+
+					if (preg_match_all('/(?<![-\w])name="([^"]*)"/', $line, $matches)) {
+						foreach ($matches[1] as $name) {
+							$bad[] = basename($path) . ': ' . $name;
+						}
+					}
+				}
+			}
+		}
+
+		Assert::same([], $bad, 'named controls inside language panes carry a language id');
+	},
+
+	'the information builder CTA is rendered once for all languages' => static function (): void {
+		// The CTA holds no translated field, so one copy per pane stacked
+		// identical unbadged boxes ("Open in builder" x3, no language shown).
+		// It is rendered once, in the first pane, with one labelled deep-link
+		// button per language inside.
+		$source = repo_file('upload/admin/view/template/catalog/information_form.twig');
+
+		Assert::same(1, substr_count($source, 'class="dc-builder-lang-cta"'), 'one CTA block, not one per language');
+		Assert::notContains('language_id={{ language.language_id }}" class="btn btn-default dc-builder-lang-open"', $source, 'no per-pane builder button');
+
+		$cta = strpos($source, 'class="dc-builder-lang-cta"');
+		$guard = $cta === false ? false : strrpos(substr($source, 0, $cta), '{% if loop.first %}');
+		Assert::same(true, $guard !== false && $cta - $guard < 2000, 'the CTA is loop.first-guarded inside the pane');
+
+		Assert::contains('{% for cta_language in languages %}', $source, 'buttons are built per language inside the single CTA');
+		Assert::contains('language_id={{ cta_language.language_id }}', $source, 'each button deep-links its language');
+		Assert::contains('<span class="lang-code">{{ cta_language.name|upper|slice(0,3) }}</span>', $source, 'each button is labelled with its language code');
+	},
+
+	'theme feature sort_order lives outside the language panes' => static function (): void {
+		$source = repo_file('upload/admin/view/template/extension/module/dockercart_theme.twig');
+
+		Assert::same(4, substr_count($source, '][sort_order]"'), 'one sort_order per feature row type plus the JS row builder');
+
+		foreach (admin_language_pane_segments($source) as $segment) {
+			Assert::notContains('sort_order', $segment, 'sort_order must not render once per language');
+		}
+	},
+
+	'control-less stacked variants are badged by the block' => static function (): void {
+		$js = repo_file('upload/admin/view/javascript/dockercart_language_inline.js');
+
+		Assert::contains('function badgeElement', $js);
+		Assert::contains('paneMeta.set(block, meta)', $js, 'each block keeps its pane language');
+		Assert::contains('block.insertBefore(badgeElement(meta.code, meta.name), block.firstChild)', $js, 'a variant without a badged control gets the badge on the block');
+		Assert::contains("!block.hasAttribute('data-description-slot')", $js, 'the shared description editor keeps its own language state');
+
+		$css = repo_file('upload/admin/view/stylesheet/dockercart_dcx_ui.css');
+
+		Assert::contains('.dc-lang-variant > .lang-code', $css, 'the block badge is styled like the other language badges');
 	},
 
 	'CSS keeps every former pane visible' => static function (): void {

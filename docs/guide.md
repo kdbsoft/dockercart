@@ -1002,6 +1002,16 @@ find upload -type f -name "*.php" ! -path 'storage/vendor/*' -print0 | xargs -0 
   `richtext` section fields of Advanced Description) keep compact language tabs
   (`ENG English`, `УКР Українська`, …) with one editor visible at a time; the shared
   Show/Hide classic-copy button still opens all translated classic fields at once.
+- **Blocks with no translated field are rendered once, never per pane** — the
+  grouper badges controls only, so a per-pane copy stacks identical and language-less
+  (the information builder CTA did this: three identical "Open in builder" boxes), and
+  a row-global named field (`sort_order`) would render several inputs under one name
+  with only the last reaching POST. Render once via `{% if loop.first %}` in the first
+  pane (settings meta-title switch, information CTA with one labelled button per
+  language) or outside the pane loop (theme feature `sort_order`). A control-less
+  block that genuinely differs per language instead gets the badge on the block itself
+  (fallback in `dockercart_language_inline.js`). `tools/tests/cases/admin_language_panes.php`
+  pins both rules.
 - Product media keeps its own tabs too: **All languages** plus one gallery per language, so
   only one “Add image” button is visible at a time.
 - Banner slides keep language tabs as well (`dc-banner-lang-tabs`): every language has its
