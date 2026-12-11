@@ -61,40 +61,40 @@
                       {% for language in languages %}
                       <div class="dc-lang-pane tab-pane" id="language-store{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                         <div class="dcx-fields">
-                          <div class="dcx-field required">
+                          <div class="dcx-field required" style="max-width: 50%;">
                             <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }}</label>
                             <input type="text" name="config_name_i18n[{{ language.language_id }}]" value="{{ config_name_i18n[language.language_id] is defined ? config_name_i18n[language.language_id] : '' }}" placeholder="{{ entry_name }}" id="input-name{{ language.language_id }}" class="form-control" />
                             {% if error_name[language.language_id] %}
                             <div class="text-danger">{{ error_name[language.language_id] }}</div>
                             {% endif %}
                           </div>
-                          <div class="dcx-field required">
+                          <div class="dcx-field required" style="max-width: 50%;">
                             <label class="dcx-label" for="input-owner{{ language.language_id }}">{{ entry_owner }} <span data-toggle="tooltip" title="{{ help_owner }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                             <input type="text" name="config_owner_i18n[{{ language.language_id }}]" value="{{ config_owner_i18n[language.language_id] is defined ? config_owner_i18n[language.language_id] : '' }}" placeholder="{{ entry_owner }}" id="input-owner{{ language.language_id }}" class="form-control" />
                             {% if error_owner[language.language_id] %}
                             <div class="text-danger">{{ error_owner[language.language_id] }}</div>
                             {% endif %}
                           </div>
-                          <div class="dcx-field">
+                          <div class="dcx-field" style="max-width: 50%;">
                             <label class="dcx-label" for="input-address{{ language.language_id }}">{{ entry_address }}</label>
-                            <textarea name="config_address_i18n[{{ language.language_id }}]" placeholder="{{ entry_address }}" rows="5" id="input-address{{ language.language_id }}" class="form-control">{{ config_address_i18n[language.language_id] is defined ? config_address_i18n[language.language_id] : '' }}</textarea>
+                            <textarea name="config_address_i18n[{{ language.language_id }}]" placeholder="{{ entry_address }}" rows="3" id="input-address{{ language.language_id }}" class="form-control">{{ config_address_i18n[language.language_id] is defined ? config_address_i18n[language.language_id] : '' }}</textarea>
                             {% if error_address[language.language_id] %}
                             <div class="text-danger">{{ error_address[language.language_id] }}</div>
                             {% endif %}
                           </div>
-                          <div class="dcx-field">
+                          <div class="dcx-field" style="max-width: 50%;">
                             <label class="dcx-label" for="input-open{{ language.language_id }}">{{ entry_open }} <span data-toggle="tooltip" title="{{ help_open }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                            <textarea name="config_open_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_open }}" id="input-open{{ language.language_id }}" class="form-control">{{ config_open_i18n[language.language_id] is defined ? config_open_i18n[language.language_id] : '' }}</textarea>
+                            <textarea name="config_open_i18n[{{ language.language_id }}]" rows="3" placeholder="{{ entry_open }}" id="input-open{{ language.language_id }}" class="form-control">{{ config_open_i18n[language.language_id] is defined ? config_open_i18n[language.language_id] : '' }}</textarea>
                           </div>
-                          <div class="dcx-field">
+                          <div class="dcx-field" style="max-width: 50%;">
                             <label class="dcx-label" for="input-comment{{ language.language_id }}">{{ entry_comment }} <span data-toggle="tooltip" title="{{ help_comment }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                            <textarea name="config_comment_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_comment }}" id="input-comment{{ language.language_id }}" class="form-control">{{ config_comment_i18n[language.language_id] is defined ? config_comment_i18n[language.language_id] : '' }}</textarea>
+                            <textarea name="config_comment_i18n[{{ language.language_id }}]" rows="3" placeholder="{{ entry_comment }}" id="input-comment{{ language.language_id }}" class="form-control">{{ config_comment_i18n[language.language_id] is defined ? config_comment_i18n[language.language_id] : '' }}</textarea>
                           </div>
                         </div>
                         <div class="dcx-section">
                           <div class="dcx-section-header"><h4><i data-lucide="tags" width="16" height="16"></i> {{ text_meta_data }}</h4></div>
                           <div class="dcx-fields">
-                            <div class="dcx-field required">
+                            <div class="dcx-field required" style="max-width: 50%;">
                               <label class="dcx-label" for="input-meta-title{{ language.language_id }}">{{ entry_meta_title }}</label>
                               <input type="text" name="config_meta_title_i18n[{{ language.language_id }}]" value="{{ config_meta_title_i18n[language.language_id] is defined ? config_meta_title_i18n[language.language_id] : '' }}" placeholder="{{ entry_meta_title }}" id="input-meta-title{{ language.language_id }}" class="form-control"{% if config_meta_title_from_name_i18n[language.language_id]|default(0) %} readonly="readonly"{% endif %} />
                               {% if error_meta_title[language.language_id] %}
@@ -115,13 +115,13 @@
                               {% endfor %}
                             </div>
                             {% endif %}
-                            <div class="dcx-field">
+                            <div class="dcx-field" style="max-width: 50%;">
                               <label class="dcx-label" for="input-meta-description{{ language.language_id }}">{{ entry_meta_description }}</label>
-                              <textarea name="config_meta_description_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_meta_description }}" id="input-meta-description{{ language.language_id }}" class="form-control">{{ config_meta_description_i18n[language.language_id] is defined ? config_meta_description_i18n[language.language_id] : '' }}</textarea>
+                              <textarea name="config_meta_description_i18n[{{ language.language_id }}]" rows="3" placeholder="{{ entry_meta_description }}" id="input-meta-description{{ language.language_id }}" class="form-control">{{ config_meta_description_i18n[language.language_id] is defined ? config_meta_description_i18n[language.language_id] : '' }}</textarea>
                             </div>
-                            <div class="dcx-field">
+                            <div class="dcx-field" style="max-width: 50%;">
                               <label class="dcx-label" for="input-meta-keyword{{ language.language_id }}">{{ entry_meta_keyword }}</label>
-                              <textarea name="config_meta_keyword_i18n[{{ language.language_id }}]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword{{ language.language_id }}" class="form-control">{{ config_meta_keyword_i18n[language.language_id] is defined ? config_meta_keyword_i18n[language.language_id] : '' }}</textarea>
+                              <textarea name="config_meta_keyword_i18n[{{ language.language_id }}]" rows="3" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword{{ language.language_id }}" class="form-control">{{ config_meta_keyword_i18n[language.language_id] is defined ? config_meta_keyword_i18n[language.language_id] : '' }}</textarea>
                             </div>
                           </div>
                         </div>
@@ -164,7 +164,7 @@
                           <span data-toggle="tooltip" title="{{ help_contact_form_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
                         </label>
                       </div>
-                      <div class="dcx-field">
+                      <div class="dcx-field" style="max-width: 50%;">
                         <label class="dcx-label" for="input-geocode">{{ entry_geocode }} <span data-toggle="tooltip" title="{{ help_geocode }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                         <input type="text" name="config_geocode" value="{{ config_geocode }}" placeholder="{{ entry_geocode }}" id="input-geocode" class="form-control" />
                       </div>
@@ -184,7 +184,7 @@
                           {% endif %}
                         </div>
                       </div>
-                      <div class="dcx-field">
+                      <div class="dcx-field" style="max-width: 50%;">
                         <label class="dcx-label" for="input-fax">{{ entry_fax }}</label>
                         <input type="text" name="config_fax" value="{{ config_fax }}" placeholder="{{ entry_fax }}" id="input-fax" class="form-control" />
                       </div>
@@ -245,7 +245,7 @@
                           </select>
                         </div>
                       </div>
-                      <div class="dcx-field">
+                      <div class="dcx-field" style="max-width: 50%;">
                         <label class="dcx-label" for="input-timezone">{{ entry_timezone }}</label>
                         <select name="config_timezone" id="input-timezone" class="form-control">
                           {% for timezone in timezones %}
@@ -533,7 +533,7 @@
                             {% endif %}
                           </div>
                         </div>
-                        <div class="dcx-field">
+                        <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label">{{ entry_customer_group_display }} <span data-toggle="tooltip" title="{{ help_customer_group_display }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                           {% for customer_group in customer_groups %}
                           <div class="checkbox">
@@ -623,7 +623,7 @@
                             </select>
                           </div>
                         </div>
-                        <div class="dcx-field">
+                        <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label" for="input-process-status">{{ entry_processing_status }} <span data-toggle="tooltip" title="{{ help_processing_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                           <div class="well well-sm" style="height: 150px; overflow: auto;">
                             {% for order_status in order_statuses %}
@@ -644,7 +644,7 @@
                           <div class="text-danger">{{ error_processing_status }}</div>
                           {% endif %}
                         </div>
-                        <div class="dcx-field">
+                        <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label" for="input-complete-status">{{ entry_complete_status }} <span data-toggle="tooltip" title="{{ help_complete_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                           <div class="well well-sm" style="height: 150px; overflow: auto;">
                             {% for order_status in order_statuses %}
@@ -853,7 +853,7 @@
                             {% endfor %}
                           </select>
                         </div>
-                        <div class="dcx-field">
+                        <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label">{{ entry_captcha_page }}</label>
                           <div class="well well-sm" style="height: 150px; overflow: auto;">
                             {% for captcha_page in captcha_pages %}
@@ -895,7 +895,7 @@
                             <span data-toggle="tooltip" title="{{ help_product_cache_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
                           </label>
                         </div>
-                        <div class="dcx-field">
+                        <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label" for="input-robots">{{ entry_robots }} <span data-toggle="tooltip" title="{{ help_robots }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                           <textarea name="config_robots" rows="5" placeholder="{{ entry_robots }}" id="input-robots" class="form-control">{{ config_robots }}</textarea>
                         </div>
@@ -925,9 +925,9 @@
                             <span data-toggle="tooltip" title="{{ help_shared }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
                           </label>
                         </div>
-                        <div class="dcx-field">
+                        <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label" for="input-encryption">{{ entry_encryption }} <span data-toggle="tooltip" title="{{ help_encryption }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <textarea name="config_encryption" rows="5" placeholder="{{ entry_encryption }}" id="input-encryption" class="form-control">{{ config_encryption }}</textarea>
+                          <textarea name="config_encryption" rows="3" placeholder="{{ entry_encryption }}" id="input-encryption" class="form-control">{{ config_encryption }}</textarea>
                           {% if error_encryption %}
                           <div class="text-danger">{{ error_encryption }}</div>
                           {% endif %}
@@ -941,13 +941,13 @@
                           <label class="dcx-label" for="input-file-max-size">{{ entry_file_max_size }} <span data-toggle="tooltip" title="{{ help_file_max_size }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
                           <input type="text" name="config_file_max_size" value="{{ config_file_max_size }}" placeholder="{{ entry_file_max_size }}" id="input-file-max-size" class="form-control" />
                         </div>
-                        <div class="dcx-field">
+                        <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label" for="input-file-ext-allowed">{{ entry_file_ext_allowed }} <span data-toggle="tooltip" title="{{ help_file_ext_allowed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <textarea name="config_file_ext_allowed" rows="5" placeholder="{{ entry_file_ext_allowed }}" id="input-file-ext-allowed" class="form-control">{{ config_file_ext_allowed }}</textarea>
+                          <textarea name="config_file_ext_allowed" rows="4" placeholder="{{ entry_file_ext_allowed }}" id="input-file-ext-allowed" class="form-control">{{ config_file_ext_allowed }}</textarea>
                         </div>
-                        <div class="dcx-field">
+                        <div class="dcx-field" style="max-width: 50%;">
                           <label class="dcx-label" for="input-file-mime-allowed">{{ entry_file_mime_allowed }} <span data-toggle="tooltip" title="{{ help_file_mime_allowed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <textarea name="config_file_mime_allowed" rows="5" placeholder="{{ entry_file_mime_allowed }}" id="input-file-mime-allowed" class="form-control">{{ config_file_mime_allowed }}</textarea>
+                          <textarea name="config_file_mime_allowed" rows="4" placeholder="{{ entry_file_mime_allowed }}" id="input-file-mime-allowed" class="form-control">{{ config_file_mime_allowed }}</textarea>
                         </div>
                       </div>
                     </div>
@@ -1116,11 +1116,11 @@
                           {% for language in languages %}
                           <div class="dc-lang-pane tab-pane" id="language-invoice{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
                             <div class="dcx-fields">
-                              <div class="dcx-field required">
+                              <div class="dcx-field required" style="max-width: 50%;">
                                 <label class="dcx-label" for="input-seller-name{{ language.language_id }}">{{ entry_seller_name }}</label>
                                 <input type="text" name="config_seller_name_i18n[{{ language.language_id }}]" value="{{ config_seller_name_i18n[language.language_id] is defined ? config_seller_name_i18n[language.language_id] : '' }}" placeholder="{{ entry_seller_name }}" id="input-seller-name{{ language.language_id }}" class="form-control" />
                               </div>
-                              <div class="dcx-field required">
+                              <div class="dcx-field required" style="max-width: 50%;">
                                 <label class="dcx-label" for="input-seller-address{{ language.language_id }}">{{ entry_seller_address }}</label>
                                 <textarea name="config_seller_address_i18n[{{ language.language_id }}]" placeholder="{{ entry_seller_address }}" rows="3" id="input-seller-address{{ language.language_id }}" class="form-control">{{ config_seller_address_i18n[language.language_id] is defined ? config_seller_address_i18n[language.language_id] : '' }}</textarea>
                               </div>
@@ -1130,11 +1130,11 @@
                         </div>
                         
                         <div class="dcx-fields" style="margin-top: 15px;">
-                          <div class="dcx-field">
+                          <div class="dcx-field" style="max-width: 50%;">
                             <label class="dcx-label" for="input-seller-email">{{ entry_seller_email }}</label>
                             <input type="text" name="config_seller_email" value="{{ config_seller_email }}" placeholder="{{ entry_seller_email }}" id="input-seller-email" class="form-control" />
                           </div>
-                          <div class="dcx-field">
+                          <div class="dcx-field" style="max-width: 50%;">
                             <label class="dcx-label" for="input-seller-telephone">{{ entry_seller_telephone }}</label>
                             <input type="text" name="config_seller_telephone" value="{{ config_seller_telephone }}" placeholder="{{ entry_seller_telephone }}" id="input-seller-telephone" class="form-control" />
                           </div>
@@ -1181,7 +1181,7 @@
                           </div>
                         </div>
                         <div class="dcx-fields dcx-fields--row">
-                          <div class="dcx-field">
+                          <div class="dcx-field" style="max-width: 50%;">
                             <label class="dcx-label" for="input-seller-bank-account">{{ entry_seller_bank_account }}</label>
                             <input type="text" name="config_seller_bank_account" value="{{ config_seller_bank_account }}" placeholder="{{ entry_seller_bank_account }}" id="input-seller-bank-account" class="form-control" />
                           </div>
