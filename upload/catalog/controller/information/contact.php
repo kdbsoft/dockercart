@@ -119,6 +119,8 @@ class ControllerInformationContact extends Controller {
 		$data['geocode_url'] = $this->buildMapUrl($data['geocode'], $data['geocode_hl']);
 		$data['telephone'] = trim((string)$this->config->get('config_telephone'));
 		$data['fax'] = trim((string)$this->config->get('config_fax'));
+		$store_email = trim((string)$this->config->get('config_email'));
+		$data['store_email'] = ($store_email !== '' && filter_var($store_email, FILTER_VALIDATE_EMAIL)) ? $store_email : '';
 		$data['open'] = nl2br($this->config->get('config_open'));
 		$data['comment'] = $this->config->get('config_comment');
 

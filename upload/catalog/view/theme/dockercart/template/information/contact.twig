@@ -147,6 +147,11 @@
               </div>
               {% endif %}
 
+              {% if store_email %}
+              <p class="font-semibold text-gray-500 text-xs uppercase tracking-widest mb-1 mt-4">{{ text_email }}</p>
+              <a href="mailto:{{ store_email }}" class="text-gray-800 hover:text-blue-700 transition block break-all">{{ store_email }}</a>
+              {% endif %}
+
               {% if social_links %}
               <div class="flex flex-wrap items-center gap-2.5 mt-4">
                 {% for social in social_links %}
