@@ -1,3 +1,13 @@
+## [3.68.0](https://github.com/kdbsoft/dockercart/compare/v3.67.2...v3.68.0) (2026-12-09)
+
+### Features
+
+* **lint:** mirror every CI gate locally via make lint ([0dc5c6c](https://github.com/kdbsoft/dockercart/commit/0dc5c6cf5d1bf16327225657771adbb3e00be968))
+
+### Bug Fixes
+
+* **extension-store:** drop redundant empty check in expectedCodes ([6f8579a](https://github.com/kdbsoft/dockercart/commit/6f8579a332db4be56981b1bb998b9037e78ebed1))
+
 ## [3.67.2](https://github.com/kdbsoft/dockercart/compare/v3.67.1...v3.67.2) (2026-12-09)
 
 ### Bug Fixes
