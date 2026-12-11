@@ -33,6 +33,30 @@ function landing_language_keys(string $relative, string $locale): array {
 }
 
 /**
+ * Admin landing model over a real Language populated from the locale file
+ * (Language::load() would need DIR_LANGUAGE, so the shipped strings are
+ * read directly).
+ */
+function landing_localized_model(string $locale): ModelDesignLanding {
+	if (!class_exists('Language', false)) {
+		require_once DIR_SYSTEM . 'library/language.php';
+	}
+	if (!class_exists('ModelDesignLanding', false)) {
+		require_once DIR_APPLICATION . 'model/design/landing.php';
+	}
+
+	$language = new Language($locale);
+	foreach (landing_language_keys(LANDING_ADMIN_LANGUAGE, $locale) as $key => $value) {
+		$language->set($key, $value);
+	}
+
+	$registry = new Registry();
+	$registry->set('language', $language);
+
+	return new ModelDesignLanding($registry);
+}
+
+/**
  * @return array<int, string>
  */
 function landing_registry_label_keys(): array {
@@ -211,5 +235,33 @@ return [
 
 		Assert::contains('config_landing_home_id', $home);
 		Assert::contains('landing/page', $home);
+	},
+
+	'model text() resolves validation errors through the loaded language' => static function (): void {
+		// Regression: ModelDesignLanding::text() guarded with
+		// isset($this->language). Model has __get but no __isset, so isset()
+		// on a registry property is always false and every validation error
+		// fell back to the hardcoded English string.
+		foreach (LANDING_LOCALES as $locale) {
+			$model = landing_localized_model($locale);
+			$method = new \ReflectionMethod($model, 'text');
+			$method->setAccessible(true);
+			$strings = landing_language_keys(LANDING_ADMIN_LANGUAGE, $locale);
+
+			foreach (array('error_name', 'error_slug', 'error_dates') as $key) {
+				Assert::same($strings[$key] ?? null, $method->invoke($model, $key, 'Fallback'), $locale . ' ' . $key);
+			}
+			Assert::same('Fallback', $method->invoke($model, 'no_such_key_xyz', 'Fallback'), $locale . ' unknown key falls back');
+		}
+
+		$model = new ModelDesignLanding(new Registry());
+		Assert::same('Fallback', $method->invoke($model, 'error_name', 'Fallback'), 'no language in the registry falls back');
+	},
+
+	'model text() does not guard on isset($this->language)' => static function (): void {
+		$model = repo_file('upload/admin/model/design/landing.php');
+
+		Assert::notContains('if (isset($this->language))', $model, 'Model has no __isset — isset() on a registry property is always false');
+		Assert::contains("\$this->registry->has('language')", $model);
 	},
 ];

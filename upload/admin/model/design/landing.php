@@ -966,7 +966,9 @@ class ModelDesignLanding extends Model {
 	}
 
 	private function text(string $key, string $fallback): string {
-		if (isset($this->language)) {
+		// No __isset on Model: isset($this->language) is always false for a
+		// registry property, so the guard must go through the registry.
+		if ($this->registry->has('language')) {
 			$value = $this->language->get($key);
 
 			if ($value !== $key && $value !== '') {
