@@ -1965,6 +1965,11 @@ div.dcx-field.required > .dcx-label:before {
   color: var(--dc-text-dark);
 }
 .dc-lang-input .form-control { padding: 7px 12px 7px 42px; }
+/* The badge clearance must survive page-local shorthand overrides such as
+   `.banner-slide-card .form-control { padding: 6px 10px; }` (equal specificity,
+   later in the cascade) — the doubled class outweighs them, while the
+   single-language mode and the compact option-card rules below still win. */
+.dc-lang-input .form-control.form-control { padding-left: 42px; }
 .dc-opt-card__lang-row.dc-lang-input input.form-control { padding-top: 0; padding-bottom: 0; }
 /* A 34px input vertically centres its single 14px line, so its text starts 2px
    lower than the top-aligned first line of a textarea with the same 7px padding.

@@ -73,6 +73,7 @@ return [
 		$source = repo_file('upload/admin/view/stylesheet/dockercart_dcx_ui.css');
 
 		Assert::contains('.dc-lang-input:has(textarea) .lang-code { top: 12px; transform: none; }', $source);
+		Assert::contains('.dc-lang-input .form-control.form-control { padding-left: 42px; }', $source, 'the doubled class keeps the badge clearance against page-local padding shorthands (banner form)');
 		Assert::contains('.dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 34px; }', $source, 'option cards have a stronger compact-field rule');
 		Assert::contains('body.single-language .dc-lang-input .form-control { padding-left: 12px; }', $source);
 		Assert::contains('body.single-language .dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 6px; }', $source);

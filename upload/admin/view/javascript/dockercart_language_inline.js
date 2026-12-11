@@ -2,10 +2,13 @@
  * Language panes without tabs.
  *
  * The admin forms used to hide every language behind a Bootstrap tab strip.
- * The tabs are gone from the templates now: a field label is shown once and
+ * The tabs are gone from the templates now — a field label is shown once and
  * its language variants are stacked underneath, each carrying the same
  * compact badge — the language code in the input, the full name in a
- * Bootstrap tooltip.
+ * Bootstrap tooltip. Two exceptions keep their own tab strips because stacked
+ * variants cannot express them: the product media gallery (one gallery per
+ * language) and the banner slide editor (every language has its own slide
+ * set); both use plain panes the script must not touch.
  *
  * Panes carry data-lang-code / data-lang-name from the Twig language loop,
  * so newly added rows (options, attributes, theme features, criteria) get

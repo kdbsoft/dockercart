@@ -76,6 +76,9 @@
     .banner-slide-card:hover .slide-drag-handle { color: #3b82f6; transform: scale(1.3); cursor: grabbing; }
     .banner-slide-card.drag-over { border-color: #5b7ea8; box-shadow: 0 0 0 2px rgba(91,126,168,.25); }
     .banner-slide-card.dragging { opacity: .4; }
+    .dc-banner-lang-tabs { margin-bottom: 16px; }
+    .dc-banner-lang-tabs .dc-banner-tab-count { display: inline-block; margin-left: 6px; min-width: 14px; text-align: center; font-size: 10px; font-weight: 700; line-height: 14px; padding: 0 6px; border-radius: 8px; background: #eef2f7; color: #6b7280; vertical-align: 1px; }
+    .dc-banner-lang-tabs .active .dc-banner-tab-count { background: #5b7ea8; color: #fff; }
     #language li.drag-over-tab > a { background: #f0f4f8; border-color: #5b7ea8; color: #3d5d82; }
     .btn-duplicate { color: #5b7ea8; margin-left: 4px; }
     .btn-duplicate:hover { color: #3d5d82; background: #f0f4f8; }
@@ -129,12 +132,15 @@
         </div>
         <div class="dcx-panel-body">
 
-                            
-
+              <ul class="nav nav-tabs dc-banner-lang-tabs" id="language" role="tablist">
+                {% for language in languages %}
+                <li{% if loop.first %} class="active"{% endif %}><a href="#language{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.name|upper|slice(0,3) }}</span> <span class="lang-name">{{ language.name }}</span><span class="dc-banner-tab-count" data-lang-count="{{ language.language_id }}">{{ banner_images[language.language_id]|default([])|length }}</span></a></li>
+                {% endfor %}
+              </ul>
               <div class="tab-content">
             {% set image_row = 0 %}
             {% for language in languages %}
-            <div class="dc-lang-pane tab-pane {% if loop.first %}active{% endif %}" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+            <div class="tab-pane{% if loop.first %} active{% endif %}" id="language{{ language.language_id }}">
 
               <div id="slide-list-{{ language.language_id }}">
                 {% if banner_images[language.language_id] %}
@@ -335,8 +341,17 @@ var _dragCard = null;
 var _dragSrcLangId = null;
 
 function removeSlide(row) {
-  $('#image-row' + row + ', .tooltip').not('.tooltip:not([id])').remove();
-  $('#image-row' + row).remove();
+  var $card = $('#image-row' + row);
+  var listId = $card.closest('[id^="slide-list-"]').attr('id') || '';
+  $card.remove();
+  if (listId) {
+    renumberSlides(listId.replace('slide-list-', ''));
+  }
+}
+
+function updateTabCount(language_id) {
+  var count = $('#slide-list-' + language_id).children('.banner-slide-card').length;
+  $('#language a[href="#language' + language_id + '"]').find('.dc-banner-tab-count').text(count);
 }
 
 function duplicateSlide(row, language_id) {
@@ -434,6 +449,8 @@ function renumberSlides(language_id) {
       $sortInput.val(i);
     }
   });
+
+  updateTabCount(language_id);
 }
 
 function updateSlideLabel($input) {
@@ -627,6 +644,7 @@ function addSlide(language_id) {
   $('#no-slides-' + language_id).hide();
   var $card = $(html);
   $('#slide-list-' + language_id).append($card);
+  updateTabCount(language_id);
   initColorInputs($card);
   DcLinkField.init($card, { hiddenClass: null });
   initVideoFields($card);

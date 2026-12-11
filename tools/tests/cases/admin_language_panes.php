@@ -34,6 +34,19 @@ return [
 				continue;
 			}
 
+			if (strpos($path, '/design/banner_form.twig') !== false) {
+				// Banner slides keep tabs: every language has its own slide set, and the
+				// stacked-variant layout cannot express that. The panes must stay out of
+				// reach of dockercart_language_inline.js (no dc-lang-pane class/metadata).
+				Assert::contains('class="nav nav-tabs dc-banner-lang-tabs"', $source);
+				Assert::contains('data-toggle="tab"', $source);
+				Assert::contains('function updateTabCount', $source, 'the tab chip follows add/remove/drag of slides');
+				Assert::contains('updateTabCount(language_id);', $source, 'renumberSlides refreshes the tab chip');
+				Assert::notContains('dc-lang-pane', $source, 'slide panes are plain tabs, the inline script must not badge them');
+				Assert::notContains('data-lang-code', $source);
+				continue;
+			}
+
 			Assert::same(0, preg_match($pattern, $source), basename($path) . ' still switches languages with tabs');
 		}
 	},
@@ -56,8 +69,8 @@ return [
 			Assert::notContains('id="tab-store" data-lang-code', $source, 'ordinary settings tabs must not become language panes');
 		}
 
-		Assert::same(21, $files, 'all 21 forms with language tabs were converted');
-		Assert::same(34, $panes, '34 former panes stay visible (product image galleries kept tabs)');
+		Assert::same(20, $files, 'all 20 forms with language panes were converted (banner slides and product media keep their own tabs)');
+		Assert::same(33, $panes, '33 former panes stay visible (product media galleries and banner slides kept tabs)');
 	},
 
 	'the shared script is loaded by the admin header' => static function (): void {

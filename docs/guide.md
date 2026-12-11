@@ -1004,6 +1004,11 @@ find upload -type f -name "*.php" ! -path 'storage/vendor/*' -print0 | xargs -0 
   Show/Hide classic-copy button still opens all translated classic fields at once.
 - Product media keeps its own tabs too: **All languages** plus one gallery per language, so
   only one “Add image” button is visible at a time.
+- Banner slides keep language tabs as well (`dc-banner-lang-tabs`): every language has its
+  own slide set (`oc_banner_image.language_id`), which stacked variants cannot express.
+  Each tab shows the slide count; slides can still be dragged onto another language's tab
+  to move them. The panes are plain `tab-pane`s without `dc-lang-pane`/`data-lang-*`, so
+  `dockercart_language_inline.js` ignores the form.
 - Page Builder / landing-page language tabs are a separate subsystem and are unchanged.
 
 ### Database Migrations
