@@ -74,6 +74,21 @@ class ModelSettingExtension extends Model {
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "extension_install` WHERE `extension_install_id` = '" . (int)$extension_install_id . "'");
 	}
 
+	/**
+	 * Excludes Add-ons Store installs from the manual installer's history.
+	 *
+	 * Store installs deliberately share `oc_extension_install` (plus the
+	 * `oc_extension_path` / `oc_modification` rows keyed by its id) so they can
+	 * be rolled back and uninstalled like a manual upload, but they are
+	 * managed from the store page. The link back to the store is
+	 * `oc_dockercart_extension_meta.extension_install_id` with
+	 * `source = 'store'`. Shared by the list and the total below so the
+	 * history pagination cannot drift between the two queries.
+	 */
+	private function excludeStoreExtensionInstalls(): string {
+		return " WHERE NOT EXISTS (SELECT 1 FROM `" . DB_PREFIX . "dockercart_extension_meta` AS `meta` WHERE `meta`.`extension_install_id` = `ei`.`extension_install_id` AND `meta`.`source` = 'store')";
+	}
+
 	public function getExtensionInstalls($start = 0, $limit = 10) {
 		if ($start < 0) {
 			$start = 0;
@@ -81,10 +96,10 @@ class ModelSettingExtension extends Model {
 
 		if ($limit < 1) {
 			$limit = 10;
-		}		
-		
-		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "extension_install` ORDER BY date_added DESC LIMIT " . (int)$start . "," . (int)$limit);
-	
+		}
+
+		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "extension_install` AS `ei`" . $this->excludeStoreExtensionInstalls() . " ORDER BY `ei`.`date_added` DESC LIMIT " . (int)$start . "," . (int)$limit);
+
 		return $query->rows;
 	}
 
@@ -95,7 +110,7 @@ class ModelSettingExtension extends Model {
 	}
 		
 	public function getTotalExtensionInstalls() {
-		$query = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "extension_install`");
+		$query = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "extension_install` AS `ei`" . $this->excludeStoreExtensionInstalls());
 
 		return $query->row['total'];
 	}
