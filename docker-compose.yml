@@ -51,7 +51,7 @@ services:
         umask 027
         mkdir -p /var/log/nginx
         chown 0:0 /var/log/nginx
-        chmod 750 /var/log/nginx 2>/dev/null || true
+        chmod 751 /var/log/nginx 2>/dev/null || true
         chown 0:0 /var/log/nginx/*.log 2>/dev/null || true
         chmod 640 /var/log/nginx/*.log 2>/dev/null || true
         exec /docker-entrypoint.sh nginx -g 'daemon off;'

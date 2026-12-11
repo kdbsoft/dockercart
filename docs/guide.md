@@ -387,7 +387,7 @@ payload). Now:
   `Referer` carries it too. `nginx.conf.template` maps the query string to `""`
   for `/admin` URIs (`$log_args_allowed`), masks any remaining
   `user_token=***`, and logs the Referer without its query (`$log_referer`).
-  The nginx entrypoint keeps the directory `0750` and the files `0640`
+  The nginx entrypoint keeps the directory `0751` and the files `0640`
   (`umask 027` makes new files after `nginx -s reopen` the same), and app logs
   under `storage/logs` are `0640` (the `Log` class re-applies the mode on open,
   the entrypoint sets the directory to `0750`).
