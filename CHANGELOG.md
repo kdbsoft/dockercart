@@ -1,3 +1,10 @@
+## [3.68.1](https://github.com/kdbsoft/dockercart/compare/v3.68.0...v3.68.1) (2026-12-11)
+
+### Bug Fixes
+
+* **admin:** restore language tabs for banner slides ([9bc0b7a](https://github.com/kdbsoft/dockercart/commit/9bc0b7a2ea834cec4c3f7c6d4945e69e29fb3be8))
+* **extension-store:** exclude store installs from installer history ([1f44f04](https://github.com/kdbsoft/dockercart/commit/1f44f0498d89ca3d6f4b4b9f88552a293611177a))
+
 ## [3.68.0](https://github.com/kdbsoft/dockercart/compare/v3.67.2...v3.68.0) (2026-12-09)
 
 ### Features
