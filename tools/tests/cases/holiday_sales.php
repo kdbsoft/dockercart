@@ -527,4 +527,29 @@ return array(
 		Assert::contains("'marketing/holiday_sale'", $menu);
 		Assert::contains('text_holiday_sale', $menu);
 	},
+	'the sale page controller passes the listing toolbar labels' => static function (): void {
+		// The page template (both themes) prints text_sort/text_limit, the
+		// view-toggle titles and the empty-state button — every one of them
+		// must be assigned here, or the labels render blank.
+		$controller = (string)file_get_contents(UPLOAD_DIR . '/catalog/controller/product/holiday_sale.php');
+
+		foreach (['text_sort', 'text_limit', 'text_view_grid', 'text_view_list', 'text_view_table', 'button_continue'] as $key) {
+			Assert::contains("\$data['" . $key . "'] = \$this->language->get('" . $key . "')", $controller, $key . ' is assigned to the view');
+		}
+	},
+
+	'the sale page loads the category language before its own files' => static function (): void {
+		// text_view_* live in product/category; the holiday/special files
+		// must load after it so their overlapping keys (heading, empty,
+		// products) keep winning.
+		$controller = (string)file_get_contents(UPLOAD_DIR . '/catalog/controller/product/holiday_sale.php');
+
+		$category = strpos($controller, "load->language('product/category')");
+		$holiday = strpos($controller, "load->language('product/holiday_sale')");
+		$special = strpos($controller, "load->language('product/special')");
+
+		Assert::true($category !== false && $holiday !== false && $special !== false, 'all three language files are loaded');
+		Assert::true($category < $holiday && $holiday < $special, 'category first, then holiday, then special');
+	},
 );
+

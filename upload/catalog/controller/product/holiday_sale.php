@@ -1,6 +1,10 @@
 <?php
 class ControllerProductHolidaySale extends Controller {
 	public function index() {
+		// product/category first: it carries the text_view_* labels the
+		// listing toolbar prints; the holiday/special files load after it
+		// and override every overlapping key (heading, empty, products).
+		$this->load->language('product/category');
 		$this->load->language('product/holiday_sale');
 		$this->load->language('product/special');
 
@@ -104,6 +108,12 @@ class ControllerProductHolidaySale extends Controller {
 		$data['text_empty'] = $this->language->get('text_empty');
 		$data['text_products'] = sprintf($this->language->get('text_products'), $total);
 		$data['text_sale'] = $this->language->get('text_sale');
+		$data['text_view_grid'] = $this->language->get('text_view_grid');
+		$data['text_view_list'] = $this->language->get('text_view_list');
+		$data['text_view_table'] = $this->language->get('text_view_table');
+		$data['text_sort'] = $this->language->get('text_sort');
+		$data['text_limit'] = $this->language->get('text_limit');
+		$data['button_continue'] = $this->language->get('button_continue');
 		$data['show_distribution'] = (int)$this->config->get('config_review_show_distribution');
 		$data['accent_color'] = 'blue-600';
 		$data['btn_cart_classes'] = 'bg-blue-600 text-white hover:bg-blue-700';
