@@ -1,3 +1,9 @@
+## [3.69.2](https://github.com/kdbsoft/dockercart/compare/v3.69.1...v3.69.2) (2026-12-11)
+
+### Bug Fixes
+
+* **nginx:** keep log directory traversable after restart ([be03c2c](https://github.com/kdbsoft/dockercart/commit/be03c2c1cccf4d1a7adf67f27dd56f6fbd073067))
+
 ## [3.69.1](https://github.com/kdbsoft/dockercart/compare/v3.69.0...v3.69.1) (2026-12-11)
 
 ### Bug Fixes
