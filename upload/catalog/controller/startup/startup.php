@@ -338,6 +338,11 @@ class ControllerStartupStartup extends Controller {
 		// Tracking Code
 		if (isset($this->request->get['tracking'])) {
 			setcookie('tracking', $this->request->get['tracking'], time() + 3600 * 24 * 1000, '/');
+
+			// Session fallback for order attribution (see
+			// ModelCheckoutOrder::resolveMarketingAttribution()) when the
+			// cookie is not sent back with the checkout request.
+			$this->session->data['tracking'] = $this->request->get['tracking'];
 		
 			$this->db->query("UPDATE `" . DB_PREFIX . "marketing` SET clicks = (clicks + 1) WHERE code = '" . $this->db->escape($this->request->get['tracking']) . "'");
 		}
