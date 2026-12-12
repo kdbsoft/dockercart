@@ -162,14 +162,20 @@
                     {# ── Content ── #}
                     <div class="slide-section">
                       <div class="slide-section__title"><i data-lucide="pencil" width="14" height="14"></i> {{ text_tab_general }}</div>
+                      <div class="form-group">
+                        <label>{{ entry_accent_text }}</label>
+                        <input type="text" name="banner_image[{{ language.language_id }}][{{ image_row }}][accent_text]" value="{{ banner_image.accent_text }}" placeholder="{{ entry_accent_text }}" class="form-control" maxlength="128" />
+                        <div class="text-muted" style="font-size: 11px; margin-top: 3px;">{{ help_accent_text }}</div>
+                      </div>
                       <div class="btn-row-2col">
                         <div class="form-group">
                           <label>{{ entry_title }}</label>
                           <input type="text" name="banner_image[{{ language.language_id }}][{{ image_row }}][title]" value="{{ banner_image.title }}" placeholder="{{ entry_title }}" class="form-control slide-title-input" />
                         </div>
                         <div class="form-group">
-                          <label>{{ entry_subtitle }}</label>
-                          <input type="text" name="banner_image[{{ language.language_id }}][{{ image_row }}][subtitle]" value="{{ banner_image.subtitle }}" placeholder="{{ entry_subtitle }}" class="form-control" />
+                          <label>{{ entry_text }}</label>
+                          <textarea name="banner_image[{{ language.language_id }}][{{ image_row }}][text]" placeholder="{{ entry_text }}" class="form-control" rows="2">{{ banner_image.text }}</textarea>
+                          <div class="text-muted" style="font-size: 11px; margin-top: 3px;">{{ help_text }}</div>
                         </div>
                       </div>
                       <div class="form-group">
@@ -551,9 +557,10 @@ function addSlide(language_id) {
   // Content
   html += '<div class="slide-section">';
   html += '<div class="slide-section__title"><i data-lucide="pencil" width="14" height="14"></i> {{ text_tab_general }}</div>';
+  html += '<div class="form-group"><label>{{ entry_accent_text }}</label><input type="text" name="' + pfx + '[accent_text]" value="" placeholder="{{ entry_accent_text }}" class="form-control" maxlength="128" /><div class="text-muted" style="font-size: 11px; margin-top: 3px;">{{ help_accent_text }}</div></div>';
   html += '<div class="btn-row-2col">';
   html += '<div class="form-group"><label>{{ entry_title }}</label><input type="text" name="' + pfx + '[title]" value="" placeholder="{{ entry_title }}" class="form-control slide-title-input" /></div>';
-  html += '<div class="form-group"><label>{{ entry_subtitle }}</label><input type="text" name="' + pfx + '[subtitle]" value="" placeholder="{{ entry_subtitle }}" class="form-control" /></div>';
+  html += '<div class="form-group"><label>{{ entry_text }}</label><textarea name="' + pfx + '[text]" placeholder="{{ entry_text }}" class="form-control" rows="2"></textarea><div class="text-muted" style="font-size: 11px; margin-top: 3px;">{{ help_text }}</div></div>';
   html += '</div>';
   html += '<div class="form-group"><label>{{ entry_content_position }}</label>';
   html += '<div class="position-radio-group">';

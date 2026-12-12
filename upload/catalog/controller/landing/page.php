@@ -1111,12 +1111,14 @@ class ControllerLandingPage extends Controller {
 			}
 
 			$slides[] = [
-				// Titles/subtitles are stored html-encoded by the banner form and
+				// Titles/texts/accents are stored html-encoded by the banner form and
 				// rendered passthrough (exactly like the banner module itself):
 				// decoding them back would turn a saved "&lt;script&gt;" into a
 				// live tag on landing pages.
 				'title'             => (string)$row['title'],
+				'text'              => isset($row['subtitle']) ? (string)$row['subtitle'] : '',
 				'subtitle'          => isset($row['subtitle']) ? (string)$row['subtitle'] : '',
+				'accent_text'       => isset($row['accent_text']) ? (string)$row['accent_text'] : '',
 				'image'             => $image,
 				'image_portrait'    => $portrait,
 				'primary_btn_text'  => isset($row['primary_btn_text']) ? (string)$row['primary_btn_text'] : '',

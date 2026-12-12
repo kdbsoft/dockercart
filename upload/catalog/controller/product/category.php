@@ -1088,7 +1088,9 @@ class ControllerProductCategory extends Controller {
 		return array(
 			'title'              => $raw_title,
 			'title_html'         => $title_html,
+			'text'               => isset($result['subtitle']) ? html_entity_decode((string)$result['subtitle'], ENT_QUOTES | ENT_HTML5, 'UTF-8') : '',
 			'subtitle'           => isset($result['subtitle']) ? html_entity_decode((string)$result['subtitle'], ENT_QUOTES | ENT_HTML5, 'UTF-8') : '',
+			'accent_text'        => isset($result['accent_text']) ? html_entity_decode((string)$result['accent_text'], ENT_QUOTES | ENT_HTML5, 'UTF-8') : '',
 			'primary_btn_text'   => isset($result['primary_btn_text']) ? html_entity_decode((string)$result['primary_btn_text'], ENT_QUOTES | ENT_HTML5, 'UTF-8') : '',
 			'primary_btn_style'  => $primary_btn_style,
 			'btn_color'          => $btn_color,
@@ -1120,15 +1122,19 @@ class ControllerProductCategory extends Controller {
 			$html .= '<img src="' . $image . '" alt="' . htmlspecialchars($card['title'], ENT_QUOTES, 'UTF-8') . '" loading="lazy" />';
 		}
 
-		if ($card['title_html'] || $card['subtitle'] || $card['primary_btn_text']) {
+		if ($card['title_html'] || $card['text'] || $card['accent_text'] || $card['primary_btn_text']) {
 			$html .= '<div class="category-banner__overlay category-banner__overlay--' . $position . '"><div class="category-banner__content">';
+
+			if ($card['accent_text']) {
+				$html .= '<p class="category-banner__accent">' . $card['accent_text'] . '</p>';
+			}
 
 			if ($card['title_html']) {
 				$html .= '<h2 class="category-banner__title">' . $card['title_html'] . '</h2>';
 			}
 
-			if ($card['subtitle']) {
-				$html .= '<p class="category-banner__subtitle">' . $card['subtitle'] . '</p>';
+			if ($card['text']) {
+				$html .= '<p class="category-banner__text">' . $card['text'] . '</p>';
 			}
 
 			if ($card['primary_btn_text']) {

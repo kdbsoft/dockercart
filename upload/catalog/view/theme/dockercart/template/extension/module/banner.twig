@@ -25,7 +25,8 @@
   .banner-slide__overlay--center .banner-slide__content { text-align: center; }
   .banner-slide__overlay--right .banner-slide__content { text-align: right; }
   .banner-slide__title { font-size: 1.75rem; font-weight: 800; line-height: 1.2; margin: 0 0 .75rem; }
-  .banner-slide__subtitle { margin: 0 0 .875rem; font-size: 1.125rem; line-height: 1.5; opacity: .95; }
+  .banner-slide__accent { margin: 0 0 .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  .banner-slide__subtitle, .banner-slide__text { margin: 0 0 .875rem; font-size: 1.125rem; line-height: 1.5; opacity: .95; }
   .banner-slide__btns { margin-top: 0; display:flex; gap:.75rem; flex-wrap:wrap; }
   .banner-slide__overlay--left .banner-slide__btns { justify-content: flex-start; }
   .banner-slide__overlay--center .banner-slide__btns { justify-content: center; }
@@ -42,7 +43,7 @@
   .banner-slide__btn[style*="background-color"] { color: #fff; }
   /* Vertical banners (portrait): more compact text */
   .banner--vertical .banner-slide__title { font-size: 1.5rem; }
-  .banner--vertical .banner-slide__subtitle { font-size: 1rem; }
+  .banner--vertical .banner-slide__subtitle, .banner--vertical .banner-slide__text { font-size: 1rem; }
   .banner--vertical .banner-slide__content { max-width: 80%; padding-left: 1.5rem; }
   /* Stack layout: banners in a column, constrained to configured width */
   #banner-{{ module }}.banner-layout--stack { {% if banner_width %} max-width: {{ banner_width }}px; margin-left: auto; margin-right: auto; {% endif %} }
@@ -100,9 +101,9 @@
     .banner-slide__overlay { background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.2) 50%, transparent 100%); }
     .banner-slide__content { max-width: 100%; padding: 1.25rem 1rem; }
     .banner-slide__title { font-size: 1.375rem; }
-    .banner-slide__subtitle { font-size: 1rem; }
+    .banner-slide__subtitle, .banner-slide__text { font-size: 1rem; }
     .banner--vertical .banner-slide__title { font-size: 1.25rem; }
-    .banner--vertical .banner-slide__subtitle { font-size: .9375rem; }
+    .banner--vertical .banner-slide__subtitle, .banner--vertical .banner-slide__text { font-size: .9375rem; }
     .banner-dots { display: flex !important; position: relative; z-index: 2; }
     .banner-nav { display: none !important; }
     #banner-{{ module }}.banner-layout--stack { max-width: none !important; margin: 0; }
@@ -138,14 +139,17 @@
       </picture>
       {% endif %}
 
-      {% if banner.title_html or banner.subtitle or banner.primary_btn_text %}
+      {% if banner.title_html or banner.text or banner.accent_text or banner.primary_btn_text %}
       <div class="banner-slide__overlay banner-slide__overlay--{{ banner.content_position ?: 'left' }}">
         <div class="banner-slide__content">
+          {% if banner.accent_text %}
+          <p class="banner-slide__accent">{{ banner.accent_text }}</p>
+          {% endif %}
           {% if banner.title_html %}
           <h2 class="banner-slide__title">{{ banner.title_html|raw }}</h2>
           {% endif %}
-          {% if banner.subtitle %}
-          <p class="banner-slide__subtitle">{{ banner.subtitle }}</p>
+          {% if banner.text %}
+          <p class="banner-slide__text">{{ banner.text }}</p>
           {% endif %}
           {% if banner.primary_btn_text %}
           <div class="banner-slide__btns">

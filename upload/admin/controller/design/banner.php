@@ -448,7 +448,11 @@ class ControllerDesignBanner extends Controller {
 
 			$data['banner_images'][$key][] = array(
 				'title'              => $banner_image['title'],
-				'subtitle'           => isset($banner_image['subtitle']) ? $banner_image['subtitle'] : '',
+				// Form field is `text` (paragraph under the title); `subtitle`
+				// is the legacy DB column/key kept as an alias.
+				'text'               => isset($banner_image['text']) ? $banner_image['text'] : (isset($banner_image['subtitle']) ? $banner_image['subtitle'] : ''),
+				'subtitle'           => isset($banner_image['subtitle']) ? $banner_image['subtitle'] : (isset($banner_image['text']) ? $banner_image['text'] : ''),
+				'accent_text'        => isset($banner_image['accent_text']) ? $banner_image['accent_text'] : '',
 				'primary_btn_text'   => isset($banner_image['primary_btn_text']) ? $banner_image['primary_btn_text'] : '',
 				'primary_btn_color'  => isset($banner_image['primary_btn_color']) ? $banner_image['primary_btn_color'] : '',
 				'link'               => $link,

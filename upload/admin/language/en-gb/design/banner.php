@@ -22,7 +22,10 @@ $_['column_action']     = 'Action';
 // Entry
 $_['entry_name']             = 'Banner Name';
 $_['entry_title']            = 'Title';
-$_['entry_subtitle']         = 'Subtitle';
+$_['entry_text']             = 'Text';
+$_['help_text']              = 'Paragraph under the title.';
+$_['entry_accent_text']      = 'Accent';
+$_['help_accent_text']       = 'Short line above the title, e.g. “New” or “−50%”.';
 
 $_['entry_primary_btn_text'] = 'Button Text';
 $_['entry_primary_btn_color'] = 'Button Color';

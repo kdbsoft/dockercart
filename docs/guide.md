@@ -3302,7 +3302,7 @@ protected by **two explicit layers** instead:
    (`{{ content.heading|escape }}`, `{{ item.text|escape|nl2br }}`), which also
    covers rows saved before layer 1 existed. Only `richtext` bodies, the `html`
    block and controller-generated markup (`section.twig` columns,
-   `page.twig` blocks) render with `|raw`. Banner titles/subtitles and
+   `page.twig` blocks) render with `|raw`. Banner titles/texts/accents and
    category names are the theme convention's exception — they are stored
    html-encoded by their classic forms and pass through unescaped, exactly
    like the banner module and category pages render them.

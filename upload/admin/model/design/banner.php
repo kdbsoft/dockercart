@@ -153,7 +153,12 @@ class ModelDesignBanner extends Model {
 		foreach ($banner_image_query->rows as $banner_image) {
 			$banner_image_data[$banner_image['language_id']][] = array(
 				'title'              => $banner_image['title'],
+				// The MariaDB column keeps its legacy name (`subtitle`); on the
+				// storefront it is plain paragraph text under the title, exposed
+				// as `text` — `subtitle` stays as an alias for older templates.
+				'text'               => isset($banner_image['subtitle']) ? $banner_image['subtitle'] : '',
 				'subtitle'           => isset($banner_image['subtitle']) ? $banner_image['subtitle'] : '',
+				'accent_text'        => isset($banner_image['accent_text']) ? $banner_image['accent_text'] : '',
 				'primary_btn_text'   => isset($banner_image['primary_btn_text']) ? $banner_image['primary_btn_text'] : '',
 				'primary_btn_color'  => isset($banner_image['primary_btn_color']) ? $banner_image['primary_btn_color'] : '',
 				'primary_btn_style'  => isset($banner_image['primary_btn_style']) && in_array($banner_image['primary_btn_style'], array('classic', 'modern'), true) ? $banner_image['primary_btn_style'] : 'modern',
@@ -179,7 +184,11 @@ class ModelDesignBanner extends Model {
 	private function insertBannerImage($banner_id, $language_id, $banner_image) {
 		$image_portrait      = isset($banner_image['image_portrait']) ? $this->db->escape($banner_image['image_portrait']) : '';
 		$link                = isset($banner_image['link']) ? $this->db->escape($banner_image['link']) : '';
-		$subtitle            = isset($banner_image['subtitle']) ? $this->db->escape($banner_image['subtitle']) : '';
+		// `text` is the form field name; `subtitle` is accepted for callers
+		// (and OCMODs) still posting the legacy key.
+		$text                = isset($banner_image['text']) ? $banner_image['text'] : (isset($banner_image['subtitle']) ? $banner_image['subtitle'] : '');
+		$subtitle            = $this->db->escape($text);
+		$accent_text         = isset($banner_image['accent_text']) ? $this->db->escape($banner_image['accent_text']) : '';
 		$primary_btn_text    = isset($banner_image['primary_btn_text']) ? $this->db->escape($banner_image['primary_btn_text']) : '';
 		$primary_btn_color   = isset($banner_image['primary_btn_color']) ? $this->db->escape($banner_image['primary_btn_color']) : '';
 		$primary_btn_style   = isset($banner_image['primary_btn_style']) && in_array($banner_image['primary_btn_style'], array('classic', 'modern'), true) ? $banner_image['primary_btn_style'] : 'modern';
@@ -192,6 +201,7 @@ class ModelDesignBanner extends Model {
 			language_id = '"         . (int)$language_id . "',
 			title = '"               . $this->db->escape($banner_image['title']) . "',
 			subtitle = '"            . $subtitle . "',
+			accent_text = '"         . $accent_text . "',
 			primary_btn_text = '"    . $primary_btn_text . "',
 			primary_btn_color = '"   . $primary_btn_color . "',
 			primary_btn_style = '"   . $this->db->escape($primary_btn_style) . "',
