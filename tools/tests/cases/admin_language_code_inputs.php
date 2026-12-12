@@ -57,8 +57,8 @@ return [
 			}
 		}
 
-		Assert::same(32, $rows, '30 mass-replaced rows plus the 2 static rows on the warehouse form');
-		Assert::same(23, $files, 'one template per migrated form');
+		Assert::same(34, $rows, '30 mass-replaced rows plus the 2 static rows on the warehouse form and the 2 rows on the holiday sale form');
+		Assert::same(24, $files, 'one template per migrated form');
 	},
 
 	'dynamic rows bind tooltips after insertion' => static function (): void {

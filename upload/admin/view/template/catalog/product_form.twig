@@ -294,6 +294,9 @@
                         </div>
                       </div>
                       <div class="dc-promo-section__body" id="dc-promo-section-body">
+                        {% if holiday_sale_notice %}
+                        <div class="alert alert-info" style="margin:0 0 12px;"><i data-lucide="party-popper" width="14" height="14"></i> {{ holiday_sale_notice }}</div>
+                        {% endif %}
                         <div id="promo-container">
                           {% for promo in all_promotions %}
                             {% if promo.promo_type == 'discount' %}

@@ -1658,6 +1658,7 @@ class ControllerProductProduct extends Controller {
 			$data['text_quick_view'] = $this->language->get('text_quick_view');
 			$data['text_total'] = $this->language->get('text_total');
 			$data['text_sale'] = $this->language->get('text_sale');
+			$data['holiday_sale'] = isset($product_info['holiday_sale']) && is_array($product_info['holiday_sale']) ? $product_info['holiday_sale'] : null;
 			$data['text_call_for_price'] = $this->language->get('text_call_for_price');
 			$data['text_call_for_price_request'] = $this->language->get('text_call_for_price_request');
 

@@ -1,0 +1,104 @@
+{{ header }}
+
+<main class="bg-white min-h-screen">
+
+  <section class="bg-gradient-to-br from-gray-950 via-gray-900 to-gray-800 relative">
+    <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/15"></div>
+    <div class="relative z-10 py-12 sm:py-14 px-4 sm:px-6 lg:px-8 flex items-center">
+      <div class="max-w-7xl mx-auto w-full">
+        {% include 'dockercart/template/common/partials/breadcrumbs.twig' with {
+          breadcrumbs_class: 'flex flex-wrap items-center gap-2 text-xs text-gray-300 mb-3',
+          breadcrumbs_link_class: 'hover:text-white transition',
+          breadcrumbs_last_class: 'text-white font-semibold'
+        } %}
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-gradient-to-r {{ badge_class }} text-white text-xs font-bold uppercase tracking-widest">
+            {% if badge_icon %}<i data-lucide="{{ badge_icon }}" class="w-3.5 h-3.5"></i> {% endif %}{{ discount_text }}
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-white text-xs font-semibold">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i> {{ period_text }}
+          </span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-white leading-tight">{{ heading_title }}</h1>
+        {% if holiday_sale_description %}
+        <p class="mt-3 max-w-2xl text-sm sm:text-base text-gray-300">{{ holiday_sale_description }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section id="catalog" class="py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto">
+      {{ content_top }}
+
+      <div class="{% if column_left and column_right %}grid grid-cols-1 lg:grid-cols-[280px,1fr,280px] gap-6{% elseif column_left or column_right %}grid grid-cols-1 lg:grid-cols-[280px,1fr] gap-6{% endif %}">
+        {% if column_left %}
+        <aside class="hidden lg:block">
+          <div class="bg-white border border-gray-100 rounded-3xl p-5 h-fit shadow-sm">
+            {{ column_left }}
+          </div>
+        </aside>
+        {% endif %}
+
+        <div>
+          {% if products %}
+          {% include 'dockercart/template/common/partials/listing_toolbar.twig' with {
+            toolbar_id: 'holiday-sale-toolbar',
+            toolbar_variant: 'red',
+            listing_count: text_products,
+            text_sort: text_sort,
+            text_limit: text_limit,
+            sorts: sorts,
+            limits: limits,
+            sort: sort,
+            order: order,
+            limit: limit,
+            view_mode: 'grid',
+            text_view_grid: text_view_grid,
+            text_view_list: text_view_list,
+            text_view_table: text_view_table
+          } %}
+
+          <div id="dc-product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 mb-8">
+            {% for product in products %}
+            {% include 'dockercart/template/product/product_card_widget.twig' with {
+              product: product,
+              accent_color: accent_color|default('blue-600'),
+              btn_cart_classes: btn_cart_classes|default('bg-blue-600 text-white hover:bg-blue-700'),
+              btn_quick_hover: btn_quick_hover|default('hover:bg-blue-600')
+            } %}
+            {% endfor %}
+          </div>
+
+          {% if pagination %}
+          <div class="mt-8 flex items-center justify-center">
+            <div class="dc-pagination">{{ pagination }}</div>
+          </div>
+          {% endif %}
+
+          {% else %}
+          <div class="flex flex-col items-center justify-center py-24 text-center">
+            <i data-lucide="tag-x" class="w-16 h-16 text-gray-200 mb-4"></i>
+            <p class="text-lg font-semibold text-gray-500">{{ text_empty }}</p>
+            <a href="{{ continue }}" class="mt-6 px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white font-semibold text-sm rounded-xl transition">
+              {{ button_continue }}
+            </a>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if column_right %}
+        <aside class="hidden lg:block">
+          <div class="bg-white border border-gray-100 rounded-3xl p-5 h-fit shadow-sm">
+            {{ column_right }}
+          </div>
+        </aside>
+        {% endif %}
+      </div>
+
+      {{ content_bottom }}
+    </div>
+  </section>
+
+</main>
+{{ footer }}

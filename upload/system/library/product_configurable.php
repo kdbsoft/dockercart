@@ -1070,7 +1070,9 @@ class ProductConfigurable {
 	public function setVariantSpecials($variant_id, $specials) {
 		self::flushRequestMemo();
 
-		$this->db->query("DELETE FROM " . DB_PREFIX . "dockercart_product_variant_special WHERE variant_id = '" . (int)$variant_id . "'");
+		// Holiday-sale rows (campaign_id set) are managed from Marketing;
+		// saving manual variant promos must not wipe them.
+		$this->db->query("DELETE FROM " . DB_PREFIX . "dockercart_product_variant_special WHERE variant_id = '" . (int)$variant_id . "' AND campaign_id IS NULL");
 
 		foreach ($specials as $special) {
 			if (empty($special['customer_group_id']) || !isset($special['price']) || $special['price'] === '') {

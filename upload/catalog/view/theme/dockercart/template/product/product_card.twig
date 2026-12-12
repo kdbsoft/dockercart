@@ -134,18 +134,25 @@
     <a href="{{ dc_card_href }}" class="block w-full h-full">
       <img src="{{ product.thumb }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
     </a>
+    <div class="absolute top-2 left-2 flex flex-col items-start gap-1">
+    {% if product.holiday_sale is defined and product.holiday_sale %}
+      <a href="{{ product.holiday_sale.href }}" onclick="event.stopPropagation();" class="bg-gradient-to-r {{ product.holiday_sale.badge_class }} text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1">{% if product.holiday_sale.badge_icon %}<i data-lucide="{{ product.holiday_sale.badge_icon }}" width="12" height="12"></i> {% endif %}{{ product.holiday_sale.name }}</a>
+    {% endif %}
+    <div class="flex flex-col items-start gap-1">
     {% if product.new_arrival_badge is defined and product.new_arrival_badge %}
-      <span class="absolute top-2 left-2 bg-gradient-to-r {{ product.new_arrival_badge_class }} text-white text-[10px] font-bold px-2 py-0.5 rounded-md">{{ product.new_arrival_badge }}</span>
+      <span class="bg-gradient-to-r {{ product.new_arrival_badge_class }} text-white text-[10px] font-bold px-2 py-0.5 rounded-md">{{ product.new_arrival_badge }}</span>
     {% elseif product.has_gift is defined and product.has_gift %}
-      <span class="absolute top-2 left-2 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1"><i data-lucide="gift" class="w-3 h-3"></i> {{ text_gift_badge|default('GIFT') }}</span>
+      <span class="bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1"><i data-lucide="gift" class="w-3 h-3"></i> {{ text_gift_badge|default('GIFT') }}</span>
     {% elseif product.special %}
       {% set discount_pct = product.discount is defined ? product.discount : 0 %}
       {% if discount_pct > 0 %}
-      <span class="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">-{{ discount_pct }}%</span>
+      <span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">-{{ discount_pct }}%</span>
       {% else %}
-      <span class="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">{{ text_sale|default('SALE') }}</span>
+      <span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">{{ text_sale|default('SALE') }}</span>
       {% endif %}
     {% endif %}
+    </div>
+    </div>
     <div class="absolute top-2 right-2" data-card-actions>{% if wishlist_status|default(1) %}
       <button class="wishlist-btn w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center hover:bg-rose-50 transition {% if product.in_wishlist %}bg-rose-50{% endif %}" onclick="dcAddToWishlist('{{ product.product_id }}', this); event.stopPropagation();" aria-label="Add to wishlist">
         <i data-lucide="heart" class="w-3.5 h-3.5 {% if product.in_wishlist %}text-rose-500 fill-rose-400{% else %}text-gray-400{% endif %}"></i>
@@ -287,18 +294,25 @@
     <a href="{{ dc_card_href }}">
       <img src="{{ product.thumb }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
     </a>
+    <div class="absolute top-2 left-2 flex flex-col items-start gap-1">
+    {% if product.holiday_sale is defined and product.holiday_sale %}
+      <a href="{{ product.holiday_sale.href }}" onclick="event.stopPropagation();" class="bg-gradient-to-r {{ product.holiday_sale.badge_class }} text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1">{% if product.holiday_sale.badge_icon %}<i data-lucide="{{ product.holiday_sale.badge_icon }}" width="12" height="12"></i> {% endif %}{{ product.holiday_sale.name }}</a>
+    {% endif %}
+    <div class="flex flex-col items-start gap-1">
     {% if product.new_arrival_badge is defined and product.new_arrival_badge %}
-      <span class="absolute top-2 left-2 bg-gradient-to-r {{ product.new_arrival_badge_class }} text-white text-[10px] font-bold px-2 py-0.5 rounded-md">{{ product.new_arrival_badge }}</span>
+      <span class="bg-gradient-to-r {{ product.new_arrival_badge_class }} text-white text-[10px] font-bold px-2 py-0.5 rounded-md">{{ product.new_arrival_badge }}</span>
     {% elseif product.has_gift is defined and product.has_gift %}
-      <span class="absolute top-2 left-2 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1"><i data-lucide="gift" class="w-3 h-3"></i> {{ text_gift_badge|default('GIFT') }}</span>
+      <span class="bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1"><i data-lucide="gift" class="w-3 h-3"></i> {{ text_gift_badge|default('GIFT') }}</span>
     {% elseif product.special %}
       {% set discount_pct = product.discount is defined ? product.discount : 0 %}
       {% if discount_pct > 0 %}
-      <span class="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">-{{ discount_pct }}%</span>
+      <span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">-{{ discount_pct }}%</span>
       {% else %}
-      <span class="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">{{ text_sale|default('SALE') }}</span>
+      <span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">{{ text_sale|default('SALE') }}</span>
       {% endif %}
     {% endif %}
+    </div>
+    </div>
     <div class="absolute top-2 right-2" data-card-actions>{% if wishlist_status|default(1) %}
       <button class="wishlist-btn w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center hover:bg-rose-50 transition {% if product.in_wishlist %}bg-rose-50{% endif %}" onclick="dcAddToWishlist('{{ product.product_id }}', this); event.stopPropagation();" aria-label="Add to wishlist">
         <i data-lucide="heart" class="w-3.5 h-3.5 {% if product.in_wishlist %}text-rose-500 fill-rose-400{% else %}text-gray-400{% endif %}"></i>

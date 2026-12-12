@@ -520,7 +520,7 @@ class ControllerCommonColumnLeft extends Controller {
 
 			if ($this->user->hasPermission('access', 'marketing/marketing')) {
 				$marketing[] = array(
-					'name'	   => $this->language->get('text_marketing'),
+					'name'	   => $this->language->get('text_campaigns'),
 					'href'     => $this->url->link('marketing/marketing', 'user_token=' . $this->session->data['user_token'], true),
 					'icon'	   => 'megaphone',
 					'children' => array()
@@ -532,6 +532,15 @@ class ControllerCommonColumnLeft extends Controller {
 					'name'	   => $this->language->get('text_coupon'),
 					'href'     => $this->url->link('marketing/coupon', 'user_token=' . $this->session->data['user_token'], true),
 					'icon'	   => 'tag',
+					'children' => array()
+				);
+			}
+
+			if ($this->user->hasPermission('access', 'marketing/holiday_sale')) {
+				$marketing[] = array(
+					'name'	   => $this->language->get('text_holiday_sale'),
+					'href'     => $this->url->link('marketing/holiday_sale', 'user_token=' . $this->session->data['user_token'], true),
+					'icon'	   => 'party-popper',
 					'children' => array()
 				);
 			}

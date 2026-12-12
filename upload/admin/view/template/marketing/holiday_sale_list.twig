@@ -1,0 +1,87 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="pull-right">
+            <a href="{{ add }}" class="btn btn-primary"><i data-lucide="plus" width="16" height="16"></i> {{ button_add }}</a>
+            <button type="button" class="btn btn-danger dc-btn-selection" onclick="confirm('{{ text_confirm }}') ? $('#form-holiday-sale').submit() : false;"><i data-lucide="trash-2" width="16" height="16"></i> {{ button_delete }}</button>
+          </div>
+          <h1 class="page-header__title">{{ heading_title }}</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="container-fluid">
+    {% if error_warning %}
+    <div class="alert alert-danger alert-dismissible"><i data-lucide="circle-alert" width="16" height="16"></i> {{ error_warning }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    {% if success %}
+    <div class="alert alert-success alert-dismissible"><i data-lucide="circle-check" width="16" height="16"></i> {{ success }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    {% if holiday_sales %}
+    <form action="{{ delete }}" method="post" enctype="multipart/form-data" id="form-holiday-sale">
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+          <thead>
+            <tr>
+              <td style="width: 1px;" class="text-center"><input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" /></td>
+              <td class="text-left">{% if sort == 'hsd.name' %}<a href="{{ sort_name }}" class="{{ order|lower }} sortable">{{ column_name }}</a>{% else %}<a href="{{ sort_name }}" class="sortable">{{ column_name }}</a>{% endif %}</td>
+              <td class="text-right">{{ column_discount }}</td>
+              <td class="text-left">{% if sort == 'hs.date_start' %}<a href="{{ sort_date_start }}" class="{{ order|lower }} sortable">{{ column_date_start }}</a>{% else %}<a href="{{ sort_date_start }}" class="sortable">{{ column_date_start }}</a>{% endif %}</td>
+              <td class="text-left">{% if sort == 'hs.date_end' %}<a href="{{ sort_date_end }}" class="{{ order|lower }} sortable">{{ column_date_end }}</a>{% else %}<a href="{{ sort_date_end }}" class="sortable">{{ column_date_end }}</a>{% endif %}</td>
+              <td class="text-left">{{ column_state }}</td>
+              <td class="text-right">{{ column_products }}</td>
+              <td class="text-left">{{ column_status }}</td>
+              <td class="text-right">{{ column_action }}</td>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sale in holiday_sales %}
+            <tr data-href="{{ sale.edit }}">
+              <td class="text-center">{% if sale.holiday_sale_id in selected %}
+                <input type="checkbox" name="selected[]" value="{{ sale.holiday_sale_id }}" checked="checked" />
+                {% else %}
+                <input type="checkbox" name="selected[]" value="{{ sale.holiday_sale_id }}" />
+                {% endif %}</td>
+              <td class="text-left"><a href="{{ sale.edit }}" class="row-title-link">{{ sale.name }}</a></td>
+              <td class="text-right">{{ sale.discount }}</td>
+              <td class="text-left">{{ sale.date_start }}</td>
+              <td class="text-left">{{ sale.date_end }}</td>
+              <td class="text-left"><span class="label label-{% if sale.state == 'active' %}success{% elseif sale.state == 'scheduled' %}info{% elseif sale.state == 'ended' %}default{% else %}danger{% endif %}">{{ sale.state_text }}</span></td>
+              <td class="text-right">{{ sale.products }}</td>
+              <td class="text-left">{{ sale.status }}</td>
+              <td class="text-right">
+                <span data-toggle="tooltip" title="{{ button_edit }}"><a href="{{ sale.edit }}" class="btn btn-primary btn-sm"><i data-lucide="pencil" width="14" height="14"></i></a></span>
+                <span data-toggle="tooltip" title="{{ text_copy }}"><a href="{{ sale.copy }}" class="btn btn-default btn-sm"><i data-lucide="copy" width="14" height="14"></i></a></span>
+                <span data-toggle="tooltip" title="{{ text_reapply }}"><a href="{{ sale.reapply }}" class="btn btn-default btn-sm"><i data-lucide="refresh-cw" width="14" height="14"></i></a></span>
+                {% if sale.storefront %}<span data-toggle="tooltip" title="{{ text_storefront }}"><a href="{{ sale.storefront }}" target="_blank" class="btn btn-default btn-sm"><i data-lucide="external-link" width="14" height="14"></i></a></span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+    <div class="pagination-wrap">
+      <div class="pagination-wrap__pages">{{ pagination }}</div>
+      <div class="pagination-wrap__results">{{ results }}</div>
+    </div>
+    {% else %}
+    {% include 'common/empty_state.twig' with {
+      icon: 'holiday_sale',
+      standalone: true,
+      title: text_empty_title,
+      description: text_empty_description,
+      action_url: add,
+      action_text: button_add
+    } %}
+    {% endif %}
+  </div>
+</div>
+{{ footer }}

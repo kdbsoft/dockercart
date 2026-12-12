@@ -323,6 +323,7 @@ final class ProductCards {
 			'rating_distribution' => isset($product_info['rating_distribution']) ? $product_info['rating_distribution'] : [],
 			'in_wishlist'         => in_array((int)$product_info['product_id'], $wishlist_ids, true) ? 1 : 0,
 			'has_gift'            => !empty($product_info['has_gift']),
+			'holiday_sale'        => isset($product_info['holiday_sale']) && is_array($product_info['holiday_sale']) ? $product_info['holiday_sale'] : null,
 			'call_for_price'      => (bool)$pricing['call_for_price'],
 			'href'                => $href,
 			'reviews_url'         => $url->link('product/reviews', 'product_id=' . (int)$product_info['product_id']),

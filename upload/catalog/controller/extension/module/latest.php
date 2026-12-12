@@ -133,6 +133,7 @@ class ControllerExtensionModuleLatest extends Controller {
 					'rating_distribution' => isset($product_info['rating_distribution']) ? $product_info['rating_distribution'] : array(),
 					'in_wishlist' => in_array((int)$product_info['product_id'], $wishlist_ids) ? 1 : 0,
 					'has_gift'    => !empty($product_info['has_gift']),
+					'holiday_sale'    => isset($product_info['holiday_sale']) && is_array($product_info['holiday_sale']) ? $product_info['holiday_sale'] : null,
 					'call_for_price' => (bool)$pricing['call_for_price'],
 					'href'        => $this->url->link('product/product', 'product_id=' . $product_info['product_id']),
 					'reviews_url' => $this->url->link('product/reviews', 'product_id=' . $product_info['product_id'])

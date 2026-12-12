@@ -218,6 +218,7 @@ class ControllerProductNewArrivals extends Controller {
 				'new_arrival_badge'  => $badge_text,
 				'new_arrival_badge_class' => $badge_class,
 				'has_gift'               => !empty($result['has_gift']),
+				'holiday_sale'    => isset($result['holiday_sale']) && is_array($result['holiday_sale']) ? $result['holiday_sale'] : null,
 				'category'           => $category_name,
 				'href'               => $this->url->link('product/product', 'product_id=' . $result['product_id'] . $url),
 				'reviews_url'        => $this->url->link('product/reviews', 'product_id=' . $result['product_id'])
@@ -530,6 +531,7 @@ class ControllerProductNewArrivals extends Controller {
 				'new_arrival_badge'       => $badge_text,
 				'new_arrival_badge_class' => $badge_class,
 				'has_gift'                => !empty($result['has_gift']),
+				'holiday_sale'    => isset($result['holiday_sale']) && is_array($result['holiday_sale']) ? $result['holiday_sale'] : null,
 				'href'                    => $this->url->link('product/product', 'product_id=' . $result['product_id']),
 				'reviews_url'             => $this->url->link('product/reviews', 'product_id=' . $result['product_id'])
 			);

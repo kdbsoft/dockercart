@@ -2650,6 +2650,23 @@ class ControllerCatalogProduct extends Controller {
 
 		// Reference date used by the admin UI to tell running / expired / scheduled promotions apart
 		$data['promo_today'] = date('Y-m-d');
+
+		// Holiday-sale rows are not editable here (they are filtered out of
+		// the promo lists above); tell the operator the product takes part.
+		$data['holiday_sale_notice'] = '';
+
+		if ($product_id_for_form) {
+			$campaigns = (new \Dockercart\Catalog\HolidaySales($this->registry))->campaignsForProduct($product_id_for_form, (int)$this->config->get('config_language_id'));
+			$names = array();
+
+			foreach ($campaigns as $campaign) {
+				$names[] = $campaign['name'] !== '' ? $campaign['name'] : ('#' . $campaign['holiday_sale_id']);
+			}
+
+			if ($names) {
+				$data['holiday_sale_notice'] = sprintf($this->language->get('text_holiday_sale_notice'), implode(', ', $names));
+			}
+		}
 		$data['bxgy_row']     = count($data['product_bxgy_rules']);
 		$data['bundle_row']   = count($data['product_bundles']);
 

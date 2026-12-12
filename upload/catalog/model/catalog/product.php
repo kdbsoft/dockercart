@@ -22,7 +22,15 @@ class ModelCatalogProduct extends Model {
 
 			if (is_array($cached) && isset($cached['expires_at']) && array_key_exists('data', $cached)) {
 				if ((int)$cached['expires_at'] > time()) {
-					return $cached['data'];
+					// The cached row predates any holiday-sale materialisation and
+				// its badge would expire/start with the campaign, not with the
+				// product stamp — refresh just that field live.
+				if (is_array($cached['data'])) {
+					$badges = $this->holidayBadges(array((int)$product_id));
+					$cached['data']['holiday_sale'] = $badges[(int)$product_id] ?? null;
+				}
+
+				return $cached['data'];
 				}
 
 				$this->cache->delete($cache_key);
@@ -55,6 +63,31 @@ class ModelCatalogProduct extends Model {
 	}
 
 	/**
+	 * Active holiday-sale badges for a set of products (one bulk read).
+	 * Returns an empty map until the holiday-sales migration has run, so a
+	 * code deploy ahead of `make migrate` cannot break the catalogue.
+	 *
+	 * @param array $product_ids
+	 * @return array<int, array>
+	 */
+	private function holidayBadges(array $product_ids) {
+		static $available = null;
+
+		if ($available === null) {
+			$check = $this->db->query("SHOW TABLES LIKE '" . DB_PREFIX . "dockercart_holiday_sale'");
+			$available = !empty($check->rows);
+		}
+
+		if (!$available) {
+			return array();
+		}
+
+		$library = new \Dockercart\Catalog\HolidaySales($this->registry);
+
+		return $library->badgesForProducts($product_ids, (int)$this->config->get('config_language_id'));
+	}
+
+	/**
 	 * Normalize a raw product row from the catalog SELECT into the canonical
 	 * product data array (price overrides, group discount/markup, special,
 	 * sale timer). Shared by getProduct() and getProductsByIds().
@@ -62,7 +95,14 @@ class ModelCatalogProduct extends Model {
 	 * @param array $row
 	 * @return array
 	 */
-	private function normalizeProductRow(array $row, ?array $pricing = null) {
+	private function normalizeProductRow(array $row, ?array $pricing = null, $holiday_badge = null, $holiday_badge_precomputed = false) {
+		// Holiday-sale badge: bulk callers pass the precomputed map entry;
+		// the single-product path computes it here (one extra bulk query
+		// for one id, never per-row on listings).
+		if (!$holiday_badge_precomputed) {
+			$badges = $this->holidayBadges(array((int)$row['product_id']));
+			$holiday_badge = $badges[(int)$row['product_id']] ?? null;
+		}
 		// DockerCart: цена считается единым калькулятором (та же формула,
 		// что в корзине и админке заказов). Количество для количественных
 		// скидок в каталоге — 1 (цена «от»; реальное количество считают
@@ -152,6 +192,7 @@ class ModelCatalogProduct extends Model {
 			'date_modified'    => $row['date_modified'],
 			'viewed'           => $row['viewed'],
 			'has_gift'         => !empty($row['has_gift']),
+			'holiday_sale'     => $holiday_badge,
 			'discontinued'     => !empty($row['discontinued']),
 			'call_for_price'   => !empty($row['call_for_price']),
 			// Consumed by the product page's payment/shipping methods block: a
@@ -484,9 +525,12 @@ class ModelCatalogProduct extends Model {
 			$bulk_pricing = $bulk_result['pricing'];
 		}
 
+		// One bulk read for every badge on the page (no N+1).
+		$holiday_badges = $this->holidayBadges(array_column($query->rows, 'product_id'));
+
 		foreach ($query->rows as $row) {
 			$pricing = isset($bulk_pricing[(int)$row['product_id'] . ':0']) ? $bulk_pricing[(int)$row['product_id'] . ':0'] : null;
-			$product_data[(int)$row['product_id']] = $this->normalizeProductRow($row, $pricing);
+			$product_data[(int)$row['product_id']] = $this->normalizeProductRow($row, $pricing, $holiday_badges[(int)$row['product_id']] ?? null, true);
 		}
 
 		if (empty($product_data)) {

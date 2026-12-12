@@ -1,0 +1,592 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-sm-12 col-lg-offset-1 col-lg-11 col-xl-offset-1 col-xl-10">
+          <div class="pull-right">
+            <button type="submit" form="form-holiday-sale" class="btn btn-primary"><i data-lucide="save" width="16" height="16"></i> {{ button_save }}</button>
+            <a href="{{ cancel }}" class="btn btn-default"><i data-lucide="x" width="16" height="16"></i> {{ button_cancel }}</a>
+          </div>
+          <a href="{{ cancel }}" class="page-header__link">
+            <span class="page-header__back">
+              <i data-lucide="arrow-left" width="20" height="20"></i>
+            </span>
+            <span class="page-header__title">
+              {% if holiday_sale_id and holiday_sale_name %}
+                {{ holiday_sale_name }}
+              {% elseif holiday_sale_id %}
+                {{ text_edit }}
+              {% else %}
+                {{ text_add }}
+              {% endif %}
+            </span>
+          </a>
+        </div>
+      </div>
+      {% if error_warning %}
+      <div class="row">
+        <div class="col-sm-12 col-lg-offset-1 col-lg-11 col-xl-offset-1 col-xl-10">
+          <div class="alert alert-danger alert-dismissible"><i data-lucide="circle-alert" width="16" height="16"></i> {{ error_warning }}
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="container-fluid">
+    <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-holiday-sale">
+    <div class="row">
+      <div class="col-md-12 col-sm-12 col-lg-offset-1 col-lg-7 col-xl-offset-1 col-xl-7">
+        <div class="dcx-shell">
+          {# ── CAMPAIGN PANEL ── #}
+          <div class="dcx-panel">
+            <div class="dcx-panel-head">
+              <div class="dcx-panel-head__icon"><i data-lucide="party-popper" width="18" height="18"></i></div>
+              <div>
+                <div class="dcx-panel-title">{{ text_card }}</div>
+              </div>
+            </div>
+            <div class="dcx-panel-body">
+              <div class="dcx-fields">
+                <div class="dcx-field">
+                  <label class="dcx-label" for="holiday-preset">{{ entry_preset }} <span data-toggle="tooltip" title="{{ help_preset }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                  <div class="input-group">
+                    <select id="holiday-preset" class="form-control">
+                      <option value=""></option>
+                      {% for preset in holiday_presets %}
+                      <option value="{{ preset.id }}" data-start="{{ preset.date_start }}" data-end="{{ preset.date_end }}" data-style="{{ preset.badge_style }}" data-icon="{{ preset.badge_icon }}"{% for lang_id, preset_name in preset.names %} data-name-{{ lang_id }}="{{ preset_name|e('html_attr') }}"{% endfor %}>{{ preset.label }}</option>
+                      {% endfor %}
+                    </select>
+                    <span class="input-group-btn"><button type="button" id="holiday-preset-apply" class="btn btn-default"><i data-lucide="wand-sparkles" width="14" height="14"></i> {{ text_preset_apply }}</button></span>
+                  </div>
+                </div>
+                <div class="dcx-field required">
+                  <label class="dcx-label">{{ entry_name }} <span data-toggle="tooltip" title="{{ help_name }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                  {% for language in languages %}
+                  <div class="dc-attr-row__value dc-lang-input"><span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
+                    <input type="text" name="holiday_sale[{{ language.language_id }}][name]" value="{{ holiday_sale[language.language_id] ? holiday_sale[language.language_id].name }}" placeholder="{{ entry_name }}" class="form-control" />
+                  </div>
+                  {% if error_name[language.language_id] %}<div class="text-danger">{{ error_name[language.language_id] }}</div>{% endif %}
+                  {% endfor %}
+                </div>
+                <div class="dcx-field">
+                  <label class="dcx-label">{{ entry_description }} <span data-toggle="tooltip" title="{{ help_description }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                  {% for language in languages %}
+                  <div class="dc-attr-row__value dc-lang-input"><span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
+                    <textarea name="holiday_sale[{{ language.language_id }}][description]" rows="2" class="form-control">{{ holiday_sale[language.language_id] ? holiday_sale[language.language_id].description }}</textarea>
+                  </div>
+                  {% endfor %}
+                </div>
+                <div class="dcx-fields dcx-fields--row">
+                  <div class="dcx-field required">
+                    <label class="dcx-label" for="input-date-start">
+                      {{ entry_date_start }} <span data-toggle="tooltip" title="{{ help_period }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                    </label>
+                    <input type="datetime-local" name="date_start" value="{{ date_start_value }}" id="input-date-start" class="form-control" />
+                    {% if error_date_start %}<div class="text-danger">{{ error_date_start }}</div>{% endif %}
+                  </div>
+                  <div class="dcx-field required">
+                    <label class="dcx-label" for="input-date-end">
+                      {{ entry_date_end }} <span data-toggle="tooltip" title="{{ help_period }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                    </label>
+                    <input type="datetime-local" name="date_end" value="{{ date_end_value }}" id="input-date-end" class="form-control" />
+                    {% if error_date_end %}<div class="text-danger">{{ error_date_end }}</div>{% endif %}
+                  </div>
+                </div>
+                <div class="dcx-fields dcx-fields--row">
+                  <div class="dcx-field required">
+                    <label class="dcx-label" for="input-discount-type">
+                      {{ entry_discount_type }} <span data-toggle="tooltip" title="{{ help_discount }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                    </label>
+                    <select name="discount_type" id="input-discount-type" class="form-control">
+                      <option value="percent" {% if discount_type == 'percent' %}selected="selected"{% endif %}>{{ text_percent }}</option>
+                      <option value="fixed" {% if discount_type == 'fixed' %}selected="selected"{% endif %}>{{ text_amount }}</option>
+                    </select>
+                  </div>
+                  <div class="dcx-field required">
+                    <label class="dcx-label" for="input-discount-value">{{ entry_discount_value }} <span data-toggle="tooltip" title="{{ help_discount_value }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                    <input type="text" name="discount_value" value="{{ discount_value }}" placeholder="{{ entry_discount_value }}" id="input-discount-value" class="form-control" />
+                    {% if error_discount %}<div class="text-danger">{{ error_discount }}</div>{% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {# ── PRODUCTS PANEL ── #}
+          <div class="dcx-panel" style="margin-top:16px;">
+            <div class="dcx-panel-head">
+              <div class="dcx-panel-head__icon"><i data-lucide="package" width="18" height="18"></i></div>
+              <div>
+                <div class="dcx-panel-title">{{ text_rules_card }}</div>
+              </div>
+            </div>
+            <div class="dcx-panel-body">
+              <div class="dcx-fields">
+                <div class="dcx-field">
+                  <label class="dcx-label">
+                    {{ entry_category }} <span data-toggle="tooltip" title="{{ help_category }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                  </label>
+                  <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-category-modal">
+                    <i data-lucide="folder-tree" width="14" height="14"></i>
+                    <span id="holiday-sale-category-count">{% if holiday_sale_category|length > 0 %}{{ holiday_sale_category|length }} {{ text_select_categories|lower }}{% else %}{{ text_select_categories }}{% endif %}</span>
+                  </button>
+                  {% if holiday_sale_category %}
+                  <div id="holiday-sale-category" class="dcx-tree-select__well">{% for category in holiday_sale_category %}
+                    <div class="dcx-tree-select__well-item" data-id="{{ category.category_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-tree-select__well-remove"></i> <span class="dcx-tree-select__well-label">{{ category.name }}</span>
+                      <input type="hidden" name="category_id[]" value="{{ category.category_id }}" />
+                    </div>
+                    {% endfor %}</div>
+                  {% else %}
+                  <div id="holiday-sale-category" class="dcx-tree-select__well" style="display:none;"></div>
+                  {% endif %}
+                </div>
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-manufacturer">
+                    {{ entry_manufacturer }} <span data-toggle="tooltip" title="{{ help_manufacturer }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                  </label>
+                  <select name="manufacturer_id[]" id="input-manufacturer" class="form-control" multiple="multiple" size="6">
+                    {% for manufacturer in manufacturers %}
+                    <option value="{{ manufacturer.manufacturer_id }}" {% if manufacturer.selected %}selected="selected"{% endif %}>{{ manufacturer.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-include-product">
+                    {{ entry_include_product }} <span data-toggle="tooltip" title="{{ help_include }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                  </label>
+                  <input type="text" name="include_product_search" value="" placeholder="{{ entry_include_product }}" id="input-include-product" class="form-control" />
+                  {% if include_products %}
+                  <div id="holiday-include" class="dcx-picker__well">{% for item in include_products %}
+                    <div class="dcx-picker__well-item" id="holiday-include{{ item.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ item.name }}</span>
+                      {% if item.variants %}
+                      <select name="include_variant[]" class="form-control input-sm holiday-sale-variant">
+                        <option value="0">{{ text_variant_all }}</option>
+                        {% for variant in item.variants %}<option value="{{ variant.variant_id }}" {% if variant.variant_id == item.variant_id %}selected="selected"{% endif %}>{{ variant.label }}</option>{% endfor %}
+                      </select>
+                      {% else %}
+                      <input type="hidden" name="include_variant[]" value="0" />
+                      {% endif %}
+                      <input type="hidden" name="include_product[]" value="{{ item.product_id }}" />
+                    </div>
+                    {% endfor %}</div>
+                  {% else %}
+                  <div id="holiday-include" class="dcx-picker__well" style="display:none;"></div>
+                  {% endif %}
+                </div>
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-exclude-product">
+                    {{ entry_exclude_product }} <span data-toggle="tooltip" title="{{ help_exclude }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                  </label>
+                  <input type="text" name="exclude_product_search" value="" placeholder="{{ entry_exclude_product }}" id="input-exclude-product" class="form-control" />
+                  {% if exclude_products %}
+                  <div id="holiday-exclude" class="dcx-picker__well">{% for item in exclude_products %}
+                    <div class="dcx-picker__well-item" id="holiday-exclude{{ item.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ item.name }}</span>
+                      {% if item.variants %}
+                      <select name="exclude_variant[]" class="form-control input-sm holiday-sale-variant">
+                        <option value="0">{{ text_variant_all }}</option>
+                        {% for variant in item.variants %}<option value="{{ variant.variant_id }}" {% if variant.variant_id == item.variant_id %}selected="selected"{% endif %}>{{ variant.label }}</option>{% endfor %}
+                      </select>
+                      {% else %}
+                      <input type="hidden" name="exclude_variant[]" value="0" />
+                      {% endif %}
+                      <input type="hidden" name="exclude_product[]" value="{{ item.product_id }}" />
+                    </div>
+                    {% endfor %}</div>
+                  {% else %}
+                  <div id="holiday-exclude" class="dcx-picker__well" style="display:none;"></div>
+                  {% endif %}
+                </div>
+                <div class="dcx-field">
+                  <label class="dcx-label" for="holiday-import-file">{{ entry_import_csv }}</label>
+                  <div class="input-group">
+                    <input type="file" id="holiday-import-file" accept=".csv,text/csv" class="form-control" />
+                    <span class="input-group-btn"><button type="button" id="holiday-import-btn" class="btn btn-default"><i data-lucide="upload" width="14" height="14"></i> {{ text_import_csv }}</button></span>
+                  </div>
+                  <span class="help-block text-muted">{{ help_import_csv }}</span>
+                  <div id="holiday-import-result" style="margin-top:8px;"></div>
+                  <div style="margin-top:8px;">
+                    <a href="{{ template_csv }}" class="btn btn-default btn-sm"><i data-lucide="download" width="14" height="14"></i> {{ text_template_csv }}</a>
+                    {% if export_csv %}<a href="{{ export_csv }}" class="btn btn-default btn-sm"><i data-lucide="download" width="14" height="14"></i> {{ text_export_csv }}</a>{% endif %}
+                  </div>
+                </div>
+                <div class="dcx-field">
+                  <div class="alert alert-info" style="margin-bottom:0;"><i data-lucide="info" width="14" height="14"></i> {{ help_price_recalc }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {# ── SIDEBAR ── #}
+      <div class="col-md-12 col-sm-12 col-lg-4 col-xl-3">
+        <div class="dcx-sidebar-card">
+          <div class="dcx-sidebar-card__header">
+            <div class="dcx-sidebar-card__header-icon"><i data-lucide="sliders-horizontal" width="16" height="16"></i></div>
+            <h3 class="dcx-sidebar-card__title">{{ text_parameters_card }}</h3>
+          </div>
+          <div class="dcx-sidebar-card__body">
+            <div class="dcx-sidebar-card__field">
+              <label class="dcx-sidebar-card__label" for="input-status">{{ entry_status }} <span data-toggle="tooltip" title="{{ help_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <select name="status" id="input-status" class="form-control">
+                <option value="1" {% if status %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                <option value="0" {% if not status %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+              </select>
+            </div>
+            <div class="dcx-sidebar-card__field">
+              <label class="dcx-sidebar-card__label" for="input-priority">{{ entry_priority }} <span data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <input type="text" name="priority" value="{{ priority }}" id="input-priority" class="form-control" />
+            </div>
+            <div class="dcx-sidebar-card__field">
+              <label class="dcx-sidebar-card__label" for="input-sort-order">{{ entry_sort_order }} <span data-toggle="tooltip" title="{{ help_sort_order }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <input type="text" name="sort_order" value="{{ sort_order }}" id="input-sort-order" class="form-control" />
+            </div>
+          </div>
+        </div>
+
+        <div class="dcx-sidebar-card" style="margin-top:16px;">
+          <div class="dcx-sidebar-card__header">
+            <div class="dcx-sidebar-card__header-icon"><i data-lucide="tag" width="16" height="16"></i></div>
+            <h3 class="dcx-sidebar-card__title">{{ text_badge_card }}</h3>
+          </div>
+          <div class="dcx-sidebar-card__body">
+            <div class="dcx-sidebar-card__field">
+              <label class="dcx-sidebar-card__label" for="input-badge-style">
+                {{ entry_badge_style }} <span data-toggle="tooltip" title="{{ help_badge }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+              </label>
+              <select name="badge_style" id="input-badge-style" class="form-control">
+                {% for style in badge_styles %}
+                <option value="{{ style.key }}" data-class="{{ style.class }}" {% if badge_style == style.key %}selected="selected"{% endif %}>{{ style.label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="dcx-sidebar-card__field">
+              <label class="dcx-sidebar-card__label" for="input-badge-icon">{{ entry_badge_icon }} <span data-toggle="tooltip" title="{{ help_badge_icon }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <select name="badge_icon" id="input-badge-icon" class="form-control">
+                <option value="" {% if badge_icon == '' %}selected="selected"{% endif %}>{{ text_badge_icon_none }}</option>
+                {% for icon in badge_icons %}
+                <option value="{{ icon }}" {% if badge_icon == icon %}selected="selected"{% endif %}>{{ icon }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="dcx-sidebar-card__field">
+              <span id="holiday-badge-preview" class="bg-gradient-to-r from-gray-900 to-black text-white text-[10px] font-bold px-2 py-0.5 rounded-md" style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="tag" width="12" height="12"></i> {{ text_badge_preview }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dcx-sidebar-card" style="margin-top:16px;">
+          <div class="dcx-sidebar-card__header">
+            <div class="dcx-sidebar-card__header-icon"><i data-lucide="calculator" width="16" height="16"></i></div>
+            <h3 class="dcx-sidebar-card__title">{{ text_preview }}</h3>
+          </div>
+          <div class="dcx-sidebar-card__body">
+            <div class="dcx-sidebar-card__field">
+              <span class="help-block text-muted" style="margin-top:0;">{{ help_preview }}</span>
+              <button type="button" class="btn btn-default btn-block" id="holiday-preview-btn" style="margin-top:8px;"><i data-lucide="calculator" width="14" height="14"></i> {{ text_preview_run }}</button>
+              <div id="holiday-preview-result" style="margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </form>
+  </div>
+  {# ── CATEGORY TREE MODAL ── #}
+  <div id="category-tree-modal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          <h4 class="modal-title"><i data-lucide="folder-tree" width="18" height="18" style="margin-right:8px;"></i>{{ entry_category }}</h4>
+        </div>
+        <div class="modal-body">
+          <div id="holiday-sale-category-tree" class="dcx-tree-select"
+               data-url="index.php?route=catalog/category/tree&user_token={{ user_token }}"
+               data-mode="multi"
+               data-none-text="{{ text_none }}"
+               data-placeholder="{{ text_quick_find }}">
+            <div class="dcx-tree-select__search">
+              <input type="text" class="form-control" placeholder="{{ text_quick_find }}" id="holiday-sale-category-tree-search" />
+              <i data-lucide="search" width="14" height="14"></i>
+            </div>
+            <div class="dcx-tree-select__list" style="max-height:400px;overflow-y:auto;"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" data-dismiss="modal">{{ button_cancel }}</button>
+          <button type="button" class="btn btn-primary" id="holiday-sale-category-confirm"><i data-lucide="check" width="14" height="14"></i> {{ button_continue }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="text/javascript"><!--
+function holidaySaleEscapeHtml(value) {
+  return $('<div>').text(value).html();
+}
+
+function holidaySaleAddItem(prefix, item) {
+  var $well = $('#holiday-' + prefix);
+  $('#holiday-' + prefix + item['value']).remove();
+
+  var html = '<div class="dcx-picker__well-item" id="holiday-' + prefix + item['value'] + '">'
+    + '<i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> '
+    + '<span class="dcx-picker__well-label">' + holidaySaleEscapeHtml(item['label']) + '</span>'
+    + '<select name="' + prefix + '_variant[]" class="form-control input-sm holiday-sale-variant"><option value="0">{{ text_variant_all|e('js') }}</option></select>'
+    + '<input type="hidden" name="' + prefix + '_product[]" value="' + item['value'] + '" /></div>';
+
+  $well.show().append(html);
+
+  if (item['variants'] && item['variants'].length) {
+    var $importSelect = $('#holiday-' + prefix + item['value'] + ' select.holiday-sale-variant');
+    $.each(item['variants'], function(i, variant) {
+      $importSelect.append('<option value="' + variant['variant_id'] + '">' + holidaySaleEscapeHtml(variant['label']) + '</option>');
+    });
+    $importSelect.val(item['variant_id'] || 0);
+    lucide.createIcons();
+
+    return;
+  }
+
+  $.ajax({
+    url: 'index.php?route=marketing/holiday_sale/variants&user_token={{ user_token }}&product_id=' + encodeURIComponent(item['value']),
+    dataType: 'json',
+    success: function(variants) {
+      var $select = $('#holiday-' + prefix + item['value'] + ' select.holiday-sale-variant');
+      $.each(variants, function(i, variant) {
+        $select.append('<option value="' + variant['variant_id'] + '">' + holidaySaleEscapeHtml(variant['label']) + '</option>');
+      });
+      lucide.createIcons();
+    }
+  });
+
+  lucide.createIcons();
+}
+
+function holidaySaleAutocomplete(inputId, prefix) {
+  $('input[name=\'' + inputId + '\']').autocomplete({
+    'source': function(request, response) {
+      $.ajax({
+        url: 'index.php?route=catalog/product/autocomplete&user_token={{ user_token }}&filter_name=' + encodeURIComponent(request),
+        dataType: 'json',
+        success: function(json) {
+          response($.map(json, function(item) {
+            return { label: item['name'], value: item['product_id'] };
+          }));
+        }
+      });
+    },
+    'select': function(item) {
+      $('input[name=\'' + inputId + '\']').val('');
+      holidaySaleAddItem(prefix, item);
+    }
+  });
+}
+
+holidaySaleAutocomplete('include_product_search', 'include');
+holidaySaleAutocomplete('exclude_product_search', 'exclude');
+
+$('#holiday-include, #holiday-exclude').delegate('.dcx-picker__well-remove', 'click', function() {
+  var $well = $(this).closest('.dcx-picker__well');
+  $(this).parent().remove();
+  if (!$well.find('.dcx-picker__well-item').length) $well.hide();
+});
+
+var categoryTreeInstance = null;
+
+$('#btn-open-category-modal').on('click', function() {
+  var $tree = $('#holiday-sale-category-tree');
+  categoryTreeInstance = $tree.data('dcx-tree-select');
+  if (!categoryTreeInstance) {
+    DcxTreeSelect.init('#holiday-sale-category-tree');
+    categoryTreeInstance = $tree.data('dcx-tree-select');
+  }
+  var currentIds = [];
+  $('#holiday-sale-category .dcx-tree-select__well-item').each(function() {
+    currentIds.push($(this).data('id'));
+  });
+  categoryTreeInstance.setSelected(currentIds);
+  $('#category-tree-modal').modal('show');
+});
+
+$('#holiday-sale-category-confirm').on('click', function() {
+  if (!categoryTreeInstance) {
+    $('#category-tree-modal').modal('hide');
+    return;
+  }
+  var ids = categoryTreeInstance.getSelectedIds();
+  var $well = $('#holiday-sale-category');
+  $well.empty();
+  var allItems = categoryTreeInstance.cache || [];
+  for (var i = 0; i < ids.length; i++) {
+    for (var j = 0; j < allItems.length; j++) {
+      if (String(allItems[j].category_id) === String(ids[i])) {
+        var name = allItems[j].path || allItems[j].name;
+        $well.append('<div class="dcx-tree-select__well-item" data-id="' + ids[i] + '"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-tree-select__well-label">' + holidaySaleEscapeHtml(name) + '</span><input type="hidden" name="category_id[]" value="' + ids[i] + '"/></div>');
+        break;
+      }
+    }
+  }
+  $well.toggle(ids.length > 0);
+  $('#holiday-sale-category-count').text(ids.length > 0 ? ids.length + ' {{ text_select_categories|lower }}' : '{{ text_select_categories }}');
+  lucide.createIcons();
+  categoryTreeInstance.close();
+  $('#category-tree-modal').modal('hide');
+});
+
+$('#category-tree-modal').on('hidden.bs.modal', function() {
+  if (categoryTreeInstance) categoryTreeInstance.close();
+});
+
+$(document).on('click', '#holiday-sale-category .dcx-tree-select__well-remove', function() {
+  $(this).closest('.dcx-tree-select__well-item').remove();
+  var count = $('#holiday-sale-category .dcx-tree-select__well-item').length;
+  $('#holiday-sale-category-count').text(count > 0 ? count + ' {{ text_select_categories|lower }}' : '{{ text_select_categories }}');
+  $('#holiday-sale-category').toggle(count > 0);
+});
+
+function holidaySaleBadgeRefresh() {
+  var $style = $('#input-badge-style option:selected');
+  var icon = $('#input-badge-icon').val();
+  var nameInput = $('input[name^="holiday_sale["][name$="[name]"]').first().val();
+  var $badge = $('#holiday-badge-preview');
+  $badge.removeClass().addClass('bg-gradient-to-r ' + ($style.data('class') || 'from-gray-900 to-black') + ' text-white text-[10px] font-bold px-2 py-0.5 rounded-md');
+  $badge.attr('style', 'display:inline-flex;align-items:center;gap:4px;');
+  $badge.html((icon ? '<i data-lucide="' + icon + '" width="12" height="12"></i> ' : '') + holidaySaleEscapeHtml(nameInput || '{{ text_badge_preview|e('js') }}'));
+  lucide.createIcons();
+}
+
+$('#input-badge-style, #input-badge-icon').on('change', holidaySaleBadgeRefresh);
+$('input[name^="holiday_sale["][name$="[name]"]').first().on('input', holidaySaleBadgeRefresh);
+holidaySaleBadgeRefresh();
+
+$('#holiday-import-btn').on('click', function() {
+  var fileInput = document.getElementById('holiday-import-file');
+  var $result = $('#holiday-import-result');
+
+  if (!fileInput.files.length) {
+    $result.html('<div class="text-danger">{{ error_import_upload|e('js') }}</div>');
+    return;
+  }
+
+  var hasItems = $('#holiday-include .dcx-picker__well-item, #holiday-exclude .dcx-picker__well-item').length > 0;
+
+  if (hasItems && !confirm('{{ text_import_replace_confirm|e('js') }}')) {
+    return;
+  }
+
+  var formData = new FormData();
+  formData.append('file', fileInput.files[0]);
+  $result.html('<span class="text-muted">…</span>');
+
+  $.ajax({
+    url: 'index.php?route=marketing/holiday_sale/importProducts&user_token={{ user_token }}',
+    type: 'post',
+    data: formData,
+    processData: false,
+    contentType: false,
+    dataType: 'json',
+    success: function(json) {
+      if (!json.success) {
+        var html = '<div class="text-danger">';
+        $.each(json.errors && json.errors.length ? json.errors : [json.message], function(i, error) {
+          html += holidaySaleEscapeHtml(error) + '<br />';
+        });
+        html += '</div>';
+        $result.html(html);
+        return;
+      }
+
+      $('#holiday-include, #holiday-exclude').each(function() {
+        $(this).empty().hide();
+      });
+
+      $.each(json.rows, function(i, row) {
+        holidaySaleAddItem(row['mode'] === 0 ? 'exclude' : 'include', {
+          label: row['name'],
+          value: row['product_id'],
+          variant_id: row['variant_id'],
+          variants: row['variants']
+        });
+      });
+
+      $result.html('<div class="text-success">' + holidaySaleEscapeHtml(json.message) + '</div>');
+    },
+    error: function() {
+      $result.html('<div class="text-danger">{{ error_import_upload|e('js') }}</div>');
+    }
+  });
+});
+
+$('#holiday-preset-apply').on('click', function() {
+  var $option = $('#holiday-preset option:selected');
+
+  if (!$option.val()) {
+    return;
+  }
+
+  var filled = $('input[name^="holiday_sale["][name$="[name]"]').filter(function() { return $(this).val().trim() !== ''; }).length > 0;
+
+  if (filled && !confirm('{{ text_preset_confirm|e('js') }}')) {
+    return;
+  }
+
+  $('input[name="date_start"]').val($option.data('start'));
+  $('input[name="date_end"]').val($option.data('end'));
+
+  if ($option.data('style')) {
+    $('#input-badge-style').val($option.data('style'));
+  }
+
+  $('#input-badge-icon').val($option.data('icon') || '');
+
+  $('input[name^="holiday_sale["][name$="[name]"]').each(function() {
+    var match = this.name.match(/\[(\d+)\]/);
+    var value = match ? $option.data('name-' + match[1]) : '';
+
+    if (value) {
+      $(this).val(value);
+    }
+  });
+
+  holidaySaleBadgeRefresh();
+});
+
+$('#holiday-preview-btn').on('click', function() {
+  var $result = $('#holiday-preview-result');
+  $result.html('<span class="text-muted">{{ text_preview_run }}…</span>');
+
+  $.ajax({
+    url: 'index.php?route=marketing/holiday_sale/preview&user_token={{ user_token }}',
+    type: 'post',
+    data: $('#form-holiday-sale').serialize(),
+    dataType: 'json',
+    success: function(json) {
+      if (json.error) {
+        $result.html('<div class="text-danger">' + holidaySaleEscapeHtml(json.error) + '</div>');
+        return;
+      }
+      var rows = [
+        ['{{ text_preview_products|e('js') }}', json.products],
+        ['{{ text_preview_applied|e('js') }}', json.applied],
+        ['{{ text_preview_skipped_cheaper|e('js') }}', json.skipped_cheaper],
+        ['{{ text_preview_skipped_no_price|e('js') }}', json.skipped_no_price],
+        ['{{ text_preview_excluded|e('js') }}', json.excluded]
+      ];
+      var html = '<table class="table table-condensed" style="margin-bottom:0;">';
+      $.each(rows, function(i, row) {
+        html += '<tr><td>' + holidaySaleEscapeHtml(row[0]) + '</td><td class="text-right"><strong>' + row[1] + '</strong></td></tr>';
+      });
+      html += '</table>';
+      $result.html(html);
+    },
+    error: function() {
+      $result.html('<div class="text-danger">{{ error_preview|e('js') }}</div>');
+    }
+  });
+});
+//--></script>
+</div>
+{{ footer }}

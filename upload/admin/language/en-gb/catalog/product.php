@@ -276,6 +276,7 @@ $_['text_panel_rewards_subtitle']     = 'Points earned and required for purchase
 $_['text_rewards_purchase_title']      = 'Purchase with points';
 $_['text_rewards_earned_title']       = 'Points per customer group';
 $_['text_panel_promo_title']          = 'Promotions';
+$_['text_holiday_sale_notice']       = 'This product takes part in the holiday sale "%s". Its campaign discount is managed in Marketing → Holiday Sales and is not edited here.';
 $_['text_panel_promo_subtitle']       = 'Discounts, special prices & gift promotions';
 $_['text_no_promo']                   = 'No promotions added';
 $_['text_promo_active']               = 'active';

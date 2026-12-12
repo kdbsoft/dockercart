@@ -284,6 +284,7 @@ $_['text_panel_rewards_subtitle']     = 'Бали, що нараховуютьс
 $_['text_rewards_purchase_title']      = 'Оплата балами';
 $_['text_rewards_earned_title']       = 'Нарахування за групами покупців';
 $_['text_panel_promo_title']          = 'Промо-акції';
+$_['text_holiday_sale_notice'] = 'Товар бере участь у святковому розпродажі «%s». Знижка кампанії керується в розділі Маркетинг → Святкові розпродажі та тут не редагується.';
 $_['text_panel_promo_subtitle']       = 'Знижки, спеціальні ціни та подарункові акції';
 $_['text_no_promo']                   = 'Немає промо-акцій';
 $_['text_promo_active']               = 'діючих';

@@ -115,7 +115,18 @@ class ModelCatalogProductConfigurable extends Model {
 	}
 
 	public function getVariantsSpecials($product_id) {
-		return $this->lib()->getVariantsSpecials($product_id);
+		// Admin forms edit MANUAL specials only; holiday-sale rows are
+		// managed from Marketing (the catalog model reads the library
+		// directly and still sees them).
+		$specials = $this->lib()->getVariantsSpecials($product_id);
+
+		foreach ($specials as $variant_id => $rows) {
+			$specials[$variant_id] = array_values(array_filter((array)$rows, static function ($row) {
+				return empty($row['campaign_id']);
+			}));
+		}
+
+		return $specials;
 	}
 
 	public function setVariantSpecials($variant_id, $specials) {

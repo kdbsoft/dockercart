@@ -320,6 +320,7 @@ class ControllerAccountWishList extends Controller {
 					'rating_distribution' => isset($product_info['rating_distribution']) ? $product_info['rating_distribution'] : array(),
 					'reviews_url'        => $this->url->link('product/reviews', 'product_id=' . (int)$product_info['product_id']),
 					'has_gift'           => !empty($product_info['has_gift']),
+					'holiday_sale'    => isset($product_info['holiday_sale']) && is_array($product_info['holiday_sale']) ? $product_info['holiday_sale'] : null,
 					'is_configurable'    => !empty($product_info['is_configurable']),
 					'variant_swatches'   => isset($product_info['variant_swatches']) ? $product_info['variant_swatches'] : array(),
 					'href'               => $this->url->link('product/product', $product_url),

@@ -2215,7 +2215,15 @@ class ModelCatalogProduct extends Model
                         }
 
                         if (!empty($old_specials[$old_variant_id])) {
-                            $pc->setVariantSpecials($new_variant_id, $old_specials[$old_variant_id]);
+                            // Holiday-sale rows belong to the campaign, not to
+                            // the product: a copy starts without them.
+                            $manual_specials = array_values(array_filter($old_specials[$old_variant_id], static function ($row) {
+                                return empty($row['campaign_id']);
+                            }));
+
+                            if ($manual_specials) {
+                                $pc->setVariantSpecials($new_variant_id, $manual_specials);
+                            }
                         }
 
                         if (!empty($old_discounts[$old_variant_id])) {
@@ -2249,7 +2257,9 @@ class ModelCatalogProduct extends Model
 			$this->db->query("INSERT INTO " . DB_PREFIX . "product_discount SET product_id = '" . (int)$product_id . "', customer_group_id = '" . (int)$discount['customer_group_id'] . "', quantity = '" . (int)$discount['quantity'] . "', priority = '" . (int)$discount['priority'] . "', price = '" . (float)$discount['price'] . "', date_start = '" . $this->db->escape($discount['date_start']) . "', date_end = '" . $this->db->escape($discount['date_end']) . "', auto_renew = '" . (int)(!empty($discount['auto_renew'])) . "', date_added = '" . $this->db->escape(!empty($discount['date_added']) ? $discount['date_added'] : date('Y-m-d H:i:s')) . "'");
 		}
 
-		$this->db->query("DELETE FROM " . DB_PREFIX . "product_special WHERE product_id = '" . (int)$product_id . "'");
+		// Campaign rows (holiday sales) are managed from Marketing and must
+		// survive a plain product-form save untouched.
+		$this->db->query("DELETE FROM " . DB_PREFIX . "product_special WHERE product_id = '" . (int)$product_id . "' AND campaign_id IS NULL");
 
 		foreach ($special_parent as $special) {
 			$this->db->query("INSERT INTO " . DB_PREFIX . "product_special SET product_id = '" . (int)$product_id . "', customer_group_id = '" . (int)$special['customer_group_id'] . "', priority = '" . (int)$special['priority'] . "', price = '" . (float)$special['price'] . "', date_start = '" . $this->db->escape($special['date_start']) . "', date_end = '" . $this->db->escape($special['date_end']) . "', auto_renew = '" . (int)(!empty($special['auto_renew'])) . "', date_added = '" . $this->db->escape(!empty($special['date_added']) ? $special['date_added'] : date('Y-m-d H:i:s')) . "'");
@@ -3036,7 +3046,7 @@ class ModelCatalogProduct extends Model
                 DB_PREFIX .
                 "product_special WHERE product_id = '" .
                 (int) $product_id .
-                "' ORDER BY date_added",
+                "' AND campaign_id IS NULL ORDER BY date_added",
         );
 
         return $query->rows;
@@ -3061,7 +3071,7 @@ class ModelCatalogProduct extends Model
                 (int) $product_id .
                 "' AND customer_group_id = '" .
                 $customer_group_id .
-                "' AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY priority ASC, price ASC, product_special_id ASC LIMIT 1",
+                "' AND campaign_id IS NULL AND ((date_start = '0000-00-00' OR date_start < NOW()) AND (date_end = '0000-00-00' OR date_end > NOW())) ORDER BY priority ASC, price ASC, product_special_id ASC LIMIT 1",
         );
 
         return $query->num_rows ? $query->row : null;
@@ -3076,7 +3086,7 @@ class ModelCatalogProduct extends Model
                 (float) $price .
                 "' WHERE product_special_id = '" .
                 (int) $product_special_id .
-                "'",
+                "' AND campaign_id IS NULL",
         );
     }
 

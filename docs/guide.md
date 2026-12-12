@@ -5344,3 +5344,85 @@ Contract:
 Retention is fixed at 30 days (`ModelToolRecycleBin::RETENTION_DAYS`, mirrored by
 `bin/dockercart_recycle_bin_cleanup.php`, which also removes the payload folders
 because it deletes rows with raw SQL).
+
+## 34. Holiday Sales (seasonal campaigns)
+
+**Marketing → Holiday Sales** (`marketing/holiday_sale`) runs named, dated
+campaigns — Black Friday, Cyber Monday, Valentine's Day — that give a
+percentage or fixed discount to a mass/mainually selected product set and
+badge those products on the storefront. It owns **no pricing rules**: a
+campaign materialises ordinary rows into `oc_product_special` /
+`oc_dockercart_product_variant_special` stamped with `campaign_id`, so
+`ProductPricingCalculator`, `PricePresenter`, cart/order math, taxes,
+multi-currency and call-for-price all keep working unchanged
+(`Dockercart\Catalog\HolidaySales` in
+`upload/system/library/dockercart/catalog/holiday_sales.php`).
+
+- **Selection**: categories (with descendants, via `oc_category_path`),
+  manufacturers, and a manual include list (whole product or a single
+  variant). A manual exclude (whole product or variant) always wins.
+  Rules live in `oc_dockercart_holiday_sale_category/_manufacturer/_product`;
+  per-language name/description (the name **is** the badge text) in
+  `..._description`.
+- **Discount**: percent off the stored product/variant price, or a fixed
+  amount subtracted in the product's own currency
+  (`oc_product.currency_id`, like every stored special). Written for
+  **every variant** of a configurable product and **every customer group**.
+  A candidate that is not below the current price, not positive, or not
+  below an already active manual special is skipped (per group) — a
+  campaign never stacks and never raises a price; products without a
+  price («цена по запросу») are skipped and counted in the form preview.
+- **Lifecycle**: one-off period with explicit dates (end at 23:59 to cover
+  the whole last day; the DATE columns store the exclusive end, see
+  `HolidaySales::specialDateEnd()`). Disabling or deleting a campaign
+  deletes only its stamped rows immediately; after `date_end` the rows
+  simply stop being active. Generated rows always carry `auto_renew = 0`,
+  so `bin/dockercart_promo_renew.php` never resurrects them.
+  **Copy campaign** in the list clones discount/badge/rules with an empty
+  period for next year's run; **Recalculate prices** re-materialises from
+  current base prices (changing a base price afterwards does not
+  auto-recalculate).
+- **Product list CSV**: the form imports the manual include/exclude
+  lists from a CSV identified **by SKU only** — `sku` (product article),
+  `variant_sku` (article of one variant; empty = whole product), `mode`
+  include/exclude (`Dockercart\Admin\HolidaySaleCsv` owns the format,
+  with a downloadable template and an export of the saved list in the
+  same shape). The import is validated all-or-nothing with per-line
+  errors (unknown/ambiguous sku, variant sku not belonging to the
+  product, conflicting modes) and only fills the form wells — the
+  campaign saves as usual.
+- **Occasion presets**: the form offers one-click starting points —
+  Black Friday (4th Friday of November), Cyber Monday, Christmas, New
+  Year, Valentine's Day, Women's Day, Easter (computus), Halloween,
+  Mother's/Father's Day, Singles' Day (11.11), Back to School,
+  Independence Day, St. Nicholas, Summer/Winter Sale
+  (`HolidaySales::presetPeriod()` picks the next or ongoing period).
+  A preset only fills the name (all languages), dates and badge —
+  everything stays editable.
+- **Badge**: while a campaign is active and its row exists for the
+  product, cards show a gradient badge (preset style + Lucide icon from
+  the campaign form; presets live in the library so Tailwind scans them)
+  stacked **above** the NEW/GIFT/−% chain in `product_card.twig` /
+  `product_card_widget.twig`, and the product page shows it under the
+  title. The badge data is one bulk read
+  (`HolidaySales::badgesForProducts()`) attached by
+  `ModelCatalogProduct::normalizeProductRow()` — `product['holiday_sale']`
+  — and passed through every listing controller exactly like `has_gift`
+  (guarded by `tools/tests/cases/holiday_sales.php`). With several active
+  campaigns the soonest ending wins the slot. The product cache refreshes
+  just this field on a hit, so badges start/stop with the campaign. The
+  badge icon is optional (text-only badge), and an empty translation of
+  the badge name falls back to the default language.
+- **Sale page**: `index.php?route=product/holiday_sale&holiday_sale_id=N`
+  lists the campaign's priced products (404 outside the period or when
+  disabled); the admin list links to it.
+- **Product form protection**: manual promo saves delete/filter only
+  `campaign_id IS NULL` rows (`saveProductPromotions()`,
+  `ProductConfigurable::setVariantSpecials()`, the admin getters), and the
+  promo panel shows a read-only notice naming the campaign(s) instead of
+  editable rows. Copying a product does not inherit campaign rows.
+- **Permissions**: `marketing/holiday_sale` is in the marketer template
+  (`$seo_routes`) and the sales-manager template in
+  `DockercartRoles`; the Administrator group is implicit superuser.
+- Compare page and the REST APIs deliberately have no badge in v1 — prices
+  there already come from the campaign special rows.

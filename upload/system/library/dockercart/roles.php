@@ -174,6 +174,7 @@ class DockercartRoles {
 			'marketing/abandoned_stats',
 			'marketing/contact',
 			'marketing/coupon',
+			'marketing/holiday_sale',
 			'marketing/marketing',
 		];
 
@@ -190,6 +191,7 @@ class DockercartRoles {
 					'customer/customer_approval',
 					'customer/customer_group',
 					'marketing/coupon',
+					'marketing/holiday_sale',
 					'catalog/category',
 					'catalog/manufacturer',
 					'catalog/product',
@@ -218,6 +220,7 @@ class DockercartRoles {
 					'customer/customer',
 					'customer/customer_approval',
 					'marketing/coupon',
+					'marketing/holiday_sale',
 				],
 				'capabilities' => [],
 			],
