@@ -437,7 +437,11 @@ class ControllerMarketingMarketing extends Controller {
 
 		$data['user_token'] = $this->session->data['user_token'];
 
-		$data['store'] = HTTP_CATALOG;
+		$data['text_example_home'] = $this->language->get('text_example_home');
+		$data['text_example_page'] = $this->language->get('text_example_page');
+		$data['text_example_page_hint'] = $this->language->get('text_example_page_hint');
+
+		$data['store'] = !empty($this->request->server['HTTPS']) ? HTTPS_CATALOG : HTTP_CATALOG;
 
 		if (isset($this->request->post['name'])) {
 			$data['name'] = $this->request->post['name'];

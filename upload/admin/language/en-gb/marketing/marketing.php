@@ -18,6 +18,9 @@ $_['text_edit_marketing_subtitle'] = 'Edit marketing tracking source';
 
 // Panel / Card titles
 $_['text_campaign_card'] = 'Campaign';
+$_['text_example_home']       = 'Home page';
+$_['text_example_page']       = 'Product, category or any page';
+$_['text_example_page_hint']  = 'Replace the page segment with the SEO address of the page the link points to (for example, a product keyword).';
 
 		
 // Column
@@ -37,7 +40,7 @@ $_['entry_date_added']  = 'Date Created';
 
 // Help
 $_['help_code']         = 'The tracking code that will be used to track marketing campaigns.';
-$_['help_example']      = 'So the system can track referrals you need to add the tracking code to the end of the URL linking to your site.';
+$_['help_example']      = 'Add ?tracking= followed by the code to the end of a link to your store (&tracking= if the link already has parameters). Opening such a link counts a click and saves the code in the visitor cookie.';
 
 // Error
 $_['error_permission']  = 'Warning: You do not have permission to modify marketing tracking!';

@@ -71,8 +71,21 @@
                   <label class="dcx-label">
                     <span data-toggle="tooltip" title="{{ help_example }}">{{ entry_example }}</span>
                   </label>
-                  <input type="text" placeholder="{{ entry_example }}" id="input-example1" class="form-control" readonly />
-                  <input type="text" placeholder="{{ entry_example }}" id="input-example2" class="form-control" style="margin-top:8px;" readonly />
+                  <label class="dcx-label" for="input-example1">{{ text_example_home }}</label>
+                  <div class="input-group">
+                    <input type="text" id="input-example1" class="form-control" dir="ltr" readonly />
+                    <span class="input-group-btn">
+                      <button type="button" class="btn btn-default dc-example-copy" data-target="#input-example1" data-toggle="tooltip" title="{{ button_copy }}"><i data-lucide="copy" width="14" height="14"></i></button>
+                    </span>
+                  </div>
+                  <label class="dcx-label" for="input-example2" style="margin-top:12px;">{{ text_example_page }}</label>
+                  <div class="input-group">
+                    <input type="text" id="input-example2" class="form-control" dir="ltr" readonly />
+                    <span class="input-group-btn">
+                      <button type="button" class="btn btn-default dc-example-copy" data-target="#input-example2" data-toggle="tooltip" title="{{ button_copy }}"><i data-lucide="copy" width="14" height="14"></i></button>
+                    </span>
+                  </div>
+                  <div class="help-block">{{ text_example_page_hint }}</div>
                 </div>
               </div>
             </div>
@@ -83,11 +96,25 @@
     </form>
   </div>
   <script type="text/javascript"><!--
-$('#input-code').on('keyup', function() {
-  $('#input-example1').val('{{ store }}?tracking=' + $('#input-code').val());
-  $('#input-example2').val('{{ store }}index.php?route=common/home&tracking=' + $('#input-code').val());
+function dcBuildExamples() {
+  var code = encodeURIComponent($('#input-code').val());
+  $('#input-example1').val('{{ store }}?tracking=' + code);
+  $('#input-example2').val('{{ store }}<page>?tracking=' + code);
+}
+$('#input-code').on('input', dcBuildExamples);
+dcBuildExamples();
+$('.dc-example-copy').on('click', function() {
+  var input = document.querySelector($(this).data('target'));
+  if (!input) {
+    return;
+  }
+  input.select();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(input.value);
+  } else {
+    document.execCommand('copy');
+  }
 });
-$('#input-code').trigger('keyup');
 //--></script>
 </div>
 {{ footer }}
