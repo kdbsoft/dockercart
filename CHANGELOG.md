@@ -1,3 +1,16 @@
+## [3.70.0](https://github.com/kdbsoft/dockercart/compare/v3.69.2...v3.70.0) (2026-12-12)
+
+### Features
+
+* **banner:** rename subtitle to text and add accent line ([4095099](https://github.com/kdbsoft/dockercart/commit/409509922224058ec28c09c28cd07ca8411a54cf))
+* **marketing:** add holiday sale campaigns ([b37b173](https://github.com/kdbsoft/dockercart/commit/b37b1732d99537f6054e4b8ef385a419aa604aa5))
+
+### Bug Fixes
+
+* **admin:** let lone store settings fields span full width ([fc1f2d4](https://github.com/kdbsoft/dockercart/commit/fc1f2d4baffb7fec971d0b4dc3f958235688e6a6))
+* **marketing:** correct tracking link examples and add copy buttons ([6d34ac3](https://github.com/kdbsoft/dockercart/commit/6d34ac3639d11f5270bd47ac27dcbd1582639914))
+* **marketing:** resolve order attribution from tracking code ([67134a1](https://github.com/kdbsoft/dockercart/commit/67134a18a8b80416510d6025bb6d6572660a6d37))
+
 ## [3.69.2](https://github.com/kdbsoft/dockercart/compare/v3.69.1...v3.69.2) (2026-12-11)
 
 ### Bug Fixes
