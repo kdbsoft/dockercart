@@ -279,6 +279,97 @@
 .dc-logo-preview__cap { font-size: 11px; line-height: 1; padding: 6px 8px; background: var(--dc-surface); color: var(--dc-text-muted); border-top: 1px solid var(--dc-border-soft); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc-help-text { font-size: 12px; color: var(--dc-text-muted); margin: 0; }
 .dc-help-text--mt { font-size: 12px; color: var(--dc-text-muted); margin: 4px 0 0; }
+
+/* ── Brand colour (paid themes only) ─────────────────────────────────── */
+.dc-brand-pro {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  margin-left: 6px;
+  border-radius: var(--dc-radius-full);
+  background: var(--dc-warning-light);
+  color: var(--dc-warning-text);
+  border: 1px solid var(--dc-warning);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  cursor: help;
+}
+.dc-brand-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 991px) {
+  .dc-brand-card { grid-template-columns: 1fr; }
+}
+.dc-brand-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--dc-gray-50);
+  border: 1px solid var(--dc-border-soft);
+  border-radius: 10px;
+  padding: 14px;
+}
+.dc-brand-card__controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dc-brand-picker {
+  width: 44px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--dc-border);
+  border-radius: 6px;
+  background: var(--dc-surface);
+  cursor: pointer;
+}
+.dc-brand-input {
+  width: 130px;
+  height: 34px;
+  font-family: monospace;
+  font-size: 13px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+.dc-brand-input--error { border-color: var(--dc-danger); }
+.dc-brand-card__error { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.dc-brand-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--dc-success-text);
+  background: var(--dc-success-light);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.dc-brand-state i { flex-shrink: 0; margin-top: 1px; }
+.dc-brand-state--free { color: var(--dc-warning-text); background: var(--dc-warning-light); }
+.dc-brand-card__preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  border: 1px solid var(--dc-border-soft);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--dc-surface);
+}
+.dc-brand-token { display: flex; flex-direction: column; gap: 6px; }
+.dc-brand-token__chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--dc-border);
+}
+.dc-brand-token__sample { font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+.dc-brand-token__meta { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--dc-text-muted); }
+.dc-brand-token__meta code { font-size: 11px; color: var(--dc-text-dark); background: transparent; padding: 0; }
 </style>
 
   <div class="page-header">
@@ -496,6 +587,68 @@
                 <div class="help-block dc-help-text--mt">{{ help_favicon_master_hint }}</div>
               </div>
             </div>
+
+            {# ─────────────────────── Section: Brand colour ──────────────────── #}
+            <div class="dcx-section">
+              <div class="dcx-section-header">
+                <h4>
+                  <i data-lucide="palette" width="16" height="16"></i> {{ entry_brand_color }}
+                  <span class="dc-brand-pro" data-toggle="tooltip" title="{{ help_brand_color_pro|e }}" aria-label="{{ help_brand_color_pro|e }}">{{ text_brand_color_pro }}</span>
+                </h4>
+              </div>
+
+              <div class="dc-brand-card">
+                <div class="dc-brand-card__form">
+                  <div class="dc-brand-card__controls">
+                    <input type="color" id="input-brand-color-picker" class="dc-brand-picker" value="{{ brand_color_palette.brand }}"
+                           data-default="{{ brand_color_default }}" aria-label="{{ entry_brand_color|e }}" />
+                    <input type="text" name="dockercart_theme_brand_color" id="input-brand-color"
+                           class="form-control dc-brand-input{% if error_brand_color %} dc-brand-input--error{% endif %}"
+                           value="{{ dockercart_theme_brand_color }}" placeholder="{{ text_brand_color_placeholder }}"
+                           maxlength="7" spellcheck="false" autocomplete="off" aria-label="{{ entry_brand_color|e }}" />
+                    <button type="button" class="btn btn-default btn-sm js-brand-color-reset">
+                      <i data-lucide="rotate-ccw" width="14" height="14"></i> {{ button_brand_color_reset }}
+                    </button>
+                  </div>
+
+                  {% if error_brand_color %}
+                  <div class="text-danger dc-brand-card__error" role="alert"><i data-lucide="circle-alert" width="14" height="14"></i> {{ error_brand_color }}</div>
+                  {% endif %}
+
+                  <div class="help-block dc-help-text">{{ help_brand_color }}</div>
+
+                  <div class="dc-brand-state{% if not brand_color_supported %} dc-brand-state--free{% endif %}">
+                    <i data-lucide="{% if brand_color_supported %}circle-check{% else %}info{% endif %}" width="14" height="14"></i>
+                    <span>{% if brand_color_supported %}{{ text_brand_color_state_paid|format(brand_color_directory) }}{% else %}{{ text_brand_color_state_free|format(brand_color_directory) }}{% endif %}</span>
+                  </div>
+                </div>
+
+                <div class="dc-brand-card__preview" id="dc-brand-preview">
+                  <div class="dc-brand-token">
+                    <span class="dc-brand-token__chip" data-token="brand" style="background:{{ brand_color_palette.brand }}">
+                      <span class="dc-brand-token__sample" data-token-text="brand" style="color:{{ brand_color_palette.contrast }}">Aa</span>
+                    </span>
+                    <span class="dc-brand-token__meta">{{ text_brand_color_token_brand }}<code data-token-value="brand">{{ brand_color_palette.brand }}</code></span>
+                  </div>
+                  <div class="dc-brand-token">
+                    <span class="dc-brand-token__chip" data-token="hover" style="background:{{ brand_color_palette.hover }}"></span>
+                    <span class="dc-brand-token__meta">{{ text_brand_color_token_hover }}<code data-token-value="hover">{{ brand_color_palette.hover }}</code></span>
+                  </div>
+                  <div class="dc-brand-token">
+                    <span class="dc-brand-token__chip" data-token="soft" style="background:{{ brand_color_palette.soft }}"></span>
+                    <span class="dc-brand-token__meta">{{ text_brand_color_token_soft }}<code data-token-value="soft">{{ brand_color_palette.soft }}</code></span>
+                  </div>
+                  <div class="dc-brand-token">
+                    <span class="dc-brand-token__chip" data-token="contrast" style="background:{{ brand_color_palette.brand }}">
+                      <span class="dc-brand-token__sample" style="color:{{ brand_color_palette.contrast }}">Aa</span>
+                    </span>
+                    <span class="dc-brand-token__meta">{{ text_brand_color_token_contrast }}<code data-token-value="contrast">{{ brand_color_palette.contrast }}</code></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {# ─────────────────────── Section: Brand colour end ──────────────── #}
 
             </div>{# /dc-theme-tab-general #}
 
@@ -1343,6 +1496,93 @@
       $enabled.removeClass('btn-primary').addClass('btn-default');
     }
   });
+
+  /* ── Brand colour: picker <-> hex field, live palette preview ─────── */
+  var brandColorDefault = $('#input-brand-color-picker').data('default') || '{{ brand_color_default|e('js') }}';
+
+  function brandNormalise(value) {
+    var raw = String(value || '').trim().replace(/^#/, '');
+    if (/^[0-9a-f]{3}$/i.test(raw)) {
+      raw = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
+    }
+    if (!/^[0-9a-f]{6}$/i.test(raw)) return null;
+    return '#' + raw.toLowerCase();
+  }
+
+  function brandChannels(hex) {
+    return [1, 3, 5].map(function(offset) {
+      return parseInt(hex.substr(offset, 2), 16);
+    });
+  }
+
+  function brandHex(channels) {
+    return '#' + channels.map(function(channel) {
+      return ('0' + channel.toString(16)).slice(-2);
+    }).join('');
+  }
+
+  function brandLuminance(channels) {
+    var linear = channels.map(function(channel) {
+      var value = channel / 255;
+      return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  }
+
+  // Preview mirror of Dockercart\Catalog\BrandColor::palette() — the server
+  // remains the source of truth for the tokens that are actually shipped.
+  function brandPalette(hex) {
+    var channels = brandChannels(hex);
+    return {
+      brand: hex,
+      hover: brandHex(channels.map(function(c) { return Math.round(c * 0.88); })),
+      soft: brandHex(channels.map(function(c) { return Math.round(c * 0.1 + 229.5); })),
+      contrast: brandLuminance(channels) > 0.55 ? '#111827' : '#ffffff'
+    };
+  }
+
+  function renderBrandPreview(hex) {
+    var palette = brandPalette(hex);
+    var $preview = $('#dc-brand-preview');
+    $preview.find('[data-token]').each(function() {
+      $(this).css('background', palette[$(this).data('token')]);
+    });
+    $preview.find('[data-token-text]').each(function() {
+      $(this).css('color', palette[$(this).data('token-text')]);
+    });
+    $preview.find('[data-token-value]').each(function() {
+      $(this).text(palette[$(this).data('token-value')]);
+    });
+  }
+
+  function applyBrandInput(value) {
+    var hex = brandNormalise(value);
+    var $input = $('#input-brand-color');
+    $input.toggleClass('dc-brand-input--error', hex === null && $.trim(String(value || '')) !== '');
+    if (hex) {
+      $('#input-brand-color-picker').val(hex);
+      renderBrandPreview(hex);
+    }
+  }
+
+  $('#input-brand-color-picker').on('input change', function() {
+    var hex = brandNormalise($(this).val());
+    if (!hex) return;
+    $('#input-brand-color').val(hex).removeClass('dc-brand-input--error');
+    renderBrandPreview(hex);
+  });
+
+  $('#input-brand-color').on('input change', function() {
+    applyBrandInput($(this).val());
+  });
+
+  $('.js-brand-color-reset').on('click', function() {
+    $('#input-brand-color').val('').removeClass('dc-brand-input--error');
+    $('#input-brand-color-picker').val(brandColorDefault);
+    renderBrandPreview(brandColorDefault);
+  });
+
+  applyBrandInput($('#input-brand-color').val());
 
   // Tab switching
   function updateDcThemePanelHeader(tabLink) {

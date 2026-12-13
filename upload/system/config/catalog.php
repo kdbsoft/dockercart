@@ -56,6 +56,11 @@ $_['action_event'] = array(
 	'view/*/before' => array(
 		998  => 'event/language',
 	),
+	// Theme brand colour: injected into <head> for every theme except the
+	// bundled free `dockercart` one (see Dockercart\Catalog\BrandColor).
+	'view/common/header/after' => array(
+		'event/theme_brand/after'
+	),
 	//'view/*/before' => array(
 	//	1000  => 'event/debug/before'
 	//),

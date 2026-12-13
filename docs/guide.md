@@ -990,6 +990,30 @@ find upload -type f -name "*.php" ! -path 'storage/vendor/*' -print0 | xargs -0 
   Recognized phrase fills the input and fires an `input` event (autocomplete picks it up); no auto-submit.
   Works in Chrome/Edge/Safari over HTTPS; hidden in unsupported browsers
 
+### Theme settings & the brand colour (paid themes only)
+
+`extension/module/dockercart_theme` (Extensions → Modules → *Theme Settings*) owns the
+`dockercart_theme` settings group. Its **brand colour** (`dockercart_theme_brand_color`, one
+hex value) is a paid-theme feature: the form marks it with a `PRO` badge, a state note naming
+the active theme, and applies it on the storefront **only** when the active theme directory is
+not the bundled `dockercart` one — that free theme hard-codes Tailwind's blue palette, which
+is exactly what the note says.
+
+- `Dockercart\Catalog\BrandColor` (`upload/system/library/dockercart/catalog/brand_color.php`)
+is the single source of truth: it normalises the stored value to `#rrggbb` (3- and 6-digit
+spellings, anything else is rejected), derives the tokens and answers the free-theme question
+(`FREE_THEME_DIRECTORY`).
+- Tokens a theme consumes: `--dc-brand`, `--dc-brand-hover` (12 % darker),
+`--dc-brand-soft` (10 % colour + 90 % white) and `--dc-brand-contrast` (`#ffffff` or `#111827`
+by WCAG relative luminance).
+- Delivery is theme-agnostic: the static event `view/common/header/after` →
+`event/theme_brand/after` (`upload/system/config/catalog.php`) injects one
+`<style id="dc-brand-tokens">` before `</head>`, so an installed paid theme needs no template
+change and the free theme never receives it. An empty (or invalid) value emits nothing.
+- The admin form mirrors the derivation in JavaScript for the live preview; the server value
+is the source of truth. `tools/tests/cases/brand_color.php` pins the spellings, the palette,
+the free-theme rule, the event registration, the admin field/PRO note and the language parity.
+
 ### Admin language fields
 
 - Admin forms no longer switch languages with tabs: a field label is shown **once**, with its

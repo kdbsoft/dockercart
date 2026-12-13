@@ -9,6 +9,8 @@
  *   dockercart_theme_logo_dark      str  path relative to DIR_IMAGE
  *   dockercart_theme_logo_light     str  path relative to DIR_IMAGE
  *   dockercart_theme_menu_type      str  horizontal|vertical
+ *   dockercart_theme_brand_color    str  #rrggbb (paid themes only — see
+ *                                        Dockercart\Catalog\BrandColor)
  *   dockercart_theme_show_open_hours  int  0|1 (default 0 — hide open hours in header)
  *   dockercart_theme_social_N_image str  social icon image path (relative to DIR_IMAGE)
  *   dockercart_theme_social_N_link  str  social link URL
@@ -24,6 +26,9 @@
  *   dockercart_theme_footer_link_N_title  str  link title
  *   dockercart_theme_footer_link_N_url    str  link URL
  */
+
+use Dockercart\Catalog\BrandColor;
+
 class ControllerExtensionModuleDockerCartTheme extends Controller {
 
     private $error = [];
@@ -52,6 +57,7 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
         /* ── Breadcrumbs ── */
         /* ── Errors ── */
         $data['error_warning'] = $this->error['warning'] ?? '';
+        $data['error_brand_color'] = $this->error['brand_color'] ?? '';
 
         /* ── Flash success ── */
         if (isset($this->session->data['success'])) {
@@ -108,6 +114,23 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
         /* ── Category menu type ── */
         $menu_type = (string)$this->config->get('dockercart_theme_menu_type');
         $data['dockercart_theme_menu_type'] = ($menu_type === 'vertical') ? 'vertical' : 'horizontal';
+
+        /* ── Brand colour (paid themes only) ── */
+        // The bundled free `dockercart` theme hard-codes its blue palette, so the
+        // storefront applies the colour only on installed (paid) themes. The
+        // form stays editable everywhere: the value is stored and takes effect
+        // as soon as a paid theme is activated.
+        $brand_color_raw = isset($this->request->post['dockercart_theme_brand_color'])
+            ? (string)$this->request->post['dockercart_theme_brand_color']
+            : (string)$this->config->get(BrandColor::SETTING_KEY);
+        $data['dockercart_theme_brand_color'] = BrandColor::normalise($brand_color_raw) ?? trim($brand_color_raw);
+        $data['brand_color_palette'] = BrandColor::palette($data['dockercart_theme_brand_color']);
+        $data['brand_color_default'] = BrandColor::DEFAULT_BRAND;
+        $data['brand_color_directory'] = BrandColor::resolveDirectory(
+            (string)$this->config->get('config_theme'),
+            (string)$this->config->get('theme_' . (string)$this->config->get('config_theme') . '_directory')
+        );
+        $data['brand_color_supported'] = BrandColor::isSupportedBy($data['brand_color_directory']);
 
         /* ── Call for Price status (default: enabled) ── */
         $call_for_price_raw = $this->config->get('dockercart_theme_call_for_price_status');
@@ -278,6 +301,7 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
             'dockercart_theme_logo_light'          => trim((string)($p['dockercart_theme_logo_light'] ?? '')),
             'dockercart_theme_favicon_master'      => trim((string)($p['dockercart_theme_favicon_master'] ?? '')),
             'dockercart_theme_menu_type'           => ($p['dockercart_theme_menu_type'] ?? '') === 'vertical' ? 'vertical' : 'horizontal',
+            'dockercart_theme_brand_color'         => BrandColor::normalise($p['dockercart_theme_brand_color'] ?? null) ?? '',
             'dockercart_theme_call_for_price_status' => (int)($p['dockercart_theme_call_for_price_status'] ?? 1),
             'dockercart_theme_call_for_price_mode' => (($p['dockercart_theme_call_for_price_mode'] ?? 'request') === 'call') ? 'call' : 'request',
             'dockercart_theme_sale_timer_status' => (int)($p['dockercart_theme_sale_timer_status'] ?? 1),
@@ -882,6 +906,15 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
         if (!$this->user->hasPermission('modify', 'extension/module/dockercart_theme')) {
             $this->error['warning'] = $this->language->get('error_permission');
         }
+
+        // A value that is neither empty nor a hex colour would be silently
+        // dropped by normalise(), so reject the save instead of losing it.
+        $brand_color = trim((string)($this->request->post['dockercart_theme_brand_color'] ?? ''));
+
+        if ($brand_color !== '' && BrandColor::normalise($brand_color) === null) {
+            $this->error['brand_color'] = $this->language->get('error_brand_color');
+        }
+
         return !$this->error;
     }
 
@@ -900,6 +933,7 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
             'dockercart_theme_logo_light' => '',
             'dockercart_theme_favicon_master' => '',
             'dockercart_theme_menu_type' => 'horizontal',
+            'dockercart_theme_brand_color' => '',
             'dockercart_theme_call_for_price_status' => 1,
             'dockercart_theme_call_for_price_mode' => 'request',
             'dockercart_theme_sale_timer_status' => 1,

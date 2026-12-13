@@ -19,6 +19,7 @@ $_['entry_logo_dark']   = 'Logo on dark background';
 $_['entry_logo_light']  = 'Logo on light background';
 $_['entry_favicon_master'] = 'Favicon master image';
 $_['entry_menu_type']   = 'Category Menu Type';
+$_['entry_brand_color'] = 'Theme brand colour';
 $_['entry_social_block'] = 'Social Icons & Links';
 $_['entry_social_icon']  = 'Icon';
 $_['entry_social_link']  = 'Link';
@@ -43,6 +44,17 @@ $_['text_logo_preview_dark']  = 'Preview on dark';
 $_['help_favicon_master'] = 'Single source image for all favicon sizes (16x16 to 128x128 + Apple touch icon).';
 $_['help_favicon_master_hint'] = 'Recommended upload: square 128x128 PNG. The theme will auto-generate favicon sizes and insert them into the site header.';
 $_['help_menu_type']    = 'Choose how categories are shown in the header: classic horizontal bar or vertical dropdown button.';
+$_['help_brand_color']  = 'One hex colour the paid theme paints its accents with (buttons, links, active states). The theme derives the hover shade, the tinted background and the readable text colour automatically. Leave the field empty to keep the theme palette.';
+$_['help_brand_color_pro'] = 'Works on paid DockerCart themes only. The bundled free theme uses its own blue palette and ignores the value.';
+$_['text_brand_color_pro'] = 'PRO';
+$_['text_brand_color_placeholder'] = '#2563eb';
+$_['text_brand_color_state_paid'] = 'The active theme «%s» applies the brand colour.';
+$_['text_brand_color_state_free'] = 'The active theme «%s» is the bundled free theme: the colour is saved but takes effect only after you switch to a paid theme.';
+$_['text_brand_color_token_brand'] = 'Base';
+$_['text_brand_color_token_hover'] = 'Hover';
+$_['text_brand_color_token_soft'] = 'Background';
+$_['text_brand_color_token_contrast'] = 'Text on colour';
+$_['button_brand_color_reset'] = 'Reset';
 $_['help_call_for_price_status'] = 'When enabled, products with zero price show a "Price on request" button instead of a price. Individual products can override this with the per-product setting in the Data tab.';
 $_['help_call_for_price_mode'] = 'Call: the button dials the store phone number (tel: link). If no phone is configured, it becomes a "Write to us" choice: the store messengers first, then e-mail. Request: the button opens a modal with a request form (name, phone, comment) and creates a one-click order with the "Awaiting request" status.';
 $_['text_call_for_price_mode_call'] = 'Call (phone link)';
@@ -84,7 +96,7 @@ $_['button_add_footer_link'] = 'Add footer link';
 
 // Tab titles
 $_['text_tab_general']             = 'General';
-$_['text_tab_general_subtitle']    = 'Menu type, logos and favicon';
+$_['text_tab_general_subtitle']    = 'Menu type, logos, favicon and brand colour';
 $_['text_tab_social_payments']     = 'Social & Payments';
 $_['text_tab_social_payments_subtitle'] = 'Social links, messenger widget and payment icons';
 $_['text_tab_features']            = 'Features';
@@ -137,3 +149,4 @@ $_['text_default_quickview_feature_3_text'] = '30-day hassle-free returns';
 
 // Errors
 $_['error_permission']  = 'Warning: You do not have permission to modify this module!';
+$_['error_brand_color'] = 'Warning: The brand colour must be a hex value such as #2563eb or #26e.';

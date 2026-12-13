@@ -510,6 +510,13 @@ Same pattern for `session_gc`.
   ```html
   <span data-toggle="tooltip" title="{{ help_text }}"><i data-lucide="help-circle" width="14" height="14" class="text-muted"></i></span>
   ```
+- **The theme brand colour is a paid-theme feature.** `dockercart_theme_brand_color`
+  (one hex value, normalised by `Dockercart\Catalog\BrandColor`) is published as
+  `--dc-brand` / `--dc-brand-hover` / `--dc-brand-soft` / `--dc-brand-contrast` by the static
+  `view/common/header/after` event — and **only** when the active theme directory is not the
+  bundled `dockercart` one, whose palette is hard-coded. The admin form keeps the `PRO` badge
+  and the free-theme state note; `tools/tests/cases/brand_color.php` guards the palette, the
+  rule and the wiring.
 
 ## Admin empty states
 
