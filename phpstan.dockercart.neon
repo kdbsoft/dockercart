@@ -22,6 +22,11 @@ parameters:
 		# Legacy global libraries used by the namespaced API code: PHPStan must
 		# discover them or the strict gate drowns in bogus class.notFound errors
 		# (and the baseline count drifts on every new instantiation).
+		- ./upload/system/library/config.php
+		- ./upload/catalog/model/catalog/category.php
+		- ./upload/catalog/model/catalog/information.php
+		- ./upload/catalog/model/catalog/product.php
+		- ./upload/catalog/model/design/layout.php
 		- ./upload/system/library/product_configurable.php
 		- ./upload/system/library/product_pricing_calculator.php
 		- ./upload/system/library/dockercart_stock_reservation.php

@@ -5,8 +5,11 @@ class ModelSettingStore extends Model {
 
 		$store_id = $this->db->getLastId();
 
-		// Layout Route
-		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "layout_route WHERE store_id = '0'");
+		// Layout Route — shared layouts only. A theme's own composition is applied per
+		// store (Design → Theme Schemes), because the scheme binds routes for one
+		// store at a time; copying them here would silently give the new store a
+		// composition the operator never applied.
+		$query = $this->db->query("SELECT lr.layout_id, lr.route FROM " . DB_PREFIX . "layout_route lr LEFT JOIN " . DB_PREFIX . "layout l ON (l.layout_id = lr.layout_id) WHERE lr.store_id = '0' AND (l.theme = '' OR l.theme IS NULL)");
 
 		foreach ($query->rows as $layout_route) {
 			$this->db->query("INSERT INTO " . DB_PREFIX . "layout_route SET layout_id = '" . (int)$layout_route['layout_id'] . "', route = '" . $this->db->escape($layout_route['route']) . "', store_id = '" . (int)$store_id . "'");

@@ -15,7 +15,10 @@ class ModelDesignLayout extends Model {
 			$name = isset($desc['name']) ? $desc['name'] : '';
 		}
 
-		$this->db->query("INSERT INTO " . DB_PREFIX . "layout SET name = '" . $this->db->escape($name) . "'");
+		$theme = isset($data['theme']) ? preg_replace('/[^a-z0-9_.-]/i', '', (string)$data['theme']) : '';
+		$scheme_key = isset($data['scheme_key']) ? preg_replace('/[^a-z0-9_.-]/i', '', (string)$data['scheme_key']) : '';
+
+		$this->db->query("INSERT INTO " . DB_PREFIX . "layout SET name = '" . $this->db->escape($name) . "', theme = '" . $this->db->escape($theme) . "', scheme_key = '" . $this->db->escape($scheme_key) . "'");
 
 		// The storefront caches route → layout and layout → modules.
 		$this->cache->delete('layout');
@@ -123,6 +126,10 @@ class ModelDesignLayout extends Model {
 
 		$sql = "SELECT l.*, ld.name FROM " . DB_PREFIX . "layout l LEFT JOIN " . DB_PREFIX . "layout_description ld ON (l.layout_id = ld.layout_id AND ld.language_id = '" . $language_id . "')";
 
+		if (isset($data['theme'])) {
+			$sql .= " WHERE l.theme = '" . $this->db->escape((string)$data['theme']) . "'";
+		}
+
 		$sort_data = array('name');
 
 		if (isset($data['sort']) && in_array($data['sort'], $sort_data)) {
@@ -170,9 +177,30 @@ class ModelDesignLayout extends Model {
 		return $query->rows;
 	}
 
-	public function getTotalLayouts() {
-		$query = $this->db->query("SELECT COUNT(*) AS total FROM " . DB_PREFIX . "layout");
+	public function getTotalLayouts($data = array()) {
+		$sql = "SELECT COUNT(*) AS total FROM " . DB_PREFIX . "layout";
+
+		if (isset($data['theme'])) {
+			$sql .= " WHERE theme = '" . $this->db->escape((string)$data['theme']) . "'";
+		}
+
+		$query = $this->db->query($sql);
 
 		return $query->row['total'];
+	}
+
+	/**
+	 * Layout a theme's scheme owns under a key (`theme` + `scheme_key` identity).
+	 *
+	 * Layout rows are store-independent (`oc_layout_route` carries `store_id`),
+	 * so applying the same scheme to a second store must find and reuse this row
+	 * instead of creating a duplicate composition.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public function getLayoutByScheme(string $theme, string $scheme_key) {
+		$query = $this->db->query("SELECT DISTINCT * FROM " . DB_PREFIX . "layout WHERE theme = '" . $this->db->escape($theme) . "' AND scheme_key = '" . $this->db->escape($scheme_key) . "' LIMIT 1");
+
+		return $query->num_rows ? $query->row : null;
 	}
 }

@@ -89,6 +89,51 @@ function reference_layout_model(): array {
 }
 
 return array(
+	'a route→layout lookup prefers the active theme and falls back to the shared layout' => static function (): void {
+		require_once UPLOAD_DIR . '/catalog/model/design/layout.php';
+
+		$config = new Config();
+		$config->set('config_store_id', 0);
+		$config->set('template_directory', 'boston/template/');
+
+		$db = new FakeDb();
+		$cache = new ReferenceDataTestCache();
+
+		$registry = new Registry();
+		$registry->set('config', $config);
+		$registry->set('db', $db);
+		$registry->set('cache', $cache);
+
+		$model = new ModelDesignLayout($registry);
+
+		$db->pushResult(array(array('layout_id' => 7)));
+		Assert::same(7, $model->getLayout('common/home'), 'the theme row is read');
+
+		$sql = (string) $db->queries[count($db->queries) - 1];
+
+		Assert::contains("(l.theme = '' OR l.theme = 'boston')", $sql, 'the theme directory scopes the lookup');
+		Assert::contains('ORDER BY (l.theme <> \'\') DESC, lr.route DESC', $sql, 'the theme layout wins over a more specific shared pattern');
+		Assert::contains("lr.store_id = '0'", $sql, 'the store still scopes the binding');
+
+		$keys = array_keys($cache->data);
+		Assert::true(!empty($keys), 'the answer is cached');
+
+		foreach ($keys as $key) {
+			Assert::contains('.boston.', (string) $key, 'the cache key carries the theme: ' . $key);
+			Assert::true((bool) preg_match('/^[A-Za-z0-9._-]+$/', (string) $key), 'cache key stays adapter-safe');
+		}
+
+		// A split app without startup/theme has no template_directory: the storefront
+		// keeps resolving exactly as before (shared layouts only, no theme filter).
+		$config->set('template_directory', '');
+
+		$db->pushResult(array(array('layout_id' => 4)));
+		Assert::same(4, $model->getLayout('information/contact'), 'no theme → shared layouts');
+
+		$sql = (string) $db->queries[count($db->queries) - 1];
+		Assert::same(false, strpos($sql, 'l.theme'), 'no theme column in the legacy query');
+	},
+
 	'a route→layout lookup is served from cache on the second call' => static function (): void {
 		[$model, $db, $cache] = reference_layout_model();
 
