@@ -306,6 +306,7 @@ return array(
 			'upload/admin/controller/extension/module/dockercart_search.php',
 			'upload/admin/model/design/banner.php',
 			'upload/admin/model/design/layout.php',
+			'upload/admin/model/design/theme_scheme.php',
 			'upload/admin/model/extension/module/dockercart_blog.php',
 			'upload/admin/model/extension/module/dockercart_compare.php',
 			'upload/admin/model/localisation/language.php',
