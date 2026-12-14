@@ -116,7 +116,7 @@ final class Loader {
 		if ($result && !$result instanceof Exception) {
 			$output = $result;
 		} else {
-			$template = new Template($this->registry->get('config')->get('template_engine'));
+			$template = new Template($this->registry->get('config')->get('template_engine'), $this->registry);
 				
 			foreach ($data as $key => $value) {
 				$template->set($key, $value);

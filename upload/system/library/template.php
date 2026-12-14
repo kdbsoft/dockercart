@@ -19,11 +19,11 @@ class Template {
 	 * @param	string	$adaptor
 	 *
  	*/
-  	public function __construct($adaptor) {
+  	public function __construct($adaptor, $registry = null) {
 	    $class = 'Template\\' . $adaptor;
 
 		if (class_exists($class)) {
-			$this->adaptor = new $class();
+			$this->adaptor = new $class($registry);
 		} else {
 			throw new \Exception('Error: Could not load template adaptor ' . $adaptor . '!');
 		}

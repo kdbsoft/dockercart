@@ -4,11 +4,27 @@ namespace Template;
 final class Twig {
 	private $data = array();
 
+	/** @var object|null registry, needed for the thin-theme base layer */
+	private $registry;
+
+	/**
+	 * @param object|null $registry passed by `Loader::view()`; adapters built
+	 *                              without one keep the single-theme behaviour
+	 */
+	public function __construct($registry = null) {
+		$this->registry = $registry;
+	}
+
 	public function set($key, $value) {
 		$this->data[$key] = $value;
 	}
 
 	public function render($filename, $code = '') {
+		// Set when the active theme has no file and a base theme is configured:
+		// the ThemeLoader resolves the page *and* its includes against
+		// [active theme, base theme] instead of a single directory.
+		$theme_loader = null;
+
 		if (!$code) {
 			$file = DIR_TEMPLATE . $filename . '.twig';
 
@@ -19,6 +35,10 @@ final class Twig {
 			} elseif (is_file($file)) {
 				$code = file_get_contents($file);
 			} else {
+				$theme_loader = $this->themeLoader($filename . '.twig');
+			}
+
+			if ($code === '' && $theme_loader === null) {
 				$dir = dirname($file);
 				$files = array();
 
@@ -44,8 +64,8 @@ final class Twig {
 		);
 
 		try {
-			$array_loader = new \Twig\Loader\ArrayLoader(array($filename . '.twig' => $code));
-			$filesystem_loader = new \Twig\Loader\FilesystemLoader(DIR_TEMPLATE);
+			$array_loader = new \Twig\Loader\ArrayLoader($code !== '' ? array($filename . '.twig' => $code) : array());
+			$filesystem_loader = $theme_loader ?? new \Twig\Loader\FilesystemLoader(DIR_TEMPLATE);
 			$loader = new \Twig\Loader\ChainLoader(array($array_loader, $filesystem_loader));
 
 			$twig = new \Twig\Environment($loader, $config);
@@ -76,6 +96,49 @@ final class Twig {
 			// Generic exception
 			$this->fail('Error: Could not load template ' . $filename . '! ' . $e->getMessage(), $e);
 		}
+	}
+
+	/**
+	 * Base-layer loader when the active theme has no file of its own.
+	 *
+	 * `startup/theme` sets `template_base_directory` for a theme that declares a
+	 * base (`scheme.json` `base`, default `dockercart`); without it every theme
+	 * keeps rendering from its own directory exactly as before.
+	 */
+	private function themeLoader(string $name): ?\Dockercart\Template\ThemeLoader {
+		$active = $this->themeDirectory();
+		$base = trim($this->config('template_base_directory'), '/');
+
+		if ($active === '' || $base === '' || $base === $active) {
+			return null;
+		}
+
+		$loader = new \Dockercart\Template\ThemeLoader(DIR_TEMPLATE, $active, $base, DIR_MODIFICATION . 'catalog/view/theme/');
+
+		return $loader->exists($name) ? $loader : null;
+	}
+
+	/**
+	 * Directory the active theme renders from (`boston`), '' when unknown.
+	 */
+	private function themeDirectory(): string {
+		$directory = preg_replace('#/template/?$#', '', $this->config('template_directory'));
+
+		return $directory === null ? '' : trim((string)$directory, '/');
+	}
+
+	private function config(string $key): string {
+		if (!is_object($this->registry)) {
+			return '';
+		}
+
+		$config = $this->registry->get('config');
+
+		if (!is_object($config)) {
+			return '';
+		}
+
+		return (string)$config->get($key);
 	}
 
 	/**
