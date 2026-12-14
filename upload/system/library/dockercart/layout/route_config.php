@@ -19,9 +19,75 @@ namespace Dockercart\Layout;
 
 final class RouteConfig {
 	/**
+	 * The four zones the storefront renders on every page. A theme may narrow
+	 * this list per route (its `scheme.json` `zones`), never widen it without
+	 * shipping its own template for that route — `oc_layout_module.position` is
+	 * varchar(14) and the zone controllers only know these names.
+	 */
+	public const POSITIONS = ['content_top', 'column_left', 'column_right', 'content_bottom'];
+
+	/**
+	 * Visibility values a route/theme may assign to a side column.
+	 */
+	public const RESPONSIVE = ['lg_only', 'always'];
+
+	/**
+	 * Zone map of a route, optionally narrowed by a theme's scheme.
+	 *
+	 * `$overrides` is the theme's `zones` map (`route => {positions, responsive}`).
+	 * Only known positions survive, and a position the base config does not
+	 * render is dropped here — the scheme validator is what decides whether the
+	 * theme may add one (it must ship the route's template).
+	 *
+	 * @param array<string, mixed> $overrides
+	 *
 	 * @return array{positions: array<int, string>, responsive: array<string, string>}
 	 */
-	public static function forRoute(string $route): array {
+	public static function forRoute(string $route, array $overrides = array()): array {
+		$config = self::baseForRoute($route);
+
+		if (!isset($overrides[$route]) || !is_array($overrides[$route])) {
+			return $config;
+		}
+
+		$zone = $overrides[$route];
+
+		if (!isset($zone['positions']) || !is_array($zone['positions'])) {
+			return $config;
+		}
+
+		$positions = array();
+
+		foreach (self::POSITIONS as $position) {
+			if (in_array($position, $zone['positions'], true)) {
+				$positions[] = $position;
+			}
+		}
+
+		if ($positions === array()) {
+			return $config;
+		}
+
+		$responsive = array();
+
+		if (isset($zone['responsive']) && is_array($zone['responsive'])) {
+			foreach ($zone['responsive'] as $position => $value) {
+				if (in_array($position, $positions, true) && in_array($value, self::RESPONSIVE, true)) {
+					$responsive[$position] = $value;
+				}
+			}
+		}
+
+		return array(
+			'positions' => $positions,
+			'responsive' => $responsive,
+		);
+	}
+
+	/**
+	 * @return array{positions: array<int, string>, responsive: array<string, string>}
+	 */
+	private static function baseForRoute(string $route): array {
 
 		$configs = array(
 			// Pattern A — Modern Tailwind Grid (columns: hidden lg:block)

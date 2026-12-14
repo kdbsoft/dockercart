@@ -47,3 +47,6 @@ $_['text_edit_subtitle'] = 'Настройте параметры и опции 
 
 
 $_['text_status_card'] = 'Статус модуля';
+$_['text_theme_scheme_card'] = 'Схема страниц';
+$_['text_theme_scheme_card_help'] = 'Примените собственную композицию страниц темы — витрина будет как в демо.';
+$_['button_theme_scheme'] = 'Схемы страниц тем';

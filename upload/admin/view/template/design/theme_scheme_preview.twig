@@ -1,0 +1,171 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-sm-12">
+          <div class="pull-right">
+            <a href="{{ back }}" class="btn btn-default"><i data-lucide="arrow-left" width="16" height="16"></i> {{ button_back }}</a>
+          </div>
+          <h1 class="page-header__title">{{ heading_title }} — {{ theme_name }}</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="container-fluid">
+    {% if errors %}
+    <div class="alert alert-danger">
+      <i data-lucide="circle-alert" width="16" height="16"></i> {{ text_scheme_invalid }}
+      <ul>
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if warnings %}
+    <div class="alert alert-warning">
+      <i data-lucide="triangle-alert" width="16" height="16"></i> {{ text_warnings }}
+      <ul>
+        {% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if ok %}
+    <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-theme-scheme">
+      <input type="hidden" name="user_token" value="{{ user_token }}" />
+      <input type="hidden" name="theme" value="{{ theme }}" />
+      <input type="hidden" name="store_id" value="{{ store_id }}" />
+
+      <div class="panel panel-default">
+        <div class="panel-heading">
+          <h3 class="panel-title"><i data-lucide="layout-panel-left" width="16" height="16"></i> {{ text_layouts }}</h3>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered">
+            <thead>
+              <tr>
+                <td class="text-left">{{ column_key }}</td>
+                <td class="text-left">{{ column_name }}</td>
+                <td class="text-left">{{ column_action }}</td>
+              </tr>
+            </thead>
+            <tbody>
+              {% for layout in layouts %}
+              <tr>
+                <td class="text-left"><code class="dc-layout-route">{{ layout.key }}</code></td>
+                <td class="text-left">{{ layout.label }}</td>
+                <td class="text-left"><span class="label {{ layout.action_code in ['create', 'update', 'delete'] ? 'label-primary' : (layout.action_code in ['keep', 'delete'] ? 'label-warning' : 'label-default') }}">{{ layout.action }}</span></td>
+              </tr>
+              {% else %}
+              <tr><td class="text-center" colspan="3">{{ text_none }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel panel-default">
+        <div class="panel-heading">
+          <h3 class="panel-title"><i data-lucide="boxes" width="16" height="16"></i> {{ text_instances }}</h3>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered">
+            <thead>
+              <tr>
+                <td class="text-left">{{ column_key }}</td>
+                <td class="text-left">{{ column_module }}</td>
+                <td class="text-left">{{ column_name }}</td>
+                <td class="text-left">{{ column_action }}</td>
+              </tr>
+            </thead>
+            <tbody>
+              {% for instance in instances %}
+              <tr>
+                <td class="text-left"><code class="dc-layout-route">{{ instance.key }}</code></td>
+                <td class="text-left">{{ instance.code }}</td>
+                <td class="text-left">{{ instance.label }}</td>
+                <td class="text-left"><span class="label {{ instance.action_code in ['create', 'update', 'delete'] ? 'label-primary' : (instance.action_code == 'keep' ? 'label-warning' : 'label-default') }}">{{ instance.action }}</span></td>
+              </tr>
+              {% else %}
+              <tr><td class="text-center" colspan="4">{{ text_none }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% if banners %}
+      <div class="panel panel-default">
+        <div class="panel-heading">
+          <h3 class="panel-title"><i data-lucide="image" width="16" height="16"></i> {{ text_banners }}</h3>
+        </div>
+        <div class="panel-body">
+          <p class="text-muted">{{ help_banners }}</p>
+          <div class="table-responsive">
+            <table class="table table-bordered">
+              <thead>
+                <tr>
+                  <td class="text-left">{{ column_key }}</td>
+                  <td class="text-left">{{ column_name }}</td>
+                  <td class="text-left">{{ column_banner }}</td>
+                  <td class="text-right">{{ column_action }}</td>
+                </tr>
+              </thead>
+              <tbody>
+                {% for banner in banners %}
+                <tr>
+                  <td class="text-left"><code class="dc-layout-route">{{ banner.key }}</code>{% if banner.required %} <span class="text-danger" data-toggle="tooltip" title="{{ help_required }}">*</span>{% endif %}</td>
+                  <td class="text-left">
+                    {{ banner.name }}
+                    {% if banner.unresolved %}<br /><span class="text-warning">{{ text_unresolved }}</span>{% endif %}
+                  </td>
+                  <td class="text-left">
+                    <select name="banner[{{ banner.key }}]" class="form-control">
+                      <option value="">{{ text_banner_none }}</option>
+                      {% for option in banner_options %}
+                      <option value="{{ option.banner_id }}"{% if option.banner_id == banner.banner_id %} selected="selected"{% endif %}>{{ option.name }}</option>
+                      {% endfor %}
+                    </select>
+                  </td>
+                  <td class="text-right">
+                    {% if banner.unresolved %}
+                    <button type="submit" class="btn btn-default" formaction="{{ create_banner }}" name="banner_key" value="{{ banner.key }}"><i data-lucide="plus" width="14" height="14"></i> {{ button_create_banner }}</button>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if skipped %}
+      <div class="alert alert-info">
+        <i data-lucide="info" width="16" height="16"></i> {{ text_skipped }}
+        <ul>
+          {% for skip in skipped %}<li>{{ skip.code }} ({{ skip.position }}) — {{ skip.reason }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="panel panel-default">
+        <div class="panel-body">
+          <label class="checkbox-inline">
+            <input type="checkbox" name="all_stores" value="1" /> {{ help_all_stores }}
+          </label>
+          <label class="checkbox-inline">
+            <input type="checkbox" name="reset" value="1"{% if reset %} checked="checked"{% endif %} /> {{ help_reset }}
+          </label>
+        </div>
+        <div class="panel-footer text-right">
+          <button type="submit" class="btn btn-primary"><i data-lucide="check" width="16" height="16"></i> {{ button_apply }}</button>
+          <a href="{{ back }}" class="btn btn-default">{{ button_cancel }}</a>
+        </div>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{{ footer }}

@@ -17,6 +17,11 @@ $_['text_list_subtitle'] = 'Manage page layout assignments';
 // Column
 $_['column_name']         = 'Layout Name';
 $_['column_route']        = 'Routes';
+$_['text_theme_schemes'] = 'Theme page schemes';
+$_['text_all_themes'] = 'All layouts';
+$_['column_theme'] = 'Theme';
+$_['entry_theme'] = 'Theme';
+$_['button_filter'] = 'Filter';
 $_['column_action']       = 'Action';
 
 // Entry
@@ -66,3 +71,4 @@ $_['text_unsaved_confirm']     = 'You have unsaved changes. Leave the builder wi
 $_['text_pick_module']         = 'Pick a module from the palette to add it to %s.';
 $_['text_module_added']        = 'Module added to %s';
 $_['text_error_save']          = 'Error saving layout';
+$_['text_layout_theme'] = 'Theme';

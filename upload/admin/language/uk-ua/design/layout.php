@@ -3,6 +3,11 @@
 $_['column_action'] = 'Дія';
 $_['column_name'] = 'Назва макета';
 $_['column_route'] = 'Маршрути';
+$_['text_theme_schemes'] = 'Схеми сторінок тем';
+$_['text_all_themes'] = 'Усі макети';
+$_['column_theme'] = 'Тема';
+$_['entry_theme'] = 'Тема';
+$_['button_filter'] = 'Фільтр';
 $_['entry_name'] = 'Назва макета';
 $_['entry_route'] = 'Маршрут';
 $_['entry_store'] = 'Магазин';
@@ -61,3 +66,4 @@ $_['text_unsaved_confirm']     = 'Є незбережені зміни. Поки
 $_['text_pick_module']         = 'Виберіть модуль у палітрі, щоб додати його до «%s».';
 $_['text_module_added']        = 'Модуль додано до «%s»';
 $_['text_error_save']          = 'Не вдалося зберегти макет';
+$_['text_layout_theme'] = 'Тема';

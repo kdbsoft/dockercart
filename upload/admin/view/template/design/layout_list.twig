@@ -25,6 +25,27 @@
       <button type="button" class="close" data-dismiss="alert">&times;</button>
     </div>
     {% endif %}
+    <div class="filter-bar">
+      <div class="panel panel-default">
+        <form action="{{ filter_action }}" method="get" class="panel-body filter-bar__form">
+          <input type="hidden" name="route" value="design/layout" />
+          <input type="hidden" name="user_token" value="{{ user_token }}" />
+          <div class="filter-field">
+            <label for="input-filter-theme">{{ entry_theme }}</label>
+            <select name="theme" id="input-filter-theme" class="form-control" onchange="this.form.submit()">
+              <option value="">{{ text_all_themes }}</option>
+              {% for theme in themes %}
+              <option value="{{ theme.directory }}"{% if theme.directory == filter_theme %} selected="selected"{% endif %}>{{ theme.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-default"><i data-lucide="funnel" width="14" height="14"></i> {{ button_filter }}</button>
+            <a href="{{ theme_scheme }}" class="btn btn-default"><i data-lucide="layers" width="14" height="14"></i> {{ text_theme_schemes }}</a>
+          </div>
+        </form>
+      </div>
+    </div>
     <form action="{{ delete }}" method="post" enctype="multipart/form-data" id="form-layout">
       <div class="table-responsive">
         <table class="table table-bordered table-hover">
@@ -32,6 +53,7 @@
             <tr>
               <td style="width: 1px;" class="text-center"><input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" /></td>
               <td class="text-left">{% if sort == 'name' %}<a href="{{ sort_name }}" class="{{ order|lower }} sortable">{{ column_name }}</a>{% else %}<a href="{{ sort_name }}" class="sortable">{{ column_name }}</a>{% endif %}</td>
+              <td class="text-left">{{ column_theme }}</td>
               <td class="text-left">{{ column_route }}</td>
             </tr>
           </thead>
@@ -45,12 +67,13 @@
                 <input type="checkbox" name="selected[]" value="{{ layout.layout_id }}" />
                 {% endif %}</td>
               <td class="text-left"><a href="{{ layout.edit }}" class="row-title-link">{{ layout.name }}</a></td>
+              <td class="text-left">{% if layout.theme %}<code class="dc-layout-route">{{ layout.theme }}</code>{% else %}<span class="text-muted">—</span>{% endif %}</td>
               <td class="text-left">{% for route in layout.routes %}<code class="dc-layout-route">{{ route }}</code>{% else %}<span class="text-muted">—</span>{% endfor %}</td>
             </tr>
             {% endfor %}
             {% else %}
             <tr>
-              <td class="text-center" colspan="3">{{ text_no_results }}</td>
+              <td class="text-center" colspan="4">{{ text_no_results }}</td>
             </tr>
             {% endif %}
           </tbody>

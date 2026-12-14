@@ -29,10 +29,15 @@ class ControllerDesignLayout extends Controller {
 		// No legacy form: create a layout with a default name and open it in the Builder.
 		$language_id = (int)$this->config->get('config_language_id');
 
+		// A theme filter (or the theme-scheme page) pre-scopes the new layout, so
+		// it belongs to that theme's page composition instead of the shared set.
+		$theme = isset($this->request->get['theme']) ? $this->sanitizeTheme($this->request->get['theme']) : '';
+
 		$layout_id = $this->model_design_layout->addLayout(array(
 			'layout_description' => array(
 				$language_id => array('name' => $this->language->get('text_new_layout'))
-			)
+			),
+			'theme' => $theme
 		));
 
 		$this->response->redirect($this->url->link('design/layout/builder', 'user_token=' . $this->session->data['user_token'] . '&layout_id=' . (int)$layout_id, true));
@@ -169,6 +174,14 @@ class ControllerDesignLayout extends Controller {
 
 		$data['layout_routes'] = $this->model_design_layout->getLayoutRoutes($layout_id);
 
+		// A theme layout draws the zones that theme's scheme.json declares for the
+		// first route (the builder only shows the first route's canvas).
+		$layout = $this->model_design_layout->getLayout($layout_id);
+		$layout_theme = isset($layout['theme']) ? (string)$layout['theme'] : '';
+
+		$data['layout_theme'] = $layout_theme;
+		$data['layout_theme_name'] = $layout_theme;
+
 		$data['layout_id'] = $layout_id;
 		$data['user_token'] = $this->session->data['user_token'];
 
@@ -193,7 +206,7 @@ class ControllerDesignLayout extends Controller {
 		// Route-based layout config for template position filtering.
 		// Uses the first route assigned to this layout.
 		$first_route = !empty($data['layout_routes']) ? $data['layout_routes'][0]['route'] : 'common/home';
-		$route_config = RouteConfig::forRoute($first_route);
+		$route_config = RouteConfig::forRoute($first_route, $layout_theme !== '' ? $this->themeZones($layout_theme) : array());
 		$data['active_positions'] = $route_config['positions'];
 		$data['responsive_map'] = $route_config['responsive'];
 
@@ -445,7 +458,12 @@ class ControllerDesignLayout extends Controller {
 			$page = 1;
 		}
 
-		$url = '';
+		// Theme filter: a theme's layouts sit next to the shared ones in the same
+		// table, so the list has to be able to scope down to one composition.
+		$filter_theme = isset($this->request->get['theme']) ? $this->sanitizeTheme($this->request->get['theme']) : '';
+		$filter_url = $filter_theme !== '' ? '&theme=' . rawurlencode($filter_theme) : '';
+
+		$url = $filter_url;
 
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
@@ -462,6 +480,12 @@ class ControllerDesignLayout extends Controller {
 		$data['add'] = $this->url->link('design/layout/add', 'user_token=' . $this->session->data['user_token'] . $url, true);
 		$data['delete'] = $this->url->link('design/layout/delete', 'user_token=' . $this->session->data['user_token'] . $url, true);
 
+		$data['user_token'] = $this->session->data['user_token'];
+		$data['filter_theme'] = $filter_theme;
+		$data['filter_action'] = $this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'], true);
+		$data['themes'] = $this->themeDirectories();
+		$data['theme_scheme'] = $this->url->link('design/theme_scheme', 'user_token=' . $this->session->data['user_token'], true);
+
 		$data['layouts'] = array();
 
 		$filter_data = array(
@@ -471,7 +495,11 @@ class ControllerDesignLayout extends Controller {
 			'limit' => $this->config->get('config_limit_admin')
 		);
 
-		$layout_total = $this->model_design_layout->getTotalLayouts();
+		if ($filter_theme !== '') {
+			$filter_data['theme'] = $filter_theme;
+		}
+
+		$layout_total = $this->model_design_layout->getTotalLayouts($filter_data);
 
 		$results = $this->model_design_layout->getLayouts($filter_data);
 
@@ -499,6 +527,7 @@ class ControllerDesignLayout extends Controller {
 			$data['layouts'][] = array(
 				'layout_id' => $result['layout_id'],
 				'name'      => $result['name'],
+				'theme'     => isset($result['theme']) ? (string)$result['theme'] : '',
 				'routes'    => $routes,
 				'edit'      => $this->url->link('design/layout/builder', 'user_token=' . $this->session->data['user_token'] . '&layout_id=' . $result['layout_id'], true)
 			);
@@ -542,7 +571,7 @@ class ControllerDesignLayout extends Controller {
 
 		$data['sort_name'] = $this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'] . '&sort=name' . $url, true);
 
-		$url = '';
+		$url = $filter_url;
 
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
@@ -571,6 +600,71 @@ class ControllerDesignLayout extends Controller {
 		$data['footer'] = $this->load->controller('common/footer');
 
 		$this->response->setOutput($this->load->view('design/layout_list', $data));
+	}
+
+	/**
+	 * Theme directories that can own layouts (`catalog/view/theme/<dir>/`).
+	 *
+	 * Same discovery the theme settings forms use; the display name comes from
+	 * the theme's scheme.json when it has one.
+	 *
+	 * @return array<int, array{directory: string, name: string}>
+	 */
+	private function themeDirectories(): array {
+		$themes = array();
+
+		$directories = glob(DIR_CATALOG . 'view/theme/*', GLOB_ONLYDIR) ?: array();
+
+		foreach ($directories as $directory) {
+			$theme = basename($directory);
+			$file = $directory . '/' . \Dockercart\Theme\Scheme::FILE;
+			$name = $theme;
+
+			if (is_file($file)) {
+				$result = \Dockercart\Theme\Scheme::read($file);
+
+				if ($result['ok'] && !empty($result['document']['name'])) {
+					$names = $result['document']['name'];
+					$name = (string)reset($names);
+				}
+			}
+
+			$themes[] = array('directory' => $theme, 'name' => $name);
+		}
+
+		return $themes;
+	}
+
+	/**
+	 * A theme's zone overrides (`route => {positions, responsive}`).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function themeZones(string $theme): array {
+		$file = DIR_CATALOG . 'view/theme/' . $theme . '/' . \Dockercart\Theme\Scheme::FILE;
+
+		if (!is_file($file)) {
+			return array();
+		}
+
+		$result = \Dockercart\Theme\Scheme::read($file);
+
+		return $result['ok'] ? $result['document']['zones'] : array();
+	}
+
+	/**
+	 * Directory name an admin may pass as `?theme=`; empty when unknown.
+	 *
+	 * @param mixed $theme
+	 */
+	private function sanitizeTheme($theme): string {
+		$theme = preg_replace('/[^a-z0-9_.-]/i', '', (string)$theme);
+
+		if (!is_string($theme) || $theme === '' || !is_dir(DIR_CATALOG . 'view/theme/' . $theme)) {
+			return '';
+		}
+
+		return $theme;
 	}
 
 	protected function validateDelete() {

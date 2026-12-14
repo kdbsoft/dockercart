@@ -57,3 +57,6 @@ $_['error_image_compare']              = 'Compare Image Size dimensions required
 $_['error_image_cart']                 = 'Cart Image Size dimensions required!';
 $_['error_webp_quality']                = 'WebP quality must be between 1 and 100!';
 $_['text_status_card'] = 'Module Status';
+$_['text_theme_scheme_card'] = 'Page scheme';
+$_['text_theme_scheme_card_help'] = 'Apply the page composition the theme ships, so the storefront matches its demo.';
+$_['button_theme_scheme'] = 'Theme page schemes';

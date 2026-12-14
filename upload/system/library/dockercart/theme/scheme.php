@@ -41,10 +41,10 @@ final class Scheme {
 	 * and the storefront renders exactly these four, so inventing a fifth zone
 	 * needs a core change (docs/guide.md, "Theme page schemes").
 	 */
-	public const POSITIONS = ['content_top', 'column_left', 'column_right', 'content_bottom'];
+	public const POSITIONS = RouteConfig::POSITIONS;
 
 	/** Visibility values of `zones.<route>.responsive`. */
-	public const RESPONSIVE = ['lg_only', 'always'];
+	public const RESPONSIVE = RouteConfig::RESPONSIVE;
 
 	/** Longest key accepted for a layout/instance id (column width, readability). */
 	private const KEY_MAX = 64;

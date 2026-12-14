@@ -3,6 +3,11 @@
 $_['column_action'] = 'Действие';
 $_['column_name'] = 'Название макета';
 $_['column_route'] = 'Маршруты';
+$_['text_theme_schemes'] = 'Схемы страниц тем';
+$_['text_all_themes'] = 'Все макеты';
+$_['column_theme'] = 'Тема';
+$_['entry_theme'] = 'Тема';
+$_['button_filter'] = 'Фильтр';
 $_['entry_name'] = 'Название макета';
 $_['entry_route'] = 'Маршрут';
 $_['entry_store'] = 'Магазин';
@@ -58,3 +63,4 @@ $_['text_unsaved_confirm']     = 'Есть несохранённые измен
 $_['text_pick_module']         = 'Выберите модуль в палитре, чтобы добавить его в «%s».';
 $_['text_module_added']        = 'Модуль добавлен в «%s»';
 $_['text_error_save']          = 'Не удалось сохранить макет';
+$_['text_layout_theme'] = 'Тема';
