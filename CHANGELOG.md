@@ -1,3 +1,9 @@
+## [3.70.1](https://github.com/kdbsoft/dockercart/compare/v3.70.0...v3.70.1) (2026-12-12)
+
+### Bug Fixes
+
+* **marketing:** pass listing toolbar labels to holiday sale page ([2691a2f](https://github.com/kdbsoft/dockercart/commit/2691a2fdee1afeffa58f83e4f5b38f9749ccab08))
+
 ## [3.70.0](https://github.com/kdbsoft/dockercart/compare/v3.69.2...v3.70.0) (2026-12-12)
 
 ### Features
