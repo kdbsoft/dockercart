@@ -183,11 +183,6 @@ class ControllerExtensionThemeDockercart extends Controller {
 
 		$data['action'] = $this->url->link('extension/theme/dockercart', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true);
 
-		// Page composition of this store: applying the theme's own scheme.json
-		// (Design → Theme Page Schemes) is what makes the storefront match the
-		// theme's demo instead of the store's shared layouts.
-		$data['theme_scheme'] = $this->url->link('design/theme_scheme', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . (int)$this->request->get['store_id'], true);
-
 		$data['cancel'] = $this->buildExtensionBackUrl('theme');
 
 		if (isset($this->request->post['theme_dockercart_directory'])) {

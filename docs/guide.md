@@ -5555,12 +5555,13 @@ itself and requires `extension/theme/<code>` *modify* — no access to
 `theme_scheme_action` **before** the settings save so `editSetting()` never sees
 a panel POST without theme fields.
 
-Design → Theme Page Schemes (`design/theme_scheme`, store selector) is the
-**overview**: themes that ship a file, their state/unresolved banners, a
-**Manage** link to the installed theme's settings page (mapped by
-directory → installed code for the store; not installed → "install the theme")
-and a **Preview** link (detailed diff). The preview page keeps the apply/revert
-forms as a fallback for themes without a settings panel.
+There is no separate read-only overview page any more: the old
+`design/theme_scheme` URL redirects to Design → Layouts, and Layouts has no
+"page schemes" button. The scheme is managed where the theme is configured; the
+panel is styled by `view/stylesheet/dockercart_theme_scheme.css`. The detailed
+preview page (`design/theme_scheme/preview`, still linked from the panel) keeps
+the full diff and apply/revert forms as a fallback for third-party themes that
+ship no settings panel.
 
 - **Identity from the database**, never from ids in the file: a layout is found
   by (`theme`, `scheme_key`), an instance by (`scheme_theme`, `scheme_key`).
@@ -5691,7 +5692,7 @@ from a single tree. A theme whose base equals itself behaves as before.
 ### Permissions & packaging
 
 `design/theme_scheme` is a normal route next to `design/layout` in
-`DockercartRoles` (access = overview/preview page, modify = preview-page
+`DockercartRoles` (access = fallback preview page, modify = preview-page
 apply/revert/create-banner). The theme settings panel uses the **theme's own**
 permission (`extension/theme/<code>` modify) for every panel action — build,
 download, upload, preview, apply, revert — so a role that can edit the theme can

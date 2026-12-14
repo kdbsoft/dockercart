@@ -20,74 +20,9 @@
 
 class ControllerDesignThemeScheme extends Controller {
 	public function index() {
-		$this->load->language('design/theme_scheme');
-
-		$this->document->setTitle($this->language->get('heading_title'));
-
-		if (!$this->user->hasPermission('access', 'design/theme_scheme')) {
-			$this->session->data['error_warning'] = $this->language->get('error_permission');
-
-			$this->response->redirect($this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'], true));
-		}
-
-		$this->load->model('setting/store');
-
-		$store_id = $this->storeId();
-		$repository = $this->repository();
-
-		$data['themes'] = array();
-
-		foreach ($repository->themes() as $theme) {
-			$file = $repository->schemeFile($theme['directory']);
-
-			if ($file === '') {
-				continue;
-			}
-
-			$importer = new \Dockercart\Theme\Importer($repository);
-
-			$state = $importer->state($file, $store_id, $repository->options($theme['directory']));
-			$code = $repository->installedThemeCode($theme['directory'], $store_id);
-			$manage = '';
-
-			if ($code !== '') {
-				$manage = $this->url->link('extension/theme/' . $code, 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true);
-			}
-
-			$data['themes'][] = array(
-				'directory' => $theme['directory'],
-				'name' => $theme['name'],
-				'code' => $code,
-				'installed' => $code !== '',
-				'manage' => $manage,
-				'ok' => $state['ok'],
-				'errors' => $state['ok'] ? array() : $state['errors'],
-				'warnings' => $state['ok'] ? $state['warnings'] : array(),
-				'layouts' => $state['layouts'] ?? 0,
-				'instances' => $state['instances'] ?? 0,
-				'unresolved' => isset($state['unresolved']) ? array_values($state['unresolved']) : array(),
-				'applied_at' => isset($state['applied']['applied_at']) ? $state['applied']['applied_at'] : '',
-				'up_to_date' => !empty($state['up_to_date']),
-				'applied' => !empty($state['applied']),
-				'preview' => $this->url->link('design/theme_scheme/preview', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode($theme['directory']) . '&store_id=' . $store_id, true),
-				'layouts_url' => $this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode($theme['directory']), true),
-			);
-		}
-
-		$data['store_id'] = $store_id;
-		$data['stores'] = $this->stores();
-
-		$data['action'] = $this->url->link('design/theme_scheme', 'user_token=' . $this->session->data['user_token'], true);
-		$data['user_token'] = $this->session->data['user_token'];
-		$data['back'] = $this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'], true);
-
-		$data = array_merge($data, $this->flash());
-
-		$data['header'] = $this->load->controller('common/header');
-		$data['column_left'] = $this->load->controller('common/column_left');
-		$data['footer'] = $this->load->controller('common/footer');
-
-		$this->response->setOutput($this->load->view('design/theme_scheme_list', $data));
+		// The overview page was retired: the scheme is managed from each theme's
+		// settings page (the panel). Keep the old URL redirecting to Layouts.
+		$this->response->redirect($this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'], true));
 	}
 
 	/**
@@ -101,6 +36,7 @@ class ControllerDesignThemeScheme extends Controller {
 	 */
 	public function panel(array $args = array()): string {
 		$this->load->language('design/theme_scheme_panel');
+		$this->document->addStyle('view/stylesheet/dockercart_theme_scheme.css');
 
 		$repository = $this->repository();
 		$theme = isset($args['theme']) ? (string)preg_replace('/[^a-z0-9_.-]/i', '', (string)$args['theme']) : '';
@@ -235,7 +171,7 @@ class ControllerDesignThemeScheme extends Controller {
 		if ($theme === '') {
 			$this->session->data['error_warning'] = $this->language->get('error_theme');
 
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
@@ -298,7 +234,9 @@ class ControllerDesignThemeScheme extends Controller {
 		$data['action'] = $this->url->link('design/theme_scheme/apply', 'user_token=' . $this->session->data['user_token'], true);
 		$data['create_banner'] = $this->url->link('design/theme_scheme/banner', 'user_token=' . $this->session->data['user_token'], true);
 		$data['user_token'] = $this->session->data['user_token'];
-		$data['back'] = $this->listUrl($theme, $store_id);
+		$data['back'] = $this->layoutUrl();
+
+		$data = array_merge($data, $this->flash());
 
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
@@ -316,13 +254,13 @@ class ControllerDesignThemeScheme extends Controller {
 		if (!$this->user->hasPermission('modify', 'design/theme_scheme')) {
 			$this->session->data['error_warning'] = $this->language->get('error_permission');
 
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
 
 		if ($this->request->server['REQUEST_METHOD'] !== 'POST') {
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
@@ -333,7 +271,7 @@ class ControllerDesignThemeScheme extends Controller {
 		if ($theme === '' || $repository->schemeFile($theme) === '') {
 			$this->session->data['error_warning'] = $this->language->get('error_scheme');
 
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
@@ -402,7 +340,7 @@ class ControllerDesignThemeScheme extends Controller {
 			);
 		}
 
-		$this->response->redirect($this->listUrl($theme, $this->storeId()));
+		$this->response->redirect($this->previewUrl($theme, $this->storeId(), array()));
 	}
 
 	/**
@@ -414,7 +352,7 @@ class ControllerDesignThemeScheme extends Controller {
 		if (!$this->user->hasPermission('modify', 'design/theme_scheme')) {
 			$this->session->data['error_warning'] = $this->language->get('error_permission');
 
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
@@ -424,14 +362,15 @@ class ControllerDesignThemeScheme extends Controller {
 		if ($theme === '') {
 			$this->session->data['error_warning'] = $this->language->get('error_theme');
 
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
 
+		$store_id = $this->storeId();
 		$importer = new \Dockercart\Theme\Importer($this->repository());
 
-		$result = $importer->revert($theme, $this->storeId());
+		$result = $importer->revert($theme, $store_id);
 
 		if (!$result['ok']) {
 			$this->session->data['error_warning'] = implode('<br />', $result['errors']);
@@ -443,7 +382,9 @@ class ControllerDesignThemeScheme extends Controller {
 			$this->session->data['theme_scheme_report'] = array('warnings' => $result['warnings'], 'skipped' => array());
 		}
 
-		$this->response->redirect($this->listUrl($theme, $this->storeId()));
+		$target = $this->themeSettingsUrl($theme, $store_id);
+
+		$this->response->redirect($target !== '' ? $target : $this->previewUrl($theme, $store_id, array()));
 	}
 
 	/**
@@ -455,13 +396,13 @@ class ControllerDesignThemeScheme extends Controller {
 		if (!$this->user->hasPermission('modify', 'design/theme_scheme')) {
 			$this->session->data['error_warning'] = $this->language->get('error_permission');
 
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
 
 		if ($this->request->server['REQUEST_METHOD'] !== 'POST') {
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
@@ -470,7 +411,7 @@ class ControllerDesignThemeScheme extends Controller {
 		$key = isset($this->request->post['banner_key']) ? preg_replace('/[^a-z0-9_-]/', '', (string)$this->request->post['banner_key']) : '';
 
 		if ($theme === '' || $key === '') {
-			$this->response->redirect($this->listUrl());
+			$this->response->redirect($this->layoutUrl());
 
 			return;
 		}
@@ -481,7 +422,7 @@ class ControllerDesignThemeScheme extends Controller {
 		if (!$result['ok'] || !isset($result['document']['banners'][$key])) {
 			$this->session->data['error_warning'] = $this->language->get('error_scheme');
 
-			$this->response->redirect($this->listUrl($theme, $this->storeId()));
+			$this->response->redirect($this->previewUrl($theme, $this->storeId(), array()));
 
 			return;
 		}
@@ -700,14 +641,18 @@ class ControllerDesignThemeScheme extends Controller {
 		return $data;
 	}
 
-	private function listUrl(string $theme = '', int $store_id = 0): string {
-		$url = 'user_token=' . $this->session->data['user_token'];
+	private function layoutUrl(): string {
+		return $this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'], true);
+	}
 
-		if ($store_id > 0) {
-			$url .= '&store_id=' . $store_id;
+	private function themeSettingsUrl(string $theme, int $store_id): string {
+		$code = $theme !== '' ? $this->repository()->installedThemeCode($theme, $store_id) : '';
+
+		if ($code === '') {
+			return '';
 		}
 
-		return $this->url->link('design/theme_scheme', $url, true);
+		return $this->url->link('extension/theme/' . $code, 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true);
 	}
 
 	/**

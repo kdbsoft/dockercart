@@ -145,23 +145,29 @@ return array(
 		Assert::true($form_end !== false && $panel !== false && $panel > $form_end, 'panel is placed after the settings form');
 	},
 
-	'theme scheme panel: the overview links to the theme settings and keeps preview fallback' => static function (): void {
+	'theme scheme panel: the read-only overview is gone, preview fallback stays, panel is styled' => static function (): void {
 		$controller = (string)file_get_contents(UPLOAD_DIR . '/admin/controller/design/theme_scheme.php');
-		$list = (string)file_get_contents(UPLOAD_DIR . '/admin/view/template/design/theme_scheme_list.twig');
+		$model = (string)file_get_contents(UPLOAD_DIR . '/admin/model/design/theme_scheme.php');
 		$preview = (string)file_get_contents(UPLOAD_DIR . '/admin/view/template/design/theme_scheme_preview.twig');
+		$panel = (string)file_get_contents(UPLOAD_DIR . '/admin/view/template/design/theme_scheme_panel.twig');
+		$layout_list = (string)file_get_contents(UPLOAD_DIR . '/admin/view/template/design/layout_list.twig');
 
-		Assert::contains('installedThemeCode($theme[\'directory\'], $store_id)', $controller, 'overview maps directory to installed theme code');
-		Assert::contains("'manage' =>", $controller, 'overview builds the manage link');
-		Assert::contains('button_manage', $list, 'overview shows Manage');
-		Assert::contains('text_install_theme', $list, 'overview says when the theme is not installed');
-		Assert::contains('help_fallback', $list, 'overview explains the fallback');
-		Assert::notContains('theme.revert', $list, 'overview no longer has a revert button');
+		Assert::false(is_file(UPLOAD_DIR . '/admin/view/template/design/theme_scheme_list.twig'), 'read-only overview template removed');
+		Assert::notContains('theme_scheme', $layout_list, 'Layouts page has no link to the overview anymore');
+		Assert::contains('public function index()', $controller, 'old overview URL still redirects');
+		Assert::contains("design/layout", $controller, 'old overview URL redirects to Layouts');
 
+		Assert::contains('public function installedThemeCode(string $directory, int $store_id): string', $model, 'theme directory -> installed code mapping kept for preview');
+		Assert::contains("\$data['manage']", $controller, 'preview builds the manage link');
 		Assert::contains('button_manage', $preview, 'preview links back to the theme settings');
 		Assert::contains('action="{{ revert }}"', $preview, 'preview keeps revert as a fallback action');
 		Assert::contains('help_fallback', $preview, 'preview renders the fallback hint');
 		Assert::contains('$data[\'revert\']', $controller, 'preview controller provides the revert URL');
 		Assert::contains('$data[\'manage\']', $controller, 'preview controller provides the manage URL');
+
+		Assert::true(is_file(UPLOAD_DIR . '/admin/view/stylesheet/dockercart_theme_scheme.css'), 'panel stylesheet exists');
+		Assert::contains("addStyle('view/stylesheet/dockercart_theme_scheme.css')", $controller, 'panel loads its stylesheet');
+		Assert::contains('class="dc-theme-scheme"', $panel, 'panel uses the scoped style wrapper');
 	},
 
 	'theme scheme panel: revert accepts the auto-apply undo link' => static function (): void {
@@ -174,6 +180,6 @@ return array(
 
 		Assert::notContains("REQUEST_METHOD'] !== 'POST'", $method, 'revert no longer refuses GET');
 		Assert::contains("hasPermission('modify', 'design/theme_scheme')", $method, 'revert is still permission-gated');
-		Assert::contains("\$importer->revert(\$theme, \$this->storeId())", $method, 'revert reverts the store');
+		Assert::contains("\$importer->revert(\$theme, \$store_id)", $method, 'revert reverts the store');
 	},
 );

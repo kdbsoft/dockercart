@@ -1,280 +1,283 @@
-<div class="dcx-shell" style="margin-top: 20px;">
-  <div class="dcx-panel">
-    <div class="dcx-panel-head">
-      <div class="dcx-panel-head__icon"><i data-lucide="layout-panel-left" width="18" height="18"></i></div>
-      <div>
-        <div class="dcx-panel-title">{{ panel_heading }}</div>
-        <div class="dcx-panel-subtitle">{{ panel_subtitle }}</div>
-      </div>
-    </div>
-    <div class="dcx-panel-body">
-      {% if panel_success %}
-      <div class="alert alert-success alert-dismissible"><i data-lucide="circle-check" width="16" height="16"></i> {{ panel_success }}
-        <button type="button" class="close" data-dismiss="alert">&times;</button>
-      </div>
-      {% endif %}
-      {% if panel_error %}
-      <div class="alert alert-danger alert-dismissible"><i data-lucide="circle-alert" width="16" height="16"></i> {{ panel_error }}
-        <button type="button" class="close" data-dismiss="alert">&times;</button>
-      </div>
-      {% endif %}
-      {% if panel_report and (panel_report.warnings or panel_report.skipped) %}
-      <div class="alert alert-info">
-        <i data-lucide="info" width="16" height="16"></i> {{ panel_report_heading }}
-        {% if panel_report.warnings %}
-        <strong>{{ panel_report_warnings }}</strong>
-        <ul>
-          {% for warning in panel_report.warnings %}<li>{{ warning }}</li>{% endfor %}
-        </ul>
-        {% endif %}
-        {% if panel_report.skipped %}
-        <strong>{{ panel_report_skipped }}</strong>
-        <ul>
-          {% for skip in panel_report.skipped %}<li>{{ skip.code }} — {{ skip.reason }}{% if skip.position %} ({{ skip.position }}){% endif %}</li>{% endfor %}
-        </ul>
-        {% endif %}
-      </div>
-      {% endif %}
-
-      {% if errors %}
-      <div class="alert alert-danger">
-        <i data-lucide="circle-alert" width="16" height="16"></i> {{ panel_file_invalid }}
-        <ul>
-          {% for error in errors %}<li>{{ error }}</li>{% endfor %}
-        </ul>
-      </div>
-      {% endif %}
-
-      <div class="table-responsive">
-        <table class="table table-bordered">
-          <tbody>
-            <tr>
-              <td class="text-left"><strong>{{ panel_file }}</strong></td>
-              <td class="text-left">
-                {% if has_file %}
-                  {% if valid %}<span class="label label-success">{{ panel_file_present }}</span>{% else %}<span class="label label-danger">{{ panel_file_invalid }}</span>{% endif %}
-                {% else %}
-                  <span class="label label-default">{{ panel_file_missing }}</span>
-                {% endif %}
-              </td>
-            </tr>
-            <tr>
-              <td class="text-left"><strong>{{ panel_source }}</strong></td>
-              <td class="text-left">{{ source_label }}</td>
-            </tr>
-            <tr>
-              <td class="text-left"><strong>{{ panel_status }}</strong></td>
-              <td class="text-left">
-                {% if not valid %}
-                  <span class="text-muted">—</span>
-                {% elseif not applied %}
-                  <span class="label label-default">{{ panel_not_applied }}</span>
-                {% elseif up_to_date %}
-                  <span class="label label-success">{{ panel_up_to_date }}</span>
-                {% else %}
-                  <span class="label label-warning">{{ panel_update_available }}</span>
-                {% endif %}
-                {% if revision %}<small class="text-muted"> <code>{{ revision }}</code></small>{% endif %}
-              </td>
-            </tr>
-            {% if valid %}
-            <tr>
-              <td class="text-left"><strong>{{ panel_contents }}</strong></td>
-              <td class="text-left">{{ layouts }} {{ panel_layouts }}, {{ instances }} {{ panel_instances }}{% if revision %} · {{ panel_revision }} <code>{{ revision }}</code>{% endif %}</td>
-            </tr>
+<div class="dc-theme-scheme">
+  <div class="row">
+    <div class="col-sm-12 col-lg-12 col-xl-offset-1 col-xl-10">
+      <div class="dcx-shell">
+        <div class="dcx-panel">
+          <div class="dcx-panel-head dc-ts-head">
+            <div class="dcx-panel-head__icon"><i data-lucide="layers" width="18" height="18"></i></div>
+            <div class="dc-ts-head__text">
+              <div class="dcx-panel-title">{{ panel_heading }}</div>
+              <div class="dcx-panel-subtitle">{{ panel_subtitle }}</div>
+            </div>
+            <div class="dc-ts-head__status">
+              {% if not has_file %}
+              <span class="dc-ts-badge is-muted">{{ panel_file_missing }}</span>
+              {% elseif not valid %}
+              <span class="dc-ts-badge is-danger">{{ panel_badge_invalid }}</span>
+              {% elseif not applied %}
+              <span class="dc-ts-badge is-muted">{{ panel_not_applied }}</span>
+              {% elseif up_to_date %}
+              <span class="dc-ts-badge is-success">{{ panel_up_to_date }}</span>
+              {% else %}
+              <span class="dc-ts-badge is-warning">{{ panel_update_available }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="dc-ts-body">
+            {% if panel_success %}
+            <div class="alert alert-success alert-dismissible"><i data-lucide="circle-check" width="16" height="16"></i> {{ panel_success }}
+              <button type="button" class="close" data-dismiss="alert">&times;</button>
+            </div>
             {% endif %}
-            <tr>
-              <td class="text-left"><strong>{{ panel_banners }}</strong></td>
-              <td class="text-left">
-                {% if unresolved %}
-                  <span class="text-warning">{{ unresolved|length }} {{ panel_banners_unresolved }}</span>
-                  <ul>
-                    {% for banner in unresolved %}<li>{{ banner.name }}{% if banner.required %} <span class="text-danger" data-toggle="tooltip" title="{{ panel_required_help }}">*</span>{% endif %}</li>{% endfor %}
-                  </ul>
-                {% else %}
-                  <span class="text-muted">{{ panel_banners_bound }}</span>
-                {% endif %}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="alert alert-warning">
-        <i data-lucide="triangle-alert" width="16" height="16"></i> {{ panel_build_warning }}
-      </div>
-
-      <div class="row">
-        <div class="col-sm-6">
-          <form action="{{ panel_action }}" method="post" class="form-inline" style="margin-bottom: 10px;">
-            <input type="hidden" name="theme_scheme_action" value="build" />
-            <button type="submit" class="btn btn-default"><i data-lucide="hammer" width="16" height="16"></i> {{ panel_button_build }}</button>
-            <small class="text-muted">{{ panel_build_help }}</small>
-          </form>
-        </div>
-        <div class="col-sm-6">
-          {% if panel_download %}
-          <a href="{{ panel_download }}" class="btn btn-default"><i data-lucide="download" width="16" height="16"></i> {{ panel_button_download }}</a>
-          {% endif %}
-          <a href="{{ detail_preview }}" class="btn btn-default"><i data-lucide="eye" width="16" height="16"></i> {{ panel_button_detail }}</a>
-        </div>
-      </div>
-
-      <form action="{{ panel_action }}" method="post" enctype="multipart/form-data" class="form-inline" style="margin-bottom: 10px;">
-        <input type="hidden" name="theme_scheme_action" value="upload" />
-        <label class="control-label" for="input-panel-scheme-file">{{ panel_upload_label }}</label>
-        <input type="file" name="scheme_file" id="input-panel-scheme-file" accept=".json,application/json" />
-        <button type="submit" class="btn btn-default"><i data-lucide="upload" width="16" height="16"></i> {{ panel_button_upload }}</button>
-        <small class="text-muted">{{ panel_upload_help }}</small>
-      </form>
-
-      <form action="{{ panel_action }}" method="post" class="form-inline" style="margin-bottom: 10px;">
-        <input type="hidden" name="theme_scheme_action" value="preview" />
-        <button type="submit" class="btn btn-default"{% if not valid %} disabled="disabled"{% endif %}><i data-lucide="search" width="16" height="16"></i> {{ panel_button_preview }}</button>
-        <small class="text-muted">{{ panel_preview_help }}</small>
-      </form>
-
-      <form action="{{ panel_action }}" method="post" id="form-theme-scheme-apply">
-        <input type="hidden" name="theme_scheme_action" value="apply" />
-
-        {% if preview_mode and valid %}
-        <div class="panel panel-default">
-          <div class="panel-heading"><h3 class="panel-title"><i data-lucide="git-compare" width="16" height="16"></i> {{ panel_preview_heading }}</h3></div>
-          <div class="panel-body">
-            {% if preview_errors %}
+            {% if panel_error %}
+            <div class="alert alert-danger alert-dismissible"><i data-lucide="circle-alert" width="16" height="16"></i> {{ panel_error }}
+              <button type="button" class="close" data-dismiss="alert">&times;</button>
+            </div>
+            {% endif %}
+            {% if panel_report and (panel_report.warnings or panel_report.skipped) %}
+            <div class="alert alert-info">
+              <i data-lucide="info" width="16" height="16"></i> {{ panel_report_heading }}
+              {% if panel_report.warnings %}
+              <strong>{{ panel_report_warnings }}</strong>
+              <ul>
+                {% for warning in panel_report.warnings %}<li>{{ warning }}</li>{% endfor %}
+              </ul>
+              {% endif %}
+              {% if panel_report.skipped %}
+              <strong>{{ panel_report_skipped }}</strong>
+              <ul>
+                {% for skip in panel_report.skipped %}<li>{{ skip.code }} — {{ skip.reason }}{% if skip.position %} ({{ skip.position }}){% endif %}</li>{% endfor %}
+              </ul>
+              {% endif %}
+            </div>
+            {% endif %}
+            {% if errors %}
             <div class="alert alert-danger">
+              <i data-lucide="circle-alert" width="16" height="16"></i> {{ panel_file_invalid }}
               <ul>
-                {% for error in preview_errors %}<li>{{ error }}</li>{% endfor %}
+                {% for error in errors %}<li>{{ error }}</li>{% endfor %}
               </ul>
             </div>
             {% endif %}
-            {% if preview_warnings %}
-            <div class="alert alert-warning">
-              <strong>{{ panel_preview_warnings }}</strong>
+
+            <div class="dc-ts-meta">
+              <div class="dc-ts-metric">
+                <span class="dc-ts-metric__label">{{ panel_file }}</span>
+                <span class="dc-ts-metric__value">
+                  {% if has_file %}{% if valid %}{{ panel_file_present }}{% else %}{{ panel_badge_invalid }}{% endif %}{% else %}{{ panel_file_missing }}{% endif %}
+                </span>
+              </div>
+              <div class="dc-ts-metric">
+                <span class="dc-ts-metric__label">{{ panel_source }}</span>
+                <span class="dc-ts-metric__value">{{ source_label }}</span>
+              </div>
+              <div class="dc-ts-metric">
+                <span class="dc-ts-metric__label">{{ panel_status }}</span>
+                <span class="dc-ts-metric__value">
+                  {% if not valid %}—{% elseif not applied %}{{ panel_not_applied }}{% elseif up_to_date %}{{ panel_up_to_date }}{% else %}{{ panel_update_available }}{% endif %}
+                </span>
+              </div>
+              <div class="dc-ts-metric">
+                <span class="dc-ts-metric__label">{{ panel_contents }}</span>
+                <span class="dc-ts-metric__value">
+                  {% if valid %}{{ layouts }} {{ panel_layouts }} · {{ instances }} {{ panel_instances }}{% else %}—{% endif %}
+                  {% if revision %}<br /><code>{{ revision }}</code>{% endif %}
+                </span>
+              </div>
+            </div>
+
+            {% if unresolved %}
+            <div class="dc-ts-unresolved">
+              <strong>{{ unresolved|length }} {{ panel_banners_unresolved }}</strong>
               <ul>
-                {% for warning in preview_warnings %}<li>{{ warning }}</li>{% endfor %}
+                {% for banner in unresolved %}<li>{{ banner.name }}{% if banner.required %} <span data-toggle="tooltip" title="{{ panel_required_help }}">*</span>{% endif %}</li>{% endfor %}
               </ul>
             </div>
             {% endif %}
-            <p class="text-muted">{{ preview_layouts|length }} {{ panel_layouts }}, {{ preview_instances|length }} {{ panel_instances }}{% if preview_unresolved_count %} · {{ preview_unresolved_count }} {{ panel_banners_unresolved }}{% endif %}</p>
 
-            <h4>{{ panel_preview_layouts }}</h4>
-            <div class="table-responsive">
-              <table class="table table-bordered table-condensed">
-                <thead>
-                  <tr>
-                    <td class="text-left">{{ panel_column_key }}</td>
-                    <td class="text-left">{{ panel_column_name }}</td>
-                    <td class="text-left">{{ panel_column_action }}</td>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for layout in preview_layouts %}
-                  <tr>
-                    <td class="text-left"><code>{{ layout.key }}</code></td>
-                    <td class="text-left">{{ layout.label }}</td>
-                    <td class="text-left"><span class="label label-default">{{ layout.action }}</span></td>
-                  </tr>
-                  {% else %}
-                  <tr><td class="text-center" colspan="3">{{ panel_none }}</td></tr>
-                  {% endfor %}
-                </tbody>
-              </table>
+            <div class="dc-ts-toolbar">
+              <div class="dc-ts-actions">
+                <form action="{{ panel_action }}" method="post" style="margin: 0;">
+                  <input type="hidden" name="theme_scheme_action" value="build" />
+                  <button type="submit" class="btn btn-default" data-toggle="tooltip" title="{{ panel_build_help }}"><i data-lucide="hammer" width="15" height="15"></i> {{ panel_button_build }}</button>
+                </form>
+                <form action="{{ panel_action }}" method="post" style="margin: 0;">
+                  <input type="hidden" name="theme_scheme_action" value="preview" />
+                  <button type="submit" class="btn btn-default"{% if not valid %} disabled="disabled"{% endif %} data-toggle="tooltip" title="{{ panel_preview_help }}"><i data-lucide="search" width="15" height="15"></i> {{ panel_button_preview }}</button>
+                </form>
+                {% if panel_download %}
+                <a href="{{ panel_download }}" class="btn btn-default"><i data-lucide="download" width="15" height="15"></i> {{ panel_button_download }}</a>
+                {% endif %}
+                {% if detail_preview %}
+                <a href="{{ detail_preview }}" class="dc-ts-link">{{ panel_button_detail }}</a>
+                {% endif %}
+                {% if applied %}
+                <form action="{{ panel_action }}" method="post" onsubmit="return confirm({{ confirm_revert_js }});" style="margin: 0; margin-left: auto;">
+                  <input type="hidden" name="theme_scheme_action" value="revert" />
+                  <button type="submit" class="btn btn-danger"><i data-lucide="undo-2" width="15" height="15"></i> {{ panel_button_revert }}</button>
+                </form>
+                {% endif %}
+              </div>
+              <div class="dc-ts-upload">
+                <form action="{{ panel_action }}" method="post" enctype="multipart/form-data" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0;">
+                  <input type="hidden" name="theme_scheme_action" value="upload" />
+                  <label for="input-panel-scheme-file">{{ panel_upload_label }}</label>
+                  <input type="file" name="scheme_file" id="input-panel-scheme-file" accept=".json,application/json" />
+                  <button type="submit" class="btn btn-default"><i data-lucide="upload" width="15" height="15"></i> {{ panel_button_upload }}</button>
+                  <span class="dc-ts-hint">{{ panel_upload_help }}</span>
+                </form>
+              </div>
+              <p class="dc-ts-note"><i data-lucide="triangle-alert" width="14" height="14"></i> {{ panel_build_warning }}</p>
             </div>
 
-            <h4>{{ panel_preview_instances }}</h4>
-            <div class="table-responsive">
-              <table class="table table-bordered table-condensed">
-                <thead>
-                  <tr>
-                    <td class="text-left">{{ panel_column_key }}</td>
-                    <td class="text-left">{{ panel_column_module }}</td>
-                    <td class="text-left">{{ panel_column_name }}</td>
-                    <td class="text-left">{{ panel_column_action }}</td>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for instance in preview_instances %}
-                  <tr>
-                    <td class="text-left"><code>{{ instance.key }}</code></td>
-                    <td class="text-left">{{ instance.code }}</td>
-                    <td class="text-left">{{ instance.label }}</td>
-                    <td class="text-left"><span class="label label-default">{{ instance.action }}</span></td>
-                  </tr>
-                  {% else %}
-                  <tr><td class="text-center" colspan="4">{{ panel_none }}</td></tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
+            <form action="{{ panel_action }}" method="post" id="form-theme-scheme-apply">
+              <input type="hidden" name="theme_scheme_action" value="apply" />
 
-            {% if banner_rows %}
-            <h4>{{ panel_preview_banners }}</h4>
-            <p class="text-muted">{{ panel_help_banners }}</p>
-            <div class="table-responsive">
-              <table class="table table-bordered table-condensed">
-                <thead>
-                  <tr>
-                    <td class="text-left">{{ panel_column_key }}</td>
-                    <td class="text-left">{{ panel_column_name }}</td>
-                    <td class="text-left">{{ panel_column_banner }}</td>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for banner in banner_rows %}
-                  <tr>
-                    <td class="text-left"><code>{{ banner.key }}</code>{% if banner.required %} <span class="text-danger" data-toggle="tooltip" title="{{ panel_required_help }}">*</span>{% endif %}</td>
-                    <td class="text-left">{{ banner.name }}{% if banner.unresolved %}<br /><span class="text-warning">{{ panel_banner_unresolved }}</span>{% endif %}</td>
-                    <td class="text-left">
-                      <select name="banner[{{ banner.key }}]" class="form-control">
-                        <option value="">{{ panel_banner_none }}</option>
-                        {% for option in banner_options %}
-                        <option value="{{ option.banner_id }}"{% if option.banner_id == banner.banner_id %} selected="selected"{% endif %}>{{ option.name }}</option>
-                        {% endfor %}
-                      </select>
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            {% endif %}
+              {% if preview_mode and valid %}
+              <div class="dc-ts-apply">
+                <div class="dc-ts-apply__head">
+                  <h3 class="dc-ts-apply__title"><i data-lucide="git-compare" width="16" height="16"></i> {{ panel_preview_heading }}</h3>
+                  <p class="dc-ts-preview__summary">{{ preview_layouts|length }} {{ panel_layouts }} · {{ preview_instances|length }} {{ panel_instances }}{% if preview_unresolved_count %} · {{ preview_unresolved_count }} {{ panel_banners_unresolved }}{% endif %}</p>
+                </div>
+                <div class="dc-ts-preview">
+                  {% if preview_errors %}
+                  <div class="alert alert-danger">
+                    <ul>
+                      {% for error in preview_errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                  </div>
+                  {% endif %}
+                  {% if preview_warnings %}
+                  <div class="alert alert-warning">
+                    <strong>{{ panel_preview_warnings }}</strong>
+                    <ul>
+                      {% for warning in preview_warnings %}<li>{{ warning }}</li>{% endfor %}
+                    </ul>
+                  </div>
+                  {% endif %}
 
-            {% if preview_skipped %}
-            <h4>{{ panel_preview_skipped }}</h4>
-            <ul>
-              {% for skip in preview_skipped %}<li>{{ skip.code }} — {{ skip.reason }}{% if skip.position %} ({{ skip.position }}){% endif %}</li>{% endfor %}
-            </ul>
-            {% endif %}
-          </div>
-          <div class="panel-footer text-right">
-            <label class="checkbox-inline">
-              <input type="checkbox" name="reset" value="1"{% if preview_reset %} checked="checked"{% endif %} /> {{ panel_reset }}
-            </label>
-            <button type="submit" class="btn btn-primary"><i data-lucide="check" width="16" height="16"></i> {{ panel_button_apply }}</button>
+                  <div class="dc-ts-preview__block">
+                    <h4>{{ panel_preview_layouts }}</h4>
+                    <div class="dc-ts-table-wrap">
+                      <table class="dc-ts-table">
+                        <thead>
+                          <tr>
+                            <th>{{ panel_column_key }}</th>
+                            <th>{{ panel_column_name }}</th>
+                            <th>{{ panel_column_action }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for layout in preview_layouts %}
+                          <tr>
+                            <td><code>{{ layout.key }}</code></td>
+                            <td>{{ layout.label }}</td>
+                            <td><span class="label label-default">{{ layout.action }}</span></td>
+                          </tr>
+                          {% else %}
+                          <tr><td colspan="3">{{ panel_none }}</td></tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="dc-ts-preview__block">
+                    <h4>{{ panel_preview_instances }}</h4>
+                    <div class="dc-ts-table-wrap">
+                      <table class="dc-ts-table">
+                        <thead>
+                          <tr>
+                            <th>{{ panel_column_key }}</th>
+                            <th>{{ panel_column_module }}</th>
+                            <th>{{ panel_column_name }}</th>
+                            <th>{{ panel_column_action }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for instance in preview_instances %}
+                          <tr>
+                            <td><code>{{ instance.key }}</code></td>
+                            <td>{{ instance.code }}</td>
+                            <td>{{ instance.label }}</td>
+                            <td><span class="label label-default">{{ instance.action }}</span></td>
+                          </tr>
+                          {% else %}
+                          <tr><td colspan="4">{{ panel_none }}</td></tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {% if banner_rows %}
+                  <div class="dc-ts-preview__block">
+                    <h4>{{ panel_preview_banners }}</h4>
+                    <p class="dc-ts-preview__summary" style="margin-bottom: 8px;">{{ panel_help_banners }}</p>
+                    <div class="dc-ts-table-wrap">
+                      <table class="dc-ts-table">
+                        <thead>
+                          <tr>
+                            <th>{{ panel_column_key }}</th>
+                            <th>{{ panel_column_name }}</th>
+                            <th>{{ panel_column_banner }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for banner in banner_rows %}
+                          <tr>
+                            <td><code>{{ banner.key }}</code>{% if banner.required %} <span class="text-danger" data-toggle="tooltip" title="{{ panel_required_help }}">*</span>{% endif %}</td>
+                            <td>{{ banner.name }}{% if banner.unresolved %}<br /><span class="text-warning">{{ panel_banner_unresolved }}</span>{% endif %}</td>
+                            <td>
+                              <select name="banner[{{ banner.key }}]" class="form-control">
+                                <option value="">{{ panel_banner_none }}</option>
+                                {% for option in banner_options %}
+                                <option value="{{ option.banner_id }}"{% if option.banner_id == banner.banner_id %} selected="selected"{% endif %}>{{ option.name }}</option>
+                                {% endfor %}
+                              </select>
+                            </td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  {% endif %}
+
+                  {% if preview_skipped %}
+                  <div class="dc-ts-preview__block">
+                    <h4>{{ panel_preview_skipped }}</h4>
+                    <ul class="dc-ts-preview__skipped">
+                      {% for skip in preview_skipped %}<li>{{ skip.code }} — {{ skip.reason }}{% if skip.position %} ({{ skip.position }}){% endif %}</li>{% endfor %}
+                    </ul>
+                  </div>
+                  {% endif %}
+                </div>
+                <div class="dc-ts-apply__footer">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" name="reset" value="1"{% if preview_reset %} checked="checked"{% endif %} /> {{ panel_reset }}
+                  </label>
+                  <button type="submit" class="btn btn-primary"><i data-lucide="check" width="16" height="16"></i> {{ panel_button_apply }}</button>
+                </div>
+              </div>
+              {% else %}
+              <div class="dc-ts-apply">
+                <div class="dc-ts-apply__head">
+                  <h3 class="dc-ts-apply__title"><i data-lucide="check-circle-2" width="16" height="16"></i> {{ panel_button_apply }}</h3>
+                  <p class="dc-ts-apply__text">{{ panel_apply_help }}</p>
+                </div>
+                <div class="dc-ts-apply__footer" style="margin-top: 0; padding-top: 0; border-top: none;">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" name="reset" value="1" /> {{ panel_reset }}
+                  </label>
+                  <button type="submit" class="btn btn-primary"{% if not valid %} disabled="disabled"{% endif %}><i data-lucide="check" width="16" height="16"></i> {{ panel_button_apply }}</button>
+                </div>
+              </div>
+              {% endif %}
+            </form>
           </div>
         </div>
-        {% else %}
-        <div class="panel panel-default">
-          <div class="panel-body">
-            <p class="text-muted">{{ panel_apply_help }}</p>
-            <label class="checkbox-inline">
-              <input type="checkbox" name="reset" value="1" /> {{ panel_reset }}
-            </label>
-          </div>
-          <div class="panel-footer text-right">
-            <button type="submit" class="btn btn-primary"{% if not valid %} disabled="disabled"{% endif %}><i data-lucide="check" width="16" height="16"></i> {{ panel_button_apply }}</button>
-          </div>
-        </div>
-        {% endif %}
-      </form>
-
-      {% if applied %}
-      <form action="{{ panel_action }}" method="post" onsubmit="return confirm({{ confirm_revert_js }});">
-        <input type="hidden" name="theme_scheme_action" value="revert" />
-        <button type="submit" class="btn btn-danger"><i data-lucide="undo-2" width="16" height="16"></i> {{ panel_button_revert }}</button>
-      </form>
-      {% endif %}
+      </div>
     </div>
   </div>
 </div>

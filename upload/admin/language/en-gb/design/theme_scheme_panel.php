@@ -7,6 +7,7 @@ $_['panel_file'] = 'Scheme file';
 $_['panel_file_present'] = 'Valid';
 $_['panel_file_missing'] = 'No file yet';
 $_['panel_file_invalid'] = 'The scheme file is invalid:';
+$_['panel_badge_invalid'] = 'Invalid';
 $_['panel_source'] = 'Build source';
 $_['panel_source_theme'] = 'Theme composition';
 $_['panel_source_store'] = 'Current store composition';

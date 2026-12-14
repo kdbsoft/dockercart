@@ -7,6 +7,7 @@ $_['panel_file'] = 'Файл схемы';
 $_['panel_file_present'] = 'Валиден';
 $_['panel_file_missing'] = 'Файла ещё нет';
 $_['panel_file_invalid'] = 'Файл схемы некорректен:';
+$_['panel_badge_invalid'] = 'Некорректен';
 $_['panel_source'] = 'Источник сборки';
 $_['panel_source_theme'] = 'Композиция темы';
 $_['panel_source_store'] = 'Текущая композиция магазина';

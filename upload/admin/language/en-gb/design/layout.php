@@ -17,7 +17,6 @@ $_['text_list_subtitle'] = 'Manage page layout assignments';
 // Column
 $_['column_name']         = 'Layout Name';
 $_['column_route']        = 'Routes';
-$_['text_theme_schemes'] = 'Theme page schemes';
 $_['text_all_themes'] = 'All layouts';
 $_['column_theme'] = 'Theme';
 $_['entry_theme'] = 'Theme';

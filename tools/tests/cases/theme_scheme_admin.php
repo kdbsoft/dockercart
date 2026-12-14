@@ -24,7 +24,6 @@ return array(
 
 	'theme scheme: every template key exists in all three admin locales' => static function (): void {
 		$templates = array(
-			'upload/admin/view/template/design/theme_scheme_list.twig',
 			'upload/admin/view/template/design/theme_scheme_preview.twig',
 		);
 
@@ -96,14 +95,15 @@ return array(
 		Assert::contains("'theme' => \$theme", $controller, 'a layout created from a filtered list belongs to that theme');
 	},
 
-	'theme scheme: the overview links to theme settings and the panel has its own locale' => static function (): void {
-		$list = (string)file_get_contents(REPO_ROOT . '/upload/admin/view/template/design/theme_scheme_list.twig');
+	'theme scheme: the overview page is retired and the panel has its own locale' => static function (): void {
 		$panel = REPO_ROOT . '/upload/admin/view/template/design/theme_scheme_panel.twig';
+		$preview = (string)file_get_contents(REPO_ROOT . '/upload/admin/view/template/design/theme_scheme_preview.twig');
+		$layout_list = (string)file_get_contents(REPO_ROOT . '/upload/admin/view/template/design/layout_list.twig');
 
-		Assert::contains('button_manage', $list, 'overview links to the installed theme settings');
-		Assert::contains('text_install_theme', $list, 'overview handles a theme that is not installed');
-		Assert::contains('help_fallback', $list, 'overview explains the preview fallback');
-		Assert::notContains('theme.revert', $list, 'overview has no revert button any more');
+		Assert::false(is_file(REPO_ROOT . '/upload/admin/view/template/design/theme_scheme_list.twig'), 'read-only overview template is gone');
+		Assert::notContains('theme_scheme', $layout_list, 'Layouts has no link to the retired overview');
+		Assert::contains('help_fallback', $preview, 'preview page keeps the fallback hint');
+		Assert::contains('button_manage', $preview, 'preview page links back to the theme settings');
 		Assert::true(is_file($panel), 'panel template exists');
 
 		foreach (array('en-gb', 'ru-ua', 'uk-ua') as $locale) {

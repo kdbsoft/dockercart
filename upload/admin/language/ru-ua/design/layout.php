@@ -3,7 +3,6 @@
 $_['column_action'] = 'Действие';
 $_['column_name'] = 'Название макета';
 $_['column_route'] = 'Маршруты';
-$_['text_theme_schemes'] = 'Схемы страниц тем';
 $_['text_all_themes'] = 'Все макеты';
 $_['column_theme'] = 'Тема';
 $_['entry_theme'] = 'Тема';

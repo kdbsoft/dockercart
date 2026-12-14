@@ -484,7 +484,6 @@ class ControllerDesignLayout extends Controller {
 		$data['filter_theme'] = $filter_theme;
 		$data['filter_action'] = $this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'], true);
 		$data['themes'] = $this->themeDirectories();
-		$data['theme_scheme'] = $this->url->link('design/theme_scheme', 'user_token=' . $this->session->data['user_token'], true);
 
 		$data['layouts'] = array();
 

@@ -17,6 +17,31 @@
   </div>
   <div class="container-fluid">
     <p class="help-block">{{ help_fallback }}</p>
+    {% if error_warning %}
+    <div class="alert alert-danger alert-dismissible"><i data-lucide="circle-alert" width="16" height="16"></i> {{ error_warning }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    {% if success %}
+    <div class="alert alert-success alert-dismissible"><i data-lucide="circle-check" width="16" height="16"></i> {{ success }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    {% if report %}
+    <div class="alert alert-info">
+      <i data-lucide="info" width="16" height="16"></i> {{ text_report }}
+      {% if report.warnings %}
+      <ul>
+        {% for warning in report.warnings %}<li>{{ warning }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if report.skipped %}
+      <ul>
+        {% for skip in report.skipped %}<li>{{ skip.code }} — {{ skip.reason }}{% if skip.position %} ({{ skip.position }}){% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endif %}
     {% if errors %}
     <div class="alert alert-danger">
       <i data-lucide="circle-alert" width="16" height="16"></i> {{ text_scheme_invalid }}
