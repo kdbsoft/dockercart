@@ -1,3 +1,9 @@
+## [3.71.1](https://github.com/kdbsoft/dockercart/compare/v3.71.0...v3.71.1) (2026-12-14)
+
+### Bug Fixes
+
+* **theme:** read the catalog startup constants instead of DIR_CATALOG ([e17f828](https://github.com/kdbsoft/dockercart/commit/e17f8284ef10891e6c99c6a22e0ac3bc2308fc11))
+
 ## [3.71.0](https://github.com/kdbsoft/dockercart/compare/v3.70.1...v3.71.0) (2026-12-14)
 
 ### Features
