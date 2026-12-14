@@ -398,6 +398,12 @@
 .dcx-fields--row:first-child {
     margin-top: 0;
 }
+/* A row of sub-inputs inside a field follows its label directly: the parent
+   .dcx-field already supplies the 6px gap, so the row's 12px top margin would
+   double the label→input distance. */
+.dcx-field > .dcx-fields--row {
+    margin-top: 0;
+}
 .dcx-fields--row .dcx-field {
     min-width: 140px;
 }
