@@ -11,6 +11,8 @@
  *   dockercart_theme_menu_type      str  horizontal|vertical
  *   dockercart_theme_brand_color    str  #rrggbb (paid themes only — see
  *                                        Dockercart\Catalog\BrandColor)
+ *   dockercart_theme_menu_category_images int 0|1 (paid themes only — see
+ *                                        Dockercart\Catalog\MenuCategoryImages)
  *   dockercart_theme_show_open_hours  int  0|1 (default 0 — hide open hours in header)
  *   dockercart_theme_social_N_image str  social icon image path (relative to DIR_IMAGE)
  *   dockercart_theme_social_N_link  str  social link URL
@@ -28,6 +30,7 @@
  */
 
 use Dockercart\Catalog\BrandColor;
+use Dockercart\Catalog\MenuCategoryImages;
 
 class ControllerExtensionModuleDockerCartTheme extends Controller {
 
@@ -130,6 +133,16 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
             (string)$this->config->get('theme_' . (string)$this->config->get('config_theme') . '_directory')
         );
         $data['brand_color_supported'] = BrandColor::isSupportedBy($data['brand_color_directory']);
+
+        /* ── Category images in menu (paid themes only) ── */
+        // Same gate as the brand colour above: the value is stored
+        // everywhere and takes effect as soon as a paid theme is activated
+        // (and the setting is switched on).
+        $menu_category_images_raw = isset($this->request->post['dockercart_theme_menu_category_images'])
+            ? $this->request->post['dockercart_theme_menu_category_images']
+            : $this->config->get(MenuCategoryImages::SETTING_KEY);
+        $data['dockercart_theme_menu_category_images'] = MenuCategoryImages::isSettingEnabled($menu_category_images_raw) ? 1 : 0;
+        $data['menu_category_images_supported'] = MenuCategoryImages::isSupportedBy($data['brand_color_directory']);
 
         /* ── Call for Price status (default: enabled) ── */
         $call_for_price_raw = $this->config->get('dockercart_theme_call_for_price_status');
@@ -264,6 +277,7 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
             'dockercart_theme_favicon_master'      => trim((string)($p['dockercart_theme_favicon_master'] ?? '')),
             'dockercart_theme_menu_type'           => ($p['dockercart_theme_menu_type'] ?? '') === 'vertical' ? 'vertical' : 'horizontal',
             'dockercart_theme_brand_color'         => BrandColor::normalise($p['dockercart_theme_brand_color'] ?? null) ?? '',
+            'dockercart_theme_menu_category_images' => MenuCategoryImages::isSettingEnabled($p['dockercart_theme_menu_category_images'] ?? null) ? 1 : 0,
             'dockercart_theme_call_for_price_status' => (int)($p['dockercart_theme_call_for_price_status'] ?? 1),
             'dockercart_theme_call_for_price_mode' => (($p['dockercart_theme_call_for_price_mode'] ?? 'request') === 'call') ? 'call' : 'request',
             'dockercart_theme_sale_timer_status' => (int)($p['dockercart_theme_sale_timer_status'] ?? 1),
@@ -440,6 +454,7 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
             'dockercart_theme_favicon_master' => '',
             'dockercart_theme_menu_type' => 'horizontal',
             'dockercart_theme_brand_color' => '',
+            'dockercart_theme_menu_category_images' => 0,
             'dockercart_theme_call_for_price_status' => 1,
             'dockercart_theme_call_for_price_mode' => 'request',
             'dockercart_theme_sale_timer_status' => 1,

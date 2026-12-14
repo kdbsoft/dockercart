@@ -574,6 +574,31 @@
 
             {# ─────────────────────── Section: Brand colour end ──────────────── #}
 
+            {# ─────────────────────── Section: Category images in menu ───────── #}
+            <div class="dcx-section">
+              <div class="dcx-section-header">
+                <h4>
+                  <i data-lucide="image" width="16" height="16"></i> {{ entry_menu_category_images }}
+                  <span class="dc-brand-pro" data-toggle="tooltip" title="{{ help_menu_category_images_pro|e }}" aria-label="{{ help_menu_category_images_pro|e }}">{{ text_brand_color_pro }}</span>
+                </h4>
+              </div>
+
+              <div class="dcx-fields">
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-menu-category-images">{{ entry_menu_category_images }}</label>
+                  <select name="dockercart_theme_menu_category_images" id="input-menu-category-images" class="form-control dc-theme-select-sm">
+                    <option value="1" {% if dockercart_theme_menu_category_images == 1 %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                    <option value="0" {% if dockercart_theme_menu_category_images == 0 %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                  </select>
+                  <div class="help-block">{{ help_menu_category_images }}</div>
+                  <div class="dc-brand-state{% if not menu_category_images_supported %} dc-brand-state--free{% endif %}">
+                    <i data-lucide="{% if menu_category_images_supported %}circle-check{% else %}info{% endif %}" width="14" height="14"></i>
+                    <span>{% if menu_category_images_supported %}{{ text_menu_category_images_state_paid|format(brand_color_directory) }}{% else %}{{ text_menu_category_images_state_free|format(brand_color_directory) }}{% endif %}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             </div>{# /dc-theme-tab-general #}
 
             <div id="dc-theme-tab-social-payments" class="tab-pane">

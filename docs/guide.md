@@ -1014,6 +1014,23 @@ change and the free theme never receives it. An empty (or invalid) value emits n
 is the source of truth. `tools/tests/cases/brand_color.php` pins the spellings, the palette,
 the free-theme rule, the event registration, the admin field/PRO note and the language parity.
 
+Its sibling directly below the brand colour, **category images in the menu**
+(`dockercart_theme_menu_category_images`, `0|1`, default off), follows the same
+paid-theme rule via `Dockercart\Catalog\MenuCategoryImages`
+(`upload/system/library/dockercart/catalog/menu_category_images.php`), which delegates
+the free-theme exclusion and the directory resolution to `BrandColor`. When the option
+is on and the active theme is paid, the `common/menu` controller and the mobile tree in
+`common/header` add an 80×80 `category.image` thumbnail to every category node (top
+level, children, grandchildren) and pass `menu_category_images_enabled` to the
+templates; the templates render that thumbnail *instead of* the small category `icon`,
+and a category without an image renders no picture at all. The effective flag is part of
+both tree cache keys (`category.menu.tree.v5.*`, `category.mobile.tree.v4.*`), so toggling
+the setting applies immediately instead of after the TTL. Paid-theme authors consume
+exactly that contract: `category.image` is non-empty only under this gate. On the bundled
+free theme the value is saved but never applied — the menu keeps showing the icons.
+`tools/tests/cases/theme_menu_category_images.php` pins the gate spellings, the admin
+wiring, the cache keys and the template surfaces.
+
 ### Admin language fields
 
 - Admin forms no longer switch languages with tabs: a field label is shown **once**, with its

@@ -1,4 +1,7 @@
 <?php
+
+use Dockercart\Catalog\MenuCategoryImages;
+
 class ControllerCommonHeader extends Controller {
 	public function index() {
 		// Phone input mask (used by cfp-request modal and account forms).
@@ -419,14 +422,26 @@ class ControllerCommonHeader extends Controller {
 			}
 		}
 
+		// Category images in the mobile menu are a paid-theme feature (see
+		// MenuCategoryImages) — same gate as common/menu.
+		$menu_category_images_enabled = MenuCategoryImages::isEnabled(
+			$this->config->get(MenuCategoryImages::SETTING_KEY),
+			MenuCategoryImages::resolveDirectory(
+				(string)$this->config->get('config_theme'),
+				(string)$this->config->get('theme_' . (string)$this->config->get('config_theme') . '_directory')
+			)
+		);
+		$data['menu_category_images_enabled'] = $menu_category_images_enabled;
+
 		// Mobile categories for slide-in menu (simple two-level tree)
 		$this->load->model('catalog/category');
 		$data['mobile_categories'] = array();
 		$show_product_count = (bool)$this->config->get('config_product_count');
-		$mobile_menu_cache_key = 'category.mobile.tree.v3.'
+		$mobile_menu_cache_key = 'category.mobile.tree.v4.'
 			. (int)$this->config->get('config_store_id')
 			. '.' . (int)$this->config->get('config_language_id')
-			. '.' . (int)$show_product_count;
+			. '.' . (int)$show_product_count
+			. '.' . (int)$menu_category_images_enabled;
 
 		$mobile_categories = $this->cache->get($mobile_menu_cache_key);
 
@@ -474,9 +489,16 @@ class ControllerCommonHeader extends Controller {
 						$child_icon = $this->model_tool_image->resize($child['icon'], 20, 20);
 					}
 
+					$child_image = '';
+					if ($menu_category_images_enabled && !empty($child['image'])) {
+						$this->load->model('tool/image');
+						$child_image = $this->model_tool_image->resize($child['image'], 80, 80);
+					}
+
 					$children_data[] = array(
 						'name' => $child['name'] . ($show_product_count ? ' (' . $total . ')' : ''),
 						'icon' => $child_icon,
+						'image' => $child_image,
 						'href' => $this->url->link('product/category', 'path=' . (int)$category['category_id'] . '_' . $child_id)
 					);
 				}
@@ -487,10 +509,17 @@ class ControllerCommonHeader extends Controller {
 					$icon = $this->model_tool_image->resize($category['icon'], 24, 24);
 				}
 
+				$image = '';
+				if ($menu_category_images_enabled && !empty($category['image'])) {
+					$this->load->model('tool/image');
+					$image = $this->model_tool_image->resize($category['image'], 80, 80);
+				}
+
 				$mobile_categories[] = array(
 					'category_id' => (int)$category['category_id'],
 					'name' => $category['name'],
 					'icon' => $icon,
+					'image' => $image,
 					'children' => $children_data,
 					'href' => $this->url->link('product/category', 'path=' . (int)$category['category_id'])
 				);
