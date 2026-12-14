@@ -5538,22 +5538,109 @@ The platform's reference document is
 
 ### Applying
 
-Design → Theme Page Schemes (`design/theme_scheme`, store selector): preview,
-apply (optionally to every store, optionally "reset"), revert.
+The scheme is managed from the **theme settings page** (Extensions → Themes →
+theme, `extension/theme/<code>` + `store_id`): status (file valid? applied?
+up-to-date? source: theme composition or current store composition), layouts /
+instances / unresolved banners, **Build** (rewrites `scheme.json` from the
+current composition), **Download**, **Upload** (validated before an atomic
+`scheme.json.tmp` + `rename` write; read-only directory → error + Download
+offer), **Preview** (inline plan + banner bindings; link to the detailed diff),
+**Apply the demo** and **Revert**. Forms are plain POST + redirect back (PRG);
+the panel is rendered by `design/theme_scheme/panel` (called through
+`$this->load->controller()` from the theme controller, not a public route) and
+its own locale `design/theme_scheme_panel` (prefix `panel_`, so it never
+overwrites the theme's language keys). Every action posts to the theme page
+itself and requires `extension/theme/<code>` *modify* — no access to
+`design/theme_scheme` is needed, and the controller intercepts
+`theme_scheme_action` **before** the settings save so `editSetting()` never sees
+a panel POST without theme fields.
+
+Design → Theme Page Schemes (`design/theme_scheme`, store selector) is the
+**overview**: themes that ship a file, their state/unresolved banners, a
+**Manage** link to the installed theme's settings page (mapped by
+directory → installed code for the store; not installed → "install the theme")
+and a **Preview** link (detailed diff). The preview page keeps the apply/revert
+forms as a fallback for themes without a settings panel.
 
 - **Identity from the database**, never from ids in the file: a layout is found
   by (`theme`, `scheme_key`), an instance by (`scheme_theme`, `scheme_key`).
 - **3-way merge**: the snapshot stores the state the scheme wrote last time. An
   object the operator has not changed since follows the file; one with local
   edits is kept and reported (`kept_local_changes`); `reset` is the explicit
-  override. A second store *adopts* existing rows (adds its bindings only).
+  override. `keep` is per layout / per instance and never re-bases the snapshot:
+  the edit stays kept on every following revision until `reset` (a new module
+  in a frozen layout is not added; only new or updated layouts/instances follow
+  the document). A second store *adopts* existing rows (adds its bindings only).
 - A missing module or an unbound banner **skips that module** with a report line;
   the theme still applies on a bare store.
 - One transaction per store; the admin models that own `oc_layout*` and
   `oc_module` drop the `layout`/`module` cache prefixes (the adapter writes only
   per-store route rows and `oc_theme_scheme` itself, and drops `layout`).
 - **Revert** deletes this store's bindings; a scheme layout is deleted once no
-  store is bound to it; edited instances stay; banners are never touched.
+  store is bound to it; edited layouts/instances stay with a warning; banners are
+  never touched.
+
+### Building a scheme (`Dockercart\Theme\Exporter`)
+
+The panel's Build and Download use the pure `Exporter` (no DB; the admin adapter
+`ModelDesignThemeScheme::exportDocument()` feeds it plain arrays from the layout,
+module and banner models). Rules:
+
+- `version = 1`, `theme = directory`; `name` / `base` / `zones` are preserved
+  from an existing file (new file: localized theme name, `base = ''`, no zones).
+- layout key = `scheme_key`, else a slug of its name; instance key =
+  `oc_module.scheme_key`, else a slug of its name (duplicates are suffixed with a
+  warning). Language ids become language codes; localized setting arrays revert
+  `mapLanguageKeys()`; duplicate routes are an error (nothing is written);
+  routeless layouts, missing module codes / missing `oc_module` rows are skipped
+  with warnings; a missing name or banner description is generated with a
+  warning.
+- **Banners are always `$banner:<key>`, never a numeric `banner_id`.** The key
+  comes from the applied snapshot when one exists, otherwise from a slug of the
+  banner name (with localized names from `oc_banner_description`); `required` is
+  carried over from the existing file; only referenced banners are declared.
+- **Source:** the theme's own layouts bound to the store when there are any;
+  otherwise the store's effective composition (routes for the store, active
+  theme beats shared, `route DESC` tie-break) with per-route de-duplication.
+  Per-product/category/information layout bindings are not representable and
+  are reported as a warning.
+- Generated documents are validated with `Scheme::validate()` (and the same
+  context as the packager) before writing.
+
+### Automatic application
+
+A theme's scheme is applied automatically on a **lifecycle event** — switching
+the store's `config_theme` to the theme (store settings or a store form) or
+updating the theme package (`extension/store::update()` after `COMMIT`) — never
+on an ordinary settings save. The rule is `Dockercart\Theme\Activation::shouldApply($state, $activated, $updated)`:
+
+| scheme file | applied | activated | updated | apply |
+| --- | --- | --- | --- | --- |
+| missing/invalid | — | * | * | no |
+| valid | up-to-date | * | * | no |
+| valid | never applied | yes | * | yes |
+| valid | never applied | no | * | no |
+| valid | stale | yes | * | yes |
+| valid | stale | no | yes | yes |
+| valid | stale | no | no | no |
+
+`ModelDesignThemeScheme::applyForTheme($code, $store_id, $activation, $updated)`
+resolves the directory per store (`theme_<code>_directory`, fallback `code`),
+honours the per-store switch `config_theme_scheme_auto` (`0` → `disabled`; default
+on, checkbox in Settings → Store/Store form next to `config_theme`, hidden `0` +
+checkbox `1` normalized in the controllers before `updateSetting`), logs and
+returns `disabled|no_scheme|invalid|up_to_date|skipped|applied|error`. Invalid
+schemes are only reported on lifecycle events (not on every ordinary save).
+Success flashes the counts (`layouts/instances/skipped`) plus a **Revert** link
+(`design/theme_scheme/revert`, which accepts the GET undo link with the modify
+permission); errors flash `error_warning` and are logged; the package update
+returns success in `message` and failures in `sync_warning`. The settings
+controllers read and clear the session `error_warning` flash. What the operator
+sees after a switch: demo instances are created with `status=1` (live
+immediately), theme layouts win on their routes over shared ones (shared edits
+stay intact), banners bind by name (missing → skipped zone), and a layout is
+shared across stores while route rows are per store. Installing a theme does not
+apply its scheme (it is not active yet).
 
 ### Banners (content, not theme)
 
@@ -5604,7 +5691,11 @@ from a single tree. A theme whose base equals itself behaves as before.
 ### Permissions & packaging
 
 `design/theme_scheme` is a normal route next to `design/layout` in
-`DockercartRoles` (access = page, modify = apply/revert/create-banner).
+`DockercartRoles` (access = overview/preview page, modify = preview-page
+apply/revert/create-banner). The theme settings panel uses the **theme's own**
+permission (`extension/theme/<code>` modify) for every panel action — build,
+download, upload, preview, apply, revert — so a role that can edit the theme can
+manage its scheme without a separate `design/theme_scheme` grant.
 `module-packager.php` refuses a theme package whose `scheme.json` is invalid, and
 validates `theme`, `base`, zone widening, module codes and banner references
 before building.
@@ -5612,9 +5703,13 @@ before building.
 ### Tests
 
 `tools/tests/cases/theme_scheme.php` (format), `theme_scheme_apply.php`
-(idempotency, merge, second store, revert, on an in-memory repository),
-`theme_scheme_admin.php` (route/roles, template key parity, builder zones),
-`theme_base_layer.php` (loader resolution, a real Twig render of a base page, and
-`startup/theme` executed in a subprocess that defines the catalog constants only
-— no `DIR_CATALOG` — the way the app runs it),
+(idempotency, merge across revisions, revert, second store, on an in-memory
+repository), `theme_scheme_export.php` (exporter rules, encoding, round-trip),
+`theme_scheme_lifecycle.php` (activation truth table, auto-apply hooks and
+checkbox), `theme_scheme_panel.php` (panel renderer/actions, embedding,
+permissions, locale parity, overview links), `theme_scheme_admin.php`
+(route/roles, template key parity, builder zones), `theme_base_layer.php`
+(loader resolution, a real Twig render of a base page, and `startup/theme`
+executed in a subprocess that defines the catalog constants only — no
+`DIR_CATALOG` — the way the app runs it),
 `reference_data_cache.php` (theme-scoped resolution + the writer list).

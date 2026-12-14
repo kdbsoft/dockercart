@@ -772,13 +772,55 @@ class ControllerExtensionStore extends Controller {
 
 			$this->db->query("COMMIT");
 
+			$theme_scheme_messages = array();
+			$theme_scheme_warnings = array();
+
+			if ($type === 'theme') {
+				$this->load->model('setting/setting');
+				$this->load->model('design/theme_scheme');
+
+				foreach ($this->model_design_theme_scheme->stores() as $theme_store_id) {
+					$theme_store_id = (int)$theme_store_id;
+					$store_config = $this->model_setting_setting->getSetting('config', $theme_store_id);
+
+					if ((string)($store_config['config_theme'] ?? '') !== $code) {
+						continue;
+					}
+
+					$report = $this->model_design_theme_scheme->applyForTheme($code, $theme_store_id, false, true);
+					$status = (string)($report['status'] ?? '');
+
+					if ($status === 'applied') {
+						$theme_scheme_messages[] = sprintf(
+							$this->language->get('text_update_theme_scheme'),
+							$this->model_design_theme_scheme->autoReportCounts($report)
+						);
+					} elseif (in_array($status, array('error', 'invalid'), true)) {
+						$detail = isset($report['errors']) && is_array($report['errors']) && $report['errors'] !== array()
+							? implode('; ', $report['errors'])
+							: $status;
+
+						$theme_scheme_warnings[] = sprintf($this->language->get('text_update_theme_scheme_failed'), $theme_store_id, $detail);
+						$this->log->write('Extension Store update: theme scheme for store ' . $theme_store_id . ' failed: ' . $detail);
+					}
+				}
+			}
+
 			$json['success'] = true;
 			$json['message'] = sprintf($this->language->get('text_update_success'), $from_version, $current_version['version']);
 			$json['new_version'] = $current_version['version'];
 
+			if ($theme_scheme_messages !== array()) {
+				$json['message'] .= ' — ' . implode(' ', $theme_scheme_messages);
+			}
+
 			if ($sync_error !== '') {
 				$json['message'] .= ' — ' . $this->language->get('text_update_sync_failed');
 				$json['sync_warning'] = $sync_error;
+			}
+
+			if ($theme_scheme_warnings !== array()) {
+				$json['sync_warning'] = trim((string)($json['sync_warning'] ?? '') . ' ' . implode(' ', $theme_scheme_warnings));
 			}
 		} catch (\Throwable $e) {
 			// Best-effort rollback of files this update created; files that

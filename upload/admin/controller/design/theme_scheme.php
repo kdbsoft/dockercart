@@ -37,8 +37,8 @@ class ControllerDesignThemeScheme extends Controller {
 
 		$data['themes'] = array();
 
-		foreach ($this->themes() as $theme) {
-			$file = $this->schemeFile($theme['directory']);
+		foreach ($repository->themes() as $theme) {
+			$file = $repository->schemeFile($theme['directory']);
 
 			if ($file === '') {
 				continue;
@@ -46,11 +46,20 @@ class ControllerDesignThemeScheme extends Controller {
 
 			$importer = new \Dockercart\Theme\Importer($repository);
 
-			$state = $importer->state($file, $store_id, $this->options($theme['directory']));
+			$state = $importer->state($file, $store_id, $repository->options($theme['directory']));
+			$code = $repository->installedThemeCode($theme['directory'], $store_id);
+			$manage = '';
+
+			if ($code !== '') {
+				$manage = $this->url->link('extension/theme/' . $code, 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true);
+			}
 
 			$data['themes'][] = array(
 				'directory' => $theme['directory'],
 				'name' => $theme['name'],
+				'code' => $code,
+				'installed' => $code !== '',
+				'manage' => $manage,
 				'ok' => $state['ok'],
 				'errors' => $state['ok'] ? array() : $state['errors'],
 				'warnings' => $state['ok'] ? $state['warnings'] : array(),
@@ -61,7 +70,6 @@ class ControllerDesignThemeScheme extends Controller {
 				'up_to_date' => !empty($state['up_to_date']),
 				'applied' => !empty($state['applied']),
 				'preview' => $this->url->link('design/theme_scheme/preview', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode($theme['directory']) . '&store_id=' . $store_id, true),
-				'revert' => $this->url->link('design/theme_scheme/revert', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode($theme['directory']) . '&store_id=' . $store_id, true),
 				'layouts_url' => $this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode($theme['directory']), true),
 			);
 		}
@@ -80,6 +88,131 @@ class ControllerDesignThemeScheme extends Controller {
 		$data['footer'] = $this->load->controller('common/footer');
 
 		$this->response->setOutput($this->load->view('design/theme_scheme_list', $data));
+	}
+
+	/**
+	 * Renders the scheme panel embedded in a theme's settings page.
+	 *
+	 * Called only through `$this->load->controller('design/theme_scheme/panel', ...)`
+	 * from the theme controller (not a public route): actions post back to the
+	 * theme page itself, so the theme's own permissions gate them.
+	 *
+	 * @param array<string, mixed> $args
+	 */
+	public function panel(array $args = array()): string {
+		$this->load->language('design/theme_scheme_panel');
+
+		$repository = $this->repository();
+		$theme = isset($args['theme']) ? (string)preg_replace('/[^a-z0-9_.-]/i', '', (string)$args['theme']) : '';
+		$code = isset($args['code']) ? (string)preg_replace('/[^a-z0-9_.-]/i', '', (string)$args['code']) : '';
+		$store_id = isset($args['store_id']) ? (int)$args['store_id'] : $this->storeId();
+		$preview = !empty($args['preview']);
+		$action_url = isset($args['action']) ? (string)$args['action'] : '';
+
+		$data = array(
+			'panel_action' => $action_url,
+			'panel_download' => $this->appendQuery($action_url, 'theme_scheme_action=download'),
+			'user_token' => $this->session->data['user_token'],
+			'theme' => $theme,
+			'code' => $code,
+			'store_id' => $store_id,
+			'preview_mode' => $preview,
+			'detail_preview' => $theme !== '' ? $this->url->link('design/theme_scheme/preview', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode($theme) . '&store_id=' . $store_id, true) : '',
+			'panel_success' => '',
+			'panel_error' => '',
+			'panel_report' => null,
+		);
+
+		if (isset($this->session->data['theme_scheme_panel_success'])) {
+			$data['panel_success'] = (string)$this->session->data['theme_scheme_panel_success'];
+
+			unset($this->session->data['theme_scheme_panel_success']);
+		}
+
+		if (isset($this->session->data['theme_scheme_panel_error'])) {
+			$data['panel_error'] = (string)$this->session->data['theme_scheme_panel_error'];
+
+			unset($this->session->data['theme_scheme_panel_error']);
+		}
+
+		if (isset($this->session->data['theme_scheme_panel_report']) && is_array($this->session->data['theme_scheme_panel_report'])) {
+			$report = $this->session->data['theme_scheme_panel_report'];
+			$data['panel_report'] = array(
+				'warnings' => isset($report['warnings']) && is_array($report['warnings']) ? array_values($report['warnings']) : array(),
+				'skipped' => isset($report['skipped']) && is_array($report['skipped']) ? $this->skipRows($report['skipped'], 'panel_reason_') : array(),
+			);
+
+			unset($this->session->data['theme_scheme_panel_report']);
+		}
+
+		$file = $theme !== '' ? $repository->schemeFile($theme) : '';
+		$importer = new \Dockercart\Theme\Importer($repository);
+		$state = null;
+
+		if ($file !== '') {
+			$state = $importer->state($file, $store_id, $repository->options($theme));
+		}
+
+		$valid = is_array($state) && !empty($state['ok']);
+		$source = $theme !== '' ? $repository->exportSource($theme, $store_id) : 'store';
+
+		$data['has_file'] = $file !== '';
+		$data['valid'] = $valid;
+		$data['errors'] = $valid ? array() : (is_array($state) ? ($state['errors'] ?? array()) : array());
+		$data['warnings'] = $valid ? ($state['warnings'] ?? array()) : array();
+		$data['source'] = $source;
+		$data['source_label'] = (string)$this->language->get('panel_source_' . $source);
+		$data['applied'] = $valid && isset($state['applied']) && $state['applied'] !== null;
+		$data['up_to_date'] = $valid && !empty($state['up_to_date']);
+		$data['layouts'] = $valid ? (int)($state['layouts'] ?? 0) : 0;
+		$data['instances'] = $valid ? (int)($state['instances'] ?? 0) : 0;
+		$data['unresolved'] = $valid && !empty($state['unresolved']) && is_array($state['unresolved']) ? array_values($state['unresolved']) : array();
+		$data['revision'] = $valid ? (string)($state['revision'] ?? '') : '';
+
+		$data['preview_ok'] = false;
+		$data['preview_errors'] = array();
+		$data['preview_warnings'] = array();
+		$data['preview_layouts'] = array();
+		$data['preview_instances'] = array();
+		$data['preview_skipped'] = array();
+		$data['preview_revision'] = '';
+		$data['preview_reset'] = false;
+		$data['banner_options'] = array();
+		$data['banner_rows'] = array();
+		$data['preview_unresolved_count'] = 0;
+
+		if ($preview && $valid && $file !== '') {
+			$plan = $importer->preview($file, $store_id, $repository->options($theme));
+
+			$data['preview_ok'] = !empty($plan['ok']);
+			$data['preview_errors'] = $plan['errors'] ?? array();
+			$data['preview_warnings'] = $plan['warnings'] ?? array();
+			$data['preview_layouts'] = $this->actionRows($plan['layouts'] ?? array(), 'panel_action_');
+			$data['preview_instances'] = $this->actionRows($plan['instances'] ?? array(), 'panel_action_');
+			$data['preview_skipped'] = $this->skipRows($plan['skipped'] ?? array(), 'panel_reason_');
+			$data['preview_revision'] = (string)($plan['revision'] ?? '');
+			$data['preview_reset'] = !empty($plan['reset']);
+			$data['banner_options'] = $this->banners();
+
+			$banner_rows = array();
+
+			foreach ($plan['banners'] ?? array() as $key => $banner) {
+				$banner_rows[] = array(
+					'key' => (string)$key,
+					'name' => (string)($banner['name'] ?? ''),
+					'banner_id' => $banner['id'] ?? null,
+					'required' => !empty($banner['required']),
+					'unresolved' => ($banner['id'] ?? null) === null,
+				);
+			}
+
+			$data['banner_rows'] = $banner_rows;
+			$data['preview_unresolved_count'] = count($plan['unresolved'] ?? array());
+		}
+
+		$data['confirm_revert_js'] = htmlspecialchars((string)json_encode((string)$this->language->get('panel_confirm_revert'), JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+
+		return (string)$this->load->view('design/theme_scheme_panel', $data);
 	}
 
 	/**
@@ -108,18 +241,25 @@ class ControllerDesignThemeScheme extends Controller {
 		}
 
 		$store_id = $this->storeId();
-		$options = $this->options($theme) + array('banners' => $this->bannerBindings());
+		$repository = $this->repository();
+		$options = $repository->options($theme) + array('banners' => $this->bannerBindings());
 
-		$importer = new \Dockercart\Theme\Importer($this->repository());
+		$importer = new \Dockercart\Theme\Importer($repository);
 
-		$plan = $importer->preview($this->schemeFile($theme), $store_id, $options);
+		$plan = $importer->preview($repository->schemeFile($theme), $store_id, $options);
+
+		$code = $repository->installedThemeCode($theme, $store_id);
 
 		$data['ok'] = $plan['ok'];
 		$data['errors'] = $plan['errors'];
 		$data['warnings'] = $plan['warnings'] ?? array();
 		$data['theme'] = $theme;
-		$data['theme_name'] = $this->themeName($theme);
+		$data['theme_name'] = $repository->themeName($theme);
 		$data['store_id'] = $store_id;
+		$data['installed'] = $code !== '';
+		$data['manage'] = $code !== '' ? $this->url->link('extension/theme/' . $code, 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true) : '';
+		$data['applied'] = $repository->applied($store_id, $theme, \Dockercart\Theme\Importer::SCHEME_KEY) !== null;
+		$data['revert'] = $this->url->link('design/theme_scheme/revert', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode($theme) . '&store_id=' . $store_id, true);
 		$data['layouts'] = $this->actionRows($plan['layouts'] ?? array());
 		$data['instances'] = $this->actionRows($plan['instances'] ?? array());
 		$data['skipped'] = $this->skipRows($plan['skipped'] ?? array());
@@ -154,6 +294,7 @@ class ControllerDesignThemeScheme extends Controller {
 
 		$data['banners'] = $banner_rows;
 
+		$data['confirm_revert_js'] = htmlspecialchars((string)json_encode((string)$this->language->get('text_confirm_revert'), JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 		$data['action'] = $this->url->link('design/theme_scheme/apply', 'user_token=' . $this->session->data['user_token'], true);
 		$data['create_banner'] = $this->url->link('design/theme_scheme/banner', 'user_token=' . $this->session->data['user_token'], true);
 		$data['user_token'] = $this->session->data['user_token'];
@@ -187,8 +328,9 @@ class ControllerDesignThemeScheme extends Controller {
 		}
 
 		$theme = $this->theme();
+		$repository = $this->repository();
 
-		if ($theme === '' || $this->schemeFile($theme) === '') {
+		if ($theme === '' || $repository->schemeFile($theme) === '') {
 			$this->session->data['error_warning'] = $this->language->get('error_scheme');
 
 			$this->response->redirect($this->listUrl());
@@ -196,14 +338,13 @@ class ControllerDesignThemeScheme extends Controller {
 			return;
 		}
 
-		$options = $this->options($theme) + array(
+		$options = $repository->options($theme) + array(
 			'banners' => $this->bannerBindings(),
 			'reset' => !empty($this->request->post['reset']),
 		);
 
-		$repository = $this->repository();
 		$importer = new \Dockercart\Theme\Importer($repository);
-		$file = $this->schemeFile($theme);
+		$file = $repository->schemeFile($theme);
 
 		$store_ids = !empty($this->request->post['all_stores']) ? $repository->stores() : array($this->storeId());
 
@@ -278,12 +419,6 @@ class ControllerDesignThemeScheme extends Controller {
 			return;
 		}
 
-		if ($this->request->server['REQUEST_METHOD'] !== 'POST') {
-			$this->response->redirect($this->listUrl());
-
-			return;
-		}
-
 		$theme = $this->theme();
 
 		if ($theme === '') {
@@ -340,7 +475,7 @@ class ControllerDesignThemeScheme extends Controller {
 			return;
 		}
 
-		$file = $this->schemeFile($theme);
+		$file = $this->repository()->schemeFile($theme);
 		$result = \Dockercart\Theme\Scheme::read($file, array('theme' => $theme));
 
 		if (!$result['ok'] || !isset($result['document']['banners'][$key])) {
@@ -381,102 +516,6 @@ class ControllerDesignThemeScheme extends Controller {
 		$bindings[$key] = $banner_id;
 
 		$this->response->redirect($this->previewUrl($theme, $this->storeId(), $bindings));
-	}
-
-	/**
-	 * Importer options shared by state/preview/apply.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function options(string $theme): array {
-		return array(
-			'theme' => $theme,
-			'themes' => array_column($this->themes(), 'directory'),
-			'templates' => $this->templates($theme),
-			'default_language_id' => (int)$this->config->get('config_language_id'),
-		);
-	}
-
-	/**
-	 * Routes the theme ships a template for (relative to `template/`).
-	 *
-	 * Used by the validator: adding a zone the platform default does not render
-	 * is only allowed when the theme draws that page itself.
-	 *
-	 * @return array<int, string>
-	 */
-	private function templates(string $theme): array {
-		$root = DIR_CATALOG . 'view/theme/' . $theme . '/template/';
-
-		if (!is_dir($root)) {
-			return array();
-		}
-
-		$routes = array();
-
-		$iterator = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)
-		);
-
-		foreach ($iterator as $file) {
-			if (!$file->isFile() || $file->getExtension() !== 'twig') {
-				continue;
-			}
-
-			$routes[] = str_replace('\\', '/', substr($file->getPathname(), strlen($root), -strlen('.twig')));
-		}
-
-		sort($routes);
-
-		return $routes;
-	}
-
-	/**
-	 * Theme directories with a display name from their scheme file.
-	 *
-	 * @return array<int, array{directory: string, name: string}>
-	 */
-	private function themes(): array {
-		$themes = array();
-
-		foreach (glob(DIR_CATALOG . 'view/theme/*', GLOB_ONLYDIR) ?: array() as $directory) {
-			$theme = basename($directory);
-
-			$themes[] = array('directory' => $theme, 'name' => $this->themeName($theme));
-		}
-
-		return $themes;
-	}
-
-	private function themeName(string $theme): string {
-		$file = $this->schemeFile($theme);
-
-		if ($file === '') {
-			return $theme;
-		}
-
-		$result = \Dockercart\Theme\Scheme::read($file);
-
-		if (!$result['ok'] || empty($result['document']['name'])) {
-			return $theme;
-		}
-
-		$names = $result['document']['name'];
-
-		return (string)reset($names);
-	}
-
-	/**
-	 * Path of a theme's scheme file, '' when the theme has none.
-	 */
-	private function schemeFile(string $theme): string {
-		if ($theme === '') {
-			return '';
-		}
-
-		$file = DIR_CATALOG . 'view/theme/' . $theme . '/' . \Dockercart\Theme\Scheme::FILE;
-
-		return is_file($file) ? $file : '';
 	}
 
 	/**
@@ -565,17 +604,21 @@ class ControllerDesignThemeScheme extends Controller {
 	 * Narrows plan rows to what a template renders.
 	 *
 	 * @param array<string, array<string, mixed>> $rows
+	 * @param string                              $prefix language key prefix
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function actionRows(array $rows): array {
+	private function actionRows(array $rows, string $prefix = 'text_action_'): array {
 		$result = array();
 
 		foreach ($rows as $key => $row) {
+			$action = (string)$row['action'];
+			$label = (string)$this->language->get($prefix . $action);
+
 			$result[] = array(
 				'key' => (string)$key,
-				'action' => $this->actionLabel((string)$row['action']),
-				'action_code' => (string)$row['action'],
+				'action' => $label === $prefix . $action ? $action : $label,
+				'action_code' => $action,
 				'label' => (string)($row['label'] ?? $key),
 				'code' => (string)($row['code'] ?? ''),
 				'id' => $row['id'],
@@ -589,22 +632,31 @@ class ControllerDesignThemeScheme extends Controller {
 	 * Translate the machine reason of a skipped module for the report.
 	 *
 	 * @param array<int, array<string, mixed>> $skips
+	 * @param string                           $prefix language key prefix
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function skipRows(array $skips): array {
+	private function skipRows(array $skips, string $prefix = 'text_reason_'): array {
 		$rows = array();
 
 		foreach ($skips as $skip) {
 			$reason = (string)($skip['reason'] ?? '');
-			$label = $this->language->get('text_reason_' . $reason);
+			$label = (string)$this->language->get($prefix . $reason);
 
-			$skip['reason'] = $label === 'text_reason_' . $reason ? $reason : $label;
+			$skip['reason'] = $label === $prefix . $reason ? $reason : $label;
 
 			$rows[] = $skip;
 		}
 
 		return $rows;
+	}
+
+	private function appendQuery(string $url, string $query): string {
+		if ($url === '') {
+			return '';
+		}
+
+		return $url . (strpos($url, '?') === false ? '?' : '&') . $query;
 	}
 
 	private function actionLabel(string $action): string {

@@ -430,7 +430,8 @@ return array(
 
 		$applied = $repository->applied(0, 'boston', 'default');
 		Assert::true($applied !== null, 'snapshot stored');
-		Assert::same(2, $applied['snapshot']['layouts']['home']['state']['names'][2] !== '' ? 2 : 0, 'ru name mapped to language 2');
+		Assert::same('Головна', $applied['snapshot']['layouts']['home']['state']['names'][3] ?? null, 'ru-ua name mapped to language 3');
+		Assert::same('Homepage', $applied['snapshot']['layouts']['home']['state']['names'][1] ?? null, 'en-gb name mapped to language 1');
 
 		@unlink($file);
 	},
@@ -682,6 +683,118 @@ return array(
 
 		@unlink($file);
 		@unlink($file2);
+	},
+
+	'scheme apply: a kept layout stays kept across two new revisions until reset' => static function (): void {
+		$repository = theme_scheme_store();
+		$importer = new Importer($repository);
+		$file = theme_scheme_write(theme_scheme_document());
+
+		$importer->apply($file, 0);
+		$home = $repository->layout('boston', 'home');
+
+		// Operator edit: changed sort order in the layout builder.
+		$repository->layouts[$home['layout_id']]['modules'][0]['sort_order'] = 9;
+
+		$v2 = theme_scheme_document('two');
+		$v2['layout'][] = array(
+			'key' => 'search',
+			'name' => array('en-gb' => 'Search'),
+			'routes' => array('product/search'),
+			'modules' => array(
+				array('position' => 'content_top', 'sort' => 0, 'code' => 'featured', 'instance' => array(
+					'key' => 'search-featured',
+					'name' => array('en-gb' => 'Search featured'),
+					'setting' => array('limit' => '4'),
+				)),
+			),
+		);
+		$file2 = theme_scheme_write($v2);
+		$result = $importer->apply($file2, 0);
+
+		Assert::true($result['ok'], 'v2 apply ok');
+		Assert::same('keep', $result['layouts']['home']['action'], 'edited layout kept on v2');
+		Assert::same(9, $repository->layouts[$home['layout_id']]['modules'][0]['sort_order'], 'operator order intact after v2');
+		Assert::same('create', $result['layouts']['search']['action'], 'new layout in v2 created');
+		Assert::same('create', $result['instances']['search-featured']['action'], 'new instance in v2 created');
+		Assert::same(2, count($repository->layouts[$home['layout_id']]['modules']), 'frozen layout got no new module row');
+
+		$v3 = $v2;
+		$v3['layout'][2]['name']['en-gb'] = 'Search results';
+		$file3 = theme_scheme_write($v3);
+		$result = $importer->apply($file3, 0);
+
+		Assert::true($result['ok'], 'v3 apply ok');
+		Assert::same('keep', $result['layouts']['home']['action'], 'edited layout still kept on v3');
+		Assert::same(9, $repository->layouts[$home['layout_id']]['modules'][0]['sort_order'], 'operator order intact after v3');
+		Assert::same('update', $result['layouts']['search']['action'], 'untouched layout follows the new revision');
+
+		$result = $importer->apply($file3, 0, array('reset' => true));
+
+		Assert::true($result['ok'], 'reset ok');
+		Assert::same('update', $result['layouts']['home']['action'], 'reset overwrites the kept layout');
+		Assert::same(0, $repository->layouts[$home['layout_id']]['modules'][0]['sort_order'], 'document order restored');
+
+		@unlink($file);
+		@unlink($file2);
+		@unlink($file3);
+	},
+
+	'scheme apply: a kept instance stays kept across two new revisions until reset' => static function (): void {
+		$repository = theme_scheme_store();
+		$importer = new Importer($repository);
+		$file = theme_scheme_write(theme_scheme_document());
+
+		$importer->apply($file, 0);
+		$hero = $repository->moduleByScheme('boston', 'home-hero');
+		$repository->instances[$hero['module_id']]['setting']['limit'] = '4';
+
+		$v2 = theme_scheme_document('two');
+		$file2 = theme_scheme_write($v2);
+		$result = $importer->apply($file2, 0);
+
+		Assert::true($result['ok'], 'v2 apply ok');
+		Assert::same('keep', $result['instances']['home-hero']['action'], 'edited instance kept on v2');
+		Assert::same('4', $repository->instances[$hero['module_id']]['setting']['limit'], 'operator value kept after v2');
+
+		$v3 = $v2;
+		$v3['layout'][0]['name']['en-gb'] = 'Homepage v3';
+		$file3 = theme_scheme_write($v3);
+		$result = $importer->apply($file3, 0);
+
+		Assert::true($result['ok'], 'v3 apply ok');
+		Assert::same('keep', $result['instances']['home-hero']['action'], 'edited instance still kept on v3');
+		Assert::same('4', $repository->instances[$hero['module_id']]['setting']['limit'], 'operator value kept after v3');
+
+		$result = $importer->apply($file3, 0, array('reset' => true));
+
+		Assert::true($result['ok'], 'reset ok');
+		Assert::same('update', $result['instances']['home-hero']['action'], 'reset overwrites the instance');
+		Assert::same(false, isset($repository->instances[$hero['module_id']]['setting']['limit']), 'operator value removed by reset');
+
+		@unlink($file);
+		@unlink($file2);
+		@unlink($file3);
+	},
+
+	'scheme revert: an edited layout is kept with a warning' => static function (): void {
+		$repository = theme_scheme_store();
+		$importer = new Importer($repository);
+		$file = theme_scheme_write(theme_scheme_document());
+
+		$importer->apply($file, 0);
+		$home = $repository->layout('boston', 'home');
+		$repository->layouts[$home['layout_id']]['modules'][0]['sort_order'] = 9;
+
+		$result = $importer->revert('boston', 0);
+
+		Assert::true($result['ok'], 'revert ok');
+		Assert::same('keep', $result['actions']['layout:home']['action'], 'edited layout kept');
+		Assert::true($repository->layout('boston', 'home') !== null, 'edited layout still exists');
+		Assert::same(9, $repository->layouts[$home['layout_id']]['modules'][0]['sort_order'], 'operator order survives revert');
+		Assert::contains('has local changes and was kept', implode("\n", $result['warnings']), 'warning reported');
+
+		@unlink($file);
 	},
 
 	'scheme preview: reports what an apply would do without writing' => static function (): void {

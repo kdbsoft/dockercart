@@ -96,6 +96,21 @@ return array(
 		Assert::contains("'theme' => \$theme", $controller, 'a layout created from a filtered list belongs to that theme');
 	},
 
+	'theme scheme: the overview links to theme settings and the panel has its own locale' => static function (): void {
+		$list = (string)file_get_contents(REPO_ROOT . '/upload/admin/view/template/design/theme_scheme_list.twig');
+		$panel = REPO_ROOT . '/upload/admin/view/template/design/theme_scheme_panel.twig';
+
+		Assert::contains('button_manage', $list, 'overview links to the installed theme settings');
+		Assert::contains('text_install_theme', $list, 'overview handles a theme that is not installed');
+		Assert::contains('help_fallback', $list, 'overview explains the preview fallback');
+		Assert::notContains('theme.revert', $list, 'overview has no revert button any more');
+		Assert::true(is_file($panel), 'panel template exists');
+
+		foreach (array('en-gb', 'ru-ua', 'uk-ua') as $locale) {
+			Assert::true(is_file(REPO_ROOT . '/upload/admin/language/' . $locale . '/design/theme_scheme_panel.php'), $locale . ' panel locale exists');
+		}
+	},
+
 	'theme scheme: the admin page writes through the repository port' => static function (): void {
 		$controller = (string)file_get_contents(REPO_ROOT . '/upload/admin/controller/design/theme_scheme.php');
 

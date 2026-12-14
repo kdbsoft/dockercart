@@ -5,6 +5,9 @@
       <div class="row">
         <div class="col-sm-12">
           <div class="pull-right">
+            {% if installed and manage %}
+            <a href="{{ manage }}" class="btn btn-primary"><i data-lucide="settings" width="16" height="16"></i> {{ button_manage }}</a>
+            {% endif %}
             <a href="{{ back }}" class="btn btn-default"><i data-lucide="arrow-left" width="16" height="16"></i> {{ button_back }}</a>
           </div>
           <h1 class="page-header__title">{{ heading_title }} — {{ theme_name }}</h1>
@@ -13,6 +16,7 @@
     </div>
   </div>
   <div class="container-fluid">
+    <p class="help-block">{{ help_fallback }}</p>
     {% if errors %}
     <div class="alert alert-danger">
       <i data-lucide="circle-alert" width="16" height="16"></i> {{ text_scheme_invalid }}
@@ -165,6 +169,14 @@
         </div>
       </div>
     </form>
+    {% if applied %}
+    <form action="{{ revert }}" method="post" onsubmit="return confirm({{ confirm_revert_js }});" style="margin-top: 15px;">
+      <input type="hidden" name="user_token" value="{{ user_token }}" />
+      <input type="hidden" name="theme" value="{{ theme }}" />
+      <input type="hidden" name="store_id" value="{{ store_id }}" />
+      <button type="submit" class="btn btn-danger"><i data-lucide="undo-2" width="16" height="16"></i> {{ button_revert }}</button>
+    </form>
+    {% endif %}
     {% endif %}
   </div>
 </div>

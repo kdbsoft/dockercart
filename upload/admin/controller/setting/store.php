@@ -26,9 +26,15 @@ class ControllerSettingStore extends Controller {
 
 			$this->load->model('setting/setting');
 
+			if (array_key_exists('config_theme_scheme_auto', $this->request->post)) {
+				$this->request->post['config_theme_scheme_auto'] = ((string)$this->request->post['config_theme_scheme_auto'] === '1') ? '1' : '0';
+			}
+
 			$this->model_setting_setting->updateSetting('config', $this->request->post, $store_id);
 
 			$this->session->data['success'] = $this->language->get('text_success');
+
+			$this->applyThemeSchemeForStore(isset($this->request->post['config_theme']) ? (string)$this->request->post['config_theme'] : '', (int)$store_id, true, false);
 
 			$this->response->redirect($this->url->link('setting/store', 'user_token=' . $this->session->data['user_token'], true));
 		}
@@ -44,13 +50,26 @@ class ControllerSettingStore extends Controller {
 		$this->load->model('setting/store');
 
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validateForm()) {
+			$store_id = (int)$this->request->get['store_id'];
+
 			$this->model_setting_store->editStore($this->request->get['store_id'], $this->request->post);
 
 			$this->load->model('setting/setting');
 
-			$this->model_setting_setting->updateSetting('config', $this->request->post, $this->request->get['store_id']);
+			$previous_config = $this->model_setting_setting->getSetting('config', $store_id);
+			$old_theme = isset($previous_config['config_theme']) ? (string)$previous_config['config_theme'] : '';
+
+			if (array_key_exists('config_theme_scheme_auto', $this->request->post)) {
+				$this->request->post['config_theme_scheme_auto'] = ((string)$this->request->post['config_theme_scheme_auto'] === '1') ? '1' : '0';
+			}
+
+			$this->model_setting_setting->updateSetting('config', $this->request->post, $this->request->get('store_id'));
 
 			$this->session->data['success'] = $this->language->get('text_success');
+
+			$new_theme = isset($this->request->post['config_theme']) ? (string)$this->request->post['config_theme'] : '';
+
+			$this->applyThemeSchemeForStore($new_theme, $store_id, $new_theme !== '' && $new_theme !== $old_theme, false);
 
 			$this->response->redirect($this->url->link('setting/store', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $this->request->get['store_id'], true));
 		}
@@ -114,8 +133,18 @@ class ControllerSettingStore extends Controller {
 			);
 		}
 
+		$session_error = '';
+
+		if (isset($this->session->data['error_warning'])) {
+			$session_error = (string)$this->session->data['error_warning'];
+
+			unset($this->session->data['error_warning']);
+		}
+
 		if (isset($this->error['warning'])) {
 			$data['error_warning'] = $this->error['warning'];
+		} elseif ($session_error !== '') {
+			$data['error_warning'] = $session_error;
 		} else {
 			$data['error_warning'] = '';
 		}
@@ -139,6 +168,26 @@ class ControllerSettingStore extends Controller {
 		$data['footer'] = $this->load->controller('common/footer');
 
 		$this->response->setOutput($this->load->view('setting/store_list', $data));
+	}
+
+	/**
+	 * Auto-applies the active theme's page scheme after a store save.
+	 */
+	private function applyThemeSchemeForStore(string $code, int $store_id, bool $activation, bool $updated = false): void {
+		$this->load->model('design/theme_scheme');
+
+		$report = $this->model_design_theme_scheme->applyForTheme($code, $store_id, $activation, $updated);
+
+		if (($report['status'] ?? '') === 'applied') {
+			$revert_url = $this->url->link('design/theme_scheme/revert', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode((string)($report['theme'] ?? '')) . '&store_id=' . $store_id, true);
+			$flash = (string)$this->model_design_theme_scheme->autoApplyFlash($report, $revert_url);
+
+			if ($flash !== '') {
+				$this->session->data['success'] = trim((string)($this->session->data['success'] ?? '') . ' ' . $flash);
+			}
+		} elseif (in_array($report['status'] ?? '', array('error', 'invalid'), true)) {
+			$this->session->data['error_warning'] = (string)$this->model_design_theme_scheme->autoApplyError($report);
+		}
 	}
 
 	/**
@@ -408,6 +457,16 @@ class ControllerSettingStore extends Controller {
 			$data['config_theme'] = $store_info['config_theme'];
 		} else {
 			$data['config_theme'] = $this->config->get('config_theme');
+		}
+
+		if (isset($this->request->post['config_theme_scheme_auto'])) {
+			$data['config_theme_scheme_auto'] = ((string)$this->request->post['config_theme_scheme_auto'] === '0') ? 0 : 1;
+		} elseif (isset($store_info['config_theme_scheme_auto'])) {
+			$data['config_theme_scheme_auto'] = ((string)$store_info['config_theme_scheme_auto'] === '0') ? 0 : 1;
+		} elseif ($this->config->get('config_theme_scheme_auto') !== null && $this->config->get('config_theme_scheme_auto') !== '') {
+			$data['config_theme_scheme_auto'] = ((string)$this->config->get('config_theme_scheme_auto') === '0') ? 0 : 1;
+		} else {
+			$data['config_theme_scheme_auto'] = 1;
 		}
 
 		$data['themes'] = array();

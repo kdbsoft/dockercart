@@ -87,3 +87,7 @@ $_['error_package_mismatch'] = 'Пакет объявляет код допол�
 $_['error_package_type'] = 'Пакет объявляет неподдерживаемый тип дополнения "%s".';
 $_['error_package_no_controller'] = 'Пакет не содержит controller/extension/%s/%s.php. Установка прервана.';
 $_['error_min_version'] = 'Для этого дополнения требуется DockerCart %s или новее. У вас установлена версия %s. Сначала обновите DockerCart.';
+
+$_['text_theme_scheme_counts'] = '%d макетов, %d модулей, %d пропущено';
+$_['text_update_theme_scheme'] = 'схема страниц применена: %s';
+$_['text_update_theme_scheme_failed'] = 'схема страниц для магазина %s не применена: %s';

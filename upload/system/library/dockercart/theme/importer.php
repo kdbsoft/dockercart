@@ -213,6 +213,7 @@ final class Importer {
 
 				if ($current !== $previous) {
 					$actions['layout:' . $key] = array('action' => 'keep', 'id' => $layout_id, 'reason' => 'local_changes');
+					$warnings[] = 'layout "' . $key . '" has local changes and was kept';
 
 					continue;
 				}
@@ -412,7 +413,11 @@ final class Importer {
 				'layout' => $layout,
 				'modules' => $modules,
 				'current' => $current,
-				'state' => ($action === 'keep' || $action === 'adopt') ? $current : $next,
+				// A kept layout is the operator's edit, not a new base: the
+				// snapshot keeps what the scheme last wrote so the next apply
+				// still sees the local change. `adopt` does re-base (we added
+				// the missing routes ourselves).
+				'state' => $action === 'adopt' ? $current : ($action === 'keep' ? (array)$previous : $next),
 			);
 		}
 
@@ -554,23 +559,27 @@ final class Importer {
 				'label' => self::label($instance['name'], (string)$plan['default_language_code']),
 				'data' => $data,
 				'setting' => $data,
+				'state' => $data,
 			);
 
 			if ($module_id <= 0) {
 				$entry['action'] = 'create';
 			} else {
 				$current = $this->repository->module($module_id);
-				$current_setting = is_array($current['setting'] ?? null) ? $current['setting'] : null;
+				$current_setting = is_array($current['setting'] ?? null) ? $current['setting'] : array();
 
 				if ($previous === null) {
 					$entry['action'] = 'adopt';
 					$entry['setting'] = $current_setting;
+					$entry['state'] = $current_setting;
 				} elseif ($plan['reset'] || $current_setting === ($previous['state'] ?? array())) {
 					$entry['action'] = $current_setting === $data ? 'unchanged' : 'update';
 					$entry['setting'] = $entry['action'] === 'unchanged' ? $current_setting : $data;
+					$entry['state'] = $entry['setting'];
 				} else {
 					$entry['action'] = 'keep';
 					$entry['setting'] = $current_setting;
+					$entry['state'] = is_array($previous['state'] ?? null) ? $previous['state'] : $current_setting;
 				}
 			}
 
@@ -728,7 +737,7 @@ final class Importer {
 				'id' => (int)$instance_ids[$key],
 				'code' => $entry['code'],
 				'label' => $entry['label'],
-				'state' => $entry['setting'],
+				'state' => $entry['state'],
 			);
 		}
 

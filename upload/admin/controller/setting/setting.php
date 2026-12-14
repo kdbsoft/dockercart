@@ -10,6 +10,12 @@ class ControllerSettingSetting extends Controller {
 		$this->load->model('setting/setting');
 
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
+			$old_theme = (string)$this->config->get('config_theme');
+
+			if (array_key_exists('config_theme_scheme_auto', $this->request->post)) {
+				$this->request->post['config_theme_scheme_auto'] = ((string)$this->request->post['config_theme_scheme_auto'] === '1') ? '1' : '0';
+			}
+
 			// upsert only the posted config_* keys; keeps other code='config' keys
 			// (e.g. config_order_flow_*, config_reward_*, config_cart_abandoned_*) intact
 			$this->model_setting_setting->updateSetting('config', $this->request->post);
@@ -43,11 +49,37 @@ class ControllerSettingSetting extends Controller {
 
 			$this->session->data['success'] = $this->language->get('text_success');
 
+			$new_theme = isset($this->request->post['config_theme']) ? (string)$this->request->post['config_theme'] : $old_theme;
+
+			$this->load->model('design/theme_scheme');
+			$report = $this->model_design_theme_scheme->applyForTheme($new_theme, 0, $new_theme !== '' && $new_theme !== $old_theme, false);
+
+			if (($report['status'] ?? '') === 'applied') {
+				$revert_url = $this->url->link('design/theme_scheme/revert', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode((string)($report['theme'] ?? '')) . '&store_id=0', true);
+				$flash = (string)$this->model_design_theme_scheme->autoApplyFlash($report, $revert_url);
+
+				if ($flash !== '') {
+					$this->session->data['success'] = trim($this->session->data['success'] . ' ' . $flash);
+				}
+			} elseif (in_array($report['status'] ?? '', array('error', 'invalid'), true)) {
+				$this->session->data['error_warning'] = (string)$this->model_design_theme_scheme->autoApplyError($report);
+			}
+
 			$this->response->redirect($this->url->link('setting/store', 'user_token=' . $this->session->data['user_token'], true));
 		}
 		
+		$session_error = '';
+
+		if (isset($this->session->data['error_warning'])) {
+			$session_error = (string)$this->session->data['error_warning'];
+
+			unset($this->session->data['error_warning']);
+		}
+
 		if (isset($this->error['warning'])) {
 			$data['error_warning'] = $this->error['warning'];
+		} elseif ($session_error !== '') {
+			$data['error_warning'] = $session_error;
 		} else {
 			$data['error_warning'] = '';
 		}
@@ -240,6 +272,16 @@ class ControllerSettingSetting extends Controller {
 			$data['config_theme'] = $this->request->post['config_theme'];
 		} else {
 			$data['config_theme'] = $this->config->get('config_theme');
+		}
+
+		$config_theme_scheme_auto = $this->config->get('config_theme_scheme_auto');
+
+		if (isset($this->request->post['config_theme_scheme_auto'])) {
+			$data['config_theme_scheme_auto'] = ((string)$this->request->post['config_theme_scheme_auto'] === '0') ? 0 : 1;
+		} elseif ($config_theme_scheme_auto !== null && $config_theme_scheme_auto !== '') {
+			$data['config_theme_scheme_auto'] = ((string)$config_theme_scheme_auto === '0') ? 0 : 1;
+		} else {
+			$data['config_theme_scheme_auto'] = 1;
 		}
 
 		if ($this->request->server['HTTPS']) {

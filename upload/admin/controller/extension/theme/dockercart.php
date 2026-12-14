@@ -58,6 +58,67 @@ class ControllerExtensionThemeDockercart extends Controller {
 
 		$this->load->model('setting/setting');
 
+		$store_id = isset($this->request->get['store_id']) ? (int)$this->request->get['store_id'] : 0;
+		$setting_info = $this->model_setting_setting->getSetting('theme_dockercart', $store_id);
+
+		// The scheme panel posts back to this page. Handle it before the form
+		// save: the panel carries no theme setting fields, so editSetting()
+		// would wipe the theme's settings if the request fell through.
+		$panel_action = isset($this->request->post['theme_scheme_action']) ? (string)$this->request->post['theme_scheme_action'] : (isset($this->request->get['theme_scheme_action']) ? (string)$this->request->get['theme_scheme_action'] : '');
+
+		if ($panel_action !== '') {
+			$this->load->language('design/theme_scheme_panel');
+
+			$directory = isset($setting_info['theme_dockercart_directory']) ? (string)$setting_info['theme_dockercart_directory'] : 'dockercart';
+			$directory = (string)preg_replace('/[^a-z0-9_.-]/i', '', $directory);
+			$page_url = $this->url->link('extension/theme/dockercart', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true);
+
+			if (!$this->user->hasPermission('modify', 'extension/theme/dockercart')) {
+				$this->session->data['theme_scheme_panel_error'] = $this->language->get('panel_error_permission');
+				$this->response->redirect($page_url);
+
+				return;
+			}
+
+			$this->load->model('design/theme_scheme');
+			$result = $this->model_design_theme_scheme->panelAction($panel_action, $directory, $store_id, $this->request->post, isset($this->request->files) ? $this->request->files : array());
+
+			if (($result['type'] ?? '') === 'download') {
+				$filename = isset($result['filename']) ? basename((string)$result['filename']) : \Dockercart\Theme\Scheme::FILE;
+				$content = (string)($result['content'] ?? '');
+
+				$this->response->addHeader('Content-Type: application/json; charset=utf-8');
+				$this->response->addHeader('Content-Disposition: attachment; filename="' . $filename . '"');
+				$this->response->addHeader('Content-Length: ' . strlen($content));
+				$this->response->setOutput($content);
+
+				return;
+			}
+
+			if (($result['type'] ?? '') === 'preview') {
+				$this->response->redirect($this->url->link('extension/theme/dockercart', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id . '&theme_scheme_preview=1', true));
+
+				return;
+			}
+
+			if (($result['type'] ?? '') === 'redirect' && ($result['status'] ?? '') === 'success') {
+				$this->session->data['theme_scheme_panel_success'] = (string)($result['message'] ?? '');
+			} else {
+				$this->session->data['theme_scheme_panel_error'] = (string)($result['message'] ?? $this->language->get('panel_error_action'));
+			}
+
+			if (!empty($result['warnings']) || !empty($result['skipped'])) {
+				$this->session->data['theme_scheme_panel_report'] = array(
+					'warnings' => isset($result['warnings']) && is_array($result['warnings']) ? $result['warnings'] : array(),
+					'skipped' => isset($result['skipped']) && is_array($result['skipped']) ? $result['skipped'] : array(),
+				);
+			}
+
+			$this->response->redirect($page_url);
+
+			return;
+		}
+
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
 			$this->model_setting_setting->editSetting('theme_dockercart', $this->request->post, $this->request->get['store_id']);
 
@@ -120,7 +181,7 @@ class ControllerExtensionThemeDockercart extends Controller {
 			$data['error_image_cart'] = '';
 		}
 
-		$data['action'] = $this->url->link('extension/theme/dockercart', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $this->request->get['store_id'], true);
+		$data['action'] = $this->url->link('extension/theme/dockercart', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $store_id, true);
 
 		// Page composition of this store: applying the theme's own scheme.json
 		// (Design → Theme Page Schemes) is what makes the storefront match the
@@ -128,10 +189,6 @@ class ControllerExtensionThemeDockercart extends Controller {
 		$data['theme_scheme'] = $this->url->link('design/theme_scheme', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . (int)$this->request->get['store_id'], true);
 
 		$data['cancel'] = $this->buildExtensionBackUrl('theme');
-
-		if (isset($this->request->get['store_id']) && ($this->request->server['REQUEST_METHOD'] != 'POST')) {
-			$setting_info = $this->model_setting_setting->getSetting('theme_dockercart', $this->request->get['store_id']);
-		}
 
 		if (isset($this->request->post['theme_dockercart_directory'])) {
 			$data['theme_dockercart_directory'] = $this->request->post['theme_dockercart_directory'];
@@ -292,6 +349,17 @@ class ControllerExtensionThemeDockercart extends Controller {
 		} else {
 			$data['theme_dockercart_image_cart_height'] = 47;
 		}
+
+		$directory = isset($this->request->post['theme_dockercart_directory']) ? (string)$this->request->post['theme_dockercart_directory'] : (isset($setting_info['theme_dockercart_directory']) ? (string)$setting_info['theme_dockercart_directory'] : 'dockercart');
+		$directory = (string)preg_replace('/[^a-z0-9_.-]/i', '', $directory);
+
+		$data['theme_scheme_panel'] = $this->load->controller('design/theme_scheme/panel', array(
+			'theme' => $directory,
+			'code' => 'dockercart',
+			'store_id' => $store_id,
+			'preview' => !empty($this->request->get['theme_scheme_preview']),
+			'action' => $data['action'],
+		));
 
 		$data['text_edit_subtitle'] = $this->language->get('text_edit_subtitle');
 		$data['header'] = $this->load->controller('common/header');

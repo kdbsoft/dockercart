@@ -55,8 +55,11 @@ $_['help_banners']           = 'Banners belong to the store, not to the theme. B
 $_['help_required']          = 'The theme marks this banner as required for its demo look.';
 $_['help_all_stores']        = 'Apply to every store';
 $_['help_reset']             = 'Overwrite my local changes in this theme\'s layouts';
+$_['help_fallback'] = 'The theme\'s settings page manages its page scheme (build, download, upload, preview, apply, revert). This page remains the detailed diff and fallback for themes without a settings panel.';
 
 // Button
+$_['button_manage'] = 'Manage';
+$_['text_install_theme'] = 'Install and activate the theme to manage its scheme';
 $_['button_preview']         = 'Preview';
 $_['button_revert']          = 'Revert';
 $_['button_layouts']         = 'Layouts';

@@ -87,3 +87,7 @@ $_['error_package_mismatch'] = 'The package declares extension code "%s" but the
 $_['error_package_type'] = 'The package declares unsupported extension type "%s".';
 $_['error_package_no_controller'] = 'The package does not contain controller/extension/%s/%s.php. Installation aborted.';
 $_['error_min_version'] = 'This extension requires DockerCart %s or newer. Your version is %s. Please update DockerCart first.';
+
+$_['text_theme_scheme_counts'] = '%d layouts, %d modules, %d skipped';
+$_['text_update_theme_scheme'] = 'page scheme applied: %s';
+$_['text_update_theme_scheme_failed'] = 'page scheme for store %s could not be applied: %s';

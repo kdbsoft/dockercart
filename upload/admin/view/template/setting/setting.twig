@@ -159,6 +159,13 @@
                       </div>
                       <div class="dcx-checkbox-group">
                         <label class="dcx-checkbox-label">
+                          <input type="hidden" name="config_theme_scheme_auto" value="0" />
+                          <input type="checkbox" name="config_theme_scheme_auto" value="1"{% if config_theme_scheme_auto %} checked="checked"{% endif %}> {{ entry_theme_scheme_auto }}
+                          <span data-toggle="tooltip" title="{{ help_theme_scheme_auto }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                        </label>
+                      </div>
+                      <div class="dcx-checkbox-group">
+                        <label class="dcx-checkbox-label">
                           <input type="hidden" name="config_contact_form_status" value="0" />
                           <input type="checkbox" name="config_contact_form_status" value="1"{% if config_contact_form_status %} checked="checked"{% endif %}> {{ entry_contact_form_status }}
                           <span data-toggle="tooltip" title="{{ help_contact_form_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
