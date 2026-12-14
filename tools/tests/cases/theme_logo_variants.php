@@ -10,6 +10,10 @@
  * The dark variant must NEVER fall back to config_logo: that artwork is usually
  * dark and disappears on a dark header. An empty string is the correct fallback.
  *
+ * The admin form mirrors this: the dark-background logo previews on dark only
+ * and the light-background logo on light only, inline with the image picker —
+ * showing each artwork on the opposite background only proves it vanishes.
+ *
  * Static scan only: no DB, no image files, no HTTP.
  *
  * @package    DockerCart
@@ -84,6 +88,28 @@ return [
 		Assert::contains("\$data['logo_light'] = \$server . 'image/' . \$logo_light_path;", $source);
 		Assert::contains("\$data['logo_light'] = \$data['logo'];", $source);
 		Assert::count(2, theme_logo_assignment_offsets($source), 'footer $data[logo] must stay on config_logo -> empty');
+	},
+
+	'admin form: each logo previews only on its own background, in the picker row' => static function (): void {
+		$twig = repo_file('upload/admin/view/template/extension/module/dockercart_theme.twig');
+
+		Assert::contains('id="preview-logo-dark-dark"', $twig, 'the dark logo must preview on dark');
+		Assert::contains('id="preview-logo-light-light"', $twig, 'the light logo must preview on light');
+		Assert::notContains('preview-logo-dark-light', $twig, 'the dark logo must not preview on light');
+		Assert::notContains('preview-logo-light-dark', $twig, 'the light logo must not preview on dark');
+		Assert::notContains('dc-logo-previews', $twig, 'there is one inline preview per card, not a previews row');
+		Assert::same(2, substr_count($twig, 'class="dc-logo-preview dc-logo-preview--'), 'exactly one preview per logo card');
+
+		foreach (array('dark' => 'dark', 'light' => 'light') as $variant => $background) {
+			$thumb = strpos($twig, 'id="thumb-logo-' . $variant . '"');
+			$preview = strpos($twig, 'id="preview-logo-' . $variant . '-' . $background . '"');
+			$help = strpos($twig, '{{ help_logo_' . $variant . ' }}');
+
+			Assert::true(
+				$thumb !== false && $preview !== false && $help !== false && $thumb < $preview && $preview < $help,
+				$variant . ' preview must sit in the picker row, between the thumbnail and the help text'
+			);
+		}
 	},
 
 	'footer: the dark variant keeps its current empty fallback' => static function (): void {
