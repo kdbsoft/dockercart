@@ -94,10 +94,6 @@
 <script>
   window.dcLang = window.dcLang || {};
   window.dcLang.text_model_prefix = {{ text_model_prefix ? '"' ~ text_model_prefix|e('js') ~ '"' : '"Product Code: "' }};
-  window.dcLang.text_qv_feature_delivery = {{ text_qv_feature_delivery ? '"' ~ text_qv_feature_delivery|e('js') ~ '"' : '"Free shipping on this item"' }};
-  window.dcLang.text_qv_feature_warranty = {{ text_qv_feature_warranty ? '"' ~ text_qv_feature_warranty|e('js') ~ '"' : '"2-year manufacturer warranty"' }};
-  window.dcLang.text_qv_feature_returns = {{ text_qv_feature_returns ? '"' ~ text_qv_feature_returns|e('js') ~ '"' : '"30-day hassle-free returns"' }};
-  window.dcLang.quickview_features = {{ quickview_features_json ? quickview_features_json|raw : '[]' }};
   window.dcLang.button_cart = {{ button_cart ? '"' ~ button_cart|e('js') ~ '"' : '"Add to Cart"' }};
   window.dcLang.text_you_save = {{ text_you_save ? '"' ~ text_you_save|e('js') ~ '"' : '"You Save"' }};
   window.dcLang.text_call_for_price = {{ text_call_for_price ? '"' ~ text_call_for_price|e('js') ~ '"' : '"Contact for price"' }};
@@ -334,7 +330,7 @@
       {% for category in mobile_categories %}
       <div class="dc-mobile-cat-item">
         <button type="button" class="dc-mobile-cat-toggle w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left text-gray-800 hover:bg-gray-50 transition text-sm font-medium" aria-expanded="false">
-          <span class="flex items-center gap-3">{% if category.icon %}<img src="{{ category.icon }}" alt="" class="w-6 h-6 flex-shrink-0 object-contain" />{% endif %}<span>{{ category.name }}</span></span>
+          <span class="flex items-center gap-3">{% if menu_category_images_enabled %}{% if category.image %}<img src="{{ category.image }}" alt="" class="w-10 h-10 flex-shrink-0 rounded-lg object-cover" />{% endif %}{% elseif category.icon %}<img src="{{ category.icon }}" alt="" class="w-6 h-6 flex-shrink-0 object-contain" />{% endif %}<span>{{ category.name }}</span></span>
           <span class="flex items-center gap-2">
             <i data-lucide="plus" class="dc-icon-plus w-4 h-4"></i>
             <i data-lucide="minus" class="dc-icon-minus w-4 h-4 hidden"></i>
@@ -344,7 +340,7 @@
         {% if category.children %}
         <div class="dc-mobile-cat-children hidden pl-4 mt-1">
           {% for child in category.children %}
-          <a href="{{ child.href }}" class="flex items-center gap-2 px-3 py-2 rounded-xl text-gray-600 hover:bg-gray-50 transition text-sm">{% if child.icon %}<img src="{{ child.icon }}" alt="" class="w-5 h-5 flex-shrink-0 object-contain" />{% endif %}{{ child.name }}</a>
+          <a href="{{ child.href }}" class="flex items-center gap-2 px-3 py-2 rounded-xl text-gray-600 hover:bg-gray-50 transition text-sm">{% if menu_category_images_enabled %}{% if child.image %}<img src="{{ child.image }}" alt="" class="w-8 h-8 flex-shrink-0 rounded-md object-cover" />{% endif %}{% elseif child.icon %}<img src="{{ child.icon }}" alt="" class="w-5 h-5 flex-shrink-0 object-contain" />{% endif %}{{ child.name }}</a>
           {% endfor %}
         </div>
         {% endif %}

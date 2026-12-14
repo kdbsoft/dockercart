@@ -59,7 +59,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
+.dc-logo-card__actions > div:first-child { flex: none; }
 
 /* ── Social & Payment rows ────────────────────────────────────────────── */
 .dc-rows-container {
@@ -157,24 +159,6 @@
 }
 .dc-payment-thumb-link:hover,
 .dc-social-thumb-link:hover { border-color: var(--dc-primary); }
-/* Feature icon picker button – matches social icons style */
-.dc-feature-icon-picker-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  background: var(--dc-surface);
-  border: 2px dashed var(--dc-border);
-  border-radius: 6px;
-  cursor: pointer;
-  overflow: hidden;
-  transition: border-color .2s;
-  padding: 0;
-  font-size: 18px;
-  color: var(--dc-text-dark);
-}
-.dc-feature-icon-picker-btn:hover { border-color: var(--dc-primary); }
 .dc-payment-clear-btn {
   position: absolute;
   top: -6px;
@@ -195,58 +179,12 @@
 }
 .dc-payment-clear-btn:hover { background: #dc2626; }
 
-/* ── Theme features tables (compact mode) ─────────────────────────────── */
-.dc-theme-features-table th,
-.dc-theme-features-table td {
-  padding: 7px 8px !important;
-  vertical-align: top !important;
-}
-.dc-theme-features-table thead th {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--dc-text-dark);
-  background: var(--dc-gray-50);
-}
-.dc-theme-features-table .form-control {
-  min-height: 30px;
-  height: 30px;
-  font-size: 12px;
-  padding: 4px 8px;
-}
-.dc-theme-features-table textarea.form-control {
-  min-height: 56px;
-  height: auto;
-  resize: vertical;
-}
-.dc-feature-tabs {
-  margin-bottom: 6px !important;
-}
-.dc-feature-tabs > li > a {
-  padding: 4px 7px;
-  font-size: 11px;
-  line-height: 1.2;
-}
-.dc-feature-tabs img {
-  width: 14px;
-  height: 14px;
-}
 .dc-feature-label {
   font-size: 11px;
   font-weight: 700;
   color: var(--dc-text-muted);
   margin-bottom: 4px;
 }
-/* Icon picker modal */
-.dc-icon-picker-modal { display:none; position:fixed; inset:0; z-index:12000; }
-.dc-icon-picker-backdrop { position:absolute; inset:0; background:rgba(0,0,0,0.45); }
-.dc-icon-picker-panel { position:relative; max-width:860px; margin:6vh auto; background:var(--dc-surface); border-radius:10px; padding:16px; box-shadow:0 10px 40px rgba(2,6,23,0.28); }
-.dc-icon-picker-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
-.dc-icon-picker-search { width:100%; max-width:480px; }
-.dc-icon-picker-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(56px,1fr)); gap:8px; max-height:56vh; overflow:auto; padding:6px; }
-.dc-icon-option { display:flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--dc-border-soft); background:#f8fbff; padding:8px; border-radius:8px; cursor:pointer; }
-.dc-icon-option:hover { background:#eaf4ff; border-color:#cfe8ff; }
-.dc-icon-option i { width:18px; height:18px; }
-.dc-icon-sm { width:14px; height:14px; display:inline-block; }
 
 /* ── DCX theme utility classes ─────────────────────────────────────────── */
 .dc-theme-select-sm { max-width: 200px; }
@@ -269,11 +207,10 @@
 .dc-theme-fab-row { display: flex; align-items: center; gap: 16px; }
 .dc-theme-fab-help { margin: 0; font-size: 12px; color: var(--dc-text-muted); }
 .dc-theme-messenger-name { max-width: 160px; }
-.dc-logo-card__actions-group { display: flex; flex-direction: column; gap: 6px; margin-left: 8px; }
-.dc-logo-previews { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
-.dc-logo-preview { border-radius: 8px; border: 1px solid var(--dc-border-soft); display: flex; flex-direction: column; overflow: hidden; }
-.dc-logo-preview__img { display: flex; align-items: center; justify-content: center; height: 64px; padding: 8px; }
-.dc-logo-preview__img img { max-width: 100%; max-height: 48px; object-fit: contain; }
+.dc-logo-card__actions-group { display: flex; flex-direction: column; gap: 6px; margin-left: 8px; flex: none; }
+.dc-logo-preview { flex: 1 1 120px; min-width: 112px; border-radius: 8px; border: 1px solid var(--dc-border-soft); display: flex; flex-direction: column; overflow: hidden; }
+.dc-logo-preview__img { display: flex; align-items: center; justify-content: center; height: 54px; padding: 8px; }
+.dc-logo-preview__img img { max-width: 100%; max-height: 38px; object-fit: contain; }
 .dc-logo-preview--light .dc-logo-preview__img { background: #ffffff; }
 .dc-logo-preview--dark .dc-logo-preview__img { background: #111827; }
 .dc-logo-preview__cap { font-size: 11px; line-height: 1; padding: 6px 8px; background: var(--dc-surface); color: var(--dc-text-muted); border-top: 1px solid var(--dc-border-soft); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -430,7 +367,6 @@
             <ul class="dcx-pills" id="dc-theme-tabs">
               <li class="active"><a href="#dc-theme-tab-general" class="js-dc-theme-tab" data-tab="dc-theme-tab-general" data-title="{{ text_tab_general }}" data-subtitle="{{ text_tab_general_subtitle }}" data-icon="file-text"><i data-lucide="file-text" width="14" height="14"></i> {{ text_tab_general }}</a></li>
               <li><a href="#dc-theme-tab-social-payments" class="js-dc-theme-tab" data-tab="dc-theme-tab-social-payments" data-title="{{ text_tab_social_payments }}" data-subtitle="{{ text_tab_social_payments_subtitle }}" data-icon="share-2"><i data-lucide="share-2" width="14" height="14"></i> {{ text_tab_social_payments }}</a></li>
-              <li><a href="#dc-theme-tab-features" class="js-dc-theme-tab" data-tab="dc-theme-tab-features" data-title="{{ text_tab_features }}" data-subtitle="{{ text_tab_features_subtitle }}" data-icon="wand-sparkles"><i data-lucide="wand-sparkles" width="14" height="14"></i> {{ text_tab_features }}</a></li>
               <li><a href="#dc-theme-tab-links" class="js-dc-theme-tab" data-tab="dc-theme-tab-links" data-title="{{ text_tab_links }}" data-subtitle="{{ text_tab_links_subtitle }}" data-icon="link"><i data-lucide="link" width="14" height="14"></i> {{ text_tab_links }}</a></li>
               <li><a href="#dc-theme-tab-custom-code" class="js-dc-theme-tab" data-tab="dc-theme-tab-custom-code" data-title="{{ text_tab_custom_code }}" data-subtitle="{{ text_tab_custom_code_subtitle }}" data-icon="code"><i data-lucide="code" width="14" height="14"></i> {{ text_tab_custom_code }}</a></li>
             </ul>
@@ -513,12 +449,6 @@
                         <i data-lucide="x" width="14" height="14"></i> {{ button_clear|default('Очистить') }}
                       </button>
                     </div>
-                  </div>
-                  <div class="dc-logo-previews">
-                    <div class="dc-logo-preview dc-logo-preview--light">
-                      <div class="dc-logo-preview__img"><img id="preview-logo-dark-light" src="{{ logo_dark_thumb }}" alt="" /></div>
-                      <div class="dc-logo-preview__cap">{{ text_logo_preview_light|default('Preview on light') }}</div>
-                    </div>
                     <div class="dc-logo-preview dc-logo-preview--dark">
                       <div class="dc-logo-preview__img"><img id="preview-logo-dark-dark" src="{{ logo_dark_thumb }}" alt="" /></div>
                       <div class="dc-logo-preview__cap">{{ text_logo_preview_dark|default('Preview on dark') }}</div>
@@ -547,15 +477,9 @@
                         <i data-lucide="x" width="14" height="14"></i> {{ button_clear|default('Очистить') }}
                       </button>
                     </div>
-                  </div>
-                  <div class="dc-logo-previews">
                     <div class="dc-logo-preview dc-logo-preview--light">
                       <div class="dc-logo-preview__img"><img id="preview-logo-light-light" src="{{ logo_light_thumb }}" alt="" /></div>
                       <div class="dc-logo-preview__cap">{{ text_logo_preview_light|default('Preview on light') }}</div>
-                    </div>
-                    <div class="dc-logo-preview dc-logo-preview--dark">
-                      <div class="dc-logo-preview__img"><img id="preview-logo-light-dark" src="{{ logo_light_thumb }}" alt="" /></div>
-                      <div class="dc-logo-preview__cap">{{ text_logo_preview_dark|default('Preview on dark') }}</div>
                     </div>
                   </div>
                   <div class="help-block dc-help-text">{{ help_logo_light }}</div>
@@ -649,6 +573,31 @@
             </div>
 
             {# ─────────────────────── Section: Brand colour end ──────────────── #}
+
+            {# ─────────────────────── Section: Category images in menu ───────── #}
+            <div class="dcx-section">
+              <div class="dcx-section-header">
+                <h4>
+                  <i data-lucide="image" width="16" height="16"></i> {{ entry_menu_category_images }}
+                  <span class="dc-brand-pro" data-toggle="tooltip" title="{{ help_menu_category_images_pro|e }}" aria-label="{{ help_menu_category_images_pro|e }}">{{ text_brand_color_pro }}</span>
+                </h4>
+              </div>
+
+              <div class="dcx-fields">
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-menu-category-images">{{ entry_menu_category_images }}</label>
+                  <select name="dockercart_theme_menu_category_images" id="input-menu-category-images" class="form-control dc-theme-select-sm">
+                    <option value="1" {% if dockercart_theme_menu_category_images == 1 %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                    <option value="0" {% if dockercart_theme_menu_category_images == 0 %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                  </select>
+                  <div class="help-block">{{ help_menu_category_images }}</div>
+                  <div class="dc-brand-state{% if not menu_category_images_supported %} dc-brand-state--free{% endif %}">
+                    <i data-lucide="{% if menu_category_images_supported %}circle-check{% else %}info{% endif %}" width="14" height="14"></i>
+                    <span>{% if menu_category_images_supported %}{{ text_menu_category_images_state_paid|format(brand_color_directory) }}{% else %}{{ text_menu_category_images_state_free|format(brand_color_directory) }}{% endif %}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             </div>{# /dc-theme-tab-general #}
 
@@ -769,158 +718,6 @@
             </div>
 
             </div>{# /dc-theme-tab-social-payments #}
-
-            <div id="dc-theme-tab-features" class="tab-pane">
-
-            {# ─────────────────────── Product card features ─────────────────── #}
-            <div class="dcx-section">
-              <div class="dcx-section-header">
-                <h4><i data-lucide="wand-sparkles" width="16" height="16"></i> {{ entry_features_product }}</h4>
-                <button type="button" class="btn btn-primary btn-sm js-add-theme-feature" data-target="product-features-body" data-field="dockercart_theme_product_features" data-prefix="product-feature-row" data-counter="product">
-                  <i data-lucide="plus" width="14" height="14"></i> {{ button_add_feature }}
-                </button>
-              </div>
-              <div id="product-features-body" class="dc-rows-container">
-                {% for idx, feature in dockercart_theme_product_features %}
-                <div class="dc-row-item dc-feature-row" id="product-feature-row-{{ idx }}">
-                  <span class="dc-row-item__num">{{ idx + 1 }}</span>
-                  <div class="dc-theme-flex-shrink">
-                    <input type="hidden" name="dockercart_theme_product_features[{{ idx }}][icon]" id="product-feature-icon-{{ idx }}" value="{{ feature.icon|default('truck') }}" />
-                    <button type="button" class="dc-feature-icon-picker-btn dc-icon-picker-button" data-target="#product-feature-icon-{{ idx }}" title="{{ text_search_icons|default('Search icons...') }}">
-                      <i data-lucide="{{ feature.icon|default('truck') }}" class="dc-icon-sm"></i>
-                    </button>
-                  </div>
-                  <div class="dc-theme-flex-grow">
-                    
-                    <div class="tab-content">
-                      {% for language in languages %}
-                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="product-feature-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
-                        <div class="form-group dc-theme-feature-field">
-                          <label class="control-label dc-feature-label">{{ entry_feature_title }}</label>
-                          <input type="text" name="dockercart_theme_product_features[{{ idx }}][title][{{ language.language_id }}]" value="{{ feature.title[language.language_id]|default('') }}" class="form-control" />
-                        </div>
-                        <div class="form-group dc-theme-feature-field">
-                          <label class="control-label dc-feature-label">{{ entry_feature_text }}</label>
-                          <textarea name="dockercart_theme_product_features[{{ idx }}][text][{{ language.language_id }}]" rows="2" class="form-control">{{ feature.text[language.language_id]|default('') }}</textarea>
-                        </div>
-                      </div>
-                      {% endfor %}
-                    </div>
-                    {# Row-global, not translated: one sort_order input per row,
-                       outside the language panes (inside a pane it rendered once
-                       per language under the same name; only the last copy
-                       reached POST, and the default was the language index). #}
-                    <div class="form-group dc-theme-feature-field--last">
-                      <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
-                      <input type="number" name="dockercart_theme_product_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
-                    </div>
-                  </div>
-                  <button type="button" class="btn btn-danger btn-sm js-remove-theme-feature-row dc-theme-flex-shrink">
-                    <i data-lucide="x" width="14" height="14"></i>
-                  </button>
-                </div>
-                {% endfor %}
-              </div>
-            </div>
-
-            {# ─────────────────────── Category features ─────────────────── #}
-            <div class="dcx-section">
-              <div class="dcx-section-header">
-                <h4><i data-lucide="wand-sparkles" width="16" height="16"></i> {{ entry_features_category }}</h4>
-                <button type="button" class="btn btn-primary btn-sm js-add-theme-feature" data-target="category-features-body" data-field="dockercart_theme_category_features" data-prefix="category-feature-row" data-counter="category">
-                  <i data-lucide="plus" width="14" height="14"></i> {{ button_add_feature }}
-                </button>
-              </div>
-              <div id="category-features-body" class="dc-rows-container">
-                {% for idx, feature in dockercart_theme_category_features %}
-                <div class="dc-row-item dc-feature-row" id="category-feature-row-{{ idx }}">
-                  <span class="dc-row-item__num">{{ idx + 1 }}</span>
-                  <div class="dc-theme-flex-shrink">
-                    <input type="hidden" name="dockercart_theme_category_features[{{ idx }}][icon]" id="category-feature-icon-{{ idx }}" value="{{ feature.icon|default('truck') }}" />
-                    <button type="button" class="dc-feature-icon-picker-btn dc-icon-picker-button" data-target="#category-feature-icon-{{ idx }}" title="{{ text_search_icons|default('Search icons...') }}">
-                      <i data-lucide="{{ feature.icon|default('truck') }}" class="dc-icon-sm"></i>
-                    </button>
-                  </div>
-                  <div class="dc-theme-flex-grow">
-                    
-                    <div class="tab-content">
-                      {% for language in languages %}
-                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="category-feature-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
-                        <div class="form-group dc-theme-feature-field">
-                          <label class="control-label dc-feature-label">{{ entry_feature_title }}</label>
-                          <input type="text" name="dockercart_theme_category_features[{{ idx }}][title][{{ language.language_id }}]" value="{{ feature.title[language.language_id]|default('') }}" class="form-control" />
-                        </div>
-                        <div class="form-group dc-theme-feature-field">
-                          <label class="control-label dc-feature-label">{{ entry_feature_text }}</label>
-                          <textarea name="dockercart_theme_category_features[{{ idx }}][text][{{ language.language_id }}]" rows="2" class="form-control">{{ feature.text[language.language_id]|default('') }}</textarea>
-                        </div>
-                      </div>
-                      {% endfor %}
-                    </div>
-                    {# Row-global, not translated: see the product-features row. #}
-                    <div class="form-group dc-theme-feature-field--last">
-                      <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
-                      <input type="number" name="dockercart_theme_category_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
-                    </div>
-                  </div>
-                  <button type="button" class="btn btn-danger btn-sm js-remove-theme-feature-row dc-theme-flex-shrink">
-                    <i data-lucide="x" width="14" height="14"></i>
-                  </button>
-                </div>
-                {% endfor %}
-              </div>
-            </div>
-
-            {# ─────────────────────── Quick view features ─────────────────── #}
-            <div class="dcx-section">
-              <div class="dcx-section-header">
-                <h4><i data-lucide="wand-sparkles" width="16" height="16"></i> {{ entry_features_quickview }}</h4>
-                <button type="button" class="btn btn-primary btn-sm js-add-theme-feature" data-target="quickview-features-body" data-field="dockercart_theme_quickview_features" data-prefix="quickview-feature-row" data-counter="quickview">
-                  <i data-lucide="plus" width="14" height="14"></i> {{ button_add_feature }}
-                </button>
-              </div>
-              <div id="quickview-features-body" class="dc-rows-container">
-                {% for idx, feature in dockercart_theme_quickview_features %}
-                <div class="dc-row-item dc-feature-row" id="quickview-feature-row-{{ idx }}">
-                  <span class="dc-row-item__num">{{ idx + 1 }}</span>
-                  <div class="dc-theme-flex-shrink">
-                    <input type="hidden" name="dockercart_theme_quickview_features[{{ idx }}][icon]" id="quickview-feature-icon-{{ idx }}" value="{{ feature.icon|default('truck') }}" />
-                    <button type="button" class="dc-feature-icon-picker-btn dc-icon-picker-button" data-target="#quickview-feature-icon-{{ idx }}" title="{{ text_search_icons|default('Search icons...') }}">
-                      <i data-lucide="{{ feature.icon|default('truck') }}" class="dc-icon-sm"></i>
-                    </button>
-                  </div>
-                  <div class="dc-theme-flex-grow">
-                    
-                    <div class="tab-content">
-                      {% for language in languages %}
-                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="quickview-feature-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
-                        <div class="form-group dc-theme-feature-field">
-                          <label class="control-label dc-feature-label">{{ entry_feature_title }}</label>
-                          <input type="text" name="dockercart_theme_quickview_features[{{ idx }}][title][{{ language.language_id }}]" value="{{ feature.title[language.language_id]|default('') }}" class="form-control" />
-                        </div>
-                        <div class="form-group dc-theme-feature-field">
-                          <label class="control-label dc-feature-label">{{ entry_feature_text }}</label>
-                          <textarea name="dockercart_theme_quickview_features[{{ idx }}][text][{{ language.language_id }}]" rows="2" class="form-control">{{ feature.text[language.language_id]|default('') }}</textarea>
-                        </div>
-                      </div>
-                      {% endfor %}
-                    </div>
-                    {# Row-global, not translated: see the product-features row. #}
-                    <div class="form-group dc-theme-feature-field--last">
-                      <label class="control-label dc-feature-label">{{ entry_feature_sort_order }}</label>
-                      <input type="number" name="dockercart_theme_quickview_features[{{ idx }}][sort_order]" value="{{ feature.sort_order|default(loop.index0) }}" class="form-control dc-theme-sort-input" />
-                    </div>
-                  </div>
-                  <button type="button" class="btn btn-danger btn-sm js-remove-theme-feature-row dc-theme-flex-shrink">
-                    <i data-lucide="x" width="14" height="14"></i>
-                  </button>
-                </div>
-                {% endfor %}
-              </div>
-              <div class="help-block dc-rows-help">{{ help_theme_features }}</div>
-            </div>
-
-            </div>{# /dc-theme-tab-features #}
 
             <div id="dc-theme-tab-links" class="tab-pane">
 
@@ -1062,29 +859,6 @@
 
 {{ footer }}
 
-<!-- Icon picker modal -->
-<div id="dc-icon-picker-modal" class="dc-icon-picker-modal hidden">
-  <div class="dc-icon-picker-backdrop"></div>
-  <div class="dc-icon-picker-panel" role="dialog" aria-modal="true" aria-label="{{ text_icon_picker_aria }}">
-    <div class="dc-icon-picker-header">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <strong>{{ text_choose_icon }}</strong>
-        <input id="dc-icon-picker-search" class="form-control dc-icon-picker-search" placeholder="{{ text_search_icons|default('Search icons...') }}" />
-      </div>
-      <div>
-        <button id="dc-icon-picker-close" class="btn btn-default">{{ text_close }}</button>
-      </div>
-    </div>
-    <div id="dc-icon-picker-grid" class="dc-icon-picker-grid">
-      {% for icon_option in icon_options %}
-      <button type="button" class="dc-icon-option" data-icon="{{ icon_option }}">
-        <i data-lucide="{{ icon_option }}"></i>
-      </button>
-      {% endfor %}
-    </div>
-  </div>
-</div>
-
 <script>
 (function($) {
   'use strict';
@@ -1100,11 +874,6 @@
     header: {{ dockercart_theme_header_links|length }},
     footer: {{ dockercart_theme_footer_links|length }}
   };
-  var featureRowCounters = {
-    product: {{ dockercart_theme_product_features|length }},
-    category: {{ dockercart_theme_category_features|length }},
-    quickview: {{ dockercart_theme_quickview_features|length }}
-  };
 
   function renderLucideIcons() {
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -1119,43 +888,6 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-  }
-
-  function buildThemeFeatureRow(fieldName, rowIndex, rowPrefix, sortOrder) {
-    var html = '';
-    {% set default_lang = languages[0] %}
-    html += '<div class="dc-row-item dc-feature-row" id="' + rowPrefix + '-' + rowIndex + '">';
-    html += '<span class="dc-row-item__num">' + (rowIndex + 1) + '</span>';
-    html += '<div class="dc-theme-flex-shrink">';
-    html += '<input type="hidden" name="' + fieldName + '[' + rowIndex + '][icon]" id="' + rowPrefix + '-icon-' + rowIndex + '" value="truck" />';
-    html += '<button type="button" class="dc-feature-icon-picker-btn dc-icon-picker-button" data-target="#' + rowPrefix + '-icon-' + rowIndex + '" title="{{ text_search_icons|e('html_attr') }}">';
-    html += '<i data-lucide="truck" class="dc-icon-sm"></i>';
-    html += '</button>';
-    html += '</div>';
-    html += '<div class="dc-theme-flex-grow">';
-    html += '<div class="tab-content">';
-    {% for language in languages %}
-    html += '<div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="' + rowPrefix + '-' + rowIndex + '-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
-    html += '<div class="form-group dc-theme-feature-field">';
-    html += '<label class="control-label dc-feature-label">{{ entry_feature_title|e('js') }}</label>';
-    html += '<input type="text" name="' + fieldName + '[' + rowIndex + '][title][{{ language.language_id }}]" value="" class="form-control" />';
-    html += '</div>';
-    html += '<div class="form-group dc-theme-feature-field">';
-    html += '<label class="control-label dc-feature-label">{{ entry_feature_text|e('js') }}</label>';
-    html += '<textarea name="' + fieldName + '[' + rowIndex + '][text][{{ language.language_id }}]" rows="2" class="form-control"></textarea>';
-    html += '</div>';
-    html += '</div>';
-    {% endfor %}
-    html += '</div>';
-    html += '<div class="form-group dc-theme-feature-field--last">';
-    html += '<label class="control-label dc-feature-label">{{ entry_feature_sort_order|e('js') }}</label>';
-    html += '<input type="number" name="' + fieldName + '[' + rowIndex + '][sort_order]" value="' + escapeHtml(sortOrder) + '" class="form-control dc-theme-sort-input" />';
-    html += '</div>';
-    html += '</div>';
-    html += '<button type="button" class="btn btn-danger btn-sm js-remove-theme-feature-row dc-theme-flex-shrink"><i data-lucide="x" width="14" height="14"></i></button>';
-    html += '</div>';
-
-    return html;
   }
 
   function buildHeaderLinkRow(rowIndex, sortOrder) {
@@ -1217,15 +949,14 @@
     syncLogoPreviews(thumbId);
   });
 
-  /* ── Dual-background previews for logos ───────────────────────────── */
+  /* ── Single-background previews for logos ─────────────────────────── */
+  /* The dark-background logo is previewed on dark only, the light one on light only. */
   function syncLogoPreviews(thumbId) {
     var src = $('#' + thumbId + ' img').attr('src') || '';
     if (thumbId === 'thumb-logo-dark') {
-      $('#preview-logo-dark-light').attr('src', src);
       $('#preview-logo-dark-dark').attr('src', src);
     } else if (thumbId === 'thumb-logo-light') {
       $('#preview-logo-light-light').attr('src', src);
-      $('#preview-logo-light-dark').attr('src', src);
     }
   }
   ['thumb-logo-dark', 'thumb-logo-light'].forEach(function(thumbId) {
@@ -1404,84 +1135,6 @@
     renumberRows('#footer-link-rows', '.dc-row-item__num');
   });
 
-  $(document).on('click', '.js-remove-theme-feature-row', function() {
-    var $row = $(this).closest('.dc-feature-row');
-    var $container = $row.parent();
-    $row.remove();
-    if ($container && $container.attr('id')) {
-      renumberRows('#' + $container.attr('id'), '.dc-row-item__num');
-    }
-  });
-
-  // Icon picker modal
-  var __dc_icon_picker_target = null;
-  var __dc_icon_picker_preview = null;
-
-  $(document).on('click', '.dc-icon-picker-button', function(e) {
-    e.preventDefault();
-    var $btn = $(this);
-    var target = $btn.data('target');
-    __dc_icon_picker_target = $(target);
-    __dc_icon_picker_preview = $btn.find('i[data-lucide]');
-    // show modal
-    $('#dc-icon-picker-modal').removeClass('hidden').show();
-    $('#dc-icon-picker-search').val('');
-    $('#dc-icon-picker-grid button').show();
-  });
-
-  // Close modal
-  $(document).on('click', '#dc-icon-picker-close, #dc-icon-picker-modal .dc-icon-picker-backdrop', function() {
-    $('#dc-icon-picker-modal').hide().addClass('hidden');
-  });
-
-  // Icon selection
-  $(document).on('click', '#dc-icon-picker-grid button.dc-icon-option', function(e) {
-    var icon = $(this).data('icon');
-    if (__dc_icon_picker_target && __dc_icon_picker_target.length) {
-      __dc_icon_picker_target.val(icon);
-    }
-    if (__dc_icon_picker_preview && __dc_icon_picker_preview.length) {
-      __dc_icon_picker_preview.attr('data-lucide', icon);
-    }
-    // Also update the small button icon if exists (fallback)
-    if (__dc_icon_picker_target && __dc_icon_picker_target.attr('id')) {
-      var btn = $('[data-target="#' + __dc_icon_picker_target.attr('id') + '"]');
-      if (btn.length) {
-        btn.find('i[data-lucide]').attr('data-lucide', icon);
-      }
-    }
-    renderLucideIcons();
-    $('#dc-icon-picker-modal').hide().addClass('hidden');
-  });
-
-  // Search/filter icons in modal
-  $(document).on('input', '#dc-icon-picker-search', function() {
-    var q = $(this).val().toLowerCase().trim();
-    if (q === '') {
-      $('#dc-icon-picker-grid button').show();
-      return;
-    }
-    $('#dc-icon-picker-grid button').each(function() {
-      var name = $(this).data('icon') || '';
-      if (name.indexOf(q) !== -1) $(this).show(); else $(this).hide();
-    });
-  });
-
-  $(document).on('click', '.js-add-theme-feature', function() {
-    var $btn = $(this);
-    var targetBodyId = $btn.data('target');
-    var fieldName = $btn.data('field');
-    var rowPrefix = $btn.data('prefix');
-    var counterKey = $btn.data('counter');
-    var rowIndex = featureRowCounters[counterKey] || 0;
-    var sortOrder = $('#' + targetBodyId + ' .dc-row-item').length;
-
-    $('#' + targetBodyId).append(buildThemeFeatureRow(fieldName, rowIndex, rowPrefix, sortOrder));
-    featureRowCounters[counterKey] = rowIndex + 1;
-    renderLucideIcons();
-    renumberRows('#' + targetBodyId, '.dc-row-item__num');
-  });
-
   // Messenger FAB toggle — swap btn-primary/btn-danger vs btn-default on click
   $(document).on('click', '#messenger-fab-toggle label', function() {
     var $group = $(this).closest('.btn-group');
@@ -1604,7 +1257,7 @@
     $('#dc-theme-tabs > li').removeClass('active');
     $(this).closest('li').addClass('active');
 
-    $('#dc-theme-tab-general, #dc-theme-tab-social-payments, #dc-theme-tab-features, #dc-theme-tab-links, #dc-theme-tab-custom-code').removeClass('active');
+    $('#dc-theme-tab-general, #dc-theme-tab-social-payments, #dc-theme-tab-links, #dc-theme-tab-custom-code').removeClass('active');
     $('#' + tabId).addClass('active');
 
     updateDcThemePanelHeader(this);

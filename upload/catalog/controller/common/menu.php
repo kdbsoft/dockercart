@@ -1,4 +1,7 @@
 <?php
+
+use Dockercart\Catalog\MenuCategoryImages;
+
 class ControllerCommonMenu extends Controller {
 	public function index() {
 		$this->load->language('common/menu');
@@ -16,6 +19,18 @@ class ControllerCommonMenu extends Controller {
 		if ($data['menu_type'] !== 'vertical') {
 			$data['menu_type'] = 'horizontal';
 		}
+
+		// Category images are a paid-theme feature (see MenuCategoryImages):
+		// the thumbnails are only built when the option is on and the active
+		// theme is not the bundled free one.
+		$menu_category_images_enabled = MenuCategoryImages::isEnabled(
+			$this->config->get(MenuCategoryImages::SETTING_KEY),
+			MenuCategoryImages::resolveDirectory(
+				(string)$this->config->get('config_theme'),
+				(string)$this->config->get('theme_' . (string)$this->config->get('config_theme') . '_directory')
+			)
+		);
+		$data['menu_category_images_enabled'] = $menu_category_images_enabled;
 		$data['text_catalog']      = $this->language->get('text_catalog');
 		$data['text_all']          = $this->language->get('text_all');
 		$data['text_new_arrivals'] = $this->language->get('text_new_arrivals');
@@ -68,11 +83,12 @@ class ControllerCommonMenu extends Controller {
 
 		$language_context = $this->resolveLanguageContext();
 
-		$cache_key = 'category.menu.tree.v4.'
+		$cache_key = 'category.menu.tree.v5.'
 			. (int)$this->config->get('config_store_id')
 			. '.' . (int)$language_context['language_id']
 			. '.' . (string)$language_context['language_code']
-			. '.' . (int)$this->config->get('config_product_count');
+			. '.' . (int)$this->config->get('config_product_count')
+			. '.' . (int)$menu_category_images_enabled;
 		$menu_tree = $this->cache->get($cache_key);
 
 		if (!is_array($menu_tree)) {
@@ -81,7 +97,7 @@ class ControllerCommonMenu extends Controller {
 
 			foreach ($categories as $category) {
 				if ($category['top']) {
-					$menu_tree[] = $this->buildMenuCategory($category, (string)(int)$category['category_id']);
+					$menu_tree[] = $this->buildMenuCategory($category, (string)(int)$category['category_id'], $menu_category_images_enabled);
 				}
 			}
 
@@ -96,7 +112,7 @@ class ControllerCommonMenu extends Controller {
 		return $this->load->view('common/menu', $data);
 	}
 
-	private function buildMenuCategory(array $category, $path) {
+	private function buildMenuCategory(array $category, $path, bool $images_enabled) {
 		$children_data = array();
 
 		$children = $this->model_catalog_category->getCategories((int)$category['category_id']);
@@ -121,6 +137,7 @@ class ControllerCommonMenu extends Controller {
 				$grandchildren_data[] = array(
 					'name' => $grandchild['name'] . ($this->config->get('config_product_count') ? ' (' . $grandchild_total . ')' : ''),
 					'icon' => $grandchild_icon,
+					'image' => $this->categoryMenuImage($grandchild, $images_enabled),
 					'href' => $this->url->link('product/category', 'path=' . $path . '_' . (int)$child['category_id'] . '_' . (int)$grandchild['category_id'])
 				);
 			}
@@ -139,6 +156,7 @@ class ControllerCommonMenu extends Controller {
 			$children_data[] = array(
 				'name'  => $child['name'] . ($this->config->get('config_product_count') ? ' (' . $child_total . ')' : ''),
 				'icon'  => $child_icon,
+				'image' => $this->categoryMenuImage($child, $images_enabled),
 				'children' => $grandchildren_data,
 				'href'  => $this->url->link('product/category', 'path=' . $path . '_' . (int)$child['category_id'])
 			);
@@ -153,10 +171,23 @@ class ControllerCommonMenu extends Controller {
 			'category_id' => (int)$category['category_id'],
 			'name'     => $category['name'],
 			'icon'     => $icon,
+			'image'    => $this->categoryMenuImage($category, $images_enabled),
 			'children' => $children_data,
 			'column'   => !empty($category['column']) ? $category['column'] : 1,
 			'href'     => $this->url->link('product/category', 'path=' . $path)
 		);
+	}
+
+	/**
+	 * Resized category photo for the menu, or '' when the paid-theme
+	 * option is off or the category has no image.
+	 */
+	private function categoryMenuImage(array $category, bool $enabled): string {
+		if ($enabled && !empty($category['image'])) {
+			return $this->model_tool_image->resize($category['image'], 80, 80);
+		}
+
+		return '';
 	}
 
 	private function resolveLanguageContext() {

@@ -1,9 +1,7 @@
 <?php
 
 $_['text_benefits'] = 'Переваги:';
-$_['text_brand_coverage'] = 'Охоплення брендів';
 $_['text_brand_coverage_desc'] = '%s світових брендів і перевірених постачальників';
-$_['text_catalog_depth'] = 'Глибина каталогу';
 $_['text_catalog_depth_desc'] = '%s+ товарів у %s підкатегоріях';
 $_['text_category'] = 'Категорія';
 $_['text_category_description'] = 'Опис';
@@ -40,7 +38,6 @@ $_['text_all_reviews'] = 'Всі відгуки';
 $_['text_shop_all'] = 'Показати всі %s →';
 $_['text_sort'] = 'Сортувати за:';
 $_['text_subcategories'] = 'Категорії';
-$_['text_support'] = 'Підтримка';
 $_['text_support_desc'] = 'Експертна допомога до і після покупки';
 $_['text_tax']       = 'Без ПДВ:';
 $_['text_back_to']   = 'Назад до %s';

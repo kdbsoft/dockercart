@@ -1,4 +1,7 @@
 <?php
+
+use Dockercart\Catalog\MenuCategoryImages;
+
 class ControllerCommonHeader extends Controller {
 	public function index() {
 		// Phone input mask (used by cfp-request modal and account forms).
@@ -164,33 +167,7 @@ class ControllerCommonHeader extends Controller {
 
 		// Quick view / product UI (global)
 		$data['text_model_prefix'] = $this->language->get('text_model_prefix');
-		$data['text_qv_feature_delivery'] = $this->language->get('text_qv_feature_delivery');
-		$data['text_qv_feature_warranty'] = $this->language->get('text_qv_feature_warranty');
-		$data['text_qv_feature_returns'] = $this->language->get('text_qv_feature_returns');
 		$data['text_you_save'] = $this->language->get('text_you_save');
-
-		$quickview_feature_defaults = array(
-			array(
-				'icon' => 'truck',
-				'title' => '',
-				'text' => $this->language->get('text_qv_feature_delivery'),
-				'sort_order' => 0
-			),
-			array(
-				'icon' => 'shield-check',
-				'title' => '',
-				'text' => $this->language->get('text_qv_feature_warranty'),
-				'sort_order' => 1
-			),
-			array(
-				'icon' => 'refresh-ccw',
-				'title' => '',
-				'text' => $this->language->get('text_qv_feature_returns'),
-				'sort_order' => 2
-			)
-		);
-		$data['quickview_features'] = $this->resolveThemeFeatures('dockercart_theme_quickview_features', $quickview_feature_defaults);
-		$data['quickview_features_json'] = json_encode($data['quickview_features'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 		// Button text for quick view
 		$data['button_cart'] = $this->language->get('button_cart');
@@ -445,14 +422,26 @@ class ControllerCommonHeader extends Controller {
 			}
 		}
 
+		// Category images in the mobile menu are a paid-theme feature (see
+		// MenuCategoryImages) — same gate as common/menu.
+		$menu_category_images_enabled = MenuCategoryImages::isEnabled(
+			$this->config->get(MenuCategoryImages::SETTING_KEY),
+			MenuCategoryImages::resolveDirectory(
+				(string)$this->config->get('config_theme'),
+				(string)$this->config->get('theme_' . (string)$this->config->get('config_theme') . '_directory')
+			)
+		);
+		$data['menu_category_images_enabled'] = $menu_category_images_enabled;
+
 		// Mobile categories for slide-in menu (simple two-level tree)
 		$this->load->model('catalog/category');
 		$data['mobile_categories'] = array();
 		$show_product_count = (bool)$this->config->get('config_product_count');
-		$mobile_menu_cache_key = 'category.mobile.tree.v3.'
+		$mobile_menu_cache_key = 'category.mobile.tree.v4.'
 			. (int)$this->config->get('config_store_id')
 			. '.' . (int)$this->config->get('config_language_id')
-			. '.' . (int)$show_product_count;
+			. '.' . (int)$show_product_count
+			. '.' . (int)$menu_category_images_enabled;
 
 		$mobile_categories = $this->cache->get($mobile_menu_cache_key);
 
@@ -500,9 +489,16 @@ class ControllerCommonHeader extends Controller {
 						$child_icon = $this->model_tool_image->resize($child['icon'], 20, 20);
 					}
 
+					$child_image = '';
+					if ($menu_category_images_enabled && !empty($child['image'])) {
+						$this->load->model('tool/image');
+						$child_image = $this->model_tool_image->resize($child['image'], 80, 80);
+					}
+
 					$children_data[] = array(
 						'name' => $child['name'] . ($show_product_count ? ' (' . $total . ')' : ''),
 						'icon' => $child_icon,
+						'image' => $child_image,
 						'href' => $this->url->link('product/category', 'path=' . (int)$category['category_id'] . '_' . $child_id)
 					);
 				}
@@ -513,10 +509,17 @@ class ControllerCommonHeader extends Controller {
 					$icon = $this->model_tool_image->resize($category['icon'], 24, 24);
 				}
 
+				$image = '';
+				if ($menu_category_images_enabled && !empty($category['image'])) {
+					$this->load->model('tool/image');
+					$image = $this->model_tool_image->resize($category['image'], 80, 80);
+				}
+
 				$mobile_categories[] = array(
 					'category_id' => (int)$category['category_id'],
 					'name' => $category['name'],
 					'icon' => $icon,
+					'image' => $image,
 					'children' => $children_data,
 					'href' => $this->url->link('product/category', 'path=' . (int)$category['category_id'])
 				);
@@ -615,79 +618,5 @@ class ControllerCommonHeader extends Controller {
 		}
 
 		return $decoded;
-	}
-
-	private function resolveThemeFeatures($setting_key, $defaults = array()) {
-		$raw_value = $this->config->get($setting_key);
-
-		if (!is_string($raw_value) || $raw_value === '') {
-			return $defaults;
-		}
-
-		$decoded = json_decode($raw_value, true);
-		if (!is_array($decoded)) {
-			return $defaults;
-		}
-
-		$language_id = (int)$this->config->get('config_language_id');
-		$features = array();
-
-		foreach ($decoded as $feature) {
-			if (!is_array($feature)) {
-				continue;
-			}
-
-			$icon = isset($feature['icon']) ? (string)$feature['icon'] : 'truck';
-			if (!preg_match('/^[a-z0-9\-]+$/', $icon)) {
-				$icon = 'truck';
-			}
-
-			$title = '';
-			if (isset($feature['title']) && is_array($feature['title'])) {
-				if (isset($feature['title'][$language_id]) && trim((string)$feature['title'][$language_id]) !== '') {
-					$title = trim((string)$feature['title'][$language_id]);
-				} else {
-					foreach ($feature['title'] as $title_candidate) {
-						$title_candidate = trim((string)$title_candidate);
-						if ($title_candidate !== '') {
-							$title = $title_candidate;
-							break;
-						}
-					}
-				}
-			}
-
-			$text = '';
-			if (isset($feature['text']) && is_array($feature['text'])) {
-				if (isset($feature['text'][$language_id]) && trim((string)$feature['text'][$language_id]) !== '') {
-					$text = trim((string)$feature['text'][$language_id]);
-				} else {
-					foreach ($feature['text'] as $text_candidate) {
-						$text_candidate = trim((string)$text_candidate);
-						if ($text_candidate !== '') {
-							$text = $text_candidate;
-							break;
-						}
-					}
-				}
-			}
-
-			if ($title === '' && $text === '') {
-				continue;
-			}
-
-			$features[] = array(
-				'icon' => $icon,
-				'title' => $title,
-				'text' => $text,
-				'sort_order' => isset($feature['sort_order']) ? (int)$feature['sort_order'] : 0
-			);
-		}
-
-		usort($features, function($a, $b) {
-			return (int)$a['sort_order'] <=> (int)$b['sort_order'];
-		});
-
-		return $features ? $features : $defaults;
 	}
 }

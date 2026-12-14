@@ -517,6 +517,14 @@ Same pattern for `session_gc`.
   bundled `dockercart` one, whose palette is hard-coded. The admin form keeps the `PRO` badge
   and the free-theme state note; `tools/tests/cases/brand_color.php` guards the palette, the
   rule and the wiring.
+- **Category images in the menu are a paid-theme feature too.**
+  `dockercart_theme_menu_category_images` (0|1, default off, saved by the same theme-settings
+  form right below the brand colour) is gated by `Dockercart\Catalog\MenuCategoryImages`,
+  which delegates the free-theme rule to `BrandColor`: on a paid theme the header menu
+  controllers add an 80×80 `category.image` thumb to every category node and the templates
+  render it *instead of* the `icon` (no image → no picture); the effective flag rides in both
+  tree cache keys (`category.menu.tree.v5`, `category.mobile.tree.v4`) so toggling applies
+  immediately. Guarded by `tools/tests/cases/theme_menu_category_images.php`.
 
 ## Theme page schemes & thin themes
 

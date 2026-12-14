@@ -42,7 +42,7 @@ return [
 
 		Assert::true($start !== false, '_saveSettings() must exist');
 
-		$body = substr($source, $start, strpos($source, 'private function getThemeFeaturesFromConfig(') - $start);
+		$body = substr($source, $start, strpos($source, 'private function getLinksFromConfig(') - $start);
 
 		Assert::true(
 			strpos($body, 'if ($this->user->isSuperuser())') !== false,

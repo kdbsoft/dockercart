@@ -102,7 +102,7 @@ return [
 		}
 
 		Assert::same(20, $files, 'all 20 forms with language panes were converted (banner slides and product media keep their own tabs)');
-		Assert::same(33, $panes, '33 former panes stay visible (product media galleries and banner slides kept tabs)');
+		Assert::same(29, $panes, '29 former panes stay visible (the theme lost its feature rows; product media galleries and banner slides kept tabs)');
 	},
 
 	'the shared script is loaded by the admin header' => static function (): void {
@@ -145,10 +145,10 @@ return [
 	'every named control inside a language pane is per-language' => static function (): void {
 		// A named control without a language in its name inside a pane renders
 		// once per language under the SAME name: stacked copies with badges,
-		// and only the last copy reaches POST (theme feature sort_order did
-		// this). Row-global fields belong outside the pane; the whole-pane
-		// hidden-flag loops of the settings meta-title switch carry their own
-		// language id and stay exempt by construction.
+		// and only the last copy reaches POST (the removed theme feature
+		// `sort_order` did this). Row-global fields belong outside the pane; the
+		// whole-pane hidden-flag loops of the settings meta-title switch carry
+		// their own language id and stay exempt by construction.
 		$bad = [];
 
 		foreach (admin_language_templates_for_panes() as $path => $source) {
@@ -187,16 +187,6 @@ return [
 		Assert::contains('{% for cta_language in languages %}', $source, 'buttons are built per language inside the single CTA');
 		Assert::contains('language_id={{ cta_language.language_id }}', $source, 'each button deep-links its language');
 		Assert::contains('<span class="lang-code">{{ cta_language.name|upper|slice(0,3) }}</span>', $source, 'each button is labelled with its language code');
-	},
-
-	'theme feature sort_order lives outside the language panes' => static function (): void {
-		$source = repo_file('upload/admin/view/template/extension/module/dockercart_theme.twig');
-
-		Assert::same(4, substr_count($source, '][sort_order]"'), 'one sort_order per feature row type plus the JS row builder');
-
-		foreach (admin_language_pane_segments($source) as $segment) {
-			Assert::notContains('sort_order', $segment, 'sort_order must not render once per language');
-		}
 	},
 
 	'control-less stacked variants are badged by the block' => static function (): void {
