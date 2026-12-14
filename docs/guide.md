@@ -34,6 +34,8 @@
 28. [Compare with Similar Products (product page)](#28-compare-with-similar-products-product-page)
 29. [Price Presentation (PricePresenter)](#29-price-presentation-pricepresenter)
 
+35. [Theme Page Schemes](#35-theme-page-schemes)
+
 ---
 
 ## 1. Getting Started
@@ -5450,3 +5452,140 @@ multi-currency and call-for-price all keep working unchanged
   `DockercartRoles`; the Administrator group is implicit superuser.
 - Compare page and the REST APIs deliberately have no badge in v1 — prices
   there already come from the campaign special rows.
+
+## 35. Theme Page Schemes
+
+How a theme's demo composition reaches a store. Read this together with
+`upload/system/library/dockercart/theme/` (format, importer, storage port) and
+`upload/system/library/dockercart/template/theme_loader.php` (thin themes).
+
+### Why it exists
+
+Layouts used to be store-global: `oc_layout` had no theme dimension and
+`oc_layout_route` allowed exactly one layout per store + route, so switching the
+store theme kept the previous theme's module stack. A paid theme could restyle
+pages but never change what is on them (and every theme was a 171-file fork,
+because a page it did not ship was a blank 500).
+
+Now:
+
+| Table | New columns | Meaning |
+| --- | --- | --- |
+| `oc_layout` | `theme`, `scheme_key` | a layout belongs to a theme directory; `theme = ''` is a shared layout |
+| `oc_module` | `scheme_theme`, `scheme_key` | instance created by a theme's scheme (real columns: the module form rewrites `setting` wholesale) |
+| `oc_theme_scheme` | — | per (store, theme, scheme): applied revision, timestamp, merge snapshot |
+
+The migration is `docker/mysql/migrations/20261220_theme_layouts.sql`.
+
+### Resolution
+
+`catalog/model/design/layout.php::getLayout()` prefers the active theme's layout
+for a route and falls back to a shared one; the cache key is
+`layout.route.<store>.<theme>.<md5(route)>`, so a theme switch invalidates by
+construction. `Dockercart\Layout\Resolver` owns the route lookup the four zone
+controllers used to duplicate: explicit per-entity assignment
+(`oc_product_to_layout`, …) → route pattern → `config_layout_id`. A theme layout
+wins over *any* shared layout, even when the shared one has a more specific
+pattern — within one level the legacy `route DESC` tie-break is kept. The theme
+identity is the **directory** (`template_directory` without `/template/`), not the
+`config_theme` code.
+
+Layout rows and module instances are still shared between stores (as before);
+only route bindings carry `store_id`. Applying a scheme to a second store reuses
+the rows and adds that store's bindings.
+
+### `scheme.json`
+
+`catalog/view/theme/<directory>/scheme.json`, validated by
+`Dockercart\Theme\Scheme` (the same code the packager uses). `version` is the
+*format* version (1). Fields: `theme` (must equal the directory), `base` (thin
+theme layer, one level), `name`, `zones`, `banners`, `layout[]`.
+
+- `zones: {route: {positions, responsive}}` — the zones the theme actually draws
+  per route. Narrowing `RouteConfig::forRoute()` is always allowed; **widening**
+  (a sidebar where the platform default renders none) requires the theme to ship
+  `template/<route>.twig`, because the base template would not output the zone.
+  Only the four canonical positions exist (`content_top`, `column_left`,
+  `column_right`, `content_bottom`, `oc_layout_module.position` is varchar(14)).
+- `layout[]` — `key` (unique, the identity), localised `name`, `routes`
+  (patterns, unique across the document — one layout per route) and `modules[]`.
+- `modules[]` — `position` (must be a declared zone of one of the layout's
+  routes, otherwise a warning), `sort`, `code`, optional `instance
+  {key, name, setting}`. Without `instance` the module is placed with its global
+  settings (e.g. `category`); with it the schema creates the instance.
+- Localised values are keyed by **language code** (`en-gb`), never by
+  `language_id`; the importer maps them. A setting value `"$banner:<key>"` refers
+  to a declared `banners` key. `status` defaults to `1` (the storefront renders
+  an instance only when its status is truthy).
+- Errors block an apply/build; warnings only degrade the demo (unknown module
+  code, position a route does not draw, unknown language, unused banner).
+
+The platform's reference document is
+`catalog/view/theme/dockercart/scheme.json`.
+
+### Applying
+
+Design → Theme Page Schemes (`design/theme_scheme`, store selector): preview,
+apply (optionally to every store, optionally "reset"), revert.
+
+- **Identity from the database**, never from ids in the file: a layout is found
+  by (`theme`, `scheme_key`), an instance by (`scheme_theme`, `scheme_key`).
+- **3-way merge**: the snapshot stores the state the scheme wrote last time. An
+  object the operator has not changed since follows the file; one with local
+  edits is kept and reported (`kept_local_changes`); `reset` is the explicit
+  override. A second store *adopts* existing rows (adds its bindings only).
+- A missing module or an unbound banner **skips that module** with a report line;
+  the theme still applies on a bare store.
+- One transaction per store; the admin models that own `oc_layout*` and
+  `oc_module` drop the `layout`/`module` cache prefixes (the adapter writes only
+  per-store route rows and `oc_theme_scheme` itself, and drops `layout`).
+- **Revert** deletes this store's bindings; a scheme layout is deleted once no
+  store is bound to it; edited instances stay; banners are never touched.
+
+### Banners (content, not theme)
+
+A banner is the store's content; the theme only styles it
+(`theme/<dir>/template/extension/module/{slideshow,banner,carousel}.twig`). A
+scheme declares keys with localised name hints and `required`. Resolution order:
+manual binding saved by the operator → previous binding → case-insensitive name
+match in `oc_banner_description` of any installed language. Unresolved keys are
+listed in the preview with a banner selector and a "create an empty banner"
+shortcut; the apply skips the module. `revert` never deletes a banner.
+
+Stock stores ship the demo banners (`Slideshow on the Homepage`,
+`Banner in Categories`, `Brand Carousel`, `Homepage Featured Category`,
+`Electronics Collection` — see `docker/mysql/init.sql`), so a scheme targeting
+those names looks like the demo without any setup.
+
+### Thin themes (base layer)
+
+`Template\Twig` resolves a theme's page through
+`Dockercart\Template\ThemeLoader` when `template_base_directory` is set. Lookup
+order for `boston/template/common/home.twig`: modification tree (theme) → theme
+file → modification tree (base) → base file. Names under either theme prefix
+resolve against both, so a base template's full-path include picks up the theme's
+override; a relative include in the base layer is not supported (use the full
+theme path, as the existing templates do). `getCacheKey()` includes the resolved
+file and its mtime.
+
+`catalog/controller/startup/theme.php` sets `template_base_directory` from
+`theme_<code>_base` (the theme's `install()` writes it from `scheme.json`) or, as
+a fallback, from the scheme file itself. Admin and API apps never set it, so they
+keep rendering from a single tree. A theme whose base equals itself behaves as
+before.
+
+### Permissions & packaging
+
+`design/theme_scheme` is a normal route next to `design/layout` in
+`DockercartRoles` (access = page, modify = apply/revert/create-banner).
+`module-packager.php` refuses a theme package whose `scheme.json` is invalid, and
+validates `theme`, `base`, zone widening, module codes and banner references
+before building.
+
+### Tests
+
+`tools/tests/cases/theme_scheme.php` (format), `theme_scheme_apply.php`
+(idempotency, merge, second store, revert, on an in-memory repository),
+`theme_scheme_admin.php` (route/roles, template key parity, builder zones),
+`theme_base_layer.php` (loader resolution + a real Twig render of a base page),
+`reference_data_cache.php` (theme-scoped resolution + the writer list).

@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "theme": "dockercart",
+  "base": "",
+  "name": {
+    "en-gb": "DockerCart default",
+    "ru-ua": "DockerCart — по умолчанию",
+    "uk-ua": "DockerCart — за замовчуванням"
+  },
+  "zones": {
+    "common/home": {
+      "positions": ["content_top", "column_left", "column_right", "content_bottom"],
+      "responsive": {"column_left": "always", "column_right": "always"}
+    },
+    "product/category": {
+      "positions": ["content_top", "column_left", "column_right", "content_bottom"],
+      "responsive": {"column_left": "lg_only", "column_right": "lg_only"}
+    },
+    "product/product": {
+      "positions": ["content_top", "content_bottom"],
+      "responsive": {}
+    }
+  },
+  "banners": {
+    "home-slideshow": {
+      "name": {
+        "en-gb": "Slideshow on the Homepage",
+        "ru-ua": "Слайд-шоу на главной странице",
+        "uk-ua": "Слайд-шоу на головній сторінці"
+      },
+      "required": true
+    },
+    "home-featured-category": {
+      "name": {
+        "en-gb": "Homepage Featured Category",
+        "ru-ua": "Избранная категория на главной",
+        "uk-ua": "Обрана категорія на головній"
+      }
+    },
+    "home-brands": {
+      "name": {
+        "en-gb": "Brand Carousel",
+        "ru-ua": "Карусель брендов",
+        "uk-ua": "Карусель брендів"
+      }
+    },
+    "category-banner": {
+      "name": {
+        "en-gb": "Banner in Categories",
+        "ru-ua": "Баннер в категориях",
+        "uk-ua": "Банер в категоріях"
+      }
+    }
+  },
+  "layout": [
+    {
+      "key": "home",
+      "name": {
+        "en-gb": "Homepage (DockerCart)",
+        "ru-ua": "Главная (DockerCart)",
+        "uk-ua": "Головна (DockerCart)"
+      },
+      "routes": ["common/home"],
+      "modules": [
+        {
+          "position": "content_top",
+          "sort": 0,
+          "code": "slideshow",
+          "instance": {
+            "key": "home-hero",
+            "name": {
+              "en-gb": "Homepage hero",
+              "ru-ua": "Герой главной",
+              "uk-ua": "Герой головної"
+            },
+            "setting": {
+              "banner_id": "$banner:home-slideshow",
+              "status": "1"
+            }
+          }
+        },
+        {
+          "position": "content_top",
+          "sort": 1,
+          "code": "category",
+          "instance": {
+            "key": "home-categories",
+            "name": {
+              "en-gb": "Homepage categories",
+              "ru-ua": "Категории на главной",
+              "uk-ua": "Категорії на головній"
+            },
+            "setting": {
+              "status": "1"
+            }
+          }
+        },
+        {
+          "position": "content_top",
+          "sort": 2,
+          "code": "featured",
+          "instance": {
+            "key": "home-featured",
+            "name": {
+              "en-gb": "Homepage featured",
+              "ru-ua": "Рекомендуемые на главной",
+              "uk-ua": "Рекомендовані на головній"
+            },
+            "setting": {
+              "category_filter": "0",
+              "limit": "8",
+              "width": "300",
+              "height": "300",
+              "status": "1"
+            }
+          }
+        },
+        {
+          "position": "content_top",
+          "sort": 3,
+          "code": "banner",
+          "instance": {
+            "key": "home-featured-category",
+            "name": {
+              "en-gb": "Homepage featured category",
+              "ru-ua": "Избранная категория на главной",
+              "uk-ua": "Обрана категорія на головній"
+            },
+            "setting": {
+              "banner_id": "$banner:home-featured-category",
+              "layout": "grid",
+              "full_width": "1",
+              "width": "1000",
+              "height": "300",
+              "status": "1"
+            }
+          }
+        },
+        {
+          "position": "content_top",
+          "sort": 4,
+          "code": "latest",
+          "instance": {
+            "key": "home-latest",
+            "name": {
+              "en-gb": "Homepage latest",
+              "ru-ua": "Новинки на главной",
+              "uk-ua": "Новинки на головній"
+            },
+            "setting": {
+              "category_filter": "0",
+              "limit": "4",
+              "width": "300",
+              "height": "300",
+              "status": "1"
+            }
+          }
+        },
+        {
+          "position": "content_top",
+          "sort": 5,
+          "code": "dockercart_category_tree",
+          "instance": {
+            "key": "home-category-tree",
+            "name": {
+              "en-gb": "Homepage category tree",
+              "ru-ua": "Дерево категорий на главной",
+              "uk-ua": "Дерево категорій на головній"
+            },
+            "setting": {
+              "max_depth": "2",
+              "show_product_count": "0",
+              "status": "1"
+            }
+          }
+        },
+        {
+          "position": "content_top",
+          "sort": 6,
+          "code": "carousel",
+          "instance": {
+            "key": "home-brands",
+            "name": {
+              "en-gb": "Homepage brands",
+              "ru-ua": "Бренды на главной",
+              "uk-ua": "Бренди на головній"
+            },
+            "setting": {
+              "banner_id": "$banner:home-brands",
+              "width": "130",
+              "height": "100",
+              "status": "1"
+            }
+          }
+        },
+        {
+          "position": "content_top",
+          "sort": 7,
+          "code": "dockercart_blog_latest",
+          "instance": {
+            "key": "home-blog",
+            "name": {
+              "en-gb": "Homepage blog",
+              "ru-ua": "Блог на главной",
+              "uk-ua": "Блог на головній"
+            },
+            "setting": {
+              "limit": "3",
+              "category_id": "0",
+              "status": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "category",
+      "name": {
+        "en-gb": "Category (DockerCart)",
+        "ru-ua": "Категория (DockerCart)",
+        "uk-ua": "Категорія (DockerCart)"
+      },
+      "routes": ["product/category"],
+      "modules": [
+        {
+          "position": "column_left",
+          "sort": 0,
+          "code": "banner",
+          "instance": {
+            "key": "category-banner",
+            "name": {
+              "en-gb": "Category sidebar banner",
+              "ru-ua": "Баннер в сайдбаре категории",
+              "uk-ua": "Банер у сайдбарі категорії"
+            },
+            "setting": {
+              "banner_id": "$banner:category-banner",
+              "layout": "grid",
+              "full_width": "0",
+              "width": "280",
+              "height": "400",
+              "status": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "product",
+      "name": {
+        "en-gb": "Product (DockerCart)",
+        "ru-ua": "Товар (DockerCart)",
+        "uk-ua": "Товар (DockerCart)"
+      },
+      "routes": ["product/product"],
+      "modules": [
+        {
+          "position": "content_bottom",
+          "sort": 0,
+          "code": "dockercart_viewed"
+        }
+      ]
+    }
+  ]
+}

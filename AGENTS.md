@@ -518,6 +518,41 @@ Same pattern for `session_gc`.
   and the free-theme state note; `tools/tests/cases/brand_color.php` guards the palette, the
   rule and the wiring.
 
+## Theme page schemes & thin themes
+
+A paid theme may ship `catalog/view/theme/<directory>/scheme.json` — the layouts,
+routes and modules its demo shows — and the store applies it from
+**Design → Theme Page Schemes**. Layouts are theme-scoped now
+(`oc_layout.theme`/`scheme_key`), so a theme's composition lives next to the
+store's own layouts, switches with the store theme and is never merged into it
+(`catalog/model/design/layout.php` prefers the active theme's layout and falls
+back to `theme = ''`).
+
+- `Dockercart\Theme\Scheme` is the single validator: the importer and
+  `module-packager.php` both use it, so a package that builds always applies.
+  Only the four canonical zones exist; narrowing a route's zones is free,
+  widening needs the theme's own `template/<route>.twig`.
+- `Dockercart\Theme\Importer` (Design → Theme Page Schemes) resolves identity from
+  `theme`/`scheme_key` and `scheme_theme`/`scheme_key`, never from ids in the
+  file, and 3-way merges against the applied snapshot in `oc_theme_scheme`: an
+  object the operator edited is kept and reported, `reset` is the override.
+- **Banners are content, not theme.** A scheme declares keys with localised name
+  hints; the operator binds them to real banners. An unbound key skips its module
+  — never fail the apply because a demo banner is missing.
+- The importer owns no SQL: it talks to `Dockercart\Theme\Repository`
+  (`admin/model/design/theme_scheme.php`), which composes `design/layout` and
+  `setting/module` so their cache deletes keep covering the storefront. Raw SQL
+  there is limited to per-store `oc_layout_route` rows and `oc_theme_scheme`
+  (documented in `tools/tests/cases/reference_data_cache.php`).
+- **Thin themes**: `Template\Twig` renders through
+  `Dockercart\Template\ThemeLoader` when `template_base_directory` is set
+  (`theme_<code>_base`, written by the theme's `install()` from `scheme.json`).
+  It resolves the page *and* includes against `[active theme, base theme]` in both
+  directions; base-layer templates must therefore include with a full theme path.
+- Write the reference document with no ids: `docker/mysql/init.sql` names the
+  demo banners a scheme can target (`Slideshow on the Homepage`, …).
+  Details: `docs/guide.md` §35.
+
 ## Admin empty states
 
 - Admin lists render `common/empty_state.twig`, which resolves its artwork with
