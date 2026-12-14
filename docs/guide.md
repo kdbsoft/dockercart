@@ -5582,10 +5582,24 @@ theme path, as the existing templates do). `getCacheKey()` includes the resolved
 file and its mtime.
 
 `catalog/controller/startup/theme.php` sets `template_base_directory` from
-`theme_<code>_base` (the theme's `install()` writes it from `scheme.json`) or, as
-a fallback, from the scheme file itself. Admin and API apps never set it, so they
-keep rendering from a single tree. A theme whose base equals itself behaves as
-before.
+`theme_<code>_base` (a thin theme's `install()` writes it from `scheme.json`) or,
+as a fallback, from the scheme file itself — the fallback is what makes a theme
+copied into `catalog/view/theme/` without running its installer work. The
+fallback reads a *valid* scheme document only: an incomplete/refused one is
+ignored, so the store keeps rendering from a single tree instead of a blank page.
+The bundled `dockercart` theme declares `"base": ""`, so a stock install has no
+`theme_*_base` row and no base layer (the same shape as every non-thin theme).
+
+This controller is registered by `system/config/catalog.php` only, so it runs in
+the **catalog** app: it may use catalog constants (`DIR_APPLICATION` is
+`catalog/`) and must never touch `DIR_CATALOG`, which exists for
+`upload/admin/config.php` (and above) only — reading it there is a fatal on every
+storefront request. It also sits after `startup/error` in
+`$_['action_pre_action']`, so a failure in it is reported in
+`storage/logs/error.log` instead of only the web server's log.
+
+Admin and API apps never set `template_base_directory`, so they keep rendering
+from a single tree. A theme whose base equals itself behaves as before.
 
 ### Permissions & packaging
 
@@ -5600,5 +5614,7 @@ before building.
 `tools/tests/cases/theme_scheme.php` (format), `theme_scheme_apply.php`
 (idempotency, merge, second store, revert, on an in-memory repository),
 `theme_scheme_admin.php` (route/roles, template key parity, builder zones),
-`theme_base_layer.php` (loader resolution + a real Twig render of a base page),
+`theme_base_layer.php` (loader resolution, a real Twig render of a base page, and
+`startup/theme` executed in a subprocess that defines the catalog constants only
+— no `DIR_CATALOG` — the way the app runs it),
 `reference_data_cache.php` (theme-scoped resolution + the writer list).

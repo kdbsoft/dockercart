@@ -80,9 +80,59 @@ function theme_base_layer_fixture(array $files): array {
 				$file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
 			}
 
-			rmdir($base);
+				rmdir($base);
 		},
 	);
+}
+
+/**
+ * A PHP script that runs startup/theme the way the catalog app does: only the
+ * catalog constants are defined — in particular no DIR_CATALOG, which exists for
+ * upload/admin/config.php and above only.
+ *
+ * Arguments: catalog app root, system dir, JSON scenario list (one config map
+ * per run), the controller file. Prints {dir_catalog_defined, scenarios[]}.
+ */
+function theme_startup_probe_source(): string {
+	return <<<'PROBE'
+<?php
+declare(strict_types=1);
+
+define('DIR_APPLICATION', rtrim($argv[1], '/') . '/');
+define('DIR_SYSTEM', rtrim($argv[2], '/') . '/');
+
+$scenarios = json_decode((string)$argv[3], true);
+
+require DIR_SYSTEM . 'engine/registry.php';
+require DIR_SYSTEM . 'library/config.php';
+require DIR_SYSTEM . 'engine/controller.php';
+require DIR_SYSTEM . 'library/dockercart/layout/route_config.php';
+require DIR_SYSTEM . 'library/dockercart/theme/report.php';
+require DIR_SYSTEM . 'library/dockercart/theme/scheme.php';
+require $argv[4];
+
+$out = array('dir_catalog_defined' => defined('DIR_CATALOG'), 'scenarios' => array());
+
+foreach ($scenarios as $settings) {
+	$config = new Config();
+
+	foreach ($settings as $key => $value) {
+		$config->set($key, $value);
+	}
+
+	$registry = new Registry();
+	$registry->set('config', $config);
+
+	(new ControllerStartupTheme($registry))->index();
+
+	$out['scenarios'][] = array(
+		'template_directory'      => $config->get('template_directory'),
+		'template_base_directory' => $config->get('template_base_directory'),
+	);
+}
+
+echo json_encode($out);
+PROBE;
 }
 
 return array(
@@ -253,5 +303,102 @@ return array(
 
 		Assert::contains("theme_' . \$code . '_base'", $controller, 'the startup reads the theme base setting');
 		Assert::contains('template_base_directory', $controller, 'and publishes it to the template engine');
+	},
+
+	/**
+	 * `startup/theme` is registered by system/config/catalog.php only, so it runs
+	 * in the catalog app — where DIR_CATALOG (defined for upload/admin/config.php
+	 * and above) does not exist. Reading it there is an immediate 500 on every
+	 * storefront route; in the 3.71.0 pre-action order it also ran before
+	 * startup/error, so nothing reached storage/logs/error.log.
+	 *
+	 * In-process the bootstrap defines both constants (with DIR_APPLICATION being
+	 * admin/), so this runs the controller in a subprocess that refuses to define
+	 * DIR_CATALOG and points DIR_APPLICATION at a catalog-shaped tree.
+	 */
+	'theme base layer: startup/theme runs on catalog constants only' => static function (): void {
+		$pre_actions = (string)file_get_contents(UPLOAD_DIR . '/system/config/catalog.php');
+		$error_at = strpos($pre_actions, "'startup/error'");
+		$theme_at = strpos($pre_actions, "'startup/theme'");
+
+		Assert::notSame(false, $error_at, "catalog pre-actions register 'startup/error'");
+		Assert::notSame(false, $theme_at, "catalog pre-actions register 'startup/theme'");
+		Assert::true($error_at < $theme_at, 'startup/error installs the fatal logger before startup/theme can fail');
+
+		$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(UPLOAD_DIR . '/catalog', FilesystemIterator::SKIP_DOTS));
+
+		foreach ($files as $file) {
+			if (!$file->isFile() || $file->getExtension() !== 'php') {
+				continue;
+			}
+
+			// Token-level: a comment may name the constant, only code may read it.
+			foreach (token_get_all((string)file_get_contents($file->getPathname())) as $token) {
+				if (is_array($token) && $token[0] === T_STRING && $token[1] === 'DIR_CATALOG') {
+					Assert::true(false, str_replace(UPLOAD_DIR . '/', '', $file->getPathname()) . ':' . $token[2] . ' reads DIR_CATALOG, which the catalog app does not define');
+				}
+			}
+		}
+
+		$fixture = theme_base_layer_fixture(array(
+			// A theme that overrides nothing and declares no base. The document
+			// still has to be valid: Scheme::read refuses an incomplete one.
+			'view/theme/dockercart/scheme.json' => '{"version":1,"theme":"dockercart","base":"","name":{"en-gb":"DockerCart"},"layout":[{"key":"home","name":{"en-gb":"Home"},"routes":["common/home"]}]}',
+			// A thin theme copied without running its install().
+			'view/theme/thin/scheme.json' => '{"version":1,"theme":"thin","base":"dockercart","name":{"en-gb":"Thin"},"layout":[{"key":"home","name":{"en-gb":"Home"},"routes":["common/home"]}]}',
+			// A theme with no scheme file at all.
+			'view/theme/noscheme/template/common/home.twig' => 'home',
+		));
+
+		$probe = sys_get_temp_dir() . '/dockercart-startup-theme-' . bin2hex(random_bytes(6)) . '.php';
+
+		file_put_contents($probe, theme_startup_probe_source());
+
+		$scenarios = array(
+			// The exact crash path of 3.71.0: no theme_<code>_base row, so the
+			// scheme file is read on every request.
+			array('config_theme' => 'default', 'theme_default_directory' => 'dockercart'),
+			// A thin theme that ships its base in scheme.json only.
+			array('config_theme' => 'default', 'theme_default_directory' => 'thin'),
+			// The setting written by the theme's install() wins, no file needed.
+			array('config_theme' => 'default', 'theme_default_directory' => 'noscheme', 'theme_default_base' => 'dockercart'),
+			// Neither a setting nor a scheme file.
+			array('config_theme' => 'default', 'theme_default_directory' => 'noscheme'),
+		);
+
+		$output = array();
+		$status = 0;
+
+		exec(
+			escapeshellarg(PHP_BINARY)
+			. ' ' . escapeshellarg($probe)
+			. ' ' . escapeshellarg($fixture['root'])
+			. ' ' . escapeshellarg(UPLOAD_DIR . '/system')
+			. ' ' . escapeshellarg((string)json_encode($scenarios))
+			. ' ' . escapeshellarg(UPLOAD_DIR . '/catalog/controller/startup/theme.php')
+			. ' 2>&1',
+			$output,
+			$status
+		);
+
+		$raw = implode("\n", $output);
+
+		@unlink($probe);
+		$fixture['cleanup']();
+
+		Assert::same(0, $status, 'startup/theme ran under catalog constants: ' . $raw);
+
+		$result = json_decode($raw, true);
+
+		Assert::true(is_array($result), 'the probe printed its result: ' . $raw);
+		Assert::false($result['dir_catalog_defined'] ?? true, 'the probe reproduced the catalog app, which has no DIR_CATALOG');
+		Assert::count(4, $result['scenarios'], 'one result per scenario');
+
+		Assert::same('dockercart/template/', $result['scenarios'][0]['template_directory'], 'the template directory is published');
+		Assert::same(null, $result['scenarios'][0]['template_base_directory'], 'a scheme without a base keeps the single-directory path');
+
+		Assert::same('dockercart', $result['scenarios'][1]['template_base_directory'], 'the scheme file is the fallback for a theme copied without install()');
+		Assert::same('dockercart', $result['scenarios'][2]['template_base_directory'], 'the theme setting is honoured without a scheme file');
+		Assert::same(null, $result['scenarios'][3]['template_base_directory'], 'no base anywhere publishes nothing');
 	},
 );

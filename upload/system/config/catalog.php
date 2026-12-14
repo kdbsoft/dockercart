@@ -34,11 +34,15 @@ $_['template_cache']     = true;
 $_['library_autoload']   = array();
 
 // Actions
+// startup/error installs the app's error handler and the shutdown logger, so it
+// must come before any pre-action that can itself fail: a fatal in a later
+// startup controller is then reported in storage/logs/error.log instead of only
+// in the web server's log (the admin app has the same order).
 $_['action_pre_action']  = array(
 	'startup/session',
 	'startup/startup',
-	'startup/theme',
 	'startup/error',
+	'startup/theme',
 	'startup/event',
 	'startup/maintenance',
 	'startup/seo_url',

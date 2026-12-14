@@ -35,7 +35,10 @@ class ControllerStartupTheme extends Controller {
 	 * `base` declared by the theme's scheme file ('' when it has none).
 	 */
 	private function schemeBase(string $directory): string {
-		$file = DIR_CATALOG . 'view/theme/' . $directory . '/' . \Dockercart\Theme\Scheme::FILE;
+		// DIR_APPLICATION is catalog/ here: this controller is registered by
+		// system/config/catalog.php and runs with the catalog app's constants,
+		// where DIR_CATALOG (an admin-only constant) does not exist.
+		$file = DIR_APPLICATION . 'view/theme/' . $directory . '/' . \Dockercart\Theme\Scheme::FILE;
 
 		if (!is_file($file)) {
 			return '';
