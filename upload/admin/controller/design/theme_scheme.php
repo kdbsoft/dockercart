@@ -37,6 +37,7 @@ class ControllerDesignThemeScheme extends Controller {
 	public function panel(array $args = array()): string {
 		$this->load->language('design/theme_scheme_panel');
 		$this->document->addStyle('view/stylesheet/dockercart_theme_scheme.css');
+		$this->document->addScript('view/javascript/dockercart_theme_scheme.js');
 
 		$repository = $this->repository();
 		$theme = isset($args['theme']) ? (string)preg_replace('/[^a-z0-9_.-]/i', '', (string)$args['theme']) : '';
@@ -165,6 +166,8 @@ class ControllerDesignThemeScheme extends Controller {
 
 		$this->load->language('design/theme_scheme');
 		$this->load->model('design/banner');
+		$this->document->addStyle('view/stylesheet/dockercart_theme_scheme.css');
+		$this->document->addScript('view/javascript/dockercart_theme_scheme.js');
 
 		$theme = $this->theme();
 

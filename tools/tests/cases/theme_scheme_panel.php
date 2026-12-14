@@ -168,6 +168,15 @@ return array(
 		Assert::true(is_file(UPLOAD_DIR . '/admin/view/stylesheet/dockercart_theme_scheme.css'), 'panel stylesheet exists');
 		Assert::contains("addStyle('view/stylesheet/dockercart_theme_scheme.css')", $controller, 'panel loads its stylesheet');
 		Assert::contains('class="dc-theme-scheme"', $panel, 'panel uses the scoped style wrapper');
+
+		Assert::true(is_file(UPLOAD_DIR . '/admin/view/javascript/dockercart_theme_scheme.js'), 'panel scroll script exists');
+		Assert::contains("addScript('view/javascript/dockercart_theme_scheme.js')", $controller, 'panel loads its scroll script');
+		$script = (string)file_get_contents(UPLOAD_DIR . '/admin/view/javascript/dockercart_theme_scheme.js');
+		Assert::contains('sessionStorage', $script, 'scroll position is remembered across redirects');
+		Assert::contains('window.scrollTo', $script, 'scroll position is restored');
+		Assert::contains('.dc-theme-scheme, .theme-scheme-preview', $script, 'only scheme forms remember scroll');
+		$css = (string)file_get_contents(UPLOAD_DIR . '/admin/view/stylesheet/dockercart_theme_scheme.css');
+		Assert::notContains('height: 30px', $css, 'banner selects keep the standard form-control height');
 	},
 
 	'theme scheme panel: revert accepts the auto-apply undo link' => static function (): void {

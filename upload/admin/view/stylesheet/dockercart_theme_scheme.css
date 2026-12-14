@@ -255,8 +255,8 @@
     font-size: 11px;
 }
 .dc-ts-table select.form-control {
-    height: 30px;
-    font-size: 12px;
+    width: 100%;
+    min-width: 220px;
 }
 .dc-ts-preview__summary {
     margin: 0;
