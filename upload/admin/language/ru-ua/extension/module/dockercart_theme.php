@@ -28,13 +28,6 @@ $_['entry_messenger_block'] = 'Иконки мессенджеров';
 $_['entry_messenger_name'] = 'Название';
 $_['entry_payment_image'] = 'Изображение оплаты';
 $_['entry_payment_link']  = 'Ссылка (опционально)';
-$_['entry_features_product'] = 'Особенности в карточке товара';
-$_['entry_features_category'] = 'Особенности в категориях';
-$_['entry_features_quickview'] = 'Особенности в быстром просмотре';
-$_['entry_feature_icon'] = 'Иконка';
-$_['entry_feature_title'] = 'Заголовок';
-$_['entry_feature_text'] = 'Описание';
-$_['entry_feature_sort_order'] = 'Порядок сортировки';
 $_['entry_header_links'] = 'Ссылки в шапке';
 $_['entry_footer_links'] = 'Ссылки в подвале';
 $_['entry_link_title']   = 'Название ссылки';
@@ -67,10 +60,9 @@ $_['help_sale_timer_status'] = 'Показывать таймер обратно
 $_['help_show_open_hours'] = 'Показывать график работы рядом с телефоном в верхней панели шапки. По умолчанию выключено.';
 $_['help_social_block']   = 'Настройте до 4 соцсетей: выберите иконку и укажите ссылку. Если ссылка пустая — иконка не выводится в футере.';
 $_['entry_messenger_fab_status'] = 'Мессенджеры на странице товара';
-$_['help_messenger_fab_status']  = 'Показывать кнопки контактов мессенджеров на странице товара, под блоком features. Включено по умолчанию.';
+$_['help_messenger_fab_status']  = 'Показывать кнопки контактов мессенджеров внизу блока информации о товаре. Включено по умолчанию.';
 $_['help_payment_block']  = 'Загрузите иконки платёжных систем (картинки). Если изображение не указано — элемент не выводится в футере.';
 $_['help_messenger_block'] = 'Настройте иконки и ссылки мессенджеров для виджета FAB и резервной кнопки «Написать». Пустое изображение скрывает иконку FAB; для «Написать» достаточно ссылки.';
-$_['help_theme_features']   = 'Эти блоки особенностей используются на странице товара, в категориях и в быстром просмотре. Можно добавлять любое количество строк, все поля мультиязычные.';
 $_['help_header_links']  = 'Пользовательские ссылки в навигации шапки после информационных страниц. Пустое название или URL = ссылка не отображается.';
 $_['help_footer_links']  = 'Пользовательские ссылки в колонке Информация подвала после информационных страниц. Пустое название или URL = ссылка не отображается.';
 
@@ -86,7 +78,6 @@ $_['button_clear']      = 'Очистить';
 $_['button_add_social'] = 'Добавить соцсеть';
 $_['button_add_payment']= 'Добавить иконку оплаты';
 $_['button_add_messenger'] = 'Добавить мессенджер';
-$_['button_add_feature'] = 'Добавить особенность';
 $_['button_add_header_link'] = 'Добавить ссылку шапки';
 $_['button_add_footer_link'] = 'Добавить ссылку подвала';
 
@@ -95,8 +86,6 @@ $_['text_tab_general']             = 'Основные';
 $_['text_tab_general_subtitle']    = 'Тип меню, логотипы, фавикон и фирменный цвет';
 $_['text_tab_social_payments']     = 'Соцсети и оплата';
 $_['text_tab_social_payments_subtitle'] = 'Ссылки на соцсети, виджет мессенджеров и иконки оплаты';
-$_['text_tab_features']            = 'Особенности';
-$_['text_tab_features_subtitle']   = 'Блоки особенностей для товара, категорий и быстрого просмотра';
 $_['text_tab_links']               = 'Ссылки';
 $_['text_tab_links_subtitle']      = 'Пользовательские ссылки навигации для шапки и подвала';
 $_['text_tab_custom_code']         = 'Свой код';
@@ -104,41 +93,18 @@ $_['text_tab_custom_code_subtitle'] = 'Свой CSS и JavaScript';
 $_['text_section_general'] = 'Настройки модуля';
 $_['text_section_logos']   = 'Логотипы';
 
-$_['text_search_icons']    = 'Поиск иконки...';
 $_['text_multilingual_settings'] = 'Мультиязычный контент';
-$_['text_choose_icon'] = 'Выберите иконку';
 $_['entry_custom_css'] = 'Свой CSS';
 $_['entry_custom_js'] = 'Свой JavaScript';
 $_['help_custom_css'] = 'Свой CSS-код, который будет вставлен в <head> каждой страницы.';
 $_['help_custom_js'] = 'Свой JavaScript-код, который будет вставлен перед закрывающим тегом </body>.';
 $_['help_custom_code_superuser'] = 'Менять свой CSS/JavaScript может только группа Администратор: этот код выполняется в браузере каждого посетителя магазина.';
-$_['text_close'] = 'Закрыть';
-$_['text_icon_picker_aria'] = 'Выбор иконки';
 
 // Column
 $_['column_action'] = 'Действие';
 
-// Default feature content
-$_['text_default_product_feature_1_title'] = 'Доставка';
-$_['text_default_product_feature_1_text'] = 'Бесплатная доставка';
-$_['text_default_product_feature_2_title'] = 'Гарантия';
-$_['text_default_product_feature_2_text'] = 'Официальная гарантия';
-$_['text_default_product_feature_3_title'] = 'Возврат';
-$_['text_default_product_feature_3_text'] = 'Возврат в течение 14 дней';
 
-$_['text_default_category_feature_1_title'] = 'Глубина каталога';
-$_['text_default_category_feature_1_text'] = '%s+ товаров в %s подкатегориях';
-$_['text_default_category_feature_2_title'] = 'Покрытие брендов';
-$_['text_default_category_feature_2_text'] = '%s мировых брендов и проверенных поставщиков';
-$_['text_default_category_feature_3_title'] = 'Поддержка';
-$_['text_default_category_feature_3_text'] = 'Экспертная помощь до и после покупки';
 
-$_['text_default_quickview_feature_1_title'] = '';
-$_['text_default_quickview_feature_1_text'] = 'Бесплатная доставка этого товара.';
-$_['text_default_quickview_feature_2_title'] = '';
-$_['text_default_quickview_feature_2_text'] = '2-летняя гарантия производителя';
-$_['text_default_quickview_feature_3_title'] = '';
-$_['text_default_quickview_feature_3_text'] = 'Возврат без проблем в течение 30 дней.';
 
 // Errors
 $_['error_permission']  = 'Внимание: У вас нет прав на изменение этого модуля!';

@@ -66,13 +66,10 @@ $_['text_bundle_cfp_call']     = 'Call about the set price';
 $_['text_bundle_cfp_items']    = 'Price to be confirmed:';
 $_['text_quick_view'] = 'Quick View';
 // UI additions
-$_['text_delivery'] = 'Delivery';
 $_['text_zoom'] = 'Zoom';
 $_['text_360_hint'] = 'Drag to rotate';
 $_['text_delivery_desc'] = 'Free shipping';
-$_['text_warranty'] = 'Warranty';
 $_['text_warranty_desc'] = 'Official warranty';
-$_['text_returns'] = 'Returns';
 $_['text_returns_desc'] = '30-day return';
 $_['text_you_may_also_like'] = 'You may also like';
 $_['text_you_may_also_need'] = 'You may also need';

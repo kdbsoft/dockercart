@@ -2,8 +2,7 @@
 /**
  * Product page: the payment and shipping methods that are valid for a product.
  *
- * The block accompanies the theme's "delivery / warranty / returns" feature
- * cards, but it must never promise a method the product cannot use:
+ * The block must never promise a method the product cannot use:
  *
  *  - a digital product (`digital = 1`) has no delivery methods at all, and
  *    the shipping extensions are not even asked;
@@ -275,7 +274,7 @@ return [
 		// a bold label and one line of methods — never a clickable-looking chip
 		// and never a micro all-caps eyebrow, which this theme does not use.
 		$start = (int)strpos($template, 'id="dc-product-methods"');
-		$end = strpos($template, '{% if product_features %}', $start);
+		$end = strpos($template, '{% if messenger_links and messenger_fab_status %}', $start);
 		$block = substr($template, $start, ($end === false ? $start + 2400 : $end) - $start);
 
 		Assert::contains('divide-y divide-gray-100', $block, 'the two rows are separated by the theme hairline');
@@ -290,31 +289,50 @@ return [
 		Assert::notContains('inline-flex items-center px-3 py-1.5', $block, 'the methods must never render as chips/pills again');
 	},
 
-	'template: theme product feature cards render under the methods card' => static function (): void {
+	'theme: the product feature cards are gone from settings and storefront' => static function (): void {
+		// The *Features* tab of the theme settings was removed completely: no
+		// admin field, no storefront block, no quick-view list and no settings
+		// key left behind. The old keys are `dockercart_theme_product_features` /
+		// `_category_features` / `_quickview_features`; a migration deletes the
+		// rows from oc_setting.
 		$template = repo_file('upload/catalog/view/theme/dockercart/template/product/product.twig');
+		$category = repo_file('upload/catalog/view/theme/dockercart/template/product/category.twig');
+		$header = repo_file('upload/catalog/view/theme/dockercart/template/common/header.twig');
+		$quickview = repo_file('upload/catalog/view/theme/dockercart/javascript/quick-view.js');
+		$product_controller = repo_file('upload/catalog/controller/product/product.php');
+		$category_controller = repo_file('upload/catalog/controller/product/category.php');
+		$header_controller = repo_file('upload/catalog/controller/common/header.php');
+		$admin_controller = repo_file('upload/admin/controller/extension/module/dockercart_theme.php');
+		$admin_template = repo_file('upload/admin/view/template/extension/module/dockercart_theme.twig');
 
-		$methods = (int)strpos($template, 'id="dc-product-methods"');
-		$features = (int)strpos($template, '{% if product_features %}');
-		$messenger = (int)strpos($template, '{% if messenger_links and messenger_fab_status %}');
+		foreach (['product_features' => $template, 'category_features' => $category] as $needle => $source) {
+			Assert::notContains($needle, $source, 'the storefront no longer renders ' . $needle);
+		}
+		foreach (['quickview_features', 'text_qv_feature', 'qv-features'] as $needle) {
+			Assert::notContains($needle, $header . $quickview, 'quick view no longer ships feature rows');
+		}
+		foreach ([$product_controller, $category_controller, $header_controller] as $source) {
+			Assert::notContains('resolveThemeFeatures', $source, 'the controllers no longer resolve feature settings');
+		}
+		Assert::notContains('dockercart_theme_product_features', $admin_controller . $admin_template);
+		Assert::notContains('text_tab_features', $admin_template, 'the Features tab is gone from the theme settings');
+		Assert::notContains('js-add-theme-feature', $admin_template);
+		Assert::notContains('dc-icon-picker', $admin_template, 'the icon picker belonged to the feature rows');
 
-		Assert::true($methods > 0 && $features > $methods && $messenger > $features, 'the theme feature cards belong between the methods card and the messenger links');
+		foreach (['en-gb', 'ru-ua', 'uk-ua'] as $locale) {
+			$strings = read_language_file(UPLOAD_DIR . '/admin/language/' . $locale . '/extension/module/dockercart_theme.php');
 
-		$block = substr($template, $features, $messenger - $features);
-		Assert::contains('{% for feature in product_features %}', $block);
-		Assert::contains('data-lucide="{{ feature.icon|default(\'truck\') }}"', $block, 'every card uses the icon configured in the theme settings');
-		Assert::contains('{{ feature.title }}', $block);
-		Assert::contains('{{ feature.text }}', $block);
-		Assert::contains('rounded-2xl border border-gray-200 bg-white p-4', $block, 'the cards reuse the category page card shape');
+			foreach (['text_tab_features', 'entry_features_product', 'text_default_product_feature_1_title', 'button_add_feature'] as $key) {
+				Assert::false(isset($strings[$key]), $locale . ': stale feature setting ' . $key);
+			}
 
-		// The cards are independent of the methods: a non-shipped product has no
-		// methods card at all, but its warranty/returns cards still render.
-		$between = substr($template, $methods, $features - $methods);
-		Assert::contains("</dl>\n        {% endif %}", $between, 'the methods block closes before the feature cards start');
-
-		// The controller must keep resolving the setting (including defaults)
-		// even though the template now uses it.
-		$controller = repo_file('upload/catalog/controller/product/product.php');
-		Assert::contains("resolveThemeFeatures('dockercart_theme_product_features', \$product_feature_defaults)", $controller);
+			$catalog = read_language_file(UPLOAD_DIR . '/catalog/language/' . $locale . '/product/product.php');
+			Assert::false(isset($catalog['text_delivery']), $locale . ': the product feature defaults are unused');
+			$catalog = read_language_file(UPLOAD_DIR . '/catalog/language/' . $locale . '/product/category.php');
+			Assert::false(isset($catalog['text_catalog_depth']), $locale . ': the category feature defaults are unused');
+			$catalog = read_language_file(UPLOAD_DIR . '/catalog/language/' . $locale . '/common/header.php');
+			Assert::false(isset($catalog['text_qv_feature_delivery']), $locale . ': the quick-view feature default is unused');
+		}
 	},
 
 	'locales: the block labels exist in en-gb, ru-ua and uk-ua' => static function (): void {

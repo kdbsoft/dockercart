@@ -8,9 +8,6 @@ $_["text_sale"] = "Розпродаж";
 $_["text_you_save"] = "Ви заощадите";
 // Quick view / product UI (global)
 $_["text_model_prefix"] = "Код товару: ";
-$_["text_qv_feature_delivery"] = "Швидка доставка";
-$_["text_qv_feature_warranty"] = "1-річна гарантія виробника";
-$_["text_qv_feature_returns"] = "Повернення протягом 14 днів";
 $_["button_cart"] = "Купити";
 $_["text_category"] = "Категорії";
 $_["text_checkout"] = "Оформлення замовлення";

@@ -1,8 +1,6 @@
 <?php
 
-$_['text_brand_coverage'] = 'Охват бренда';
 $_['text_brand_coverage_desc'] = '%s мировых брендов и проверенных поставщиков';
-$_['text_catalog_depth'] = 'Глубина каталога';
 $_['text_catalog_depth_desc'] = '%s+ товаров в %s подкатегориях';
 $_['text_category_description'] = 'Описание';
 $_['text_compare'] = 'Сравнение товаров (%s)';
@@ -38,7 +36,6 @@ $_['text_all_reviews'] = 'Все отзывы';
 $_['text_shop_all'] = 'Посмотреть все товары %s →';
 $_['text_sort'] = 'Сортировать по:';
 $_['text_subcategories'] = 'Категории';
-$_['text_support'] = 'Поддерживать';
 $_['text_support_desc'] = 'Консультации экспертов до и после покупки.';
 $_['text_tax']       = 'Без учета налога:';
 $_['text_back_to']   = 'Назад к %s';

@@ -28,13 +28,6 @@ $_['entry_messenger_block'] = 'Messenger Icons & Links';
 $_['entry_messenger_name'] = 'Name';
 $_['entry_payment_image'] = 'Payment Image';
 $_['entry_payment_link']  = 'Payment Link';
-$_['entry_features_product'] = 'Product card features';
-$_['entry_features_category'] = 'Category features';
-$_['entry_features_quickview'] = 'Quick view features';
-$_['entry_feature_icon'] = 'Icon';
-$_['entry_feature_title'] = 'Title';
-$_['entry_feature_text'] = 'Description';
-$_['entry_feature_sort_order'] = 'Sort Order';
 
 // Help texts
 $_['help_logo_dark']    = 'Version optimised for dark backgrounds (footer, dark sections). Recommended: white or light-coloured variant of your logo. If empty, the store name is shown as text. Path is relative to the /image/ directory.';
@@ -63,10 +56,9 @@ $_['help_sale_timer_status'] = 'Show countdown timers on products with an active
 $_['help_show_open_hours'] = 'Show store open hours next to the phone in the header top bar. Disabled by default.';
 $_['help_social_block']   = 'Configure up to 4 social links with selectable icons. Empty link = icon is not displayed in footer.';
 $_['entry_messenger_fab_status'] = 'Messenger on product page';
-$_['help_messenger_fab_status']  = 'Show messenger contact buttons on the product page, below the feature blocks. Enabled by default.';
+$_['help_messenger_fab_status']  = 'Show messenger contact buttons at the bottom of the product page info block. Enabled by default.';
 $_['help_payment_block']  = 'Upload payment icons (images). Empty image = item is not displayed in footer.';
 $_['help_messenger_block'] = 'Configure messenger icons and links for the FAB widget and the "Write to us" call-for-price fallback. Empty image hides the FAB icon; a link alone is enough for the fallback.';
-$_['help_theme_features']   = 'These feature blocks are used on product page, category page and quick view. Add as many rows as needed; all texts are multilingual.';
 
 // Menu type labels
 $_['text_menu_horizontal'] = 'Horizontal';
@@ -90,7 +82,6 @@ $_['button_clear']      = 'Clear';
 $_['button_add_social'] = 'Add social link';
 $_['button_add_payment']= 'Add payment icon';
 $_['button_add_messenger'] = 'Add messenger';
-$_['button_add_feature'] = 'Add feature';
 $_['button_add_header_link'] = 'Add header link';
 $_['button_add_footer_link'] = 'Add footer link';
 
@@ -99,8 +90,6 @@ $_['text_tab_general']             = 'General';
 $_['text_tab_general_subtitle']    = 'Menu type, logos, favicon and brand colour';
 $_['text_tab_social_payments']     = 'Social & Payments';
 $_['text_tab_social_payments_subtitle'] = 'Social links, messenger widget and payment icons';
-$_['text_tab_features']            = 'Features';
-$_['text_tab_features_subtitle']   = 'Product, category and quick view feature blocks';
 $_['text_tab_links']               = 'Links';
 $_['text_tab_links_subtitle']      = 'Custom navigation links for header and footer';
 $_['text_tab_custom_code']         = 'Custom Code';
@@ -116,36 +105,13 @@ $_['help_custom_code_superuser'] = 'Only the Administrator group can change the 
 // Section headings
 $_['text_section_general'] = 'Module Settings';
 $_['text_section_logos']   = 'Logos';
-$_['text_search_icons']    = 'Search icons...';
 $_['text_multilingual_settings'] = 'Multilingual content';
-$_['text_choose_icon'] = 'Choose icon';
-$_['text_close'] = 'Close';
-$_['text_icon_picker_aria'] = 'Icon picker';
 
 // Column
 $_['column_action'] = 'Action';
 
-// Default feature content
-$_['text_default_product_feature_1_title'] = 'Delivery';
-$_['text_default_product_feature_1_text'] = 'Free shipping';
-$_['text_default_product_feature_2_title'] = 'Warranty';
-$_['text_default_product_feature_2_text'] = 'Official warranty';
-$_['text_default_product_feature_3_title'] = 'Returns';
-$_['text_default_product_feature_3_text'] = '30-day return';
 
-$_['text_default_category_feature_1_title'] = 'Catalog depth';
-$_['text_default_category_feature_1_text'] = '%s+ products across %s subcategories';
-$_['text_default_category_feature_2_title'] = 'Brand coverage';
-$_['text_default_category_feature_2_text'] = '%s global brands and verified suppliers';
-$_['text_default_category_feature_3_title'] = 'Support';
-$_['text_default_category_feature_3_text'] = 'Expert guidance before and after purchase';
 
-$_['text_default_quickview_feature_1_title'] = '';
-$_['text_default_quickview_feature_1_text'] = 'Free shipping on this item';
-$_['text_default_quickview_feature_2_title'] = '';
-$_['text_default_quickview_feature_2_text'] = '2-year manufacturer warranty';
-$_['text_default_quickview_feature_3_title'] = '';
-$_['text_default_quickview_feature_3_text'] = '30-day hassle-free returns';
 
 // Errors
 $_['error_permission']  = 'Warning: You do not have permission to modify this module!';

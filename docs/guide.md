@@ -1032,7 +1032,7 @@ the free-theme rule, the event registration, the admin field/PRO note and the la
   a row-global named field (`sort_order`) would render several inputs under one name
   with only the last reaching POST. Render once via `{% if loop.first %}` in the first
   pane (settings meta-title switch, information CTA with one labelled button per
-  language) or outside the pane loop (theme feature `sort_order`). A control-less
+  language) or outside the pane loop for a row-global value. A control-less
   block that genuinely differs per language instead gets the badge on the block itself
   (fallback in `dockercart_language_inline.js`). `tools/tests/cases/admin_language_panes.php`
   pins both rules.
@@ -4164,11 +4164,9 @@ fingerprint's sensitivity (and its indifference to payments/status/settings).
 ## 27. Product Page: Payment & Shipping Methods
 
 The product page lists the payment and shipping methods a customer can use for
-**that** product. The hand-written "delivery / warranty / returns" feature
-cards from the theme settings (`dockercart_theme_product_features`) are rendered
-under that list, so both stay on the page: the methods are the store's facts,
-the cards are the store's own promises. A custom template can still use the
-same controller data.
+**that** product. The list is the store's facts and nothing else: the theme ships
+no editable marketing cards for the product page, so the methods card is the
+last block before the messenger contact buttons.
 
 ### Where the list comes from
 
@@ -4271,13 +4269,11 @@ into one quiet line. The rows are information, not controls — no `.option-btn`
 (that class is the clickable product option), no hover state. A digital product
 has no shipping group at all, not a placeholder line.
 
-Directly below (independent of whether any methods exist) `product.twig` loops
-over `product_features`, the result of
-`ControllerProductProduct::resolveThemeFeatures('dockercart_theme_product_features',
-$product_feature_defaults)`. The cards use the same markup as the category page
-feature cards (icon + title + text, responsive grid); the defaults apply when
-the theme setting was never saved. Editing the icon, text or order in
-Extensions → Modules → DockerCart Theme → *Features* changes both pages.
+Directly below (independent of whether any methods exist) `product.twig` renders
+the messenger contact buttons (`messenger_links` + `messenger_fab_status`). There
+is no separate feature-card block any more: the old theme-settings *Features* tab
+(`dockercart_theme_product_features` / `_category_features` /
+`_quickview_features`) was removed, and the `oc_setting` rows went with it.
 
 The product row reaches the controller through
 `ModelCatalogProduct::normalizeProductRow()`, which exposes `digital` and

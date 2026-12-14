@@ -57,13 +57,10 @@ $_['text_bundle_cfp_items'] = 'Ціна за запитом:';
 $_['text_reviews'] = '%s відгуків';
 $_['text_all_reviews'] = 'Всі відгуки';
 // Додаткові UI рядки
-$_['text_delivery'] = 'Доставка';
 $_['text_delivery_desc'] = 'Швидка доставка';
 $_['text_zoom'] = 'Збільшити';
 $_['text_360_hint'] = 'Тягніть, щоб обертати';
-$_['text_warranty'] = 'Гарантія';
 $_['text_warranty_desc'] = 'Офіційна гарантія';
-$_['text_returns'] = 'Повернення';
 $_['text_returns_desc'] = '14 днів на повернення';
 $_['text_you_may_also_like'] = 'Можливо, вам сподобається';
 $_['text_you_may_also_need'] = 'Можливо, вам також знадобиться';

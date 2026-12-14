@@ -594,42 +594,6 @@ class ControllerProductCategory extends Controller {
 			$data['text_load_more']   = $this->language->get('text_load_more');
 			$data['page']             = $page;
 			$data['view_mode']        = $view_mode;
-			$data['text_catalog_depth'] = $this->language->get('text_catalog_depth');
-			$data['text_catalog_depth_desc'] = $this->language->get('text_catalog_depth_desc');
-			$data['text_brand_coverage'] = $this->language->get('text_brand_coverage');
-			$data['text_brand_coverage_desc'] = $this->language->get('text_brand_coverage_desc');
-			$data['text_support'] = $this->language->get('text_support');
-			$data['text_support_desc'] = $this->language->get('text_support_desc');
-
-			$category_feature_defaults = array(
-				array(
-					'icon' => 'layers-3',
-					'title' => $this->language->get('text_catalog_depth'),
-					'text' => sprintf($this->language->get('text_catalog_depth_desc'), $data['product_total'], $data['subcategory_total']),
-					'sort_order' => 0
-				),
-				array(
-					'icon' => 'badge-check',
-					'title' => $this->language->get('text_brand_coverage'),
-					'text' => sprintf($this->language->get('text_brand_coverage_desc'), $data['brand_total']),
-					'sort_order' => 1
-				),
-				array(
-					'icon' => 'headset',
-					'title' => $this->language->get('text_support'),
-					'text' => $this->language->get('text_support_desc'),
-					'sort_order' => 2
-				)
-			);
-			$data['category_features'] = $this->resolveThemeFeatures('dockercart_theme_category_features', $category_feature_defaults);
-			foreach ($data['category_features'] as &$category_feature) {
-				if (!empty($category_feature['text']) && substr_count($category_feature['text'], '%s') >= 2) {
-					$category_feature['text'] = sprintf($category_feature['text'], $data['product_total'], $data['subcategory_total']);
-				} elseif (!empty($category_feature['text']) && substr_count($category_feature['text'], '%s') === 1) {
-					$category_feature['text'] = sprintf($category_feature['text'], $data['brand_total']);
-				}
-			}
-			unset($category_feature);
 
 			$this->response->setOutput($this->load->view('product/category', $data));
 		} else {
@@ -734,81 +698,6 @@ class ControllerProductCategory extends Controller {
 
 		return $subcategories;
 	}
-
-	private function resolveThemeFeatures($setting_key, $defaults = array()) {
-		$raw_value = $this->config->get($setting_key);
-
-		if (!is_string($raw_value) || $raw_value === '') {
-			return $defaults;
-		}
-
-		$decoded = json_decode($raw_value, true);
-		if (!is_array($decoded)) {
-			return $defaults;
-		}
-
-		$language_id = (int)$this->config->get('config_language_id');
-		$features = array();
-
-		foreach ($decoded as $feature) {
-			if (!is_array($feature)) {
-				continue;
-			}
-
-			$icon = isset($feature['icon']) ? (string)$feature['icon'] : 'truck';
-			if (!preg_match('/^[a-z0-9\-]+$/', $icon)) {
-				$icon = 'truck';
-			}
-
-			$title = '';
-			if (isset($feature['title']) && is_array($feature['title'])) {
-				if (isset($feature['title'][$language_id]) && trim((string)$feature['title'][$language_id]) !== '') {
-					$title = trim((string)$feature['title'][$language_id]);
-				} else {
-					foreach ($feature['title'] as $title_candidate) {
-						$title_candidate = trim((string)$title_candidate);
-						if ($title_candidate !== '') {
-							$title = $title_candidate;
-							break;
-						}
-					}
-				}
-			}
-
-			$text = '';
-			if (isset($feature['text']) && is_array($feature['text'])) {
-				if (isset($feature['text'][$language_id]) && trim((string)$feature['text'][$language_id]) !== '') {
-					$text = trim((string)$feature['text'][$language_id]);
-				} else {
-					foreach ($feature['text'] as $text_candidate) {
-						$text_candidate = trim((string)$text_candidate);
-						if ($text_candidate !== '') {
-							$text = $text_candidate;
-							break;
-						}
-					}
-				}
-			}
-
-			if ($title === '' && $text === '') {
-				continue;
-			}
-
-			$features[] = array(
-				'icon' => $icon,
-				'title' => $title,
-				'text' => $text,
-				'sort_order' => isset($feature['sort_order']) ? (int)$feature['sort_order'] : 0
-			);
-		}
-
-		usort($features, function($a, $b) {
-			return (int)$a['sort_order'] <=> (int)$b['sort_order'];
-		});
-
-		return $features ? $features : $defaults;
-	}
-
 	private function getCategoryBrandCount($category_id) {
 		$category_ids = $this->getCategoryTreeIds((int)$category_id);
 
