@@ -565,11 +565,17 @@
       btn.classList.add('bg-blue-50', 'border-blue-200');
       btn.classList.add('in-wishlist');
       btn.classList.remove('border-gray-200');
+      if (btn.dataset.hoverReveal === '1') {
+        btn.classList.add('!opacity-100', '!scale-100', '!translate-y-0');
+      }
       if (icon) { icon.classList.add('text-blue-600'); icon.classList.remove('text-gray-400', 'text-gray-500'); }
     } else {
       btn.classList.remove('bg-blue-50', 'border-blue-200');
       btn.classList.remove('in-wishlist');
       btn.classList.add('border-gray-200');
+      if (btn.dataset.hoverReveal === '1') {
+        btn.classList.remove('!opacity-100', '!scale-100', '!translate-y-0');
+      }
       if (icon) { icon.classList.remove('text-blue-600'); icon.classList.add('text-gray-400'); }
     }
   };
@@ -807,10 +813,15 @@
     }
   };
 
-  function createCompareButton(key, isActive) {
+  function createCompareButton(key, isActive, hoverReveal) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'compare-btn wishlist-btn block mt-2 w-8 h-8 rounded-full bg-white shadow-md border border-gray-200 flex items-center justify-center hover:bg-blue-50 transition';
+    const baseClass = 'compare-btn wishlist-btn block mt-2 w-8 h-8 rounded-full bg-white shadow-md border border-gray-200 flex items-center justify-center hover:bg-blue-50 transition';
+    const revealClass = 'opacity-0 group-hover:opacity-100 group-hover:scale-100 scale-92 -translate-y-1 group-hover:translate-y-0 transition-all duration-200';
+    button.className = hoverReveal ? baseClass + ' ' + revealClass : baseClass;
+    if (hoverReveal) {
+      button.dataset.hoverReveal = '1';
+    }
     // Localised by the header (`window.dcCompareLabel` = the `button_compare`
     // string): a screen reader on a translated storefront must not announce an
     // English label.
@@ -853,10 +864,17 @@
         return;
       }
 
+      // Widget cards reveal their wishlist/quick-view controls on hover;
+      // the compare button must follow the same visibility, whether or not
+      // the wishlist button is rendered at all.
+      const hoverReveal = wishlistBtn
+        ? wishlistBtn.classList.contains('opacity-0')
+        : !!card.querySelector('.quick-view-btn.opacity-0');
+
       const key = lineKey(productId, 0);
       const isActive = isProductInCompare(key, card);
       card.dataset.inCompare = isActive ? '1' : '0';
-      actionWrap.appendChild(createCompareButton(key, isActive));
+      actionWrap.appendChild(createCompareButton(key, isActive, hoverReveal));
     });
 
     if (window.lucide) {
