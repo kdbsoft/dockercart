@@ -1,3 +1,20 @@
+## [3.71.0](https://github.com/kdbsoft/dockercart/compare/v3.70.1...v3.71.0) (2026-12-14)
+
+### Features
+
+* **design:** theme page schemes admin page ([fa9ba07](https://github.com/kdbsoft/dockercart/commit/fa9ba07791e8afc72acc66cee173e5001e39047a))
+* **layout:** resolve storefront layouts per theme ([e977f00](https://github.com/kdbsoft/dockercart/commit/e977f003dc8fb365be98adfd71105b765537582d))
+* **theme:** add brand colour setting for paid themes ([9baff63](https://github.com/kdbsoft/dockercart/commit/9baff63835fb8e3612d39d1d6b880437b994ff10))
+* **theme:** add category images to the storefront menus ([8dd5568](https://github.com/kdbsoft/dockercart/commit/8dd5568ccd73156b39670fd9074ae72c60204fc3))
+* **theme:** import a theme's page scheme with a 3-way merge ([fa03faa](https://github.com/kdbsoft/dockercart/commit/fa03faaf99fa39938e87bc9fb057d485e52f4e1e))
+* **theme:** let a theme render from a base layer ([fe13a0c](https://github.com/kdbsoft/dockercart/commit/fe13a0c46c1b991f00db6d9692aa207bc8c3b4b7))
+* **theme:** validate a theme's scheme.json document ([bfec057](https://github.com/kdbsoft/dockercart/commit/bfec05794d01530f30cbe9bfd20591f4c5d0ac7b))
+
+### Bug Fixes
+
+* **admin:** reword the shop features module in ru-ua ([26a24ca](https://github.com/kdbsoft/dockercart/commit/26a24cade612bb8bf6eed0d46efaf842db94510c))
+* **admin:** show each logo preview on its own background ([a4c388c](https://github.com/kdbsoft/dockercart/commit/a4c388c159eceae36090748e384b76be4cb2b594))
+
 ## [3.70.1](https://github.com/kdbsoft/dockercart/compare/v3.70.0...v3.70.1) (2026-12-12)
 
 ### Bug Fixes
