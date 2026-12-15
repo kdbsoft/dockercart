@@ -120,4 +120,15 @@ return array(
 		Assert::contains("hasPermission('modify', 'design/theme_scheme')", $controller, 'writes are permission-gated');
 		Assert::contains('$this->bannerBindings()', $controller, 'manual banner bindings are passed to the importer');
 	},
+
+	'theme scheme: the admin page builds the importer context from the repository' => static function (): void {
+		$controller = (string)file_get_contents(REPO_ROOT . '/upload/admin/controller/design/theme_scheme.php');
+		$model = (string)file_get_contents(REPO_ROOT . '/upload/admin/model/design/theme_scheme.php');
+
+		Assert::contains('$repository->options($theme)', $controller, 'the page asks the repository for the importer context');
+		Assert::contains("'theme' => \$directory", $model, 'the theme directory is passed');
+		Assert::contains("'themes' => \$this->themeDirectories()", $model, 'the known themes are passed');
+		Assert::contains("'templates' => \$this->templates(\$directory)", $model, 'the theme templates are passed');
+		Assert::contains("'default_language_id' => (int)\$this->config->get('config_language_id')", $model, 'the default language is passed');
+	},
 );
