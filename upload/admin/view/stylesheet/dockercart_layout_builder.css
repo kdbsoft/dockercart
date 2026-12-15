@@ -53,6 +53,11 @@
 	/* Same chevron as the panel's select.form-control. */
 	select.lb-input { appearance: none; -webkit-appearance: none; background-image: var(--dc-select-chevron); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
 	.lb-input[readonly] { background: #f9fafb; color: #6b7280; }
+	/* Compact translation rows: the language code is a badge inside the input,
+	   optically centred — same pattern as the admin forms. */
+	.lb-lang-input { position: relative; display: block; }
+	.lb-lang-input .lang-code { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 1; padding: 2px 5px; border-radius: 3px; background: var(--dc-gray-100); color: var(--dc-text-dark); font-size: 10px; font-weight: 600; line-height: 1.2; letter-spacing: .5px; }
+	.lb-lang-input .lb-input { padding-left: 42px; }
 	.lb-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
 	.lb-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
 	.toast { animation: toastIn 0.3s ease-out; }
