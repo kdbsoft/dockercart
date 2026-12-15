@@ -1,3 +1,14 @@
+## [3.72.0](https://github.com/kdbsoft/dockercart/compare/v3.71.1...v3.72.0) (2026-12-14)
+
+### Features
+
+* **theme:** manage page schemes from theme settings and auto-apply on activation ([882e3df](https://github.com/kdbsoft/dockercart/commit/882e3dff6260d5554c9da22c492dd0389dd36d24))
+
+### Bug Fixes
+
+* **admin:** tighten the theme settings image size fields ([c3bf2ee](https://github.com/kdbsoft/dockercart/commit/c3bf2ee0d3b5eef246def729107fbabab3fd4237))
+* **theme:** hide the widget card compare button until hover ([1c2c5e5](https://github.com/kdbsoft/dockercart/commit/1c2c5e5bceb23cadc2f9996215fd1f92cc2ec801))
+
 ## [3.71.1](https://github.com/kdbsoft/dockercart/compare/v3.71.0...v3.71.1) (2026-12-14)
 
 ### Bug Fixes
