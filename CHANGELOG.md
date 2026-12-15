@@ -1,3 +1,9 @@
+## [3.74.1](https://github.com/kdbsoft/dockercart/compare/v3.74.0...v3.74.1) (2026-12-15)
+
+### Bug Fixes
+
+* **theme:** include module code in exported instance keys ([1c8f20f](https://github.com/kdbsoft/dockercart/commit/1c8f20fc6e66b034e9783cb1c566d6331772aaf1))
+
 ## [3.74.0](https://github.com/kdbsoft/dockercart/compare/v3.73.0...v3.74.0) (2026-12-15)
 
 ### Features
