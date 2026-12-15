@@ -5625,8 +5625,9 @@ module and banner models). Rules:
 - `version = 1`, `theme = directory`; `name` / `base` / `zones` are preserved
   from an existing file (new file: localized theme name, `base = ''`, no zones).
 - layout key = `scheme_key`, else a slug of its name; instance key =
-  `oc_module.scheme_key`, else a slug of its name (duplicates are suffixed with a
-  warning). Language ids become language codes; localized setting arrays revert
+  `oc_module.scheme_key`, else `<module code>-<name slug>` (`<code>-<module id>`
+  when unnamed), so equal module names across different codes do not collide
+  (duplicates are suffixed with a warning). Language ids become language codes; localized setting arrays revert
   `mapLanguageKeys()`; duplicate routes are an error (nothing is written);
   routeless layouts, missing module codes / missing `oc_module` rows are skipped
   with warnings; a missing name or banner description is generated with a

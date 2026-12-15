@@ -267,6 +267,47 @@ return array(
 		Assert::contains('has no name', implode("\n", $result['warnings']));
 	},
 
+	'scheme export: keys derived from names include the module code' => static function (): void {
+		$input = theme_scheme_export_input();
+		$input['layouts'][0]['modules'][] = array(
+			'code' => 'slideshow',
+			'module_id' => 27,
+			'position' => 'content_top',
+			'sort' => 3,
+			'names' => array(1 => 'Homepage'),
+			'setting' => array('name' => 'Homepage'),
+			'scheme_key' => '',
+		);
+		$input['layouts'][0]['modules'][] = array(
+			'code' => 'featured',
+			'module_id' => 28,
+			'position' => 'content_top',
+			'sort' => 4,
+			'names' => array(1 => 'Homepage'),
+			'setting' => array('name' => 'Homepage'),
+			'scheme_key' => '',
+		);
+		$input['layouts'][0]['modules'][] = array(
+			'code' => 'category',
+			'module_id' => 55,
+			'position' => 'content_top',
+			'sort' => 5,
+			'names' => array(),
+			'setting' => array(),
+			'scheme_key' => '',
+		);
+
+		$result = Exporter::build($input);
+
+		Assert::true($result['ok'], 'export ok: ' . implode(', ', $result['errors']));
+		$modules = $result['document']['layout'][0]['modules'];
+
+		Assert::same('slideshow-homepage', $modules[2]['instance']['key'], 'derived key carries the module code');
+		Assert::same('featured-homepage', $modules[3]['instance']['key'], 'same name on another module does not collide');
+		Assert::same('category-55', $modules[4]['instance']['key'], 'unnamed instance falls back to code and id');
+		Assert::notContains('is used twice', implode("\n", $result['warnings']), 'no collision warning');
+	},
+
 	'scheme export: source auto prefers theme layouts and falls back to the store composition' => static function (): void {
 		$model = (string)file_get_contents(UPLOAD_DIR . '/admin/model/design/theme_scheme.php');
 

@@ -10,7 +10,7 @@
  *
  * Portable means:
  *   - no ids: layouts use their `scheme_key` (or a slug of their name),
- *     instances use `oc_module.scheme_key` (or a slug of their name);
+ *     instances use `oc_module.scheme_key` (or `<module code>-<name slug>`);
  *   - localized values are keyed by language *code*, never `language_id`;
  *   - banners are always `$banner:<key>`, never a numeric `banner_id` — a
  *     numeric id would silently point at a different banner on another store,
@@ -195,7 +195,13 @@ final class Exporter {
 				$instance_key_source = self::key($module['scheme_key'] ?? '');
 
 				if ($instance_key_source === '') {
-					$instance_key_source = self::slug(self::firstLabel($instance_names), $code . '-' . $module_id);
+					$label = self::slug(self::firstLabel($instance_names), '');
+
+					if ($label !== '') {
+						$instance_key_source = self::slug($code . '-' . $label, $code . '-' . $module_id);
+					} else {
+						$instance_key_source = self::slug($code . '-' . $module_id, 'module-' . $module_id);
+					}
 				}
 
 				$instance_key = self::uniqueKey($instance_key_source, $used_instance_keys);
