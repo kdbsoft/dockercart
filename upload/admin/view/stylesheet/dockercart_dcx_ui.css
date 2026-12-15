@@ -2048,6 +2048,16 @@ div.dcx-field.required > .dcx-label:before {
 .dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 42px; }
 body.single-language .dc-lang-input .form-control { padding-left: 12px; }
 body.single-language .dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 6px; }
+/* The options form (catalog/option) value rows only hold translations, so they
+   read as normal form fields (34px / 13px like .dcx-panel-body) instead of the
+   compact 24px grid geometry used for product option prices/points/weights. */
+.dc-opt-card--value .dc-opt-card__field input.form-control {
+    height: 34px;
+    padding: 0 10px 0 42px;
+    line-height: normal;
+    font-size: 13px;
+}
+body.single-language .dc-opt-card--value .dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 10px; }
 .btn-remove-attr, .dc-remove-route { color: #94a3b8; border: 1px solid var(--dc-border); font-size: 16px; text-decoration: none; padding: 4px; background-color: var(--dc-surface); border-radius: var(--dc-radius-sm); display: inline-flex; align-items: center; justify-content: center; transition: color var(--dc-transition-fast), background-color var(--dc-transition-fast), border-color var(--dc-transition-fast); }
 .btn-remove-attr:hover, .dc-remove-route:hover { color: #ef4444; background-color: var(--dc-danger-light); border-color: var(--dc-border); }
 .btn-remove-attr:focus-visible, .dc-remove-route:focus-visible { color: #ef4444; background-color: var(--dc-danger-light); border-color: var(--dc-border); outline: none; box-shadow: 0 0 0 2px var(--dc-primary-ring); }
