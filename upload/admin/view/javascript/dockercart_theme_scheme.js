@@ -35,7 +35,7 @@
 	document.addEventListener('submit', function (event) {
 		var form = event.target;
 
-		if (!form || !form.closest || !form.closest('.dc-theme-scheme, .theme-scheme-preview')) {
+		if (!form || !form.closest || !form.closest('.dc-theme-scheme')) {
 			return;
 		}
 

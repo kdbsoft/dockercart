@@ -108,9 +108,6 @@
                 {% if panel_download %}
                 <a href="{{ panel_download }}" class="btn btn-default"><i data-lucide="download" width="15" height="15"></i> {{ panel_button_download }}</a>
                 {% endif %}
-                {% if detail_preview %}
-                <a href="{{ detail_preview }}" class="dc-ts-link">{{ panel_button_detail }}</a>
-                {% endif %}
                 {% if applied %}
                 <form action="{{ panel_action }}" method="post" onsubmit="return confirm({{ confirm_revert_js }});" style="margin: 0; margin-left: auto;">
                   <input type="hidden" name="theme_scheme_action" value="revert" />

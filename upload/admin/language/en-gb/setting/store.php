@@ -347,8 +347,6 @@ $_['text_store_details']                = 'Store Details';
 
 $_['text_theme_scheme_applied'] = 'Theme page scheme applied: %s.';
 $_['text_theme_scheme_counts'] = '%d layouts, %d modules, %d skipped';
-$_['text_theme_scheme_revert'] = 'Revert';
-$_['text_theme_scheme_revert_confirm'] = 'Remove this theme\'s page composition for this store? Your own layouts are not touched.';
 $_['error_theme_scheme_apply'] = 'Warning: The theme page scheme could not be applied: %s';
 $_['entry_theme_scheme_auto'] = 'Apply the theme page scheme automatically';
 $_['help_theme_scheme_auto'] = 'When you switch to this theme or update its package, apply its scheme.json (layouts, routes, modules). Banners are matched by name; unbound ones skip their module. Manual actions in the theme settings panel always work.';

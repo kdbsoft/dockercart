@@ -48,6 +48,3 @@ $_['text_edit_subtitle'] = 'Налаштуйте параметри та опц�
 
 
 $_['text_status_card'] = 'Статус модуля';
-$_['text_theme_scheme_card'] = 'Схема сторінок';
-$_['text_theme_scheme_card_help'] = 'Застосуйте власну композицію сторінок теми — вітрина буде як у демо.';
-$_['button_theme_scheme'] = 'Схеми сторінок тем';

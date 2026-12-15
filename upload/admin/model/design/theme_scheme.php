@@ -984,26 +984,18 @@ class ModelDesignThemeScheme extends Model implements \Dockercart\Theme\Reposito
 	}
 
 	/**
-	 * Success flash line for an auto-applied scheme, optionally with a revert
-	 * link (`text_theme_scheme_applied` / `_revert` keys from the caller's locale).
+	 * Success flash line for an auto-applied scheme (`text_theme_scheme_applied`
+	 * and `_counts` keys from the caller's locale). Revert lives in the theme
+	 * settings panel.
 	 *
 	 * @param array<string, mixed> $report
 	 */
-	public function autoApplyFlash(array $report, string $revert_url = ''): string {
+	public function autoApplyFlash(array $report): string {
 		if (($report['status'] ?? '') !== 'applied') {
 			return '';
 		}
 
-		$message = sprintf((string)$this->language->get('text_theme_scheme_applied'), $this->autoReportCounts($report));
-
-		if ($revert_url !== '') {
-			$label = (string)$this->language->get('text_theme_scheme_revert');
-			$confirm = (string)$this->language->get('text_theme_scheme_revert_confirm');
-			$confirm_json = (string)json_encode($confirm, JSON_UNESCAPED_UNICODE);
-			$message .= ' <a href="' . htmlspecialchars($revert_url, ENT_QUOTES, 'UTF-8') . '" onclick="return confirm(' . htmlspecialchars($confirm_json, ENT_QUOTES, 'UTF-8') . ');">' . $label . '</a>';
-		}
-
-		return $message;
+		return sprintf((string)$this->language->get('text_theme_scheme_applied'), $this->autoReportCounts($report));
 	}
 
 	/**

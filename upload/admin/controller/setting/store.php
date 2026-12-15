@@ -179,8 +179,7 @@ class ControllerSettingStore extends Controller {
 		$report = $this->model_design_theme_scheme->applyForTheme($code, $store_id, $activation, $updated);
 
 		if (($report['status'] ?? '') === 'applied') {
-			$revert_url = $this->url->link('design/theme_scheme/revert', 'user_token=' . $this->session->data['user_token'] . '&theme=' . rawurlencode((string)($report['theme'] ?? '')) . '&store_id=' . $store_id, true);
-			$flash = (string)$this->model_design_theme_scheme->autoApplyFlash($report, $revert_url);
+			$flash = (string)$this->model_design_theme_scheme->autoApplyFlash($report);
 
 			if ($flash !== '') {
 				$this->session->data['success'] = trim((string)($this->session->data['success'] ?? '') . ' ' . $flash);

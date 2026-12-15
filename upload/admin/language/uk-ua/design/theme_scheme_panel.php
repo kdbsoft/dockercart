@@ -50,7 +50,6 @@ $_['panel_help_banners'] = 'Банери належать магазину: пр
 $_['panel_reset'] = 'Перезаписати мої правки в макетах цієї теми';
 $_['panel_button_build'] = 'Зібрати';
 $_['panel_button_download'] = 'Завантажити';
-$_['panel_button_detail'] = 'Детальний передперегляд';
 $_['panel_button_upload'] = 'Завантажити';
 $_['panel_button_preview'] = 'Передперегляд';
 $_['panel_button_apply'] = 'Застосувати демо';

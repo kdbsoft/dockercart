@@ -5585,24 +5585,18 @@ up-to-date? source: theme composition or current store composition), layouts /
 instances / unresolved banners, **Build** (rewrites `scheme.json` from the
 current composition), **Download**, **Upload** (validated before an atomic
 `scheme.json.tmp` + `rename` write; read-only directory → error + Download
-offer), **Preview** (inline plan + banner bindings; link to the detailed diff),
-**Apply the demo** and **Revert**. Forms are plain POST + redirect back (PRG);
-the panel is rendered by `design/theme_scheme/panel` (called through
-`$this->load->controller()` from the theme controller, not a public route) and
-its own locale `design/theme_scheme_panel` (prefix `panel_`, so it never
-overwrites the theme's language keys). Every action posts to the theme page
-itself and requires `extension/theme/<code>` *modify* — no access to
-`design/theme_scheme` is needed, and the controller intercepts
+offer), **Preview** (inline plan + banner bindings), **Apply the demo** and
+**Revert**. Forms are plain POST + redirect back (PRG);
+the panel is rendered directly by the theme controller and has its own locale
+`design/theme_scheme_panel` (prefix `panel_`, so it never overwrites the
+theme's language keys). Every action posts to the theme page itself and
+requires `extension/theme/<code>` *modify*, and the controller intercepts
 `theme_scheme_action` **before** the settings save so `editSetting()` never sees
 a panel POST without theme fields.
 
-There is no separate read-only overview page any more: the old
-`design/theme_scheme` URL redirects to Design → Layouts, and Layouts has no
-"page schemes" button. The scheme is managed where the theme is configured; the
-panel is styled by `view/stylesheet/dockercart_theme_scheme.css`. The detailed
-preview page (`design/theme_scheme/preview`, still linked from the panel) keeps
-the full diff and apply/revert forms as a fallback for third-party themes that
-ship no settings panel.
+There is no standalone scheme page, route or permission any more: the scheme is
+managed only where the theme is configured, and Layouts has no "page schemes"
+button. The panel is styled by `view/stylesheet/dockercart_theme_scheme.css`.
 
 - **Identity from the database**, never from ids in the file: a layout is found
   by (`theme`, `scheme_key`), an instance by (`scheme_theme`, `scheme_key`).
@@ -5673,9 +5667,8 @@ on, checkbox in Settings → Store/Store form next to `config_theme`, hidden `0`
 checkbox `1` normalized in the controllers before `updateSetting`), logs and
 returns `disabled|no_scheme|invalid|up_to_date|skipped|applied|error`. Invalid
 schemes are only reported on lifecycle events (not on every ordinary save).
-Success flashes the counts (`layouts/instances/skipped`) plus a **Revert** link
-(`design/theme_scheme/revert`, which accepts the GET undo link with the modify
-permission); errors flash `error_warning` and are logged; the package update
+Success flashes the counts (`layouts/instances/skipped`); revert stays in the
+theme settings panel. Errors flash `error_warning` and are logged; the package update
 returns success in `message` and failures in `sync_warning`. The settings
 controllers read and clear the session `error_warning` flash. What the operator
 sees after a switch: demo instances are created with `status=1` (live
@@ -5732,12 +5725,10 @@ from a single tree. A theme whose base equals itself behaves as before.
 
 ### Permissions & packaging
 
-`design/theme_scheme` is a normal route next to `design/layout` in
-`DockercartRoles` (access = fallback preview page, modify = preview-page
-apply/revert/create-banner). The theme settings panel uses the **theme's own**
-permission (`extension/theme/<code>` modify) for every panel action — build,
-download, upload, preview, apply, revert — so a role that can edit the theme can
-manage its scheme without a separate `design/theme_scheme` grant.
+There is no standalone `design/theme_scheme` route or permission. The theme
+settings panel uses the **theme's own** permission (`extension/theme/<code>`
+modify) for every panel action — build, download, upload, preview, apply,
+revert — so a role that can edit the theme can manage its scheme.
 `module-packager.php` refuses a theme package whose `scheme.json` is invalid, and
 validates `theme`, `base`, zone widening, module codes and banner references
 before building.

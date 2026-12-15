@@ -50,7 +50,6 @@ $_['panel_help_banners'] = 'Banners belong to the store: bind each key to your o
 $_['panel_reset'] = 'Overwrite my local changes in this theme\'s layouts';
 $_['panel_button_build'] = 'Build';
 $_['panel_button_download'] = 'Download';
-$_['panel_button_detail'] = 'Detailed preview';
 $_['panel_button_upload'] = 'Upload';
 $_['panel_button_preview'] = 'Preview';
 $_['panel_button_apply'] = 'Apply the demo';

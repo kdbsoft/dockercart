@@ -128,7 +128,6 @@ class DockercartRoles {
 			'design/banner',
 			'design/landing',
 			'design/layout',
-			'design/theme_scheme',
 			'design/seo_url',
 			'extension/module/banner',
 			'extension/module/bestseller',
