@@ -1,3 +1,9 @@
+## [3.72.1](https://github.com/kdbsoft/dockercart/compare/v3.72.0...v3.72.1) (2026-12-15)
+
+### Bug Fixes
+
+* **theme:** keep scroll position across scheme panel actions and unclip banner selects ([62f31cd](https://github.com/kdbsoft/dockercart/commit/62f31cd34658b8f99eafd6dd9700ab08ebc4c67f))
+
 ## [3.72.0](https://github.com/kdbsoft/dockercart/compare/v3.71.1...v3.72.0) (2026-12-14)
 
 ### Features
