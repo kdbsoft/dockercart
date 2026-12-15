@@ -209,43 +209,30 @@ class ControllerBlogPost extends Controller {
 			$data['text_call_for_price_request'] = $this->language->get('text_call_for_price_request');
 			$data = array_merge($data, $this->callForPriceViewData());
 
-			// Recommended items
-			$data['recommended_products'] = array();
-			$recommended_products = $this->model_extension_module_dockercart_blog_post->getPostProducts($post_id);
+			// Recommended products: build the cards with the shared
+			// catalogue builder — the same rows the featured/latest
+			// modules and the landing product blocks hand to
+			// product_card_widget.twig (prices via PricePresenter
+			// inside, plus stock/minimum/reviews/category for the
+			// widget's cart button, flags and rating). The previous
+			// hand-rolled array lacked those fields, which forced
+			// every theme into its own simplified rec card. The
+			// keys the Boston/dockercart rec blocks read (thumb,
+			// name, price, special, call_for_price, rating, href)
+			// are all part of the builder's output.
+			$recommended_ids = array();
 
-			foreach ($recommended_products as $product) {
-				if ($product['image']) {
-					$image = $this->model_tool_image->resize($product['image'], 200, 200);
-				} else {
-					$image = $this->model_tool_image->resize('placeholder.png', 200, 200);
-				}
-
-				// The rows are already priced by the catalogue model (ProductPricingCalculator
-				// inside getProductsByIds(): tier, customer-group price/multiplier, special,
-				// default variant) and normalised to the base currency, so only presentation
-				// is left: tax class, tax-on-top, guest visibility, «цена по запросу», stock.
-				$pricing = (new \Dockercart\Catalog\PricePresenter($this->registry))->present($product);
-
-				$price   = $pricing['price'];
-				$special = $pricing['special'];
-
-				$data['recommended_products'][] = array(
-					'product_id' => $product['product_id'],
-					'thumb'      => $image,
-					'name'       => $product['name'],
-					'description'=> utf8_substr(strip_tags(html_entity_decode($product['description'], ENT_QUOTES, 'UTF-8')), 0, 100) . '..',
-					'price'      => $price,
-					'price_raw'  => (float)$product['price'],
-					// The CFP flag now comes from the same decision as the price —
-					// including the theme switch that treats a zero price as
-					// "ask us" (docs §29).
-					'price_hidden' => $pricing['price_hidden'],
-					'special'    => $special,
-					'call_for_price' => (bool)$pricing['call_for_price'],
-					'rating'     => $product['rating'],
-					'href'       => $this->url->link('product/product', 'product_id=' . $product['product_id'])
-				);
+			foreach ($this->model_extension_module_dockercart_blog_post->getPostProducts($post_id) as $product) {
+				$recommended_ids[] = (int)$product['product_id'];
 			}
+
+			$cards = new \Dockercart\Catalog\ProductCards($this->registry);
+			$data['recommended_products'] = $cards->cards($recommended_ids);
+			$data = array_merge($data, $cards->texts());
+
+			$wishlist_status = $this->config->get('config_wishlist_status');
+			$data['wishlist_status'] = $wishlist_status === null ? 1 : (int)$wishlist_status;
+			$data['show_distribution'] = (int)$this->config->get('config_review_show_distribution');
 
 			$data['recommended_categories'] = array();
 			$recommended_categories = $this->model_extension_module_dockercart_blog_post->getPostProductCategories($post_id);
