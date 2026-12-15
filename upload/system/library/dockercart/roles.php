@@ -143,7 +143,6 @@ class DockercartRoles {
 			'extension/module/dockercart_brand_carousel',
 			'extension/module/dockercart_category_tree',
 			'extension/module/dockercart_compare',
-			'extension/module/dockercart_excel',
 			'extension/module/dockercart_shop_features',
 			'extension/module/dockercart_theme',
 			'extension/module/dockercart_viewed',
@@ -314,7 +313,6 @@ class DockercartRoles {
 				'access'       => array_merge(self::COMMON_ACCESS, $warehouse_routes, [
 					'catalog/product',
 					'common/filemanager',
-					'extension/module/dockercart_excel',
 					'sale/order',
 					'sale/order_detail',
 					'extension/dashboard/recent',
@@ -325,7 +323,6 @@ class DockercartRoles {
 					'common/filemanager',
 					'common/profile',
 					'common/user_filter',
-					'extension/module/dockercart_excel',
 				]),
 				'capabilities' => [
 					'sale/order/shipment',
