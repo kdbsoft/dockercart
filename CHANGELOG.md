@@ -1,3 +1,19 @@
+## [3.74.0](https://github.com/kdbsoft/dockercart/compare/v3.73.0...v3.74.0) (2026-12-15)
+
+### Features
+
+* **admin:** add shared language tabs for admin forms ([7ffa27d](https://github.com/kdbsoft/dockercart/commit/7ffa27d0670fbc292ec4272e7c6f35bd917fc7e1))
+
+### Bug Fixes
+
+* **admin:** polish product promo and rewards controls ([c1acbc6](https://github.com/kdbsoft/dockercart/commit/c1acbc664c71d180003247495ca1d78769a7999f))
+* **admin:** simplify option value card layout ([dc3f8ee](https://github.com/kdbsoft/dockercart/commit/dc3f8ee2f5ca3c4a4089e5132a466cd8d4d4e6b0))
+* **catalog:** strike out of stock options diagonally ([8a4e72f](https://github.com/kdbsoft/dockercart/commit/8a4e72fba77e5e38422d9fd6b0523ad0e0303395))
+
+### Reverts
+
+* drop dockercart_excel from standard role templates ([c705e77](https://github.com/kdbsoft/dockercart/commit/c705e77af07f5d1867dc43b26e46116aba06014e))
+
 ## [3.73.0](https://github.com/kdbsoft/dockercart/compare/v3.72.1...v3.73.0) (2026-12-15)
 
 ### Features
