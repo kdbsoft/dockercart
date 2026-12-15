@@ -286,7 +286,7 @@
                     </div>
                     <div class="dc-promo-section dc-promo-section--collapsed" id="dc-promo-section">
                       <div class="dc-promo-section__head">
-                        <button type="button" class="dc-promo-section__toggle" id="dc-promo-toggle" aria-expanded="false" aria-controls="dc-promo-section-body">
+                        <button type="button" class="btn btn-default btn-sm dc-promo-section__toggle" id="dc-promo-toggle" aria-expanded="false" aria-controls="dc-promo-section-body">
                           <span class="dc-promo-section__chevron"><i data-lucide="chevron-down" width="14" height="14"></i></span>
                           <span class="dc-promo-section__icon"><i data-lucide="percent" width="14" height="14"></i></span>
                           <span class="dc-promo-section__title">{{ text_panel_promo_title }}</span>
@@ -295,10 +295,6 @@
                           <span class="dc-promo-stat dc-promo-stat--scheduled" id="dc-promo-scheduled-count" hidden data-toggle="tooltip" title="{{ text_promo_scheduled_help }}"><i data-lucide="clock" width="11" height="11"></i><b class="dc-promo-stat__num">0</b><span class="dc-promo-stat__label">{{ text_promo_scheduled }}</span></span>
                           <span data-toggle="tooltip" title="{{ text_panel_promo_subtitle }}"><i data-lucide="circle-question-mark" width="13" height="13" class="text-muted"></i></span>
                         </button>
-                        <div class="dc-variant-promo-controls" id="promo-variant-controls" hidden>
-                        <button type="button" class="btn btn-default btn-xs dc-variant-expand-all"><i data-lucide="chevron-down" width="12" height="12"></i> {{ text_variant_group_expand_all }}</button>
-                        <button type="button" class="btn btn-default btn-xs dc-variant-collapse-all"><i data-lucide="chevron-up" width="12" height="12"></i> {{ text_variant_group_collapse_all }}</button>
-                      </div>
                       <div class="dc-promo-add" id="promo-add-wrap">
                           <button type="button" class="btn btn-default btn-sm dc-promo-add-btn" id="promo-add-btn" aria-haspopup="true" aria-expanded="false">
                             <i data-lucide="plus" width="13" height="13"></i> {{ button_add }} <i data-lucide="chevron-down" width="11" height="11"></i>
@@ -316,6 +312,10 @@
                         {% if holiday_sale_notice %}
                         <div class="alert alert-info" style="margin:0 0 12px;"><i data-lucide="party-popper" width="14" height="14"></i> {{ holiday_sale_notice }}</div>
                         {% endif %}
+                        <div class="dc-variant-promo-controls" id="promo-variant-controls" hidden>
+                          <button type="button" class="btn btn-default btn-xs dc-variant-expand-all"><i data-lucide="chevron-down" width="12" height="12"></i> {{ text_variant_group_expand_all }}</button>
+                          <button type="button" class="btn btn-default btn-xs dc-variant-collapse-all"><i data-lucide="chevron-up" width="12" height="12"></i> {{ text_variant_group_collapse_all }}</button>
+                        </div>
                         <div id="promo-container">
                           {% for promo in all_promotions %}
                             {% if promo.promo_type == 'discount' %}
@@ -627,7 +627,7 @@
                     </div>
                     <div class="dc-rewards-section dc-rewards-section--collapsed" id="dc-rewards-section">
                       <div class="dc-rewards-section__head">
-                        <button type="button" class="dc-rewards-section__toggle" id="dc-rewards-toggle" aria-expanded="false" aria-controls="dc-rewards-body">
+                        <button type="button" class="btn btn-default btn-sm dc-rewards-section__toggle" id="dc-rewards-toggle" aria-expanded="false" aria-controls="dc-rewards-body">
                           <span class="dc-rewards-section__chevron"><i data-lucide="chevron-down" width="14" height="14"></i></span>
                           <span class="dc-rewards-section__icon"><i data-lucide="trophy" width="14" height="14"></i></span>
                           <span class="dc-rewards-section__title">{{ text_panel_rewards_title }}</span>
@@ -644,9 +644,9 @@
                             <div class="dc-rewards-label">{{ text_rewards_earned_title }}</div>
                             <div class="dc-rewards-groups">
                               {% for customer_group in customer_groups %}
-                              <div class="dc-rewards-group">
-                                <span class="dc-rewards-group__name" title="{{ customer_group.name|e('html_attr') }}">{{ customer_group.name }}</span>
-                                <input type="text" name="product_reward[{{ customer_group.customer_group_id }}][points]" value="{{ product_reward[customer_group.customer_group_id] ? product_reward[customer_group.customer_group_id].points }}" placeholder="{{ entry_reward }}" class="form-control"/>
+                              <div class="dc-rewards-group input-group">
+                                <span class="input-group-addon dc-rewards-group__name" title="{{ customer_group.name|e('html_attr') }}">{{ customer_group.name }}</span>
+                                <input type="text" name="product_reward[{{ customer_group.customer_group_id }}][points]" value="{{ product_reward[customer_group.customer_group_id] ? product_reward[customer_group.customer_group_id].points }}" placeholder="0" class="form-control"/>
                               </div>
                               {% endfor %}
                             </div>
