@@ -1990,7 +1990,7 @@ div.dcx-field.required > .dcx-label:before {
 .dc-lang-input textarea.form-control { padding-top: 9px; padding-bottom: 9px; }
 .dc-lang-input:has(textarea) .lang-code { top: 12px; transform: none; }
 /* Option value cards have their own compact 24px fields; outrank that rule. */
-.dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 34px; }
+.dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 42px; }
 body.single-language .dc-lang-input .form-control { padding-left: 12px; }
 body.single-language .dc-opt-card__lang-row.dc-lang-input input.form-control { padding-left: 6px; }
 .btn-remove-attr, .dc-remove-route { color: #94a3b8; border: 1px solid var(--dc-border); font-size: 16px; text-decoration: none; padding: 4px; background-color: var(--dc-surface); border-radius: var(--dc-radius-sm); display: inline-flex; align-items: center; justify-content: center; transition: color var(--dc-transition-fast), background-color var(--dc-transition-fast), border-color var(--dc-transition-fast); }

@@ -3562,6 +3562,34 @@ html[dir="rtl"] .dc-autocomplete-wrap .form-control {
     cursor: grab;
 }
 
+/* Option form (catalog/option): a value row only carries translations and an optional colour. */
+.dc-opt-card.dc-opt-card--value {
+    grid-template-columns: 18px minmax(0, 1fr) auto auto;
+    align-items: start;
+}
+
+.dc-opt-card--value .dc-opt-card__handle {
+    align-self: start;
+    padding-top: 9px;
+}
+
+.dc-opt-card--value .dc-opt-card__field--color {
+    flex: 0 0 58px;
+    width: 58px;
+}
+
+.dc-opt-card--value .dc-opt-card__actions {
+    grid-column: auto;
+    align-self: start;
+    justify-content: flex-end;
+}
+
+.dc-opt-card__languages {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
 .dc-opt-card:hover {
     box-shadow: 0 1px 4px rgba(0,0,0,0.08);
 }

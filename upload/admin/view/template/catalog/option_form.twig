@@ -155,40 +155,35 @@
               <div class="dcx-panel-body">
                 <div class="dc-opt-cards" id="option-values-cards">
                   {% for option_value in option_values %}
-                  <div class="dc-opt-card" id="option-value-row{{ option_value_row }}">
-                    <div class="dc-opt-card__header">
-                      <span class="dc-opt-card__handle" data-toggle="tooltip" title="{{ text_drag_to_reorder|default('Drag to reorder') }}">
-                        <i data-lucide="grip-vertical" width="14" height="14" class="slide-drag-handle"></i>
-                      </span>
-                      <span class="dc-opt-card__title">
-                        {{ option_value.option_value_description[admin_language_id] ? option_value.option_value_description[admin_language_id].name : '' }}
-                      </span>
-                      <button type="button" onclick="$('#option-value-row{{ option_value_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger btn-xs dc-opt-card__remove"><i data-lucide="circle-minus" width="14" height="14"></i></button>
-                    </div>
-                    <div class="dc-opt-card__body">
-                      <input type="hidden" name="option_value[{{ option_value_row }}][option_value_id]" value="{{ option_value.option_value_id }}" />
-                      <input type="hidden" name="option_value[{{ option_value_row }}][sort_order]" value="{{ option_value_row }}" class="dc-opt-sort-order" />
-                      <div class="dc-opt-card__field">
-                        <div class="dc-opt-card__languages" style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
-                        {% for language in languages %}
-                          <div class="dc-opt-card__lang-row dc-lang-input">
-                            <span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
-                            <input type="text" name="option_value[{{ option_value_row }}][option_value_description][{{ language.language_id }}][name]" value="{{ (option_value.option_value_description[language.language_id] ? option_value.option_value_description[language.language_id].name)|e('html_attr') }}" placeholder="{{ entry_option_value }}" class="form-control" />
-                          </div>
-                        {% endfor %}
-                        {% for language in languages %}
-                          {% if error_option_value[option_value_row][language.language_id] %}
-                          <div class="text-danger">{{ error_option_value[option_value_row][language.language_id] }}</div>
-                          {% endif %}
-                        {% endfor %}
+                  <div class="dc-opt-card dc-opt-card--value" id="option-value-row{{ option_value_row }}">
+                    <span class="dc-opt-card__handle" data-toggle="tooltip" title="{{ text_drag_to_reorder|default('Drag to reorder') }}">
+                      <i data-lucide="grip-vertical" width="14" height="14" class="slide-drag-handle"></i>
+                    </span>
+                    <input type="hidden" name="option_value[{{ option_value_row }}][option_value_id]" value="{{ option_value.option_value_id }}" />
+                    <input type="hidden" name="option_value[{{ option_value_row }}][sort_order]" value="{{ option_value_row }}" class="dc-opt-sort-order" />
+                    <div class="dc-opt-card__field dc-opt-card__field--value">
+                      <div class="dc-opt-card__languages">
+                      {% for language in languages %}
+                        <div class="dc-opt-card__lang-row dc-lang-input">
+                          <span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
+                          <input type="text" name="option_value[{{ option_value_row }}][option_value_description][{{ language.language_id }}][name]" value="{{ (option_value.option_value_description[language.language_id] ? option_value.option_value_description[language.language_id].name)|e('html_attr') }}" placeholder="{{ entry_option_value }}" class="form-control" />
                         </div>
+                      {% endfor %}
+                      {% for language in languages %}
+                        {% if error_option_value[option_value_row][language.language_id] %}
+                        <div class="text-danger">{{ error_option_value[option_value_row][language.language_id] }}</div>
+                        {% endif %}
+                      {% endfor %}
                       </div>
-                      {% if type == 'color' %}
-                      <div class="dc-opt-card__field dc-color-col">
-                        <label>{{ entry_color }}</label>
-                        <input type="color" name="option_value[{{ option_value_row }}][color_code]" value="{{ option_value.color_code }}" class="form-control" style="width:50px;height:34px;padding:2px;cursor:pointer;" />
-                      </div>
-                      {% endif %}
+                    </div>
+                    {% if type == 'color' %}
+                    <div class="dc-opt-card__field dc-opt-card__field--color dc-color-col">
+                      <label>{{ entry_color }}</label>
+                      <input type="color" name="option_value[{{ option_value_row }}][color_code]" value="{{ option_value.color_code }}" class="form-control" style="width:50px;height:34px;padding:2px;cursor:pointer;" />
+                    </div>
+                    {% endif %}
+                    <div class="dc-opt-card__actions">
+                      <button type="button" onclick="$('#option-value-row{{ option_value_row }}').remove();" data-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger btn-xs dc-opt-card__remove"><i data-lucide="circle-minus" width="14" height="14"></i></button>
                     </div>
                   </div>
                   {% set option_value_row = option_value_row + 1 %}
@@ -249,32 +244,29 @@ var option_value_row = {{ option_value_row }};
 
 function addOptionValue() {
 	var currentType = $('select[name="type"]').val();
-	html  = '<div class="dc-opt-card" id="option-value-row' + option_value_row + '">';
-	html += '  <div class="dc-opt-card__header">';
-	html += '    <span class="dc-opt-card__handle"><i data-lucide="grip-vertical" width="14" height="14" class="slide-drag-handle"></i></span>';
-	html += '    <span class="dc-opt-card__title">{{ entry_option_value }}</span>';
+	html  = '<div class="dc-opt-card dc-opt-card--value" id="option-value-row' + option_value_row + '">';
+	html += '  <span class="dc-opt-card__handle"><i data-lucide="grip-vertical" width="14" height="14" class="slide-drag-handle"></i></span>';
+	html += '  <input type="hidden" name="option_value[' + option_value_row + '][option_value_id]" value="" />';
+	html += '  <input type="hidden" name="option_value[' + option_value_row + '][sort_order]" value="' + option_value_row + '" class="dc-opt-sort-order" />';
+	html += '  <div class="dc-opt-card__field dc-opt-card__field--value">';
+	html += '    <div class="dc-opt-card__languages">';
+	{% for language in languages %}
+	html += '      <div class="dc-opt-card__lang-row dc-lang-input">';
+	html += '        <span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>';
+	html += '        <input type="text" name="option_value[' + option_value_row + '][option_value_description][{{ language.language_id }}][name]" value="" placeholder="{{ entry_option_value }}" class="form-control" />';
+	html += '      </div>';
+	{% endfor %}
+	html += '    </div>';
+	html += '  </div>';
+	if (currentType === 'color') {
+		html += '  <div class="dc-opt-card__field dc-opt-card__field--color dc-color-col">';
+		html += '    <label>{{ entry_color }}</label>';
+		html += '    <input type="color" name="option_value[' + option_value_row + '][color_code]" value="" class="form-control" style="width:50px;height:34px;padding:2px;cursor:pointer;" />';
+		html += '  </div>';
+	}
+	html += '  <div class="dc-opt-card__actions">';
 	html += '    <button type="button" class="btn btn-danger btn-xs dc-opt-card__remove" onclick="$(\'#option-value-row' + option_value_row + '\').remove();">';
 	html += '      <i data-lucide="circle-minus" width="14" height="14"></i></button>';
-	html += '  </div>';
-	html += '  <div class="dc-opt-card__body">';
-	html += '    <input type="hidden" name="option_value[' + option_value_row + '][option_value_id]" value="" />';
-	html += '    <input type="hidden" name="option_value[' + option_value_row + '][sort_order]" value="' + option_value_row + '" class="dc-opt-sort-order" />';
-	html += '    <div class="dc-opt-card__field">';
-	html += '      <div class="dc-opt-card__languages" style="flex: 1; display: flex; flex-direction: column; gap: 6px;">';
-	{% for language in languages %}
-	html += '        <div class="dc-opt-card__lang-row dc-lang-input">';
-	html += '          <span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>';
-	html += '          <input type="text" name="option_value[' + option_value_row + '][option_value_description][{{ language.language_id }}][name]" value="" placeholder="{{ entry_option_value }}" class="form-control" />';
-	html += '        </div>';
-	{% endfor %}
-	html += '      </div>';
-	html += '    </div>';
-	if (currentType === 'color') {
-		html += '    <div class="dc-opt-card__field dc-color-col">';
-		html += '      <label>{{ entry_color }}</label>';
-		html += '      <input type="color" name="option_value[' + option_value_row + '][color_code]" value="" class="form-control" style="width:50px;height:34px;padding:2px;cursor:pointer;" />';
-		html += '    </div>';
-	}
 	html += '  </div>';
 	html += '</div>';
 
