@@ -2,6 +2,28 @@
    DockerCart Theme — dockercart.css
    ============================================================= */
 
+/* ── Platform design tokens (--dc-*) ───────────────────────────
+   The contract a module's storefront stylesheet reads: module output then
+   inherits the active theme's palette and geometry without a per-module skin.
+   The DockerCart theme is the neutral baseline (Tailwind-style greys, blue
+   accent, 12 px radii); Boston maps the same names to its ink/hairline
+   language, and every module rule keeps a hard-coded fallback so a custom
+   theme that defines none of these still renders module output correctly. */
+:root {
+  --dc-ink: #111827;
+  --dc-ink-soft: #1f2937;
+  --dc-muted: #6b7280;
+  --dc-line: #e5e7eb;
+  --dc-surface: #ffffff;
+  --dc-page-bg: #f9fafb;
+  --dc-radius: 24px;
+  --dc-radius-sm: 12px;
+  --dc-accent: #2563eb;
+  --dc-accent-strong: #1d4ed8;
+  --dc-max: 1280px;
+  --dc-narrow: 768px;
+}
+
 /* ── Base ─────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
