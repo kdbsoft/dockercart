@@ -1,3 +1,14 @@
+## [3.73.0](https://github.com/kdbsoft/dockercart/compare/v3.72.1...v3.73.0) (2026-12-15)
+
+### Features
+
+* **roles:** include dockercart_excel in standard role templates ([a98b802](https://github.com/kdbsoft/dockercart/commit/a98b802c041cc3089d3c320489dc52386f3f2331))
+
+### Bug Fixes
+
+* **blog:** build recommended cards via ProductCards ([d3aa188](https://github.com/kdbsoft/dockercart/commit/d3aa188adda14645575b15d37c700c43c2e95879))
+* **sitemap:** add missing shopping heading label ([0f174c1](https://github.com/kdbsoft/dockercart/commit/0f174c103a15e6a134e935193100e04735bbb6f4))
+
 ## [3.72.1](https://github.com/kdbsoft/dockercart/compare/v3.72.0...v3.72.1) (2026-12-15)
 
 ### Bug Fixes
