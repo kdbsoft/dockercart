@@ -14,4 +14,5 @@ $_['text_cart']        = 'Shopping Cart';
 $_['text_checkout']    = 'Checkout';
 $_['text_search']      = 'Search';
 $_['text_information'] = 'Information';
+$_['text_shopping']    = 'Shopping';
 $_['text_contact']     = 'Contact Us';
