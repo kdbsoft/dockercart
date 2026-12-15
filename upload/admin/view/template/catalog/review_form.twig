@@ -32,139 +32,164 @@
   <div class="container-fluid">
     <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-review">
     <div class="row">
-      <div class="col-md-12 col-sm-12 col-lg-12 col-xl-offset-1 col-xl-10">
+      <div class="col-md-12 col-sm-12 col-lg-8 col-xl-offset-1 col-xl-7">
         <div class="dcx-shell">
           <div class="dcx-panel">
             <div class="dcx-panel-head">
               <div class="dcx-panel-head__icon"><i data-lucide="message-square" width="18" height="18"></i></div>
               <div>
-                <div class="dcx-panel-title">{{ text_form }}</div>
+                <div class="dcx-panel-title">{{ tab_review }}</div>
               </div>
             </div>
             <div class="dcx-panel-body">
-              <ul class="dcx-pills" id="review-tabs">
-                <li class="active"><a href="#tab-review-main" data-toggle="tab"><i data-lucide="message-square" width="14" height="14"></i> {{ tab_review }}</a></li>
-                <li><a href="#tab-review-criteria" data-toggle="tab"><i data-lucide="list-checks" width="14" height="14"></i> {{ tab_criteria }}</a></li>
-                <li><a href="#tab-review-media" data-toggle="tab"><i data-lucide="image" width="14" height="14"></i> {{ tab_media }}</a></li>
-                <li><a href="#tab-review-status" data-toggle="tab"><i data-lucide="settings" width="14" height="14"></i> {{ tab_status }}</a></li>
-              </ul>
-              <div class="tab-content">
-                <div class="tab-pane active" id="tab-review-main">
-                  <div class="dcx-fields">
-                    <div class="dcx-field required">
-                      <label class="dcx-label" for="input-author">{{ entry_author }}</label>
-                      <input type="text" name="author" value="{{ author }}" placeholder="{{ entry_author }}" id="input-author" class="form-control" />
-                      {% if error_author %}
-                      <div class="text-danger">{{ error_author }}</div>
-                      {% endif %}
-                    </div>
-                    <div class="dcx-field required">
-                      <label class="dcx-label" for="input-product">{{ entry_product }} <span data-toggle="tooltip" title="{{ help_product }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <input type="text" name="product" value="{{ product }}" placeholder="{{ entry_product }}" id="input-product" class="form-control" />
-                      <input type="hidden" name="product_id" value="{{ product_id }}" />
-                      {% if error_product %}
-                      <div class="text-danger">{{ error_product }}</div>
-                      {% endif %}
-                    </div>
-                    <div class="dcx-field required">
-                      <label class="dcx-label" for="input-text">{{ entry_text }}</label>
-                      <textarea name="text" cols="60" rows="8" placeholder="{{ entry_text }}" id="input-text" class="form-control">{{ text }}</textarea>
-                      {% if error_text %}
-                      <div class="text-danger">{{ error_text }}</div>
-                      {% endif %}
-                    </div>
-                    <div class="dcx-field">
-                      <label class="dcx-label" for="input-date-added">{{ entry_date_added }}</label>
-                      <div class="input-group datetime">
-                        <input type="text" name="date_added" value="{{ date_added }}" placeholder="{{ entry_date_added }}" data-date-format="YYYY-MM-DD HH:mm:ss" id="input-date-added" class="form-control" />
-                        <span class="input-group-btn">
-                          <button type="button" class="btn btn-default"><i data-lucide="calendar" width="14" height="14"></i></button>
-                        </span>
-                      </div>
-                    </div>
+              <div class="dcx-fields">
+                <div class="dcx-field required">
+                  <label class="dcx-label" for="input-author">{{ entry_author }}</label>
+                  <input type="text" name="author" value="{{ author }}" placeholder="{{ entry_author }}" id="input-author" class="form-control" />
+                  {% if error_author %}
+                  <div class="text-danger">{{ error_author }}</div>
+                  {% endif %}
+                </div>
+                <div class="dcx-field required">
+                  <label class="dcx-label" for="input-product">{{ entry_product }}</label>
+                  <div class="dcx-field-icon-wrap">
+                    <input type="text" name="product" value="{{ product }}" placeholder="{{ entry_product }}" id="input-product" class="form-control" />
+                    <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_product }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                  </div>
+                  <input type="hidden" name="product_id" value="{{ product_id }}" />
+                  {% if error_product %}
+                  <div class="text-danger">{{ error_product }}</div>
+                  {% endif %}
+                </div>
+                <div class="dcx-field required">
+                  <label class="dcx-label" for="input-text">{{ entry_text }}</label>
+                  <textarea name="text" cols="60" rows="8" placeholder="{{ entry_text }}" id="input-text" class="form-control">{{ text }}</textarea>
+                  {% if error_text %}
+                  <div class="text-danger">{{ error_text }}</div>
+                  {% endif %}
+                </div>
+                <div class="dcx-field">
+                  <label class="dcx-label" for="input-date-added">{{ entry_date_added }}</label>
+                  <div class="input-group datetime">
+                    <input type="text" name="date_added" value="{{ date_added }}" placeholder="{{ entry_date_added }}" data-date-format="YYYY-MM-DD HH:mm:ss" id="input-date-added" class="form-control" />
+                    <span class="input-group-btn">
+                      <button type="button" class="btn btn-default"><i data-lucide="calendar" width="14" height="14"></i></button>
+                    </span>
                   </div>
                 </div>
-                <div class="tab-pane" id="tab-review-criteria">
-                  <input type="hidden" name="criteria_group_id" value="{{ criteria_group_id }}" />
-                  <div class="dcx-fields">
-                    {% if criteria %}
-                      {% for item in criteria %}
-                      <div class="dcx-field">
-                        <label class="dcx-label" for="criteria-{{ item.criteria_id }}">
-                          {{ item.name }}
-                          {% if item.is_required %}<span class="text-danger">*</span>{% endif %}
-                        </label>
-                        {% if item.type == 'rating' %}
-                        <input type="number" name="criteria[{{ item.criteria_id }}]" value="{{ item.value }}" min="1" max="5" step="1" id="criteria-{{ item.criteria_id }}" class="form-control" style="max-width: 120px;" />
-                        {% else %}
-                        <textarea name="criteria[{{ item.criteria_id }}]" rows="3" id="criteria-{{ item.criteria_id }}" class="form-control">{{ item.value }}</textarea>
-                        {% endif %}
-                      </div>
-                      {% endfor %}
+              </div>
+            </div>
+          </div>
+          <div class="dcx-panel" style="margin-top: 16px;">
+            <div class="dcx-panel-head">
+              <div class="dcx-panel-head__icon"><i data-lucide="list-checks" width="18" height="18"></i></div>
+              <div>
+                <div class="dcx-panel-title">{{ tab_criteria }}</div>
+              </div>
+            </div>
+            <div class="dcx-panel-body">
+              <input type="hidden" name="criteria_group_id" value="{{ criteria_group_id }}" />
+              <div class="dcx-fields">
+                {% if criteria %}
+                  {% for item in criteria %}
+                  <div class="dcx-field">
+                    <label class="dcx-label" for="criteria-{{ item.criteria_id }}">
+                      {{ item.name }}
+                      {% if item.is_required %}<span class="text-danger">*</span>{% endif %}
+                    </label>
+                    {% if item.type == 'rating' %}
+                    <input type="number" name="criteria[{{ item.criteria_id }}]" value="{{ item.value }}" min="1" max="5" step="1" id="criteria-{{ item.criteria_id }}" class="form-control" style="max-width: 120px;" />
                     {% else %}
-                    <p class="text-muted">{{ text_no_criteria }}</p>
+                    <textarea name="criteria[{{ item.criteria_id }}]" rows="3" id="criteria-{{ item.criteria_id }}" class="form-control">{{ item.value }}</textarea>
                     {% endif %}
                   </div>
-                </div>
-                <div class="tab-pane" id="tab-review-media">
-                  <div class="dcx-fields">
+                  {% endfor %}
+                {% else %}
+                <p class="text-muted">{{ text_no_criteria }}</p>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="dcx-panel" style="margin-top: 16px;">
+            <div class="dcx-panel-head">
+              <div class="dcx-panel-head__icon"><i data-lucide="image" width="18" height="18"></i></div>
+              <div>
+                <div class="dcx-panel-title">{{ tab_media }}</div>
+              </div>
+            </div>
+            <div class="dcx-panel-body">
+              <div class="dcx-fields">
+                <div class="dcx-field">
+                  <label class="dcx-label">{{ entry_images }}</label>
+                  <div class="dcx-fields dcx-fields--row">
+                    {% for i in 0..2 %}
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_images }}</label>
-                      <div class="dcx-fields dcx-fields--row">
-                        {% for i in 0..2 %}
-                        <div class="dcx-field">
-                          <a href="" id="thumb-review-image-{{ i }}" data-toggle="image" class="img-thumbnail">
-                            <img src="{{ review_images[i] is defined and review_images[i].thumb ? review_images[i].thumb : placeholder }}" alt="" title="" data-placeholder="{{ placeholder }}" />
-                          </a>
-                          <input type="hidden" name="review_image[]" value="{{ review_images[i] is defined ? review_images[i].image : '' }}" id="input-review-image-{{ i }}" />
-                        </div>
-                        {% endfor %}
-                      </div>
-                      <p class="text-muted" style="margin-top:6px;">{{ help_images }}</p>
+                      <a href="" id="thumb-review-image-{{ i }}" data-toggle="image" class="img-thumbnail">
+                        <img src="{{ review_images[i] is defined and review_images[i].thumb ? review_images[i].thumb : placeholder }}" alt="" title="" data-placeholder="{{ placeholder }}" />
+                      </a>
+                      <input type="hidden" name="review_image[]" value="{{ review_images[i] is defined ? review_images[i].image : '' }}" id="input-review-image-{{ i }}" />
                     </div>
-                    <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_video }}</label>
-                      <div class="dcx-field-icon-wrap">
-                        <select name="review_video_type" id="input-video-type" class="form-control" style="max-width: 160px; display: inline-block;">
-                          <option value="youtube" {% if review_video_type == 'youtube' %}selected="selected"{% endif %}>{{ text_video_youtube }}</option>
-                          <option value="mp4" {% if review_video_type == 'mp4' %}selected="selected"{% endif %}>{{ text_video_mp4 }}</option>
-                        </select>
-                        <input type="text" name="review_video" value="{{ review_video }}" placeholder="{{ entry_video_value }}" id="input-video" class="form-control" style="display: inline-block; width: auto; flex: 1;" />
-                      </div>
-                      <p class="text-muted" style="margin-top:6px;">{{ help_video }}</p>
-                    </div>
+                    {% endfor %}
                   </div>
+                  <p class="text-muted" style="margin-top:6px;">{{ help_images }}</p>
                 </div>
-                <div class="tab-pane" id="tab-review-status">
-                  <div class="dcx-fields">
-                    <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_rating }}</label>
-                      <input type="number" name="rating" value="{{ rating }}" min="1" max="5" step="1" id="input-rating" class="form-control" style="max-width: 120px;" />
-                      {% if error_rating %}
-                      <div class="text-danger">{{ error_rating }}</div>
-                      {% endif %}
-                      <p class="text-muted" style="margin-top:6px;">{{ help_rating }}</p>
-                    </div>
-                    <div class="dcx-field">
-                      <label class="dcx-label">
-                        <input type="checkbox" name="verified" value="1" id="input-verified" {% if verified %}checked="checked"{% endif %} /> {{ entry_verified }}
-                      </label>
-                      <p class="text-muted" style="margin-top:6px;">{{ help_verified }}</p>
-                    </div>
-                    <div class="dcx-field">
-                      <label class="dcx-label" for="input-status">{{ entry_status }}</label>
-                      <select name="status" id="input-status" class="form-control">
-                        {% if status %}
-                        <option value="1" selected="selected">{{ text_enabled }}</option>
-                        <option value="0">{{ text_disabled }}</option>
-                        {% else %}
-                        <option value="1">{{ text_enabled }}</option>
-                        <option value="0" selected="selected">{{ text_disabled }}</option>
-                        {% endif %}
-                      </select>
-                    </div>
+                <div class="dcx-field">
+                  <label class="dcx-label">{{ entry_video }}</label>
+                  <div class="dcx-field-icon-wrap">
+                    <select name="review_video_type" id="input-video-type" class="form-control" style="max-width: 160px; display: inline-block;">
+                      <option value="youtube" {% if review_video_type == 'youtube' %}selected="selected"{% endif %}>{{ text_video_youtube }}</option>
+                      <option value="mp4" {% if review_video_type == 'mp4' %}selected="selected"{% endif %}>{{ text_video_mp4 }}</option>
+                    </select>
+                    <input type="text" name="review_video" value="{{ review_video }}" placeholder="{{ entry_video_value }}" id="input-video" class="form-control" style="display: inline-block; width: auto; flex: 1;" />
                   </div>
+                  <p class="text-muted" style="margin-top:6px;">{{ help_video }}</p>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-12 col-sm-12 col-lg-4 col-xl-3">
+        <div class="dcx-sidebar-cards">
+          <div class="dcx-sidebar-card">
+            <div class="dcx-sidebar-card__header">
+              <div class="dcx-sidebar-card__header-icon"><i data-lucide="power" width="16" height="16"></i></div>
+              <h3 class="dcx-sidebar-card__title">{{ text_status_card }}</h3>
+            </div>
+            <div class="dcx-sidebar-card__body">
+              <div class="dcx-sidebar-card__field">
+                <label class="dcx-sidebar-card__label" for="input-status">{{ entry_status }}</label>
+                <select name="status" id="input-status" class="form-control">
+                  {% if status %}
+                  <option value="1" selected="selected">{{ text_enabled }}</option>
+                  <option value="0">{{ text_disabled }}</option>
+                  {% else %}
+                  <option value="1">{{ text_enabled }}</option>
+                  <option value="0" selected="selected">{{ text_disabled }}</option>
+                  {% endif %}
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="dcx-sidebar-card">
+            <div class="dcx-sidebar-card__header">
+              <div class="dcx-sidebar-card__header-icon"><i data-lucide="star" width="16" height="16"></i></div>
+              <h3 class="dcx-sidebar-card__title">{{ text_review_card }}</h3>
+            </div>
+            <div class="dcx-sidebar-card__body">
+              <div class="dcx-sidebar-card__field">
+                <label class="dcx-sidebar-card__label" for="input-rating">{{ entry_rating }}</label>
+                <input type="number" name="rating" value="{{ rating }}" min="1" max="5" step="1" id="input-rating" class="form-control" />
+                {% if error_rating %}
+                <div class="text-danger">{{ error_rating }}</div>
+                {% endif %}
+                <div class="dcx-sidebar-card__help">{{ help_rating }}</div>
+              </div>
+              <div class="dcx-sidebar-card__field">
+                <label class="dcx-sidebar-card__checkbox">
+                  <input type="checkbox" name="verified" value="1" id="input-verified" {% if verified %}checked="checked"{% endif %} /> {{ entry_verified }}
+                </label>
+                <div class="dcx-sidebar-card__help">{{ help_verified }}</div>
               </div>
             </div>
           </div>
