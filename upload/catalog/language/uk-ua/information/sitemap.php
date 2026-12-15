@@ -14,4 +14,5 @@ $_['text_cart']        = 'Кошик';
 $_['text_checkout']    = 'Оформлення замовлення';
 $_['text_search']      = 'Пошук';
 $_['text_information'] = 'Інформація';
+$_['text_shopping']    = 'Покупки';
 $_['text_contact']     = 'Звʼяжіться з нами';

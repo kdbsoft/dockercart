@@ -15,6 +15,13 @@
  * and PHP has one class table per process. The anchors below are what keeps the
  * two paths from drifting apart again.
  *
+ * The controller no longer presents rows itself: it hands the picked ids to
+ * `Dockercart\Catalog\ProductCards` (the builder behind the featured/latest
+ * modules and the landing product blocks), which runs `PricePresenter`
+ * inside `cards()`. That is what gives the widget card its stock/minimum/
+ * reviews/category fields — the old hand-rolled array lacked them and forced
+ * every theme into a simplified rec card.
+ *
  * @package    DockerCart
  * @subpackage Tests
  */
@@ -88,7 +95,9 @@ return [
 	'the blog card presents an already-priced row' => static function (): void {
 		$controller = repo_file('upload/catalog/controller/blog/post.php');
 
-		Assert::contains("->present(\$product);", $controller, 'no amount overrides: getProductsByIds() already normalised the row');
+		Assert::contains('new \\Dockercart\\Catalog\\ProductCards($this->registry)', $controller, 'the shared card builder owns presentation');
+		Assert::contains('->cards($recommended_ids)', $controller, 'rows come from the builder, priced by PricePresenter inside');
+		Assert::notContains('->present($product);', $controller, 'no per-row presentation copy in the controller');
 		Assert::notContains('convertProductPrice', $controller, 'the controller never converts a product amount');
 		Assert::notContains('tax->calculate', $controller, 'tax is a PricePresenter decision');
 	},
