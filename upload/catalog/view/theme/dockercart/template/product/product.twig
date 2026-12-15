@@ -35,8 +35,11 @@
   .dc-color-option.oos { cursor: not-allowed; border-color: #f3f4f6; opacity: 0.5; }
   label.oos .option-btn:hover,
   label.oos .dc-color-option:hover { border-color: #e5e7eb; background: transparent; }
-  /* Out-of-stock option values: struck through with a cross over the whole
-     label, not clickable */
+  /* Out-of-stock option values: a single thick grey line from the bottom-left
+     to the top-right corner of the value, not clickable. The gradient axis runs
+     along the box diagonal ("to top left" draws bottom-left -> top-right), so
+     the 1.5px band is the diagonal itself and reaches both corners whatever the
+     value's width — a rotated fixed-height line would miss them. */
   label.oos {
     position: relative;
     display: inline-block;
@@ -46,23 +49,19 @@
     text-decoration: none;
     opacity: 0.55;
   }
-  label.oos::before,
-  label.oos::after {
+  label.oos::before {
     content: '';
     position: absolute;
-    top: 4px;
-    bottom: 4px;
-    left: 50%;
-    width: 1px;
-    background: #9ca3af;
+    inset: 0;
+    background-image: linear-gradient(
+      to top left,
+      transparent calc(50% - 0.75px),
+      #9ca3af calc(50% - 0.75px),
+      #9ca3af calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    );
     pointer-events: none;
     z-index: 1;
-  }
-  label.oos::before {
-    transform: rotate(45deg);
-  }
-  label.oos::after {
-    transform: rotate(-45deg);
   }
 
   /* ── Media modals — 3D / 360° / video (vanilla, no Bootstrap) ──────────────── */
