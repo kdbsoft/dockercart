@@ -1896,7 +1896,11 @@ div.dcx-field.required > .dcx-label:before {
 
 /* ── Product media gallery (Shopify-style) ── */
 .product-media-gallery { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.product-media-thumbs { flex: 1 1 0; min-width: 280px; }
+/* The main image is language-independent and stays outside the tabs;
+   the tray and the per-language frame stack in the side column. */
+.product-media-side { flex: 1 1 0; min-width: 280px; display: flex; flex-direction: column; gap: 12px; }
+.product-media-side > .dc-lang-tabs { margin-bottom: 0; }
+.product-media-thumbs { flex: 1 1 0; min-width: 0; }
 .dc-img-card--main { width: 260px !important; max-width: 260px !important; cursor: default; padding: 4px; flex-shrink: 0; }
 .dc-img-card--main .dc-img-link img { width: 100%; height: 200px; object-fit: cover; border-radius: 4px; display: block; }
 .dc-img-card--main:hover { transform: none; box-shadow: none; border-color: #e2e5e8; }
@@ -1942,11 +1946,10 @@ div.dcx-field.required > .dcx-label:before {
 .dc-lang-field-group > .dcx-label, .dc-lang-field-group > label { display: block; margin-bottom: 6px; }
 .dc-lang-variant + .dc-lang-variant { margin-top: 6px; }
 .dc-lang-field-group .dc-lang-input + .dc-lang-input { margin-top: 6px; }
-/* TinyMCE fields keep language tabs: one editor is shown at a time. */
+/* TinyMCE fields keep language tabs: one editor is shown at a time. The
+   strip itself is the shared .dc-lang-tabs segmented component (see
+   dockercart_language_tabs.css); only the collapse hook lives here. */
 .dc-lang-tiny-group[hidden] { display: none !important; }
-.dc-lang-tiny-tabs { margin: 0 0 8px; }
-.dc-lang-tiny-tabs > li > a { padding: 4px 8px; font-size: 12px; }
-.dc-lang-tiny-tabs .lang-name { margin-left: 2px; }
 .dc-lang-tiny-pane .form-control { width: 100%; }
 .dc-lang-variant > .dcx-label:not(:has(input, textarea, select)),
 .dc-lang-variant > label:not(:has(input, textarea, select)) { display: none; }
@@ -2026,26 +2029,20 @@ body.single-language .dc-opt-card__lang-row.dc-lang-input input.form-control { p
     }
 }
 
-/* ── Language tabs frame (fieldset-like: tabs straddle the top border) ── */
+/* ── Language tabs frame: just the bordered pane container. The tab
+   strip lives above it (see dockercart_language_tabs.css) and never
+   straddles this border. ── */
 .dc-lang-frame {
     border: 1px solid var(--dc-border);
     border-radius: var(--dc-radius-lg);
-    padding: 22px 16px 16px;
-    margin-top: 15px;
+    padding: 16px;
 }
 .tab-pane .dc-lang-frame {
     margin-top: 0
 }
-.dc-lang-frame > .nav-tabs {
-    width: fit-content;
-    margin: -37px 0 16px;
-    padding: 0 10px;
-    background: var(--dc-surface);
-    border-radius: var(--dc-radius-lg);
-}
 
 @media (max-width: 767px) {
-  .dc-lang-frame { padding: 18px 12px 12px; }
+  .dc-lang-frame { padding: 12px; }
 }
 
 /* Customer detail workspace */

@@ -494,8 +494,8 @@ return [
 			Assert::contains("include 'common/description_editor.twig'", $form, $entity . ' embeds the editor');
 
 			$mode_position = strpos($form, "include 'common/description_mode.twig'");
-			$content_position = strpos($form, '<div class="tab-content">');
-			$pane_position = strpos($form, 'class="dc-lang-pane tab-pane"');
+			$content_position = strpos($form, '<div class="tab-content dc-lang-tabs__panes">');
+			$pane_position = strpos($form, 'class="tab-pane dc-lang-tabs__pane');
 			$editor_position = strpos($form, "include 'common/description_editor.twig'");
 			Assert::true($mode_position !== false && $content_position !== false && $pane_position !== false
 				&& $editor_position !== false && $mode_position < $content_position && $content_position < $pane_position
@@ -517,14 +517,13 @@ return [
 		Assert::contains("jQuery(document).on('shown.bs.tab'", $editor, 'Bootstrap 3 custom tab events must be received through jQuery');
 		Assert::contains('function placeEditorInActivePane', $editor, 'the editor falls back to its own pane when no tab is active');
 		Assert::contains('placeEditorInActivePane();', $editor, 'the editor is moved on init and on tab change');
-		Assert::contains('if (!field.localized)', $editor, 'localized and shared fields are rendered differently');
-		Assert::contains('languages.forEach(function (language)', $editor, 'every localized field is rendered for every language');
-		Assert::contains('dc-lang-field-group', $editor, 'localized fields share one label');
-		Assert::contains('\'<span class="lang-code" data-toggle="tooltip" title="\' + esc(language.name || \'\')', $editor, 'variants carry a compact language badge');
-		Assert::contains("'.content.' + lang", $editor, 'each variant writes to its own language path');
-		Assert::contains("if (field.type === 'richtext')", $editor, 'TinyMCE fields keep language tabs');
-		Assert::contains('dc-lang-tiny-tabs', $editor, 'one tab per language');
-		Assert::contains('dc-lang-tiny-pane', $editor, 'one TinyMCE pane per language');
+		Assert::contains('var value = fieldValue(field, section, row, rowIndex);', $editor, 'localized fields read the active language');
+		Assert::contains('var path = fieldPath(field, sectionIndex, row, rowIndex);', $editor);
+		Assert::contains('var lang = languageId == null ? activeLanguage : languageId;', $editor, 'the active language is the default for field paths');
+		Assert::contains("'.content.' + lang", $editor, 'each language keeps its own path');
+		Assert::contains("if (field.type === 'richtext')", $editor, 'TinyMCE fields render one editor for the active language');
+		Assert::contains("document.addEventListener('dc:lang-tab-change'", $editor, 'component tab switches reach the editor');
+		Assert::contains('refreshLanguage(previousLanguage);', $editor, 'the editor refreshes when the language tab changes');
 		Assert::contains('editor.resize()', $editor, 'hidden editors resize when their tab opens');
 		Assert::contains('function setClassicCopy', $editor, 'the classic field is toggled with the native Show/Hide pattern');
 		Assert::contains('function onClassicToggleClick', $editor, 'the Show/Hide button flips its own language field');

@@ -736,9 +736,27 @@
                   <span class="dc-row-item__num">{{ idx + 1 }}</span>
                   <div class="dc-theme-flex-grow">
                     
-                    <div class="tab-content">
+                    {% if languages|length > 1 %}
+                    <ul class="dc-lang-tabs" id="header-link-tabs-{{ idx }}" role="tablist" aria-label="{{ entry_link_title|e('html_attr') }}" data-lang-tabs-group="theme-header-link-{{ idx }}">
                       {% for language in languages %}
-                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="header-link-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                      <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                        <a href="#header-link-{{ idx }}-lang-{{ language.language_id }}"
+                           class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                           role="tab"
+                           aria-controls="header-link-{{ idx }}-lang-{{ language.language_id }}"
+                           aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                           data-language="{{ language.language_id }}"
+                           data-lang-tabs-target="#header-link-{{ idx }}-lang-{{ language.language_id }}">
+                          <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                          <span class="lang-name">{{ language.name }}</span>
+                        </a>
+                      </li>
+                      {% endfor %}
+                    </ul>
+                    {% endif %}
+                    <div class="tab-content dc-lang-tabs__panes">
+                      {% for language in languages %}
+                      <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="header-link-{{ idx }}-lang-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                         <div class="form-group dc-theme-feature-field">
                           <label class="control-label dc-feature-label">{{ entry_link_title }}</label>
                           <input type="text" name="dockercart_theme_header_links[{{ idx }}][title][{{ language.language_id }}]" value="{{ item.title[language.language_id]|default('') }}" class="form-control" />
@@ -776,9 +794,27 @@
                   <span class="dc-row-item__num">{{ idx + 1 }}</span>
                   <div class="dc-theme-flex-grow">
                     
-                    <div class="tab-content">
+                    {% if languages|length > 1 %}
+                    <ul class="dc-lang-tabs" id="footer-link-tabs-{{ idx }}" role="tablist" aria-label="{{ entry_link_title|e('html_attr') }}" data-lang-tabs-group="theme-footer-link-{{ idx }}">
                       {% for language in languages %}
-                      <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="footer-link-{{ idx }}-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                      <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                        <a href="#footer-link-{{ idx }}-lang-{{ language.language_id }}"
+                           class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                           role="tab"
+                           aria-controls="footer-link-{{ idx }}-lang-{{ language.language_id }}"
+                           aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                           data-language="{{ language.language_id }}"
+                           data-lang-tabs-target="#footer-link-{{ idx }}-lang-{{ language.language_id }}">
+                          <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                          <span class="lang-name">{{ language.name }}</span>
+                        </a>
+                      </li>
+                      {% endfor %}
+                    </ul>
+                    {% endif %}
+                    <div class="tab-content dc-lang-tabs__panes">
+                      {% for language in languages %}
+                      <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="footer-link-{{ idx }}-lang-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                         <div class="form-group dc-theme-feature-field">
                           <label class="control-label dc-feature-label">{{ entry_link_title }}</label>
                           <input type="text" name="dockercart_theme_footer_links[{{ idx }}][title][{{ language.language_id }}]" value="{{ item.title[language.language_id]|default('') }}" class="form-control" />
@@ -895,9 +931,21 @@
     html += '<div class="dc-row-item dc-header-link-row" id="header-link-row-' + rowIndex + '">';
     html += '<span class="dc-row-item__num">' + (rowIndex + 1) + '</span>';
     html += '<div class="dc-theme-flex-grow">';
-    html += '<div class="tab-content">';
+    {% if languages|length > 1 %}
+    html += '<ul class="dc-lang-tabs" id="header-link-tabs-' + rowIndex + '" role="tablist" aria-label="{{ entry_link_title|e('html_attr') }}" data-lang-tabs-group="theme-header-link-' + rowIndex + '">';
     {% for language in languages %}
-    html += '<div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="header-link-' + rowIndex + '-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
+    html += '<li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">';
+    html += '<a href="#header-link-' + rowIndex + '-lang-{{ language.language_id }}" class="dc-lang-tabs__link{% if loop.first %} active{% endif %}" role="tab" aria-controls="header-link-' + rowIndex + '-lang-{{ language.language_id }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" data-language="{{ language.language_id }}" data-lang-tabs-target="#header-link-' + rowIndex + '-lang-{{ language.language_id }}">';
+    html += '<span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>';
+    html += '<span class="lang-name">{{ language.name|e('js') }}</span>';
+    html += '</a>';
+    html += '</li>';
+    {% endfor %}
+    html += '</ul>';
+    {% endif %}
+    html += '<div class="tab-content dc-lang-tabs__panes">';
+    {% for language in languages %}
+    html += '<div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="header-link-' + rowIndex + '-lang-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">';
     html += '<div class="form-group dc-theme-feature-field">';
     html += '<label class="control-label dc-feature-label">{{ entry_link_title|e('js') }}</label>';
     html += '<input type="text" name="dockercart_theme_header_links[' + rowIndex + '][title][{{ language.language_id }}]" value="" class="form-control" />';
@@ -920,9 +968,21 @@
     html += '<div class="dc-row-item dc-footer-link-row" id="footer-link-row-' + rowIndex + '">';
     html += '<span class="dc-row-item__num">' + (rowIndex + 1) + '</span>';
     html += '<div class="dc-theme-flex-grow">';
-    html += '<div class="tab-content">';
+    {% if languages|length > 1 %}
+    html += '<ul class="dc-lang-tabs" id="footer-link-tabs-' + rowIndex + '" role="tablist" aria-label="{{ entry_link_title|e('html_attr') }}" data-lang-tabs-group="theme-footer-link-' + rowIndex + '">';
     {% for language in languages %}
-    html += '<div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="footer-link-' + rowIndex + '-lang-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
+    html += '<li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">';
+    html += '<a href="#footer-link-' + rowIndex + '-lang-{{ language.language_id }}" class="dc-lang-tabs__link{% if loop.first %} active{% endif %}" role="tab" aria-controls="footer-link-' + rowIndex + '-lang-{{ language.language_id }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" data-language="{{ language.language_id }}" data-lang-tabs-target="#footer-link-' + rowIndex + '-lang-{{ language.language_id }}">';
+    html += '<span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>';
+    html += '<span class="lang-name">{{ language.name|e('js') }}</span>';
+    html += '</a>';
+    html += '</li>';
+    {% endfor %}
+    html += '</ul>';
+    {% endif %}
+    html += '<div class="tab-content dc-lang-tabs__panes">';
+    {% for language in languages %}
+    html += '<div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="footer-link-' + rowIndex + '-lang-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">';
     html += '<div class="form-group dc-theme-feature-field">';
     html += '<label class="control-label dc-feature-label">{{ entry_link_title|e('js') }}</label>';
     html += '<input type="text" name="dockercart_theme_footer_links[' + rowIndex + '][title][{{ language.language_id }}]" value="" class="form-control" />';
@@ -1116,6 +1176,7 @@
     var idx = linkRowCounters.header++;
     var sortOrder = $('#header-link-rows .dc-row-item').length;
     $('#header-link-rows').append(buildHeaderLinkRow(idx, sortOrder));
+    window.DockercartLanguageTabs.init(document.getElementById('header-link-row-' + idx));
     renderLucideIcons();
     renumberRows('#header-link-rows', '.dc-row-item__num');
   });
@@ -1131,6 +1192,7 @@
     var idx = linkRowCounters.footer++;
     var sortOrder = $('#footer-link-rows .dc-row-item').length;
     $('#footer-link-rows').append(buildFooterLinkRow(idx, sortOrder));
+    window.DockercartLanguageTabs.init(document.getElementById('footer-link-row-' + idx));
     renderLucideIcons();
     renumberRows('#footer-link-rows', '.dc-row-item__num');
   });

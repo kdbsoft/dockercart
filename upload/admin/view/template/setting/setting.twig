@@ -57,9 +57,27 @@
                 <div class="tab-content">
                   <div class="tab-pane active" id="tab-store">
                                         
-                    <div class="tab-content">
+                    {% if languages|length > 1 %}
+                    <ul class="dc-lang-tabs" id="language-store" role="tablist" aria-label="{{ text_store_details|e('html_attr') }}" data-lang-tabs-group="store-settings">
                       {% for language in languages %}
-                      <div class="dc-lang-pane tab-pane" id="language-store{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                      <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                        <a href="#language-store{{ language.language_id }}"
+                           class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                           role="tab"
+                           aria-controls="language-store{{ language.language_id }}"
+                           aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                           data-language="{{ language.language_id }}"
+                           data-lang-tabs-target="#language-store{{ language.language_id }}">
+                          <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                          <span class="lang-name">{{ language.name }}</span>
+                        </a>
+                      </li>
+                      {% endfor %}
+                    </ul>
+                    {% endif %}
+                    <div class="tab-content dc-lang-tabs__panes">
+                      {% for language in languages %}
+                      <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="language-store{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                         <div class="dcx-fields">
                           <div class="dcx-field required">
                             <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }}</label>
@@ -101,20 +119,23 @@
                               <div class="text-danger">{{ error_meta_title[language.language_id] }}</div>
                               {% endif %}
                             </div>
-                            {% if loop.first %}
-                            {# One switch for every language: the per-language flags are
-                               submitted as hidden inputs and kept in step by the script
-                               below, so the copy never disagrees between languages. #}
+                            {# One logical switch for every language, mirrored under
+                               the Meta Title it controls in each pane (the panes
+                               hide inactive languages, so a single copy in the
+                               first pane would vanish on every other tab). The
+                               script below keeps the mirrors — and the hidden
+                               per-language flags, emitted once — in step. #}
                             <div class="dcx-checkbox-group">
                               <label class="dcx-checkbox-label">
-                                <input type="checkbox" id="input-meta-title-from-name"{% if meta_title_from_name_all %} checked="checked"{% endif %}> {{ entry_meta_title_same_as_name }}
+                                <input type="checkbox" class="input-meta-title-from-name"{% if meta_title_from_name_all %} checked="checked"{% endif %}> {{ entry_meta_title_same_as_name }}
                                 <span data-toggle="tooltip" title="{{ help_meta_title_same_as_name }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
                               </label>
+                              {% if loop.first %}
                               {% for flag_language in languages %}
                               <input type="hidden" name="config_meta_title_from_name_i18n[{{ flag_language.language_id }}]" id="input-meta-title-from-name-flag{{ flag_language.language_id }}" value="{{ config_meta_title_from_name_i18n[flag_language.language_id]|default(0) ? 1 : 0 }}" />
                               {% endfor %}
+                              {% endif %}
                             </div>
-                            {% endif %}
                             <div class="dcx-field">
                               <label class="dcx-label" for="input-meta-description{{ language.language_id }}">{{ entry_meta_description }}</label>
                               <textarea name="config_meta_description_i18n[{{ language.language_id }}]" rows="3" placeholder="{{ entry_meta_description }}" id="input-meta-description{{ language.language_id }}" class="form-control">{{ config_meta_description_i18n[language.language_id] is defined ? config_meta_description_i18n[language.language_id] : '' }}</textarea>
@@ -1119,9 +1140,27 @@
                     <div class="dcx-section">
                       <div class="dcx-section-header"><h4><i data-lucide="building-2" width="16" height="16"></i> {{ text_invoice_seller }}</h4></div>
                                                 
-                        <div class="tab-content">
+                        {% if languages|length > 1 %}
+                        <ul class="dc-lang-tabs" id="language-invoice" role="tablist" aria-label="{{ text_invoice_seller|e('html_attr') }}" data-lang-tabs-group="store-settings">
                           {% for language in languages %}
-                          <div class="dc-lang-pane tab-pane" id="language-invoice{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                          <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                            <a href="#language-invoice{{ language.language_id }}"
+                               class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                               role="tab"
+                               aria-controls="language-invoice{{ language.language_id }}"
+                               aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                               data-language="{{ language.language_id }}"
+                               data-lang-tabs-target="#language-invoice{{ language.language_id }}">
+                              <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                              <span class="lang-name">{{ language.name }}</span>
+                            </a>
+                          </li>
+                          {% endfor %}
+                        </ul>
+                        {% endif %}
+                        <div class="tab-content dc-lang-tabs__panes">
+                          {% for language in languages %}
+                          <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="language-invoice{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                             <div class="dcx-fields">
                               <div class="dcx-field required">
                                 <label class="dcx-label" for="input-seller-name{{ language.language_id }}">{{ entry_seller_name }}</label>
@@ -1314,10 +1353,13 @@ $('select[name=\'config_country_id\']').trigger('change');
 //--></script>
 <script type="text/javascript"><!--
 
-// One switch for every language: it drives each per-language flag and the
-// read-only state of every meta title, so the flags cannot drift apart.
+// One logical switch for every language, mirrored under each pane's Meta
+// Title: it drives each per-language flag and the read-only state of every
+// meta title, so the flags cannot drift apart between panes.
 function toggleMetaTitleFromName() {
-	var mirror = $('#input-meta-title-from-name').prop('checked');
+	var mirror = $('.input-meta-title-from-name').first().prop('checked');
+
+	$('.input-meta-title-from-name').prop('checked', mirror);
 
 	{% for language in languages %}
 	$('#input-meta-title-from-name-flag{{ language.language_id }}').val(mirror ? 1 : 0);
@@ -1328,11 +1370,11 @@ function toggleMetaTitleFromName() {
 	}
 	{% endfor %}
 }
-$('#input-meta-title-from-name').on('change', toggleMetaTitleFromName);
+$('.input-meta-title-from-name').on('change', toggleMetaTitleFromName);
 toggleMetaTitleFromName();
 {% for language in languages %}
 $('#input-name{{ language.language_id }}').on('input', function() {
-	if ($('#input-meta-title-from-name').prop('checked')) {
+	if ($('.input-meta-title-from-name').first().prop('checked')) {
 		$('#input-meta-title{{ language.language_id }}').val(this.value);
 	}
 });

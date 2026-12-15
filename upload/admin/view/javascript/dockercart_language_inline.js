@@ -156,7 +156,7 @@
 		}
 
 		var tabs = document.createElement('ul');
-		tabs.className = 'nav nav-tabs dc-lang-tiny-tabs';
+		tabs.className = 'dc-lang-tabs dc-lang-tiny-tabs';
 		var panes = document.createElement('div');
 		panes.className = 'tab-content';
 		var seq = ++tinySeq;

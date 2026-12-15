@@ -66,9 +66,47 @@
               {% endif %}
               <input type="hidden" name="use_builder" id="input-use-builder" value="{{ use_builder ? 1 : 0 }}" />
                             
-              <div class="tab-content">
+              {# One builder entry point for every language: this block holds no
+                 translated field, so it sits above the language tabs instead of
+                 being duplicated per language pane; the buttons inside stay
+                 per-language deep links, labelled by language code. #}
+              <div class="dc-builder-lang-cta"{% if not use_builder %} style="display:none"{% endif %}>
+                <div class="dc-builder-lang-cta__title">{{ entry_description }}</div>
+                <p class="dc-builder-lang-cta__hint">{{ text_builder_cta_hint }}</p>
+                <div class="dc-builder-lang-cta__actions">
+                {% for cta_language in languages %}
+                {% if builder_url %}
+                <a href="{{ builder_url }}&amp;language_id={{ cta_language.language_id }}" class="btn btn-default dc-builder-lang-open" data-lang-id="{{ cta_language.language_id }}"><i data-lucide="layout-template" width="14" height="14"></i> {{ button_open_builder }} <span class="lang-code">{{ cta_language.name|upper|slice(0,3) }}</span></a>
+                {% else %}
+                <a href="#" class="btn btn-default disabled dc-builder-lang-open" data-lang-id="{{ cta_language.language_id }}" onclick="return false;"><i data-lucide="layout-template" width="14" height="14"></i> {{ button_open_builder }} <span class="lang-code">{{ cta_language.name|upper|slice(0,3) }}</span></a>
+                {% endif %}
+                {% endfor %}
+                </div>
+                {% if not builder_url %}
+                <div class="dc-builder-lang-cta__pending">{{ text_builder_pending }}</div>
+                {% endif %}
+              </div>
+              {% if languages|length > 1 %}
+              <ul class="dc-lang-tabs" id="language" role="tablist" aria-label="{{ tab_description|e('html_attr') }}" data-lang-tabs-group="information-description">
                 {% for language in languages %}
-                <div class="dc-lang-pane tab-pane" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                  <a href="#language{{ language.language_id }}"
+                     class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                     role="tab"
+                     aria-controls="language{{ language.language_id }}"
+                     aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                     data-language="{{ language.language_id }}"
+                     data-lang-tabs-target="#language{{ language.language_id }}">
+                    <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                    <span class="lang-name">{{ language.name }}</span>
+                  </a>
+                </li>
+                {% endfor %}
+              </ul>
+              {% endif %}
+              <div class="tab-content dc-lang-tabs__panes">
+                {% for language in languages %}
+                <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="language{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                   <div class="dcx-fields">
                     <div class="dcx-field required">
                       <label class="dcx-label" for="input-title{{ language.language_id }}">{{ entry_title }}</label>
@@ -77,31 +115,6 @@
                       <div class="text-danger">{{ error_title[language.language_id] }}</div>
                       {% endif %}
                     </div>
-                    {# One builder entry point for every language: this block holds no
-                       translated field, so rendering it per pane stacked identical
-                       copies with no language indication (the grouper in
-                       dockercart_language_inline.js badges controls only, and this
-                       block has none). Rendered once, in the first pane like the
-                       settings meta-title switch; the buttons inside stay
-                       per-language deep links, labelled by language code. #}
-                    {% if loop.first %}
-                    <div class="dc-builder-lang-cta"{% if not use_builder %} style="display:none"{% endif %}>
-                      <div class="dc-builder-lang-cta__title">{{ entry_description }}</div>
-                      <p class="dc-builder-lang-cta__hint">{{ text_builder_cta_hint }}</p>
-                      <div class="dc-builder-lang-cta__actions">
-                      {% for cta_language in languages %}
-                      {% if builder_url %}
-                      <a href="{{ builder_url }}&amp;language_id={{ cta_language.language_id }}" class="btn btn-default dc-builder-lang-open" data-lang-id="{{ cta_language.language_id }}"><i data-lucide="layout-template" width="14" height="14"></i> {{ button_open_builder }} <span class="lang-code">{{ cta_language.name|upper|slice(0,3) }}</span></a>
-                      {% else %}
-                      <a href="#" class="btn btn-default disabled dc-builder-lang-open" data-lang-id="{{ cta_language.language_id }}" onclick="return false;"><i data-lucide="layout-template" width="14" height="14"></i> {{ button_open_builder }} <span class="lang-code">{{ cta_language.name|upper|slice(0,3) }}</span></a>
-                      {% endif %}
-                      {% endfor %}
-                      </div>
-                      {% if not builder_url %}
-                      <div class="dc-builder-lang-cta__pending">{{ text_builder_pending }}</div>
-                      {% endif %}
-                    </div>
-                    {% endif %}
                     <div class="dcx-field required dc-description-field"{% if use_builder %} style="display:none"{% endif %}>
                       <label class="dcx-label" for="input-description{{ language.language_id }}">{{ entry_description }}</label>
                       <textarea name="information_description[{{ language.language_id }}][description]" placeholder="{{ entry_description }}" id="input-description{{ language.language_id }}" data-toggle="tinymce" class="form-control">{{ information_description[language.language_id] ? information_description[language.language_id].description }}</textarea>

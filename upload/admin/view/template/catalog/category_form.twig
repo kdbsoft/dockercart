@@ -51,9 +51,27 @@
         <div class="dcx-panel-body">
           {% include 'common/description_mode.twig' %}
                     
-          <div class="tab-content">
+          {% if languages|length > 1 %}
+          <ul class="dc-lang-tabs" id="language" role="tablist" aria-label="{{ tab_description|e('html_attr') }}" data-lang-tabs-group="category-description">
             {% for language in languages %}
-            <div class="dc-lang-pane tab-pane" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+            <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+              <a href="#language{{ language.language_id }}"
+                 class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                 role="tab"
+                 aria-controls="language{{ language.language_id }}"
+                 aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                 data-language="{{ language.language_id }}"
+                 data-lang-tabs-target="#language{{ language.language_id }}">
+                <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                <span class="lang-name">{{ language.name }}</span>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          <div class="tab-content dc-lang-tabs__panes">
+            {% for language in languages %}
+            <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="language{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
               <div class="dcx-fields">
               <div class="dcx-field required">
                 <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }}</label>

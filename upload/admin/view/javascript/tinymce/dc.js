@@ -77,6 +77,30 @@ $(document).ready(function() {
 		initTinyMceForElement(this);
 	});
 
+	// Language tabs switch panes without Bootstrap tab events: save and resize
+	// the TinyMCE editors that just became visible.
+	document.addEventListener('dc:lang-tab-change', function() {
+		if (typeof tinymce === 'undefined') {
+			return;
+		}
+
+		tinymce.triggerSave();
+
+		document.querySelectorAll('.dc-lang-tabs__pane.active textarea[data-toggle="tinymce"]').forEach(function(element) {
+			var editor = tinymce.get(element.id);
+
+			if (!editor || !editor.initialized) {
+				return;
+			}
+
+			if (typeof editor.resize === 'function') {
+				editor.resize();
+			} else if (typeof editor.dispatch === 'function') {
+				editor.dispatch('ResizeEditor');
+			}
+		});
+	});
+
 	$(document).on('submit', 'form', function() {
 		if (typeof tinymce !== 'undefined') {
 			tinymce.triggerSave();

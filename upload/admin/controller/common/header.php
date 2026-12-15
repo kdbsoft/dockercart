@@ -28,6 +28,7 @@ class ControllerCommonHeader extends Controller {
 		$data['lang'] = $this->language->get('code');
 		$data['direction'] = $this->language->get('direction');
 		$data['single_language'] = false;
+		$data['current_language_name'] = '';
 
 		$this->load->language('common/header');
 
@@ -118,6 +119,7 @@ class ControllerCommonHeader extends Controller {
 			}
 
 			$data['languages'] = array();
+			$current_language_name = '';
 
 			foreach ($all_languages as $code => $language) {
 				if (!$language['status']) {
@@ -129,9 +131,14 @@ class ControllerCommonHeader extends Controller {
 					'code' => $language['code'],
 					'href' => $this->url->link($route, $url_params . '&language=' . $language['code'], true)
 				);
+
+				if ($language['code'] === $current_language_code) {
+					$current_language_name = $language['name'];
+				}
 			}
 
 			$data['current_language_code'] = $current_language_code;
+			$data['current_language_name'] = $current_language_name;
 
 			$data['single_language'] = count($data['languages']) <= 1;
 

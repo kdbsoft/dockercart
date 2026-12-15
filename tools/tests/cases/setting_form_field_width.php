@@ -78,8 +78,9 @@ function setting_width_offenders(string $relative): array {
 }
 
 /**
- * Source slices of every dc-lang-pane div, cut by div balance (same shape
- * as admin_language_pane_segments, duplicated so this case also runs when
+ * Source slices of every language pane div (component tab panes and legacy
+ * stacked panes), cut by div balance (same shape as
+ * admin_language_pane_segments, duplicated so this case also runs when
  * the runner filter selects it alone).
  *
  * @return array<int, string>
@@ -90,7 +91,7 @@ function setting_width_pane_segments(string $source): array {
 	$count = count($lines);
 
 	for ($i = 0; $i < $count; $i++) {
-		if (strpos($lines[$i], 'dc-lang-pane') === false || strpos($lines[$i], '<div') === false) {
+		if ((strpos($lines[$i], 'dc-lang-pane') === false && strpos($lines[$i], 'dc-lang-tabs__pane') === false) || strpos($lines[$i], '<div') === false) {
 			continue;
 		}
 
@@ -125,7 +126,7 @@ return [
 		Assert::same([], $offenders, 'lone fields capped at 50% leave an empty right half: ' . implode(', ', $offenders));
 	},
 
-	'language pane fields carry no width cap (grouped variants are full width)' => static function (): void {
+	'language pane fields carry no width cap (tab and legacy panes are full width)' => static function (): void {
 		foreach (['setting/setting.twig', 'setting/store_form.twig'] as $template) {
 			$relative = 'upload/admin/view/template/' . $template;
 			$source = repo_file($relative);

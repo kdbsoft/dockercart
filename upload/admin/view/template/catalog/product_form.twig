@@ -52,8 +52,27 @@
                 <div class="dcx-panel-body">
                   {% include 'common/description_mode.twig' %}
                                     
-                  <div class="tab-content">{% for language in languages %}
-                      <div class="dc-lang-pane tab-pane" id="language{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                  {% if languages|length > 1 %}
+                  <ul class="dc-lang-tabs" id="language" role="tablist" aria-label="{{ text_panel_description_title|e('html_attr') }}" data-lang-tabs-group="product-description">
+                    {% for language in languages %}
+                    <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                      <a href="#language{{ language.language_id }}"
+                         class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                         role="tab"
+                         aria-controls="language{{ language.language_id }}"
+                         aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                         data-language="{{ language.language_id }}"
+                         data-lang-tabs-target="#language{{ language.language_id }}">
+                        <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                        <span class="lang-name">{{ language.name }}</span>
+                      </a>
+                    </li>
+                    {% endfor %}
+                  </ul>
+                  {% endif %}
+                  <div class="tab-content dc-lang-tabs__panes">
+                  {% for language in languages %}
+                      <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="language{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                         <div class="dcx-fields">
                           <div class="dcx-field required">
                             <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }}</label>
@@ -780,56 +799,81 @@
                           <a href="" id="thumb-image" data-toggle="image" class="dc-img-link" style="margin:0;"><img src="{{ thumb }}" alt="" title="" data-placeholder="{{ placeholder }}" /></a>
                           <input type="hidden" name="image" value="{{ image }}" id="input-image"/>
                         </div>
-                        <div class="product-media-thumbs dc-lang-frame">
-                          <ul class="nav nav-tabs dc-image-tabs" role="tablist">
-                            <li class="active"><a href="#tab-image-all" data-toggle="tab">{{ text_all_languages }}</a></li>
+                        <div class="product-media-side">
+                          {% if languages|length > 1 %}
+                          <ul class="dc-lang-tabs" role="tablist" aria-label="{{ text_all_languages|e('html_attr') }}" data-lang-tabs-group="product-images">
+                            <li class="dc-lang-tabs__item active" role="presentation">
+                              <a href="#tab-image-all"
+                                 class="dc-lang-tabs__link active"
+                                 role="tab"
+                                 aria-controls="tab-image-all"
+                                 aria-selected="true"
+                                 data-language="all"
+                                 data-lang-tabs-target="#tab-image-all">
+                                <span class="lang-name">{{ text_all_languages }}</span>
+                              </a>
+                            </li>
                             {% for language in languages %}
-                            <li><a href="#tab-image-{{ language.language_id }}" data-toggle="tab"><span class="lang-code">{{ language.name|upper|slice(0,3) }}</span> {{ language.name }}</a></li>
+                            <li class="dc-lang-tabs__item" role="presentation">
+                              <a href="#tab-image-{{ language.language_id }}"
+                                 class="dc-lang-tabs__link"
+                                 role="tab"
+                                 aria-controls="tab-image-{{ language.language_id }}"
+                                 aria-selected="false"
+                                 data-language="{{ language.language_id }}"
+                                 data-lang-tabs-target="#tab-image-{{ language.language_id }}">
+                                <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                                <span class="lang-name">{{ language.name }}</span>
+                              </a>
+                            </li>
                             {% endfor %}
                           </ul>
-                          <div class="tab-content" style="padding-top:12px;">
-                            {% set image_row = 0 %}
-                            <div class="tab-pane active" id="tab-image-all">
-                              <div class="product-images" id="product-images-all">
-                                {% for product_image in product_images_global %}
-                                <div class="dc-img-card" data-row="{{ image_row }}" title="{{ text_drag_to_reorder }}">
-                                  <span class="dc-img-card__handle" title="{{ text_drag_to_reorder }}" aria-hidden="true"><i data-lucide="grip-vertical" width="12" height="12" class="slide-drag-handle"></i></span>
-                                  <input type="hidden" name="product_image[{{ image_row }}][image]" value="{{ product_image.image }}" id="input-image{{ image_row }}"/>
-                                  <input type="hidden" name="product_image[{{ image_row }}][sort_order]" value="{{ product_image.sort_order }}" class="dc-img-sort-order"/>
-                                  <input type="hidden" name="product_image[{{ image_row }}][language_id]" value="{{ product_image.language_id }}"/>
-                                  <a href="" id="thumb-image{{ image_row }}" data-toggle="image" class="dc-img-link"><img src="{{ product_image.thumb }}" alt="" title="" data-placeholder="{{ placeholder }}" draggable="false"/></a>
-                                  <button type="button" onclick="removeImage({{ image_row }});" class="dc-img-remove" title="{{ button_remove }}"><i data-lucide="x" width="14" height="14"></i></button>
+                          {% endif %}
+                          <div class="product-media-thumbs dc-lang-frame">
+                            <div class="tab-content dc-lang-tabs__panes">
+                              {% set image_row = 0 %}
+                              <div class="tab-pane dc-lang-tabs__pane active" id="tab-image-all" role="tabpanel" data-language="all">
+                                <div class="product-images" id="product-images-all">
+                                  {% for product_image in product_images_global %}
+                                  <div class="dc-img-card" data-row="{{ image_row }}" title="{{ text_drag_to_reorder }}">
+                                    <span class="dc-img-card__handle" title="{{ text_drag_to_reorder }}" aria-hidden="true"><i data-lucide="grip-vertical" width="12" height="12" class="slide-drag-handle"></i></span>
+                                    <input type="hidden" name="product_image[{{ image_row }}][image]" value="{{ product_image.image }}" id="input-image{{ image_row }}"/>
+                                    <input type="hidden" name="product_image[{{ image_row }}][sort_order]" value="{{ product_image.sort_order }}" class="dc-img-sort-order"/>
+                                    <input type="hidden" name="product_image[{{ image_row }}][language_id]" value="{{ product_image.language_id }}"/>
+                                    <a href="" id="thumb-image{{ image_row }}" data-toggle="image" class="dc-img-link"><img src="{{ product_image.thumb }}" alt="" title="" data-placeholder="{{ placeholder }}" draggable="false"/></a>
+                                    <button type="button" onclick="removeImage({{ image_row }});" class="dc-img-remove" title="{{ button_remove }}"><i data-lucide="x" width="14" height="14"></i></button>
+                                  </div>
+                                  {% set image_row = image_row + 1 %}
+                                  {% endfor %}
                                 </div>
-                                {% set image_row = image_row + 1 %}
-                                {% endfor %}
+                                {% if product_images_global|length > 0 %}
+                                <small class="form-text text-muted" style="display:block; margin-bottom:12px;">{{ text_drag_to_reorder }}</small>
+                                {% endif %}
+                                <button type="button" onclick="addImage('');" class="btn btn-default btn-sm" style="margin-top:12px;"><i data-lucide="plus" width="14" height="14"></i> {{ button_image_add }}</button>
                               </div>
-                              {% if product_images_global|length > 0 %}
-                              <small class="form-text text-muted" style="display:block; margin-bottom:12px;">{{ text_drag_to_reorder }}</small>
-                              {% endif %}
-                              <button type="button" onclick="addImage('');" class="btn btn-default btn-sm" style="margin-top:12px;"><i data-lucide="plus" width="14" height="14"></i> {{ button_image_add }}</button>
-                            </div>
-                            {% for language in languages %}
-                            <div class="tab-pane" id="tab-image-{{ language.language_id }}">
-                              <div class="product-images" id="product-images-{{ language.language_id }}">
-                                {% set lang_images = product_images_by_lang[language.language_id] is defined ? product_images_by_lang[language.language_id] : [] %}
-                                {% for product_image in lang_images %}
-                                <div class="dc-img-card" data-row="{{ image_row }}" title="{{ text_drag_to_reorder }}">
-                                  <span class="dc-img-card__handle" title="{{ text_drag_to_reorder }}" aria-hidden="true"><i data-lucide="grip-vertical" width="12" height="12" class="slide-drag-handle"></i></span>
-                                  <input type="hidden" name="product_image[{{ image_row }}][image]" value="{{ product_image.image }}" id="input-image{{ image_row }}"/>
-                                  <input type="hidden" name="product_image[{{ image_row }}][sort_order]" value="{{ product_image.sort_order }}" class="dc-img-sort-order"/>
-                                  <input type="hidden" name="product_image[{{ image_row }}][language_id]" value="{{ product_image.language_id }}"/>
-                                  <a href="" id="thumb-image{{ image_row }}" data-toggle="image" class="dc-img-link"><img src="{{ product_image.thumb }}" alt="" title="" data-placeholder="{{ placeholder }}" draggable="false"/></a>
-                                  <button type="button" onclick="removeImage({{ image_row }});" class="dc-img-remove" title="{{ button_remove }}"><i data-lucide="x" width="14" height="14"></i></button>
+                              {% for language in languages %}
+                              <div class="tab-pane dc-lang-tabs__pane" id="tab-image-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
+                                <div class="product-images" id="product-images-{{ language.language_id }}">
+                                  {% set lang_images = product_images_by_lang[language.language_id] is defined ? product_images_by_lang[language.language_id] : [] %}
+                                  {% for product_image in lang_images %}
+                                  <div class="dc-img-card" data-row="{{ image_row }}" title="{{ text_drag_to_reorder }}">
+                                    <span class="dc-img-card__handle" title="{{ text_drag_to_reorder }}" aria-hidden="true"><i data-lucide="grip-vertical" width="12" height="12" class="slide-drag-handle"></i></span>
+                                    <input type="hidden" name="product_image[{{ image_row }}][image]" value="{{ product_image.image }}" id="input-image{{ image_row }}"/>
+                                    <input type="hidden" name="product_image[{{ image_row }}][sort_order]" value="{{ product_image.sort_order }}" class="dc-img-sort-order"/>
+                                    <input type="hidden" name="product_image[{{ image_row }}][language_id]" value="{{ product_image.language_id }}"/>
+                                    <a href="" id="thumb-image{{ image_row }}" data-toggle="image" class="dc-img-link"><img src="{{ product_image.thumb }}" alt="" title="" data-placeholder="{{ placeholder }}" draggable="false"/></a>
+                                    <button type="button" onclick="removeImage({{ image_row }});" class="dc-img-remove" title="{{ button_remove }}"><i data-lucide="x" width="14" height="14"></i></button>
+                                  </div>
+                                  {% set image_row = image_row + 1 %}
+                                  {% endfor %}
                                 </div>
-                                {% set image_row = image_row + 1 %}
-                                {% endfor %}
+                                {% if lang_images|length > 0 %}
+                                <small class="form-text text-muted" style="display:block; margin-bottom:12px;">{{ text_drag_to_reorder }}</small>
+                                {% endif %}
+                                <button type="button" onclick="addImage('{{ language.language_id }}');" class="btn btn-default btn-sm" style="margin-top:12px;"><i data-lucide="plus" width="14" height="14"></i> {{ button_image_add }}</button>
                               </div>
-                              {% if lang_images|length > 0 %}
-                              <small class="form-text text-muted" style="display:block; margin-bottom:12px;">{{ text_drag_to_reorder }}</small>
-                              {% endif %}
-                              <button type="button" onclick="addImage('{{ language.language_id }}');" class="btn btn-default btn-sm" style="margin-top:12px;"><i data-lucide="plus" width="14" height="14"></i> {{ button_image_add }}</button>
+                              {% endfor %}
                             </div>
-                            {% endfor %}
                           </div>
                         </div>
                       </div>

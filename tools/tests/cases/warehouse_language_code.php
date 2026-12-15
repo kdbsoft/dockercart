@@ -22,7 +22,7 @@ return [
 
 		Assert::same(2, substr_count($source, "<div class=\"dc-attr-row__value dc-lang-input\">\n"), 'warehouse name and holiday names only');
 		Assert::same(2, substr_count($source, '<span class="lang-code" data-toggle="tooltip" title="{{ language.name|e(\'html_attr\') }}">'), 'the code keeps the full name in a tooltip');
-		Assert::notContains('<span class="lang-name">', $source, 'no wide language label next to the input');
+		Assert::same(0, preg_match('~<span class="lang-name">[^<]*</span>\s*<(input|textarea)\b~', $source), 'no wide language label next to the input');
 	},
 
 	'JS-generated holiday rows match the static markup and bind tooltips' => static function (): void {

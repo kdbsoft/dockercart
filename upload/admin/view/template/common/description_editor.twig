@@ -1,12 +1,12 @@
 {#
 	Advanced Description: lightweight section editor embedded in the classic
 	product/category/manufacturer form. The mode switcher is a separate
-	partial above the language fields (dc-opts-toolbar). All language panes
-	are visible at once and each field carries its own language code; this
-	block stays in the first pane and renders localized section fields for
-	every language under one label. Structure is shared by all languages. The whole editor document is posted as one
-	hidden JSON field and normalised by Dockercart\Description\Admin /
-	Sections before anything is stored.
+	partial above the language tabs (dc-opts-toolbar). The shared editor is
+	moved to the active language pane; localized fields follow that active
+	language and refresh when its tab changes. Structure is shared by all
+	languages. The whole editor document is posted as one hidden JSON field and
+	normalised by Dockercart\Description\Admin / Sections before anything is
+	stored.
 #}
 <div class="dc-ad-editor" data-description-editor
 	data-config="{{ description_editor_config|json_encode|e('html_attr') }}"

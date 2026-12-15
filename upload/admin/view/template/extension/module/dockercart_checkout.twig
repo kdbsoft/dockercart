@@ -163,9 +163,27 @@
                   </div>
                   <div class="dc-override-item__body collapse" id="{{ shipping_body_id }}">
                                           
-                      <div class="tab-content">
+                      {% if languages|length > 1 %}
+                      <ul class="dc-lang-tabs" id="shipping-tabs-{{ code_safe }}" role="tablist" aria-label="{{ text_shipping_methods|e('html_attr') }}" data-lang-tabs-group="checkout-shipping-{{ code_safe }}">
                         {% for language in languages %}
-                        <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="shipping-{{ code_safe }}-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                        <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                          <a href="#shipping-{{ code_safe }}-{{ language.language_id }}"
+                             class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                             role="tab"
+                             aria-controls="shipping-{{ code_safe }}-{{ language.language_id }}"
+                             aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                             data-language="{{ language.language_id }}"
+                             data-lang-tabs-target="#shipping-{{ code_safe }}-{{ language.language_id }}">
+                            <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                            <span class="lang-name">{{ language.name }}</span>
+                          </a>
+                        </li>
+                        {% endfor %}
+                      </ul>
+                      {% endif %}
+                      <div class="tab-content dc-lang-tabs__panes">
+                        {% for language in languages %}
+                        <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="shipping-{{ code_safe }}-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                           <div class="dcx-fields">
                             <div class="dcx-field">
                               <label class="dcx-label">{{ text_custom_title }}</label>
@@ -266,9 +284,27 @@
                   </div>
                   <div class="dc-override-item__body collapse" id="{{ payment_body_id }}">
                                           
-                      <div class="tab-content">
+                      {% if languages|length > 1 %}
+                      <ul class="dc-lang-tabs" id="payment-tabs-{{ code_safe }}" role="tablist" aria-label="{{ text_payment_methods|e('html_attr') }}" data-lang-tabs-group="checkout-payment-{{ code_safe }}">
                         {% for language in languages %}
-                        <div class="dc-lang-pane tab-pane{% if loop.first %} active{% endif %}" id="payment-{{ code_safe }}-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                        <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                          <a href="#payment-{{ code_safe }}-{{ language.language_id }}"
+                             class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                             role="tab"
+                             aria-controls="payment-{{ code_safe }}-{{ language.language_id }}"
+                             aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                             data-language="{{ language.language_id }}"
+                             data-lang-tabs-target="#payment-{{ code_safe }}-{{ language.language_id }}">
+                            <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                            <span class="lang-name">{{ language.name }}</span>
+                          </a>
+                        </li>
+                        {% endfor %}
+                      </ul>
+                      {% endif %}
+                      <div class="tab-content dc-lang-tabs__panes">
+                        {% for language in languages %}
+                        <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="payment-{{ code_safe }}-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                           <div class="dcx-fields">
                             <div class="dcx-field">
                               <label class="dcx-label">{{ text_custom_title }}</label>

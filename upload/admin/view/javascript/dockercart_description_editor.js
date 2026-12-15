@@ -7,9 +7,9 @@
  * it for the ordinary entity-form POST. The server normalises it through
  * Dockercart\Description\Sections before anything is stored.
  *
- * The mode toolbar lives above the inline language fields; all language
- * panes stay visible, so the editor remains in one place and every localized
- * section field is rendered once per language under a single label.
+ * The mode toolbar lives above the language tabs. The shared editor is moved
+ * into the active language pane; localized fields render once and follow the
+ * active language, refreshing when its tab changes.
  */
 (function () {
 	'use strict';
@@ -48,11 +48,19 @@
 		}
 
 		// The shared editor is rendered in the first language pane. Move it to
-		// whichever pane Bootstrap activated before any TinyMCE instance starts.
+		// whichever pane is active (core language tabs or legacy Bootstrap tabs)
+		// before any TinyMCE instance starts.
 		function placeEditorInActivePane() {
-			var link = document.querySelector('#language li.active a[href^="#language"]')
+			var link = document.querySelector('#language .dc-lang-tabs__link.active')
+				|| document.querySelector('#language li.active a[href^="#language"]')
 				|| document.querySelector('#language a.active[href^="#language"]');
-			var pane = link ? document.querySelector(link.getAttribute('href')) : root.closest('.tab-pane');
+			var target = link
+				? (link.getAttribute('data-lang-tabs-target') || link.getAttribute('aria-controls') || link.getAttribute('href') || '')
+				: '';
+			var pane = target ? document.getElementById(target.replace(/^#/, '')) : null;
+
+			if (!pane) pane = root.closest('.dc-lang-tabs__pane, .tab-pane');
+
 			var slot = pane ? pane.querySelector('[data-description-slot]') : null;
 
 			if (slot && root.parentNode !== slot) slot.appendChild(root);
@@ -144,10 +152,10 @@
 		function setClassicCopy(body, open) {
 			body.style.display = open ? '' : 'none';
 
-			// The classic bodies are grouped with their label and the language
+			// Legacy stacked panes are grouped with their label and the language
 			// tab strip by dockercart_language_inline.js. Hide that whole block,
 			// otherwise the tabs stay visible above nothing when the classic
-			// description is collapsed.
+			// description is collapsed. Component panes have no such group.
 			var group = body.closest('.dc-lang-tiny-group');
 			if (group) group.hidden = !open;
 
@@ -273,6 +281,7 @@
 
 			if (window.lucide) lucide.createIcons();
 			if (window.jQuery) jQuery(sectionsRoot).find('[data-toggle="tooltip"]').tooltip();
+			if (window.DockercartLanguageTabs) window.DockercartLanguageTabs.init(sectionsRoot);
 		}
 
 		function removeAllRichText() {
@@ -363,52 +372,16 @@
 			var columns = field.type === 'select' && field.key === 'columns';
 			var icons = field.type === 'select' && field.ui === 'icons';
 			var groupClass = 'dc-ad-field' + (columns ? ' dc-ad-columns-field' : '') + (icons ? ' dc-ad-position-field' : '');
+			var value = fieldValue(field, section, row, rowIndex);
+			var path = fieldPath(field, sectionIndex, row, rowIndex);
+			var control = renderControl(field, value, path, id);
 
-			function control(languageId) {
-				var value = fieldValue(field, section, row, rowIndex, languageId);
-				var path = fieldPath(field, sectionIndex, row, rowIndex, languageId);
-				var controlId = languageId == null ? id : id + '-' + languageId;
-
-				return renderControl(field, value, path, controlId);
-			}
-
-			if (!field.localized) {
-				var html = control(null);
-
-				return columns || icons
-					? '<fieldset class="' + groupClass + '"><legend>' + label + '</legend>' + html + '</fieldset>'
-					: '<div class="' + groupClass + '"><label for="' + id + '">' + label + '</label>' + html + '</div>';
-			}
-
-			var group = '<div class="' + groupClass + ' dc-lang-field-group"><label>' + label + '</label>';
-
-			if (field.type === 'richtext') {
-				// TinyMCE keeps one editor per language; tabs read better than three
-				// stacked toolbars and avoid stale iframe sizes on hidden panes.
-				var tabs = '<ul class="nav nav-tabs dc-lang-tiny-tabs">';
-				var panes = '<div class="tab-content">';
-
-				languages.forEach(function (language, index) {
-					var code = String(language.name || '').slice(0, 3).toUpperCase();
-					var paneId = id + '-lang-' + language.id;
-					var active = index === 0 ? ' active' : '';
-
-					tabs += '<li class="' + (index === 0 ? 'active' : '') + '"><a href="#' + paneId + '" data-toggle="tab">'
-						+ '<span class="lang-code">' + esc(code) + '</span> <span class="lang-name">' + esc(language.name || '') + '</span></a></li>';
-					panes += '<div class="tab-pane dc-lang-tiny-pane' + active + '" id="' + paneId + '">' + control(language.id) + '</div>';
-				});
-
-				return group + tabs + '</ul>' + panes + '</div></div>';
-			}
-
-			languages.forEach(function (language) {
-				var code = String(language.name || '').slice(0, 3).toUpperCase();
-				group += '<div class="dc-lang-input">'
-					+ '<span class="lang-code" data-toggle="tooltip" title="' + esc(language.name || '') + '">' + esc(code) + '</span>'
-					+ control(language.id) + '</div>';
-			});
-
-			return group + '</div>';
+			// The outer language tabs select the active language; a localized
+			// field renders once and refreshLanguage() moves it to another
+			// language when the tab changes.
+			return columns || icons
+				? '<fieldset class="' + groupClass + '"><legend>' + label + '</legend>' + control + '</fieldset>'
+				: '<div class="' + groupClass + '"><label for="' + id + '">' + label + '</label>' + control + '</div>';
 		}
 
 		function renderImage(value, path, id) {
@@ -844,11 +817,8 @@
 			serialize();
 		}
 
-		function onLanguageTabShown(event) {
-			var match = (event.target.getAttribute('href') || '').match(/^#language(\d+)$/);
-			if (!match) return;
-			var languageId = parseInt(match[1], 10);
-			if (languageId === activeLanguage) return;
+		function switchLanguage(languageId) {
+			if (!languageId || languageId === activeLanguage) return;
 
 			if (window.tinymce) tinymce.triggerSave();
 
@@ -859,14 +829,54 @@
 			refreshLanguage(previousLanguage);
 		}
 
+		function resizeVisibleRichText(scope) {
+			if (!window.tinymce) return;
+
+			(scope || root).querySelectorAll('textarea[data-description-richtext]').forEach(function (textarea) {
+				var pane = textarea.closest('.dc-lang-tabs__pane');
+				if (pane && !pane.classList.contains('active')) return;
+
+				var editor = tinymce.get(textarea.id);
+				if (!editor || !editor.initialized) return;
+
+				if (typeof editor.resize === 'function') {
+					editor.resize();
+				} else if (typeof editor.dispatch === 'function') {
+					editor.dispatch('ResizeEditor');
+				}
+			});
+		}
+
+		function onLanguageTabShown(event) {
+			var match = (event.target.getAttribute('href') || '').match(/^#language(\d+)$/);
+			if (!match) return;
+			switchLanguage(parseInt(match[1], 10));
+		}
+
+		function onLanguageTabChange(event) {
+			var detail = event && event.detail;
+			if (!detail) return;
+
+			var strip = document.getElementById('language');
+			var mainGroup = strip && strip.classList.contains('dc-lang-tabs')
+				? strip.getAttribute('data-lang-tabs-group')
+				: '';
+
+			if (mainGroup && detail.group === mainGroup) {
+				var languageId = parseInt(detail.languageId, 10);
+				if (languageId) switchLanguage(languageId);
+			}
+
+			resizeVisibleRichText(root);
+		}
+
+		document.addEventListener('dc:lang-tab-change', onLanguageTabChange);
+
 		if (window.jQuery) {
 			jQuery(document).on('shown.bs.tab', onLanguageTabShown);
 			jQuery(document).on('shown.bs.tab', 'a[data-toggle="tab"]', function (event) {
 				var pane = document.querySelector(event.target.getAttribute('href'));
-				var textarea = pane && pane.querySelector('textarea[data-description-richtext]');
-				var editor = textarea && window.tinymce && tinymce.get(textarea.id);
-
-				if (editor && editor.initialized) editor.resize();
+				resizeVisibleRichText(pane || root);
 			});
 		} else {
 			document.addEventListener('shown.bs.tab', onLanguageTabShown);

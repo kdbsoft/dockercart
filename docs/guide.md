@@ -1035,33 +1035,75 @@ wiring, the cache keys and the template surfaces.
 
 ### Admin language fields
 
-- Admin forms no longer switch languages with tabs: a field label is shown **once**, with its
-  language variants stacked under it (first three letters of the language name uppercased:
-  `ENG`, `УКР`, `РУС`; full name in a Bootstrap tooltip). The old panes are marked `dc-lang-pane` with `data-lang-code` /
-  `data-lang-name`; `upload/admin/view/javascript/dockercart_language_inline.js` badges each field,
-  groups variants by field name (language id masked) and handles rows added later via
-  `MutationObserver`. New per-language fields therefore need no tab markup and no per-form JS.
-- **TinyMCE fields are the exception:** rich-text fields (classic Description and the
-  `richtext` section fields of Advanced Description) keep compact language tabs
-  (`ENG English`, `УКР Українська`, …) with one editor visible at a time; the shared
-  Show/Hide classic-copy button still opens all translated classic fields at once.
-- **Blocks with no translated field are rendered once, never per pane** — the
-  grouper badges controls only, so a per-pane copy stacks identical and language-less
-  (the information builder CTA did this: three identical "Open in builder" boxes), and
-  a row-global named field (`sort_order`) would render several inputs under one name
-  with only the last reaching POST. Render once via `{% if loop.first %}` in the first
-  pane (settings meta-title switch, information CTA with one labelled button per
-  language) or outside the pane loop for a row-global value. A control-less
-  block that genuinely differs per language instead gets the badge on the block itself
-  (fallback in `dockercart_language_inline.js`). `tools/tests/cases/admin_language_panes.php`
-  pins both rules.
-- Product media keeps its own tabs too: **All languages** plus one gallery per language, so
-  only one “Add image” button is visible at a time.
-- Banner slides keep language tabs as well (`dc-banner-lang-tabs`): every language has its
-  own slide set (`oc_banner_image.language_id`), which stacked variants cannot express.
-  Each tab shows the slide count; slides can still be dragged onto another language's tab
-  to move them. The panes are plain `tab-pane`s without `dc-lang-pane`/`data-lang-*`, so
-  `dockercart_language_inline.js` ignores the form.
+- Multi-field language sections in core admin forms use the shared **`.dc-lang-tabs`
+  component**: one language is visible at a time, with a tab strip above the panes. The
+  component lives in `upload/admin/view/stylesheet/dockercart_language_tabs.css` and
+  `upload/admin/view/javascript/dockercart_language_tabs.js`, both loaded by
+  `upload/admin/view/template/common/header.twig` (CSS after `dockercart_dcx_ui.css`, JS after
+  `dockercart_language_inline.js`). This covers store settings (`setting/setting.twig`,
+  `setting/store_form.twig`), product/category/manufacturer/information, customers, blog,
+  modules, payment/shipping, warehouse and repeatable rows.
+  - Markup contract: `ul.dc-lang-tabs[role="tablist"][data-lang-tabs-group="…"]` → `li.dc-lang-tabs__item`
+    → `a.dc-lang-tabs__link[role="tab"][aria-controls][aria-selected][data-language][data-lang-tabs-target]`,
+    with `.lang-code` badge (`language.name|upper|slice(0,3)`: `ENG`, `УКР`, `РУС`), `.lang-name` label and
+    optional `.dc-lang-tabs__count`; panes are `div.tab-content.dc-lang-tabs__panes` →
+    `div.tab-pane.dc-lang-tabs__pane[role="tabpanel"][data-language]`.
+    Do **not** use `.nav-tabs` (redefined globally with `!important`), `.dc-lang-pane` or
+    `data-lang-code`/`data-lang-name` on component panes.
+  - Each tab has a quiet `--dc-gray-100` surface; the active tab switches to the Dockercart
+    `--dc-primary-light` tint with a primary border and merges with the content frame so the tabs
+    and the fields read as one language section. The strip is inset from the left edge of the frame. The content in
+    `.dc-lang-tabs__panes` has the visible border and padding, so it is obvious which fields belong
+    to the tab; the shared field containers cancel their flex gap above it so no empty strip appears
+    between the tabs and the frame. The product media gallery already sits inside `.dc-lang-frame`,
+    so its inner panes drop the duplicate frame.
+  - Render the tab strip only when `languages|length > 1`; with one language there is one
+    active pane and no navigation. `body.single-language .dc-lang-tabs` also hides the strip.
+    Inactive panes are never disabled, so every language field stays in the form and reaches POST.
+    The component has no `fade` class (instant switch, no height jump) and uses only `--dc-*` tokens.
+  - Clicking a tab switches every `.dc-lang-tabs` with the same `data-lang-tabs-group` (default
+    `default`), updates `.active` and `aria-selected`, and remembers the chosen language for the
+    session in `sessionStorage` (`dc_admin_lang_tabs:<group>`; storage errors are ignored).
+    ArrowLeft/ArrowRight move focus, Home/End jump to the first/last tab, Enter/Space activates.
+    For dynamically inserted forms/rows call `window.DockercartLanguageTabs.init(root)` after
+    appending; programmatic switching uses
+    `window.DockercartLanguageTabs.activate(group, languageId)` and dispatches
+    `dc:lang-tab-change` on `document` with `{ group, languageId }` in `event.detail`.
+  - Repeatable rows (review criteria, shop-feature cards, theme header/footer links) each
+    get their own tab strip with a unique `data-lang-tabs-group` (for example
+    `criteria-{row}`, `shop-feature-{row}`, `theme-header-link-{row}`) and initialize the new
+    row with `DockercartLanguageTabs.init(row)`; this keeps rows from synchronizing each other.
+  - Multiple sections in one form may share a group on purpose: store settings use
+    `store-settings` for both store details and invoice seller details so both follow the
+    selected language. The information builder CTA lives outside the panes so it stays
+    visible on every tab; the settings meta-title-from-name switch instead mirrors under
+    the Meta Title it controls in every pane (one logical switch, synced mirrors, hidden
+    per-language flags emitted once).
+  - Banner slides (`banner`) and product media (`product-images`, including the **All languages**
+    tab) use the same component; slide counts use `.dc-lang-tabs__count`.
+- **Simple per-field translations stay compact inline rows** (`dc-lang-input` with only the
+  language code inside the input and the full name in a Bootstrap tooltip, e.g. attributes,
+  options, localisation forms). The legacy stacked-pane mechanism (`dc-lang-pane` with
+  `data-lang-code` / `data-lang-name` and `upload/admin/view/javascript/dockercart_language_inline.js`)
+  remains supported as a fallback for simple/third-party templates; the script badges fields,
+  groups variants by field name and handles rows added later via `MutationObserver`. Component
+  panes never carry `dc-lang-pane` or `data-lang-*`, so the inline script ignores them.
+- **TinyMCE fields:** rich-text fields inside language tabs (classic Description,
+  module editors) use the same `.dc-lang-tabs` component with one editor visible at a time.
+  The Advanced Description editor is shared across the outer language tabs: it moves into the
+  active language pane and its localized fields refresh to that language when the tab changes
+  (no nested tab strip), so its JSON keeps every language's content. On `dc:lang-tab-change`
+  TinyMCE saves and safely resizes editors inside the newly active pane; TinyMCE 8 has no
+  `Editor#resize()`, so the guard/`ResizeEditor` fallback is required. The shared Show/Hide
+  classic-copy button still toggles the classic body of its language pane.
+- **Blocks with no translated field are rendered once, outside the panes** — the information
+  builder CTA sits above `.dc-lang-tabs__panes`, not inside the first language pane, so it
+  remains visible on every language tab. The settings «Same as Store Name» switch is the
+  deliberate exception: it belongs to the Meta Title field, so a synced mirror sits under
+  that field in every pane (a single copy above the tab strip read as belonging to Store
+  Name, and one in the first pane would vanish on every other tab). A row-global named
+  field (`sort_order`) belongs outside the pane loop; otherwise only the last copy would reach
+  POST. `tools/tests/cases/admin_language_panes.php` pins these rules.
 - Page Builder / landing-page language tabs are a separate subsystem and are unchanged.
 
 ### Database Migrations
@@ -3781,14 +3823,13 @@ wrap into several lines inside its own column; only phones move it below.
 The hint depends on the active mode: classic mode explains what the section
 composer does, advanced mode explains that the classic copy is still used for
 search, card snippets and as a fallback. The toolbar sits **above the
-language fields**, outside the editor. Language panes are shown all at once
-(no tab switcher); each field carries its own compact language code, and the
-shared editor stays in the first pane with localized section fields stacked
-under one label per field (TinyMCE fields use compact language tabs instead).
-The classic
+language tabs**, outside the editor. The shared editor is moved into the active
+language pane; localized section fields render once and follow that language,
+refreshing when the tab changes (no nested language tab strip inside the
+editor). The classic
 per-language `description` (`content` for blog posts) remains editable in both
-modes: in advanced mode it sits behind a single shared **Show classic description** /
-**Hide classic description** button (one for all languages), the same Show/Hide
+modes: in advanced mode it sits behind a **Show classic description** /
+**Hide classic description** button in each language pane, the same Show/Hide
 pattern used by the optional blocks in the product form (hidden `dcx-field`).
 It keeps feeding
 Manticore and card/article snippets, is the public fallback while the mode is
@@ -3937,16 +3978,16 @@ and its Bootstrap-based styling is
 existing `common/filemanager` modal. Stored image paths stay relative to
 `upload/image/`; the forms pass `HTTP_CATALOG . 'image/'` as the editor's
 `image_base` so saved thumbnails render (absolute URLs are left untouched).
-The ordinary translated fields are all visible at once, each marked with its
-language code; the advanced editor renders each localized section field for
-all languages under one label, so the section copy is edited in one place
-without moving the editor DOM between tabs. Switching that selector saves the current rich text and refreshes the
-existing controls/TinyMCE instances in place — section DOM and editor
-instances are not rebuilt, which keeps large descriptions responsive. In
-advanced mode the classic WYSIWYG is hidden behind the Show/Hide button but
-its textarea is still part of the form and is posted with it; in classic mode
-the button is not shown at all. Rich-text fields use language tabs; other
-localized fields show the language code on every variant.
+The ordinary translated fields follow the active language tab. The advanced
+editor also follows that tab: it is moved into the active pane and each
+localized section field is rendered once for the active language. Switching
+the language saves the current rich text and refreshes the existing
+controls/TinyMCE instances in place — the section DOM and editor instances are
+not rebuilt, which keeps large descriptions responsive, and switching back
+restores that language's values from the shared editor JSON. In advanced mode
+the classic WYSIWYG is hidden behind the Show/Hide button but its textarea is
+still part of the form and is posted with it; in classic mode the button is
+not shown at all.
 
 No new routes or permission grants are needed: the editor is part of the same
 `catalog/product`, `catalog/category`, `catalog/manufacturer` and

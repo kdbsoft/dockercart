@@ -1,0 +1,166 @@
+/* ── Language tabs (opt-in core component) ───────────────────────
+   Segmented track: the strip is a quiet tray, the active language is a
+   white pill floating on it. The tray keeps its distance from the pane
+   frame below (margin-bottom on the strip, flex gaps partly cancelled
+   by the negative pane margins further down) instead of merging into
+   it like the old folder tabs did. */
+.dc-lang-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	width: fit-content;
+	max-width: 100%;
+	margin: 0 0 12px;
+	padding: 3px;
+	position: relative;
+	z-index: 1;
+	list-style: none;
+	background: var(--dc-gray-100);
+	border: 1px solid var(--dc-border-soft);
+	border-radius: var(--dc-radius-xl);
+}
+
+.dc-lang-tabs > li {
+	float: none;
+	margin: 0;
+	padding: 0;
+}
+
+.dc-lang-tabs > li > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	/* Fixed height: the code chip (18px) would otherwise make chip pills
+	   32px tall while a chip-less pill (e.g. "All languages") is 29px. */
+	box-sizing: border-box;
+	height: 32px;
+	padding: 6px 12px 6px 10px;
+	border: 1px solid transparent;
+	border-radius: var(--dc-radius-md);
+	background: transparent;
+	color: var(--dc-text-muted);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.25;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		color var(--dc-transition-fast),
+		background-color var(--dc-transition-fast),
+		border-color var(--dc-transition-fast),
+		box-shadow var(--dc-transition-fast);
+}
+
+.dc-lang-tabs > li > a:hover,
+.dc-lang-tabs > li > a:focus {
+	background: var(--dc-gray-200);
+	color: var(--dc-text-dark);
+	text-decoration: none;
+}
+
+.dc-lang-tabs > li > a:focus-visible {
+	outline: 2px solid var(--dc-primary);
+	outline-offset: 1px;
+}
+
+.dc-lang-tabs > li.active > a,
+.dc-lang-tabs > li.active > a:hover,
+.dc-lang-tabs > li.active > a:focus-visible,
+.dc-lang-tabs > li > a.active,
+.dc-lang-tabs > li > a.active:hover,
+.dc-lang-tabs > li > a.active:focus-visible {
+	background: var(--dc-surface);
+	border-color: var(--dc-border);
+	color: var(--dc-primary-active);
+	font-weight: 600;
+	box-shadow: var(--dc-shadow-xs);
+}
+
+.dc-lang-tabs .lang-code {
+	flex: 0 0 auto;
+	padding: 2px 6px;
+	border: 1px solid transparent;
+	border-radius: var(--dc-radius-xs);
+	background: var(--dc-gray-200);
+	color: var(--dc-text-muted);
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.dc-lang-tabs > li.active .lang-code,
+.dc-lang-tabs > li > a.active .lang-code {
+	background: var(--dc-primary);
+	border-color: var(--dc-primary);
+	color: var(--dc-surface);
+}
+
+.dc-lang-tabs__count {
+	display: inline-block;
+	min-width: 14px;
+	padding: 0 6px;
+	border-radius: var(--dc-radius-full);
+	background: var(--dc-gray-200);
+	color: var(--dc-text-muted);
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 14px;
+	text-align: center;
+}
+
+.dc-lang-tabs > li.active .dc-lang-tabs__count,
+.dc-lang-tabs > li > a.active .dc-lang-tabs__count {
+	background: var(--dc-primary-light);
+	color: var(--dc-primary-active);
+}
+
+.dc-lang-tabs__panes {
+	padding: 16px;
+	border: 1px solid var(--dc-border);
+	border-radius: var(--dc-radius-lg);
+	background: transparent;
+}
+
+/* The flex gap of the common field containers (18px in .dcx-panel-body /
+   .dcx-fields, 6px in .dcx-field) is partly cancelled above the frame, so
+   the tray-to-frame spacing stays at the strip's own 12px margin. */
+.dcx-panel-body > .dc-lang-tabs + .dc-lang-tabs__panes,
+.dcx-fields > .dc-lang-tabs + .dc-lang-tabs__panes {
+	margin-top: -17px;
+}
+
+.dcx-field > .dc-lang-tabs + .dc-lang-tabs__panes {
+	margin-top: -5px;
+}
+
+/* The product media gallery keeps its panes inside a .dc-lang-frame,
+   but the tab strip sits above the gallery like everywhere else — it
+   never straddles the frame border. */
+.dc-lang-frame .dc-lang-tabs__panes {
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+
+.dc-lang-tabs__panes > .dc-lang-tabs__pane {
+	display: none;
+}
+
+.dc-lang-tabs__panes > .dc-lang-tabs__pane.active {
+	display: block;
+}
+
+body.single-language .dc-lang-tabs { display: none; }
+
+@media (max-width: 767px) {
+	.dc-lang-tabs > li > a {
+		padding: 5px 10px 5px 8px;
+		font-size: 12px;
+	}
+
+	.dc-lang-tabs__panes {
+		padding: 12px;
+	}
+}

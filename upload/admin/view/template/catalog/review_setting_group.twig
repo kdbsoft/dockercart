@@ -101,9 +101,27 @@
                         </div>
                       </div>
                       
-                      <div class="tab-content dc-criteria-card__tabs">
+                      {% if languages|length > 1 %}
+                      <ul class="dc-lang-tabs" id="criteria-{{ cidx }}-tabs" role="tablist" aria-label="{{ entry_criteria_name|e('html_attr') }}" data-lang-tabs-group="criteria-{{ cidx }}">
                         {% for language in languages %}
-                        <div class="dc-lang-pane tab-pane" id="criteria-{{ cidx }}-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">
+                        <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                          <a href="#criteria-{{ cidx }}-{{ language.language_id }}"
+                             class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                             role="tab"
+                             aria-controls="criteria-{{ cidx }}-{{ language.language_id }}"
+                             aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                             data-language="{{ language.language_id }}"
+                             data-lang-tabs-target="#criteria-{{ cidx }}-{{ language.language_id }}">
+                            <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                            <span class="lang-name">{{ language.name }}</span>
+                          </a>
+                        </li>
+                        {% endfor %}
+                      </ul>
+                      {% endif %}
+                      <div class="tab-content dc-lang-tabs__panes dc-criteria-card__tabs">
+                        {% for language in languages %}
+                        <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="criteria-{{ cidx }}-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
                           <div class="dcx-field">
                             <label class="dcx-label">{{ entry_criteria_name }}</label>
                             <input type="text" name="criteria_name[{{ cidx }}][{{ language.language_id }}]" value="{{ row.names[language.language_id].name }}" placeholder="{{ entry_criteria_name }}" class="form-control" />
@@ -152,9 +170,21 @@ function addCriteria() {
 	html += '        </select></div>';
 	html += '      <div class="dc-criteria-card__required"><label class="dcx-checkbox-label" style="display:flex; align-items:center; gap:6px; font-size:12px; white-space:nowrap;"><input type="checkbox" name="criteria_required[' + criteria_row + ']" value="1" /> {{ column_required }}</label></div>';
 	html += '    </div>';
-	html += '    <div class="tab-content dc-criteria-card__tabs">';
+	{% if languages|length > 1 %}
+	html += '    <ul class="dc-lang-tabs" id="criteria-' + criteria_row + '-tabs" role="tablist" aria-label="{{ entry_criteria_name|e('html_attr') }}" data-lang-tabs-group="criteria-' + criteria_row + '">';
 	{% for language in languages %}
-	html += '      <div class="dc-lang-pane tab-pane" id="criteria-' + criteria_row + '-{{ language.language_id }}" data-lang-code="{{ language.name|upper|slice(0,3) }}" data-lang-name="{{ language.name|e('html_attr') }}">';
+	html += '      <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">';
+	html += '        <a href="#criteria-' + criteria_row + '-{{ language.language_id }}" class="dc-lang-tabs__link{% if loop.first %} active{% endif %}" role="tab" aria-controls="criteria-' + criteria_row + '-{{ language.language_id }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" data-language="{{ language.language_id }}" data-lang-tabs-target="#criteria-' + criteria_row + '-{{ language.language_id }}">';
+	html += '          <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>';
+	html += '          <span class="lang-name">{{ language.name|e('js') }}</span>';
+	html += '        </a>';
+	html += '      </li>';
+	{% endfor %}
+	html += '    </ul>';
+	{% endif %}
+	html += '    <div class="tab-content dc-lang-tabs__panes dc-criteria-card__tabs">';
+	{% for language in languages %}
+	html += '      <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="criteria-' + criteria_row + '-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">';
 	html += '        <div class="dcx-field"><label class="dcx-label">{{ entry_criteria_name }}</label>';
 	html += '          <input type="text" name="criteria_name[' + criteria_row + '][{{ language.language_id }}]" placeholder="{{ entry_criteria_name }}" class="form-control" /></div>';
 	html += '        <div class="dcx-field" style="margin-top:8px;"><label class="dcx-label">{{ entry_criteria_help }}</label>';
@@ -166,6 +196,7 @@ function addCriteria() {
 	html += '</div>';
 
 	$('#criteria-list').append(html);
+	window.DockercartLanguageTabs.init(document.getElementById('criteria-row' + criteria_row));
 	$('.criteria-empty-hint').hide();
 	lucide.createIcons();
 	criteria_row++;
