@@ -45,18 +45,24 @@
               <div class="dcx-panel-body">
                 <div class="dcx-fields">
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-source">{{ entry_source }} <span data-toggle="tooltip" title="{{ help_source }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                    <label class="dcx-label" for="input-source">{{ entry_source }}</label>
                     {% if error_source %}
                     <div class="text-danger">{{ error_source }}</div>
                     {% endif %}
-                    <input type="text" name="source" value="{{ source }}" id="input-source" class="form-control" />
+                    <div class="dcx-field-icon-wrap">
+                      <input type="text" name="source" value="{{ source }}" id="input-source" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_source }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                   </div>
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-target">{{ entry_target }} <span data-toggle="tooltip" title="{{ help_target }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                    <label class="dcx-label" for="input-target">{{ entry_target }}</label>
                     {% if error_target %}
                     <div class="text-danger">{{ error_target }}</div>
                     {% endif %}
-                    <input type="text" name="target" value="{{ target }}" id="input-target" class="form-control" />
+                    <div class="dcx-field-icon-wrap">
+                      <input type="text" name="target" value="{{ target }}" id="input-target" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_target }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                   </div>
                 </div>
               </div>

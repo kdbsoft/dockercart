@@ -50,27 +50,36 @@
             <div class="dcx-panel-body">
                 <div class="dcx-fields">
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-directory">{{ entry_directory }} <span data-toggle="tooltip" title="{{ help_directory }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <select name="theme_dockercart_directory" id="input-directory" class="form-control">
-                      {% for directory in directories %}
-                      {% if directory == theme_dockercart_directory %}
-                      <option value="{{ directory }}" selected="selected">{{ directory }}</option>
-                      {% else %}
-                      <option value="{{ directory }}">{{ directory }}</option>
-                      {% endif %}
-                      {% endfor %}
-                    </select>
+                    <label class="dcx-label" for="input-directory">{{ entry_directory }}</label>
+                    <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                      <select name="theme_dockercart_directory" id="input-directory" class="form-control">
+                        {% for directory in directories %}
+                        {% if directory == theme_dockercart_directory %}
+                        <option value="{{ directory }}" selected="selected">{{ directory }}</option>
+                        {% else %}
+                        <option value="{{ directory }}">{{ directory }}</option>
+                        {% endif %}
+                        {% endfor %}
+                      </select>
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_directory }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                   </div>
                   <div class="dcx-field required">
-                    <label class="dcx-label" for="input-catalog-limit">{{ entry_product_limit }} <span data-toggle="tooltip" title="{{ help_product_limit }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <input type="text" name="theme_dockercart_product_limit" value="{{ theme_dockercart_product_limit }}" placeholder="{{ entry_product_limit }}" id="input-catalog-limit" class="form-control" />
+                    <label class="dcx-label" for="input-catalog-limit">{{ entry_product_limit }}</label>
+                    <div class="dcx-field-icon-wrap">
+                      <input type="text" name="theme_dockercart_product_limit" value="{{ theme_dockercart_product_limit }}" placeholder="{{ entry_product_limit }}" id="input-catalog-limit" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_product_limit }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                     {% if error_product_limit %}
                     <div class="text-danger">{{ error_product_limit }}</div>
                     {% endif %}
                   </div>
                   <div class="dcx-field required">
-                    <label class="dcx-label" for="input-description-limit">{{ entry_product_description_length }} <span data-toggle="tooltip" title="{{ help_product_description_length }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <input type="text" name="theme_dockercart_product_description_length" value="{{ theme_dockercart_product_description_length }}" placeholder="{{ entry_product_description_length }}" id="input-description-limit" class="form-control" />
+                    <label class="dcx-label" for="input-description-limit">{{ entry_product_description_length }}</label>
+                    <div class="dcx-field-icon-wrap">
+                      <input type="text" name="theme_dockercart_product_description_length" value="{{ theme_dockercart_product_description_length }}" placeholder="{{ entry_product_description_length }}" id="input-description-limit" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_product_description_length }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                     {% if error_product_description_length %}
                     <div class="text-danger">{{ error_product_description_length }}</div>
                     {% endif %}
@@ -167,10 +176,13 @@
                     {% endif %}
                   </div>
                   <div class="dcx-field required">
-                    <label class="dcx-label" for="input-image-compare">{{ entry_image_compare }} <span data-toggle="tooltip" title="{{ help_image_compare }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                    <label class="dcx-label" for="input-image-compare">{{ entry_image_compare }}</label>
                     <div class="dcx-fields dcx-fields--row">
                       <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_compare_width" value="{{ theme_dockercart_image_compare_width }}" placeholder="{{ entry_width }}" id="input-image-compare" class="form-control" />
+                        <div class="dcx-field-icon-wrap">
+                          <input type="text" name="theme_dockercart_image_compare_width" value="{{ theme_dockercart_image_compare_width }}" placeholder="{{ entry_width }}" id="input-image-compare" class="form-control" />
+                          <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_image_compare }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                        </div>
                       </div>
                       <div class="dcx-field dcx-field--half">
                         <input type="text" name="theme_dockercart_image_compare_height" value="{{ theme_dockercart_image_compare_height }}" placeholder="{{ entry_height }}" class="form-control" />

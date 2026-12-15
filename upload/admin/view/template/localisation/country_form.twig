@@ -76,8 +76,11 @@
                   {% endfor %}
                 </div>
                 <div class="dcx-field">
-                  <label class="dcx-label" for="input-phone-format">{{ entry_phone_format }} <span data-toggle="tooltip" data-html="true" title="{{ help_phone_format|escape('html') }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                  <input type="text" name="phone_format" value="{{ phone_format }}" placeholder="{{ entry_phone_format }}" id="input-phone-format" class="form-control" />
+                  <label class="dcx-label" for="input-phone-format">{{ entry_phone_format }}</label>
+                  <div class="dcx-field-icon-wrap">
+                    <input type="text" name="phone_format" value="{{ phone_format }}" placeholder="{{ entry_phone_format }}" id="input-phone-format" class="form-control" />
+                    <span class="dcx-field-icon" data-toggle="tooltip" data-html="true" title="{{ help_phone_format|escape('html') }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                  </div>
                 </div>
                 <div class="dcx-field">
                   <label class="dcx-label">{{ entry_postcode_required }}</label>

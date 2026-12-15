@@ -113,11 +113,12 @@
                       <textarea name="post_description[{{ language.language_id }}][meta_keyword]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword{{ language.language_id }}" class="form-control">{{ post_description[language.language_id] ? post_description[language.language_id].meta_keyword }}</textarea>
                     </div>
                     <div class="dcx-field">
-                      <label class="dcx-label" for="input-tag{{ language.language_id }}">{{ entry_tags }} <span data-toggle="tooltip" title="{{ help_tags }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                      <label class="dcx-label" for="input-tag{{ language.language_id }}">{{ entry_tags }}</label>
                       <div class="dc-tag-input">
                         <input type="text" id="input-tag{{ language.language_id }}" class="form-control dc-tag-input__field" placeholder="{{ entry_tags }}" />
                         <div class="dc-tag-input__tags" id="tag-chips{{ language.language_id }}"></div>
                         <input type="hidden" name="post_description[{{ language.language_id }}][tags]" value="{{ post_description[language.language_id] ? post_description[language.language_id].tags }}" />
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_tags }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
                       </div>
                     </div>
                   </div>
@@ -257,10 +258,11 @@
               </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-product">{{ entry_related_product }}
-                <span data-toggle="tooltip" title="{{ help_related_product }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-              </label>
-              <input type="text" name="product" value="" placeholder="{{ entry_related_product }}" id="input-product" class="form-control" />
+              <label class="dcx-sidebar-card__label" for="input-product">{{ entry_related_product }}</label>
+              <div class="dcx-field-icon-wrap">
+                <input type="text" name="product" value="" placeholder="{{ entry_related_product }}" id="input-product" class="form-control" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_related_product }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
               <div id="product-related" class="dcx-picker__well" style="height: 150px; overflow: auto; margin-top: 6px;">
                 {% for product_recommendation in product_recommendations %}
                 <div class="dcx-picker__well-item" data-id="{{ product_recommendation.product_id }}">
@@ -272,13 +274,14 @@
               </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label">{{ entry_related_category }}
-                <span data-toggle="tooltip" title="{{ help_related_category }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-              </label>
-              <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-related-category-modal" style="text-align:left;">
-                <i data-lucide="folder-tree" width="14" height="14" style="margin-right:6px;"></i>
-                <span id="related-category-modal-count">{% if product_category_recommendations|length > 0 %}{{ product_category_recommendations|length }} {{ button_select_category }}{% else %}{{ button_select_category }}{% endif %}</span>
-              </button>
+              <label class="dcx-sidebar-card__label">{{ entry_related_category }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--button">
+                <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-related-category-modal" style="text-align:left;">
+                  <i data-lucide="folder-tree" width="14" height="14" style="margin-right:6px;"></i>
+                  <span id="related-category-modal-count">{% if product_category_recommendations|length > 0 %}{{ product_category_recommendations|length }} {{ button_select_category }}{% else %}{{ button_select_category }}{% endif %}</span>
+                </button>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_related_category }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
               <div id="post-product-category" class="dcx-tree-select__well" style="height: 150px; overflow: auto; margin-top: 6px;">
                 {% for product_category_recommendation in product_category_recommendations %}
                 <div class="dcx-tree-select__well-item" data-id="{{ product_category_recommendation.category_id }}">
@@ -290,10 +293,11 @@
               </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-manufacturer">{{ entry_related_manufacturer }}
-                <span data-toggle="tooltip" title="{{ help_related_manufacturer }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-              </label>
-              <input type="text" name="manufacturer" value="" placeholder="{{ entry_related_manufacturer }}" id="input-manufacturer" class="form-control" />
+              <label class="dcx-sidebar-card__label" for="input-manufacturer">{{ entry_related_manufacturer }}</label>
+              <div class="dcx-field-icon-wrap">
+                <input type="text" name="manufacturer" value="" placeholder="{{ entry_related_manufacturer }}" id="input-manufacturer" class="form-control" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_related_manufacturer }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
               <div id="manufacturer-related" class="dcx-picker__well" style="height: 150px; overflow: auto; margin-top: 6px;">
                 {% for manufacturer_recommendation in manufacturer_recommendations %}
                 <div class="dcx-picker__well-item" data-id="{{ manufacturer_recommendation.manufacturer_id }}">

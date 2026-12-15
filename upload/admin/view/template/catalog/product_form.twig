@@ -110,11 +110,12 @@
                             <textarea name="product_description[{{ language.language_id }}][meta_keyword]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword{{ language.language_id }}" class="form-control">{{ product_description[language.language_id] ? product_description[language.language_id].meta_keyword }}</textarea>
                           </div>
                           <div class="dcx-field">
-                            <label class="dcx-label" for="input-tag{{ language.language_id }}">{{ entry_tag }} <span data-toggle="tooltip" title="{{ help_tag }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                            <label class="dcx-label" for="input-tag{{ language.language_id }}">{{ entry_tag }}</label>
                             <div class="dc-tag-input">
                               <input type="text" id="input-tag{{ language.language_id }}" class="form-control dc-tag-input__field" placeholder="{{ entry_tag }}"/>
                               <div class="dc-tag-input__tags" id="tag-chips{{ language.language_id }}"></div>
                               <input type="hidden" name="product_description[{{ language.language_id }}][tag]" value="{{ product_description[language.language_id] ? product_description[language.language_id].tag }}"/>
+                              <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_tag }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
                             </div>
                           </div>
                         </div>
@@ -135,8 +136,11 @@
                   <div class="row">
                     <div class="col-sm-3">
                       <div class="dcx-field required">
-                        <label class="dcx-label" for="input-model">{{ entry_model }} <span data-toggle="tooltip" title="{{ help_model }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                        <input type="text" name="model" value="{{ model }}" placeholder="{{ entry_model }}" id="input-model" class="form-control"/>
+                        <label class="dcx-label" for="input-model">{{ entry_model }}</label>
+                        <div class="dcx-field-icon-wrap">
+                          <input type="text" name="model" value="{{ model }}" placeholder="{{ entry_model }}" id="input-model" class="form-control"/>
+                          <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_model }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                        </div>
                         {% if error_model %}
                           <div class="text-danger">{{ error_model }}</div>
                         {% endif %}
@@ -144,8 +148,11 @@
                     </div>
                     <div class="col-sm-3">
                       <div class="dcx-field">
-                        <label class="dcx-label" for="input-sku">{{ entry_sku }} <span data-toggle="tooltip" title="{{ help_sku }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                        <input type="text" name="sku" value="{{ sku }}" placeholder="{{ entry_sku }}" id="input-sku" class="form-control"/>
+                        <label class="dcx-label" for="input-sku">{{ entry_sku }}</label>
+                        <div class="dcx-field-icon-wrap">
+                          <input type="text" name="sku" value="{{ sku }}" placeholder="{{ entry_sku }}" id="input-sku" class="form-control"/>
+                          <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_sku }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -153,36 +160,51 @@
                     <div class="row">
                       <div class="col-sm-3">
                         <div class="dcx-field">
-                          <label class="dcx-label" for="input-upc">{{ entry_upc }} <span data-toggle="tooltip" title="{{ help_upc }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="upc" value="{{ upc }}" placeholder="{{ entry_upc }}" id="input-upc" class="form-control"/>
+                          <label class="dcx-label" for="input-upc">{{ entry_upc }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="upc" value="{{ upc }}" placeholder="{{ entry_upc }}" id="input-upc" class="form-control"/>
+                            <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_upc }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                          </div>
                         </div>
                       </div>
                       <div class="col-sm-3">
                         <div class="dcx-field">
-                          <label class="dcx-label" for="input-ean">{{ entry_ean }} <span data-toggle="tooltip" title="{{ help_ean }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="ean" value="{{ ean }}" placeholder="{{ entry_ean }}" id="input-ean" class="form-control"/>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="row">
-                      <div class="col-sm-3">
-                        <div class="dcx-field">
-                          <label class="dcx-label" for="input-jan">{{ entry_jan }} <span data-toggle="tooltip" title="{{ help_jan }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="jan" value="{{ jan }}" placeholder="{{ entry_jan }}" id="input-jan" class="form-control"/>
-                        </div>
-                      </div>
-                      <div class="col-sm-3">
-                        <div class="dcx-field">
-                          <label class="dcx-label" for="input-isbn">{{ entry_isbn }} <span data-toggle="tooltip" title="{{ help_isbn }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="isbn" value="{{ isbn }}" placeholder="{{ entry_isbn }}" id="input-isbn" class="form-control"/>
+                          <label class="dcx-label" for="input-ean">{{ entry_ean }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="ean" value="{{ ean }}" placeholder="{{ entry_ean }}" id="input-ean" class="form-control"/>
+                            <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_ean }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                          </div>
                         </div>
                       </div>
                     </div>
                     <div class="row">
                       <div class="col-sm-3">
                         <div class="dcx-field">
-                          <label class="dcx-label" for="input-mpn">{{ entry_mpn }} <span data-toggle="tooltip" title="{{ help_mpn }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="mpn" value="{{ mpn }}" placeholder="{{ entry_mpn }}" id="input-mpn" class="form-control"/>
+                          <label class="dcx-label" for="input-jan">{{ entry_jan }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="jan" value="{{ jan }}" placeholder="{{ entry_jan }}" id="input-jan" class="form-control"/>
+                            <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_jan }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-sm-3">
+                        <div class="dcx-field">
+                          <label class="dcx-label" for="input-isbn">{{ entry_isbn }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="isbn" value="{{ isbn }}" placeholder="{{ entry_isbn }}" id="input-isbn" class="form-control"/>
+                            <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_isbn }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-sm-3">
+                        <div class="dcx-field">
+                          <label class="dcx-label" for="input-mpn">{{ entry_mpn }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="mpn" value="{{ mpn }}" placeholder="{{ entry_mpn }}" id="input-mpn" class="form-control"/>
+                            <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_mpn }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -210,8 +232,11 @@
                     <div class="row">
                       <div class="col-sm-12 col-lg-6 col-xl-3">
                         <div class="dcx-field" id="dc-price-main">
-                          <label class="dcx-label" for="input-price">{{ entry_price }}{% if is_configurable %} <span data-toggle="tooltip" title="{{ help_price_range_computed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>{% endif %}</label>
-                          <input type="text" name="price" value="{% if is_configurable %}{% if price_range_text %}{{ price_range_text }}{% else %}{{ text_no_variants }}{% endif %}{% else %}{{ price }}{% endif %}" placeholder="{{ entry_price }}" id="input-price" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
+                          <label class="dcx-label" for="input-price">{{ entry_price }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="price" value="{% if is_configurable %}{% if price_range_text %}{{ price_range_text }}{% else %}{{ text_no_variants }}{% endif %}{% else %}{{ price }}{% endif %}" placeholder="{{ entry_price }}" id="input-price" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
+                            {% if is_configurable %}<span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_price_range_computed }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>{% endif %}
+                          </div>
                           <div class="dcx-checkbox-group">
                             <label class="dcx-checkbox-label">
                               <input type="checkbox" name="call_for_price" value="1" id="input-call-for-price"{% if call_for_price %} checked{% endif %} /> {{ entry_call_for_price }}
@@ -222,17 +247,20 @@
                       </div>
                       <div class="col-sm-12 col-lg-6 col-xl-4">
                         <div class="dcx-field">
-                          <label class="dcx-label" for="input-currency">{{ entry_currency }} <span data-toggle="tooltip" title="{{ help_currency }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <select name="currency_id" id="input-currency" class="form-control">
-                            <option value="0">{{ text_store_default }}</option>
-                            {% for currency in currencies %}
-                              {% if currency.currency_id == currency_id %}
-                                <option value="{{ currency.currency_id }}" selected="selected">{{ currency.title }} ({{ currency.code }})</option>
-                              {% else %}
-                                <option value="{{ currency.currency_id }}">{{ currency.title }} ({{ currency.code }})</option>
-                              {% endif %}
-                            {% endfor %}
-                          </select>
+                          <label class="dcx-label" for="input-currency">{{ entry_currency }}</label>
+                          <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                            <select name="currency_id" id="input-currency" class="form-control">
+                              <option value="0">{{ text_store_default }}</option>
+                              {% for currency in currencies %}
+                                {% if currency.currency_id == currency_id %}
+                                  <option value="{{ currency.currency_id }}" selected="selected">{{ currency.title }} ({{ currency.code }})</option>
+                                {% else %}
+                                  <option value="{{ currency.currency_id }}">{{ currency.title }} ({{ currency.code }})</option>
+                                {% endif %}
+                              {% endfor %}
+                            </select>
+                            <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_currency }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -637,8 +665,11 @@
                       <div class="dc-rewards-section__body" id="dc-rewards-body">
                         <div class="dc-rewards-grid">
                           <div class="dc-rewards-cell dc-rewards-cell--points">
-                            <label class="dc-rewards-label" for="input-points">{{ text_rewards_purchase_title }} <span data-toggle="tooltip" title="{{ help_points }}"><i data-lucide="circle-question-mark" width="13" height="13" class="text-muted"></i></span></label>
-                            <input type="text" name="points" value="{{ points }}" placeholder="{{ entry_points }}" id="input-points" class="form-control"/>
+                            <label class="dc-rewards-label" for="input-points">{{ text_rewards_purchase_title }}</label>
+                            <div class="dcx-field-icon-wrap">
+                              <input type="text" name="points" value="{{ points }}" placeholder="{{ entry_points }}" id="input-points" class="form-control"/>
+                              <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_points }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                            </div>
                           </div>
                           <div class="dc-rewards-cell dc-rewards-cell--groups">
                             <div class="dc-rewards-label">{{ text_rewards_earned_title }}</div>
@@ -670,8 +701,11 @@
                     <div class="row">
                       <div class="col-sm-12 col-lg-4 col-xl-3">
                         <div class="dcx-field">
-                          <label class="dcx-label" for="input-quantity">{{ entry_quantity }}{% if is_configurable %} <span data-toggle="tooltip" title="{{ help_quantity_computed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>{% endif %}</label>
-                          <input type="text" name="quantity" value="{{ quantity }}" placeholder="{{ entry_quantity }}" id="input-quantity" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
+                          <label class="dcx-label" for="input-quantity">{{ entry_quantity }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="quantity" value="{{ quantity }}" placeholder="{{ entry_quantity }}" id="input-quantity" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
+                            {% if is_configurable %}<span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_quantity_computed }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>{% endif %}
+                          </div>
                           {% if reserved_quantity > 0 %}
                           <div class="dc-wh-hint dc-wh-hint--reserved"><i data-lucide="lock" width="14" height="14"></i> <span>{{ text_reserved_quantity }}: {{ reserved_quantity }}</span></div>
                           {% endif %}
@@ -679,14 +713,20 @@
                       </div>
                       <div class="col-sm-6 col-lg-4 col-xl-3">
                         <div class="dcx-field">
-                          <label class="dcx-label" for="input-minimum">{{ entry_minimum }} <span data-toggle="tooltip" title="{{ help_minimum }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="minimum" value="{{ minimum }}" placeholder="{{ entry_minimum }}" id="input-minimum" class="form-control"/>
+                          <label class="dcx-label" for="input-minimum">{{ entry_minimum }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="minimum" value="{{ minimum }}" placeholder="{{ entry_minimum }}" id="input-minimum" class="form-control"/>
+                            <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_minimum }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                          </div>
                         </div>
                       </div>
                       <div class="col-sm-6 col-lg-4 col-xl-3">
                         <div class="dcx-field">
-                          <label class="dcx-label" for="input-quantity-step">{{ entry_quantity_step }} <span data-toggle="tooltip" title="{{ help_quantity_step }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                          <input type="text" name="quantity_step" value="{{ quantity_step }}" placeholder="{{ entry_quantity_step }}" id="input-quantity-step" class="form-control"/>
+                          <label class="dcx-label" for="input-quantity-step">{{ entry_quantity_step }}</label>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="quantity_step" value="{{ quantity_step }}" placeholder="{{ entry_quantity_step }}" id="input-quantity-step" class="form-control"/>
+                            <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_quantity_step }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -732,10 +772,13 @@
                 <div class="dcx-panel-body">
                   <div class="dcx-fields">
                     <div class="dcx-field">
-                      <label class="dcx-label" for="input-length">{{ entry_dimension }}{% if is_configurable %} <span data-toggle="tooltip" title="{{ help_dimension_range_computed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>{% endif %}</label>
+                      <label class="dcx-label" for="input-length">{{ entry_dimension }}</label>
                       <div class="row">
                         <div class="col-sm-6 col-lg-3">
-                          <input type="text" name="length" value="{% if is_configurable %}{% if length_range_text %}{{ length_range_text }}{% else %}{{ text_no_variants }}{% endif %}{% else %}{{ length }}{% endif %}" placeholder="{{ entry_length }}" id="input-length" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="length" value="{% if is_configurable %}{% if length_range_text %}{{ length_range_text }}{% else %}{{ text_no_variants }}{% endif %}{% else %}{{ length }}{% endif %}" placeholder="{{ entry_length }}" id="input-length" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
+                            {% if is_configurable %}<span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_dimension_range_computed }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>{% endif %}
+                          </div>
                         </div>
                         <div class="col-sm-6 col-lg-3">
                           <input type="text" name="width" value="{% if is_configurable %}{% if width_range_text %}{{ width_range_text }}{% else %}{{ text_no_variants }}{% endif %}{% else %}{{ width }}{% endif %}" placeholder="{{ entry_width }}" id="input-width" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
@@ -757,10 +800,13 @@
                       </div>
                     </div>
                     <div class="dcx-field" id="dc-weight-main">
-                      <label class="dcx-label" for="input-weight">{{ entry_weight }}{% if is_configurable %} <span data-toggle="tooltip" title="{{ help_weight_range_computed }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>{% endif %}</label>
+                      <label class="dcx-label" for="input-weight">{{ entry_weight }}</label>
                       <div class="row">
                         <div class="col-sm-6 col-lg-3">
-                          <input type="text" name="weight" value="{% if is_configurable %}{% if weight_range_text %}{{ weight_range_text }}{% else %}{{ text_no_variants }}{% endif %}{% else %}{{ weight }}{% endif %}" placeholder="{{ entry_weight }}" id="input-weight" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
+                          <div class="dcx-field-icon-wrap">
+                            <input type="text" name="weight" value="{% if is_configurable %}{% if weight_range_text %}{{ weight_range_text }}{% else %}{{ text_no_variants }}{% endif %}{% else %}{{ weight }}{% endif %}" placeholder="{{ entry_weight }}" id="input-weight" class="form-control"{% if is_configurable %} readonly="readonly"{% endif %}/>
+                            {% if is_configurable %}<span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_weight_range_computed }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>{% endif %}
+                          </div>
                         </div>
                         <div class="col-sm-6 col-lg-3">
                           <select name="weight_class_id" id="input-weight-class" class="form-control">
@@ -1004,15 +1050,18 @@
                 </div>
                 <div class="dcx-panel-body">
                   <div class="dc-attr-set-toolbar" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-                    <label for="dc-attribute-set-select" style="margin:0;white-space:nowrap;">{{ text_attribute_set_selector }} <span data-toggle="tooltip" title="{{ text_help_attribute_set }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <select id="dc-attribute-set-select" class="form-control" style="width:auto;display:inline-block;min-width:220px;">
-                      <option value=""></option>
-                      {% for attribute_set in attribute_sets %}
-                      <option value="{{ attribute_set.attribute_set_id }}">{{ attribute_set.name }} ({{ attribute_set.attribute_count }})</option>
-                      {% else %}
-                      <option value="" disabled="disabled">{{ text_no_attribute_sets }}</option>
-                      {% endfor %}
-                    </select>
+                    <label for="dc-attribute-set-select" style="margin:0;white-space:nowrap;">{{ text_attribute_set_selector }}</label>
+                    <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                      <select id="dc-attribute-set-select" class="form-control" style="width:auto;display:inline-block;min-width:220px;">
+                        <option value=""></option>
+                        {% for attribute_set in attribute_sets %}
+                        <option value="{{ attribute_set.attribute_set_id }}">{{ attribute_set.name }} ({{ attribute_set.attribute_count }})</option>
+                        {% else %}
+                        <option value="" disabled="disabled">{{ text_no_attribute_sets }}</option>
+                        {% endfor %}
+                      </select>
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ text_help_attribute_set }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                     <button type="button" class="btn btn-default btn-sm" onclick="loadAttributeSet();">
                       <i data-lucide="download" width="14" height="14"></i> {{ button_attribute_set_load }}
                     </button>
@@ -1066,15 +1115,18 @@
                     <span id="dc-mode-saved" class="dc-opts-toolbar__saved" style="display:none"><i data-lucide="check" width="13" height="13"></i> {{ text_success_mode }}</span>
                     <span class="dc-opts-toolbar__spacer"></span>
                     <div class="dc-opts-toolbar__set-group" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap;">
-                      <label for="dc-option-set-select" class="dc-opts-toolbar__label" style="margin:0;white-space:nowrap;">{{ text_option_set_selector }} <span title="{{ text_help_option_set }}" data-toggle="tooltip"><i data-lucide="circle-question-mark" width="13" height="13" class="text-muted"></i></span></label>
-                      <select id="dc-option-set-select" class="form-control input-sm" style="max-width:220px;">
-                        <option value=""></option>
-                        {% for option_set in option_sets %}
-                        <option value="{{ option_set.option_set_id }}">{{ option_set.name }} ({{ option_set.option_count }})</option>
-                        {% else %}
-                        <option value="" disabled="disabled">{{ text_no_option_sets }}</option>
-                        {% endfor %}
-                      </select>
+                      <label for="dc-option-set-select" class="dc-opts-toolbar__label" style="margin:0;white-space:nowrap;">{{ text_option_set_selector }}</label>
+                      <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select" style="max-width:220px;">
+                        <select id="dc-option-set-select" class="form-control input-sm">
+                          <option value=""></option>
+                          {% for option_set in option_sets %}
+                          <option value="{{ option_set.option_set_id }}">{{ option_set.name }} ({{ option_set.option_count }})</option>
+                          {% else %}
+                          <option value="" disabled="disabled">{{ text_no_option_sets }}</option>
+                          {% endfor %}
+                        </select>
+                        <span class="dcx-field-icon" title="{{ text_help_option_set }}" data-toggle="tooltip"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                       <button type="button" class="btn btn-default btn-sm" onclick="loadOptionSet();" style="white-space:nowrap;">
                         <i data-lucide="download" width="13" height="13"></i> {{ button_option_set_load }}
                       </button>
@@ -1400,11 +1452,12 @@
           </div>
           <div class="dcx-sidebar-card__body">
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-manufacturer">{{ entry_manufacturer }} <span data-toggle="tooltip" title="{{ help_manufacturer }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-              <div class="dcx-field-icon-wrap">
-                <span class="dcx-field-icon"><i data-lucide="search" width="14" height="14" class="text-muted"></i></span>
+              <label class="dcx-sidebar-card__label" for="input-manufacturer">{{ entry_manufacturer }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--search">
+                <span class="dcx-field-icon dcx-field-icon--search"><i data-lucide="search" width="14" height="14" class="text-muted"></i></span>
                 <input type="text" name="manufacturer" value="{{ manufacturer|e('html_attr') }}" placeholder="{{ entry_manufacturer }}" id="input-manufacturer" class="form-control"/>
                 <input type="hidden" name="manufacturer_id" value="{{ manufacturer_id }}"/>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_manufacturer }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
               </div>
             </div>
             <div class="dcx-sidebar-card__field">
@@ -1419,15 +1472,16 @@
               </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label">{{ entry_main_category }} <span data-toggle="tooltip" title="{{ help_main_category }}"><i data-lucide="circle-question-mark" width="14" height="14" style="cursor:help;color:var(--dc-text-muted);"></i></span></label>
+              <label class="dcx-sidebar-card__label">{{ entry_main_category }}</label>
               <div class="dcx-tree-select"
                    data-url="index.php?route=catalog/category/tree&user_token={{ user_token }}"
                    data-none-text="{{ text_none }}"
                    data-placeholder="{{ text_quick_find }}">
-                <div class="dcx-tree-select__input-wrap">
+                <div class="dcx-tree-select__input-wrap dcx-tree-select__input-wrap--hint">
                   <input type="text" name="main_category_path" value="{{ main_category_name }}" placeholder="{{ entry_main_category }}" class="dcx-tree-select__input form-control" autocomplete="off" />
                   <input type="hidden" name="main_category_id" value="{{ main_category_id }}" />
                   <span class="dcx-tree-select__toggle"><i data-lucide="chevron-down" width="16" height="16"></i></span>
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_main_category }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
                 </div>
                 <div class="dcx-tree-select__dropdown">
                   <div class="dcx-tree-select__search">
@@ -1443,11 +1497,14 @@
               </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label">{{ entry_categories_display }} <span data-toggle="tooltip" title="{{ help_category }}"><i data-lucide="circle-question-mark" width="14" height="14" style="cursor:help;color:var(--dc-text-muted);"></i></span></label>
-              <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-category-modal" style="text-align:left;">
-                <i data-lucide="folder-tree" width="14" height="14" style="margin-right:6px;"></i>
-                <span id="category-modal-count">{% if product_categories|length > 0 %}{{ product_categories|length }} {{ button_select_category }}{% else %}{{ button_select_category }}{% endif %}</span>
-              </button>
+              <label class="dcx-sidebar-card__label">{{ entry_categories_display }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--button">
+                <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-category-modal" style="text-align:left;">
+                  <i data-lucide="folder-tree" width="14" height="14" style="margin-right:6px;"></i>
+                  <span id="category-modal-count">{% if product_categories|length > 0 %}{{ product_categories|length }} {{ button_select_category }}{% else %}{{ button_select_category }}{% endif %}</span>
+                </button>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_category }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
               <div id="product-category" class="dcx-tree-select__well" style="height: 150px; overflow: auto; margin-top: 6px;"> {% for product_category in product_categories %}
                   <div class="dcx-tree-select__well-item" data-id="{{ product_category.category_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-tree-select__well-remove"></i> <span class="dcx-tree-select__well-label">{{ product_category.name }}</span>
                     <input type="hidden" name="product_category[]" value="{{ product_category.category_id }}"/>
@@ -1455,7 +1512,7 @@
                 {% endfor %}</div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-related">{{ entry_related }} <span data-toggle="tooltip" title="{{ help_related }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <label class="dcx-sidebar-card__label" for="input-related">{{ entry_related }}</label>
               <div class="dcx-picker"
                    data-url="index.php?route=catalog/product/autocomplete&user_token={{ user_token }}"
                    data-well="#product-related"
@@ -1469,6 +1526,7 @@
                    data-text-no-results="{{ text_picker_no_results }}"
                    data-text-error="{{ text_picker_error }}">
                 <input type="text" class="dcx-picker__input form-control" placeholder="{{ entry_related }}" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_related }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
               </div>
               <div id="product-related" class="dcx-picker__well" style="height: 150px; overflow: auto;"> {% for product_related in product_relateds %}
                   <div class="dcx-picker__well-item" data-id="{{ product_related.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ product_related.name }}</span>
@@ -1477,11 +1535,12 @@
                 {% endfor %}</div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label">{{ entry_related_category }} <span data-toggle="tooltip" title="{{ help_related_category }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <label class="dcx-sidebar-card__label">{{ entry_related_category }}</label>
               <div class="dcx-tree-select" data-url="index.php?route=catalog/category/tree&user_token={{ user_token }}" data-mode="multi" data-well="#product-related-category" data-input-name="product_related_category[]">
-                <div class="dcx-tree-select__input-wrap">
+                <div class="dcx-tree-select__input-wrap dcx-tree-select__input-wrap--hint">
                   <input type="text" class="dcx-tree-select__input form-control" placeholder="{{ text_select_category }}" />
                   <span class="dcx-tree-select__toggle"><i data-lucide="chevron-down" width="16" height="16"></i></span>
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_related_category }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
                 </div>
                 <div class="dcx-tree-select__dropdown">
                   <div class="dcx-tree-select__search">
@@ -1496,7 +1555,7 @@
                 {% endfor %}</div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-upsell">{{ entry_upsell }} <span data-toggle="tooltip" title="{{ help_upsell }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <label class="dcx-sidebar-card__label" for="input-upsell">{{ entry_upsell }}</label>
               <div class="dcx-picker"
                    data-url="index.php?route=catalog/product/autocomplete&user_token={{ user_token }}"
                    data-well="#product-upsell"
@@ -1510,6 +1569,7 @@
                    data-text-no-results="{{ text_picker_no_results }}"
                    data-text-error="{{ text_picker_error }}">
                 <input type="text" class="dcx-picker__input form-control" placeholder="{{ entry_upsell }}" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_upsell }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
               </div>
               <div id="product-upsell" class="dcx-picker__well" style="height: 150px; overflow: auto;"> {% for product_upsell in product_upsells %}
                   <div class="dcx-picker__well-item" data-id="{{ product_upsell.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ product_upsell.name }}</span>
@@ -1518,7 +1578,7 @@
                 {% endfor %}</div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-accessory">{{ entry_accessory }} <span data-toggle="tooltip" title="{{ help_accessory }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <label class="dcx-sidebar-card__label" for="input-accessory">{{ entry_accessory }}</label>
               <div class="dcx-picker"
                    data-url="index.php?route=catalog/product/autocomplete&user_token={{ user_token }}"
                    data-well="#product-accessory"
@@ -1532,6 +1592,7 @@
                    data-text-no-results="{{ text_picker_no_results }}"
                    data-text-error="{{ text_picker_error }}">
                 <input type="text" class="dcx-picker__input form-control" placeholder="{{ entry_accessory }}" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_accessory }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
               </div>
               <div id="product-accessory" class="dcx-picker__well" style="height: 150px; overflow: auto;"> {% for product_accessory in product_accessories %}
                   <div class="dcx-picker__well-item" data-id="{{ product_accessory.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ product_accessory.name }}</span>
@@ -1540,7 +1601,7 @@
                 {% endfor %}</div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-fbt">{{ entry_fbt }} <span data-toggle="tooltip" title="{{ help_fbt }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <label class="dcx-sidebar-card__label" for="input-fbt">{{ entry_fbt }}</label>
               <div class="dcx-picker"
                    data-url="index.php?route=catalog/product/autocomplete&user_token={{ user_token }}"
                    data-well="#product-fbt"
@@ -1554,6 +1615,7 @@
                    data-text-no-results="{{ text_picker_no_results }}"
                    data-text-error="{{ text_picker_error }}">
                 <input type="text" class="dcx-picker__input form-control" placeholder="{{ entry_fbt }}" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_fbt }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
               </div>
               <div id="product-fbt" class="dcx-picker__well" style="height: 150px; overflow: auto;"> {% for product_fbt_item in product_fbt %}
                   <div class="dcx-picker__well-item" data-id="{{ product_fbt_item.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ product_fbt_item.name }}</span>
@@ -1562,7 +1624,7 @@
                 {% endfor %}</div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-similar">{{ entry_similar }} <span data-toggle="tooltip" title="{{ help_similar }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <label class="dcx-sidebar-card__label" for="input-similar">{{ entry_similar }}</label>
               <div class="dcx-picker"
                    data-url="index.php?route=catalog/product/autocomplete&user_token={{ user_token }}"
                    data-well="#product-similar"
@@ -1576,6 +1638,7 @@
                    data-text-no-results="{{ text_picker_no_results }}"
                    data-text-error="{{ text_picker_error }}">
                 <input type="text" class="dcx-picker__input form-control" placeholder="{{ entry_similar }}" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_similar }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
               </div>
               <div id="product-similar" class="dcx-picker__well" style="height: 150px; overflow: auto;"> {% for product_similar in product_similars %}
                   <div class="dcx-picker__well-item" data-id="{{ product_similar.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ product_similar.name }}</span>
@@ -1585,7 +1648,7 @@
             </div>
             {% if product_downloads|length > 0 %}
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-download">{{ entry_download }} <span data-toggle="tooltip" title="{{ help_download }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+              <label class="dcx-sidebar-card__label" for="input-download">{{ entry_download }}</label>
               <div class="dcx-tree-select"
                    data-url="index.php?route=catalog/download/autocomplete&user_token={{ user_token }}"
                    data-mode="multi"
@@ -1595,9 +1658,10 @@
                    data-id-key="download_id"
                    data-name-key="name"
                    data-placeholder="{{ entry_download }}">
-                <div class="dcx-tree-select__input-wrap">
+                <div class="dcx-tree-select__input-wrap dcx-tree-select__input-wrap--hint">
                   <input type="text" class="dcx-tree-select__input form-control" placeholder="{{ entry_download }}" />
                   <span class="dcx-tree-select__toggle"><i data-lucide="chevron-down" width="16" height="16"></i></span>
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_download }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
                 </div>
                 <div class="dcx-tree-select__dropdown">
                   <div class="dcx-tree-select__search">

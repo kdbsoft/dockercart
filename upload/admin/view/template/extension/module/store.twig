@@ -42,16 +42,19 @@
               <div class="dcx-panel-body">
                 <div class="dcx-fields">
                   <div class="dcx-field">
-                    <label class="dcx-label">{{ entry_admin }} <span data-toggle="tooltip" title="{{ help_admin }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <select name="module_store_admin" class="form-control">
-                      {% if module_store_admin %}
-                      <option value="1" selected="selected">{{ text_yes }}</option>
-                      <option value="0">{{ text_no }}</option>
-                      {% else %}
-                      <option value="1">{{ text_yes }}</option>
-                      <option value="0" selected="selected">{{ text_no }}</option>
-                      {% endif %}
-                    </select>
+                    <label class="dcx-label">{{ entry_admin }}</label>
+                    <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                      <select name="module_store_admin" class="form-control">
+                        {% if module_store_admin %}
+                        <option value="1" selected="selected">{{ text_yes }}</option>
+                        <option value="0">{{ text_no }}</option>
+                        {% else %}
+                        <option value="1">{{ text_yes }}</option>
+                        <option value="0" selected="selected">{{ text_no }}</option>
+                        {% endif %}
+                      </select>
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_admin }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                   </div>
                   <div class="dcx-field">
                     <label class="dcx-label" for="input-status">{{ entry_status }}</label>

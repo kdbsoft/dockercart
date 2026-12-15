@@ -70,12 +70,18 @@
 										</select>
 									</div>
 									<div class="dcx-field">
-										<label class="dcx-label" for="input-prepare-days">{{ entry_prepare_days }} <span data-toggle="tooltip" title="{{ help_prepare_days }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-										<input type="number" name="prepare_days" id="input-prepare-days" value="{{ prepare_days }}" class="form-control" style="max-width:160px;" min="0" />
+										<label class="dcx-label" for="input-prepare-days">{{ entry_prepare_days }}</label>
+										<div class="dcx-field-icon-wrap" style="max-width:160px;">
+											<input type="number" name="prepare_days" id="input-prepare-days" value="{{ prepare_days }}" class="form-control" min="0" />
+											<span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_prepare_days }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+										</div>
 									</div>
 									<div class="dcx-field">
-										<label class="dcx-label" for="input-low-stock">{{ entry_low_stock }} <span data-toggle="tooltip" title="{{ help_low_stock }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-										<input type="number" name="low_stock" id="input-low-stock" value="{{ low_stock }}" class="form-control" style="max-width:160px;" min="0" step="any" />
+										<label class="dcx-label" for="input-low-stock">{{ entry_low_stock }}</label>
+										<div class="dcx-field-icon-wrap" style="max-width:160px;">
+											<input type="number" name="low_stock" id="input-low-stock" value="{{ low_stock }}" class="form-control" min="0" step="any" />
+											<span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_low_stock }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -294,8 +300,11 @@
 								</div>
 							</div>
 							<div class="dcx-sidebar-card__field">
-								<label class="dcx-sidebar-card__label" for="input-priority">{{ entry_priority }} <span data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-								<input type="number" name="priority" id="input-priority" value="{{ priority }}" class="form-control" min="0" />
+								<label class="dcx-sidebar-card__label" for="input-priority">{{ entry_priority }}</label>
+								<div class="dcx-field-icon-wrap">
+									<input type="number" name="priority" id="input-priority" value="{{ priority }}" class="form-control" min="0" />
+									<span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+								</div>
 							</div>
 							<div class="dcx-sidebar-card__field">
 								<label class="dcx-sidebar-card__label" for="input-sort-order">{{ entry_sort_order }}</label>
@@ -351,8 +360,11 @@
 								<input type="text" name="supplier_email" id="input-supplier-email" value="{{ supplier_email }}" class="form-control" />
 							</div>
 							<div class="dcx-sidebar-card__field">
-								<label class="dcx-sidebar-card__label" for="input-supplier-lead-time">{{ entry_supplier_lead_time }} <span data-toggle="tooltip" title="{{ help_supplier_lead_time }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-								<input type="number" name="supplier_lead_time" id="input-supplier-lead-time" value="{{ supplier_lead_time }}" class="form-control" min="0" />
+								<label class="dcx-sidebar-card__label" for="input-supplier-lead-time">{{ entry_supplier_lead_time }}</label>
+								<div class="dcx-field-icon-wrap">
+									<input type="number" name="supplier_lead_time" id="input-supplier-lead-time" value="{{ supplier_lead_time }}" class="form-control" min="0" />
+									<span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_supplier_lead_time }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+								</div>
 							</div>
 							<div class="dcx-sidebar-card__field">
 								<label class="dcx-sidebar-card__label" for="input-supplier-note">{{ entry_supplier_note }}</label>

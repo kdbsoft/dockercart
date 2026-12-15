@@ -181,20 +181,26 @@
               </select>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-review-criteria-group">{{ entry_review_criteria_group }} <span data-toggle="tooltip" title="{{ help_review_criteria_group }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-              <select name="review_criteria_group_id" id="input-review-criteria-group" class="form-control">
-                {% for group in review_criteria_groups %}
-                <option value="{{ group.criteria_group_id }}" {% if review_criteria_group_id == group.criteria_group_id %}selected="selected"{% endif %}>{{ group.name }}</option>
-                {% endfor %}
-              </select>
+              <label class="dcx-sidebar-card__label" for="input-review-criteria-group">{{ entry_review_criteria_group }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                <select name="review_criteria_group_id" id="input-review-criteria-group" class="form-control">
+                  {% for group in review_criteria_groups %}
+                  <option value="{{ group.criteria_group_id }}" {% if review_criteria_group_id == group.criteria_group_id %}selected="selected"{% endif %}>{{ group.name }}</option>
+                  {% endfor %}
+                </select>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_review_criteria_group }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-compare-block">{{ entry_compare_block }} <span data-toggle="tooltip" title="{{ help_compare_block }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-              <select name="compare_block" id="input-compare-block" class="form-control">
-                {% for option in compare_block_options %}
-                <option value="{{ option.value }}" {% if compare_block == option.value %}selected="selected"{% endif %}>{{ option.label }}</option>
-                {% endfor %}
-              </select>
+              <label class="dcx-sidebar-card__label" for="input-compare-block">{{ entry_compare_block }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                <select name="compare_block" id="input-compare-block" class="form-control">
+                  {% for option in compare_block_options %}
+                  <option value="{{ option.value }}" {% if compare_block == option.value %}selected="selected"{% endif %}>{{ option.label }}</option>
+                  {% endfor %}
+                </select>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_compare_block }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
             </div>
             <div class="dcx-sidebar-card__field">
               <label class="dcx-sidebar-card__checkbox">
@@ -251,11 +257,14 @@
               </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label">{{ entry_related }} <span data-toggle="tooltip" title="{{ help_related }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-              <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-related-category-modal">
-                <i data-lucide="folder-tree" width="14" height="14"></i>
-                <span id="related-category-count">{% if category_relateds|length > 0 %}{{ category_relateds|length }} {{ text_selected }}{% else %}{{ text_select_related }}{% endif %}</span>
-              </button>
+              <label class="dcx-sidebar-card__label">{{ entry_related }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--button">
+                <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-related-category-modal">
+                  <i data-lucide="folder-tree" width="14" height="14"></i>
+                  <span id="related-category-count">{% if category_relateds|length > 0 %}{{ category_relateds|length }} {{ text_selected }}{% else %}{{ text_select_related }}{% endif %}</span>
+                </button>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_related }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
               <div id="category-related" class="dcx-tree-select__well">{% for category_related in category_relateds %}
                   <div class="dcx-tree-select__well-item" data-id="{{ category_related.category_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-tree-select__well-remove"></i> <span class="dcx-tree-select__well-label">{{ category_related.name }}</span>
                     <input type="hidden" name="category_related[]" value="{{ category_related.category_id }}" />

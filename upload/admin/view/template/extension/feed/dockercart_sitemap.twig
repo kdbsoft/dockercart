@@ -69,20 +69,26 @@
                   </div>
                   <div class="dcx-fields dcx-fields--row">
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_product_priority }} <span data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <input type="text" name="dockercart_sitemap_product_priority" value="{{ dockercart_sitemap_product_priority }}" placeholder="0.8" class="form-control" />
+                      <label class="dcx-label">{{ entry_product_priority }}</label>
+                      <div class="dcx-field-icon-wrap">
+                        <input type="text" name="dockercart_sitemap_product_priority" value="{{ dockercart_sitemap_product_priority }}" placeholder="0.8" class="form-control" />
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_product_changefreq }} <span data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <select name="dockercart_sitemap_product_changefreq" class="form-control">
-                        {% for value, text in changefreq_options %}
-                          {% if value == dockercart_sitemap_product_changefreq %}
-                            <option value="{{ value }}" selected="selected">{{ text }}</option>
-                          {% else %}
-                            <option value="{{ value }}">{{ text }}</option>
-                          {% endif %}
-                        {% endfor %}
-                      </select>
+                      <label class="dcx-label">{{ entry_product_changefreq }}</label>
+                      <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                        <select name="dockercart_sitemap_product_changefreq" class="form-control">
+                          {% for value, text in changefreq_options %}
+                            {% if value == dockercart_sitemap_product_changefreq %}
+                              <option value="{{ value }}" selected="selected">{{ text }}</option>
+                            {% else %}
+                              <option value="{{ value }}">{{ text }}</option>
+                            {% endif %}
+                          {% endfor %}
+                        </select>
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -104,20 +110,26 @@
                   </div>
                   <div class="dcx-fields dcx-fields--row">
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_review_priority }} <span data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <input type="text" name="dockercart_sitemap_review_priority" value="{{ dockercart_sitemap_review_priority }}" placeholder="0.6" class="form-control" />
+                      <label class="dcx-label">{{ entry_review_priority }}</label>
+                      <div class="dcx-field-icon-wrap">
+                        <input type="text" name="dockercart_sitemap_review_priority" value="{{ dockercart_sitemap_review_priority }}" placeholder="0.6" class="form-control" />
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_review_changefreq }} <span data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <select name="dockercart_sitemap_review_changefreq" class="form-control">
-                        {% for value, text in changefreq_options %}
-                          {% if value == dockercart_sitemap_review_changefreq %}
-                            <option value="{{ value }}" selected="selected">{{ text }}</option>
-                          {% else %}
-                            <option value="{{ value }}">{{ text }}</option>
-                          {% endif %}
-                        {% endfor %}
-                      </select>
+                      <label class="dcx-label">{{ entry_review_changefreq }}</label>
+                      <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                        <select name="dockercart_sitemap_review_changefreq" class="form-control">
+                          {% for value, text in changefreq_options %}
+                            {% if value == dockercart_sitemap_review_changefreq %}
+                              <option value="{{ value }}" selected="selected">{{ text }}</option>
+                            {% else %}
+                              <option value="{{ value }}">{{ text }}</option>
+                            {% endif %}
+                          {% endfor %}
+                        </select>
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -139,20 +151,26 @@
                   </div>
                   <div class="dcx-fields dcx-fields--row">
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_category_priority }} <span data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <input type="text" name="dockercart_sitemap_category_priority" value="{{ dockercart_sitemap_category_priority }}" placeholder="0.9" class="form-control" />
+                      <label class="dcx-label">{{ entry_category_priority }}</label>
+                      <div class="dcx-field-icon-wrap">
+                        <input type="text" name="dockercart_sitemap_category_priority" value="{{ dockercart_sitemap_category_priority }}" placeholder="0.9" class="form-control" />
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_category_changefreq }} <span data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <select name="dockercart_sitemap_category_changefreq" class="form-control">
-                        {% for value, text in changefreq_options %}
-                          {% if value == dockercart_sitemap_category_changefreq %}
-                            <option value="{{ value }}" selected="selected">{{ text }}</option>
-                          {% else %}
-                            <option value="{{ value }}">{{ text }}</option>
-                          {% endif %}
-                        {% endfor %}
-                      </select>
+                      <label class="dcx-label">{{ entry_category_changefreq }}</label>
+                      <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                        <select name="dockercart_sitemap_category_changefreq" class="form-control">
+                          {% for value, text in changefreq_options %}
+                            {% if value == dockercart_sitemap_category_changefreq %}
+                              <option value="{{ value }}" selected="selected">{{ text }}</option>
+                            {% else %}
+                              <option value="{{ value }}">{{ text }}</option>
+                            {% endif %}
+                          {% endfor %}
+                        </select>
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -174,20 +192,26 @@
                   </div>
                   <div class="dcx-fields dcx-fields--row">
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_manufacturer_priority }} <span data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <input type="text" name="dockercart_sitemap_manufacturer_priority" value="{{ dockercart_sitemap_manufacturer_priority }}" placeholder="0.7" class="form-control" />
+                      <label class="dcx-label">{{ entry_manufacturer_priority }}</label>
+                      <div class="dcx-field-icon-wrap">
+                        <input type="text" name="dockercart_sitemap_manufacturer_priority" value="{{ dockercart_sitemap_manufacturer_priority }}" placeholder="0.7" class="form-control" />
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_manufacturer_changefreq }} <span data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <select name="dockercart_sitemap_manufacturer_changefreq" class="form-control">
-                        {% for value, text in changefreq_options %}
-                          {% if value == dockercart_sitemap_manufacturer_changefreq %}
-                            <option value="{{ value }}" selected="selected">{{ text }}</option>
-                          {% else %}
-                            <option value="{{ value }}">{{ text }}</option>
-                          {% endif %}
-                        {% endfor %}
-                      </select>
+                      <label class="dcx-label">{{ entry_manufacturer_changefreq }}</label>
+                      <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                        <select name="dockercart_sitemap_manufacturer_changefreq" class="form-control">
+                          {% for value, text in changefreq_options %}
+                            {% if value == dockercart_sitemap_manufacturer_changefreq %}
+                              <option value="{{ value }}" selected="selected">{{ text }}</option>
+                            {% else %}
+                              <option value="{{ value }}">{{ text }}</option>
+                            {% endif %}
+                          {% endfor %}
+                        </select>
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -209,20 +233,26 @@
                   </div>
                   <div class="dcx-fields dcx-fields--row">
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_information_priority }} <span data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <input type="text" name="dockercart_sitemap_information_priority" value="{{ dockercart_sitemap_information_priority }}" placeholder="0.5" class="form-control" />
+                      <label class="dcx-label">{{ entry_information_priority }}</label>
+                      <div class="dcx-field-icon-wrap">
+                        <input type="text" name="dockercart_sitemap_information_priority" value="{{ dockercart_sitemap_information_priority }}" placeholder="0.5" class="form-control" />
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                     <div class="dcx-field">
-                      <label class="dcx-label">{{ entry_information_changefreq }} <span data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <select name="dockercart_sitemap_information_changefreq" class="form-control">
-                        {% for value, text in changefreq_options %}
-                          {% if value == dockercart_sitemap_information_changefreq %}
-                            <option value="{{ value }}" selected="selected">{{ text }}</option>
-                          {% else %}
-                            <option value="{{ value }}">{{ text }}</option>
-                          {% endif %}
-                        {% endfor %}
-                      </select>
+                      <label class="dcx-label">{{ entry_information_changefreq }}</label>
+                      <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                        <select name="dockercart_sitemap_information_changefreq" class="form-control">
+                          {% for value, text in changefreq_options %}
+                            {% if value == dockercart_sitemap_information_changefreq %}
+                              <option value="{{ value }}" selected="selected">{{ text }}</option>
+                            {% else %}
+                              <option value="{{ value }}">{{ text }}</option>
+                            {% endif %}
+                          {% endfor %}
+                        </select>
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_changefreq }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -282,13 +312,19 @@
             </div>
             <div class="dcx-sidebar-card__body">
               <div class="dcx-sidebar-card__field">
-                <label class="dcx-sidebar-card__label">{{ entry_max_urls }} <span data-toggle="tooltip" title="{{ help_max_urls }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                <input type="text" name="dockercart_sitemap_max_urls" value="{{ dockercart_sitemap_max_urls }}" placeholder="50000" class="form-control" />
+                <label class="dcx-sidebar-card__label">{{ entry_max_urls }}</label>
+                <div class="dcx-field-icon-wrap">
+                  <input type="text" name="dockercart_sitemap_max_urls" value="{{ dockercart_sitemap_max_urls }}" placeholder="50000" class="form-control" />
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_max_urls }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                </div>
                 <p class="help-block">{{ help_max_urls }}</p>
               </div>
               <div class="dcx-sidebar-card__field">
-                <label class="dcx-sidebar-card__label">{{ entry_max_file_size_mb }} <span data-toggle="tooltip" title="{{ help_max_file_size_mb }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                <input type="text" name="dockercart_sitemap_max_file_size_mb" value="{{ dockercart_sitemap_max_file_size_mb }}" placeholder="50" class="form-control" />
+                <label class="dcx-sidebar-card__label">{{ entry_max_file_size_mb }}</label>
+                <div class="dcx-field-icon-wrap">
+                  <input type="text" name="dockercart_sitemap_max_file_size_mb" value="{{ dockercart_sitemap_max_file_size_mb }}" placeholder="50" class="form-control" />
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_max_file_size_mb }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                </div>
                 <p class="help-block">{{ help_max_file_size_mb }}</p>
               </div>
               <div class="dcx-sidebar-card__field">

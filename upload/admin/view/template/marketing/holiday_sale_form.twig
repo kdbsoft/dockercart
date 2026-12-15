@@ -51,14 +51,17 @@
             <div class="dcx-panel-body">
               <div class="dcx-fields">
                 <div class="dcx-field">
-                  <label class="dcx-label" for="holiday-preset">{{ entry_preset }} <span data-toggle="tooltip" title="{{ help_preset }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                  <label class="dcx-label" for="holiday-preset">{{ entry_preset }}</label>
                   <div class="input-group">
-                    <select id="holiday-preset" class="form-control">
-                      <option value=""></option>
-                      {% for preset in holiday_presets %}
-                      <option value="{{ preset.id }}" data-start="{{ preset.date_start }}" data-end="{{ preset.date_end }}" data-style="{{ preset.badge_style }}" data-icon="{{ preset.badge_icon }}"{% for lang_id, preset_name in preset.names %} data-name-{{ lang_id }}="{{ preset_name|e('html_attr') }}"{% endfor %}>{{ preset.label }}</option>
-                      {% endfor %}
-                    </select>
+                    <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                      <select id="holiday-preset" class="form-control">
+                        <option value=""></option>
+                        {% for preset in holiday_presets %}
+                        <option value="{{ preset.id }}" data-start="{{ preset.date_start }}" data-end="{{ preset.date_end }}" data-style="{{ preset.badge_style }}" data-icon="{{ preset.badge_icon }}"{% for lang_id, preset_name in preset.names %} data-name-{{ lang_id }}="{{ preset_name|e('html_attr') }}"{% endfor %}>{{ preset.label }}</option>
+                        {% endfor %}
+                      </select>
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_preset }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                     <span class="input-group-btn"><button type="button" id="holiday-preset-apply" class="btn btn-default"><i data-lucide="wand-sparkles" width="14" height="14"></i> {{ text_preset_apply }}</button></span>
                   </div>
                 </div>
@@ -81,33 +84,39 @@
                 </div>
                 <div class="dcx-fields dcx-fields--row">
                   <div class="dcx-field required">
-                    <label class="dcx-label" for="input-date-start">
-                      {{ entry_date_start }} <span data-toggle="tooltip" title="{{ help_period }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                    </label>
-                    <input type="datetime-local" name="date_start" value="{{ date_start_value }}" id="input-date-start" class="form-control" />
+                    <label class="dcx-label" for="input-date-start">{{ entry_date_start }}</label>
+                    <div class="dcx-field-icon-wrap">
+                      <input type="datetime-local" name="date_start" value="{{ date_start_value }}" id="input-date-start" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_period }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                     {% if error_date_start %}<div class="text-danger">{{ error_date_start }}</div>{% endif %}
                   </div>
                   <div class="dcx-field required">
-                    <label class="dcx-label" for="input-date-end">
-                      {{ entry_date_end }} <span data-toggle="tooltip" title="{{ help_period }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                    </label>
-                    <input type="datetime-local" name="date_end" value="{{ date_end_value }}" id="input-date-end" class="form-control" />
+                    <label class="dcx-label" for="input-date-end">{{ entry_date_end }}</label>
+                    <div class="dcx-field-icon-wrap">
+                      <input type="datetime-local" name="date_end" value="{{ date_end_value }}" id="input-date-end" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_period }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                     {% if error_date_end %}<div class="text-danger">{{ error_date_end }}</div>{% endif %}
                   </div>
                 </div>
                 <div class="dcx-fields dcx-fields--row">
                   <div class="dcx-field required">
-                    <label class="dcx-label" for="input-discount-type">
-                      {{ entry_discount_type }} <span data-toggle="tooltip" title="{{ help_discount }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                    </label>
-                    <select name="discount_type" id="input-discount-type" class="form-control">
-                      <option value="percent" {% if discount_type == 'percent' %}selected="selected"{% endif %}>{{ text_percent }}</option>
-                      <option value="fixed" {% if discount_type == 'fixed' %}selected="selected"{% endif %}>{{ text_amount }}</option>
-                    </select>
+                    <label class="dcx-label" for="input-discount-type">{{ entry_discount_type }}</label>
+                    <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                      <select name="discount_type" id="input-discount-type" class="form-control">
+                        <option value="percent" {% if discount_type == 'percent' %}selected="selected"{% endif %}>{{ text_percent }}</option>
+                        <option value="fixed" {% if discount_type == 'fixed' %}selected="selected"{% endif %}>{{ text_amount }}</option>
+                      </select>
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_discount }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                   </div>
                   <div class="dcx-field required">
-                    <label class="dcx-label" for="input-discount-value">{{ entry_discount_value }} <span data-toggle="tooltip" title="{{ help_discount_value }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <input type="text" name="discount_value" value="{{ discount_value }}" placeholder="{{ entry_discount_value }}" id="input-discount-value" class="form-control" />
+                    <label class="dcx-label" for="input-discount-value">{{ entry_discount_value }}</label>
+                    <div class="dcx-field-icon-wrap">
+                      <input type="text" name="discount_value" value="{{ discount_value }}" placeholder="{{ entry_discount_value }}" id="input-discount-value" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_discount_value }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                     {% if error_discount %}<div class="text-danger">{{ error_discount }}</div>{% endif %}
                   </div>
                 </div>
@@ -126,13 +135,14 @@
             <div class="dcx-panel-body">
               <div class="dcx-fields">
                 <div class="dcx-field">
-                  <label class="dcx-label">
-                    {{ entry_category }} <span data-toggle="tooltip" title="{{ help_category }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                  </label>
-                  <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-category-modal">
-                    <i data-lucide="folder-tree" width="14" height="14"></i>
-                    <span id="holiday-sale-category-count">{% if holiday_sale_category|length > 0 %}{{ holiday_sale_category|length }} {{ text_select_categories|lower }}{% else %}{{ text_select_categories }}{% endif %}</span>
-                  </button>
+                  <label class="dcx-label">{{ entry_category }}</label>
+                  <div class="dcx-field-icon-wrap dcx-field-icon-wrap--button">
+                    <button type="button" class="btn btn-default btn-sm btn-block" id="btn-open-category-modal">
+                      <i data-lucide="folder-tree" width="14" height="14"></i>
+                      <span id="holiday-sale-category-count">{% if holiday_sale_category|length > 0 %}{{ holiday_sale_category|length }} {{ text_select_categories|lower }}{% else %}{{ text_select_categories }}{% endif %}</span>
+                    </button>
+                    <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_category }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                  </div>
                   {% if holiday_sale_category %}
                   <div id="holiday-sale-category" class="dcx-tree-select__well">{% for category in holiday_sale_category %}
                     <div class="dcx-tree-select__well-item" data-id="{{ category.category_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-tree-select__well-remove"></i> <span class="dcx-tree-select__well-label">{{ category.name }}</span>
@@ -144,20 +154,22 @@
                   {% endif %}
                 </div>
                 <div class="dcx-field">
-                  <label class="dcx-label" for="input-manufacturer">
-                    {{ entry_manufacturer }} <span data-toggle="tooltip" title="{{ help_manufacturer }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                  </label>
-                  <select name="manufacturer_id[]" id="input-manufacturer" class="form-control" multiple="multiple" size="6">
-                    {% for manufacturer in manufacturers %}
-                    <option value="{{ manufacturer.manufacturer_id }}" {% if manufacturer.selected %}selected="selected"{% endif %}>{{ manufacturer.name }}</option>
-                    {% endfor %}
-                  </select>
+                  <label class="dcx-label" for="input-manufacturer">{{ entry_manufacturer }}</label>
+                  <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                    <select name="manufacturer_id[]" id="input-manufacturer" class="form-control" multiple="multiple" size="6">
+                      {% for manufacturer in manufacturers %}
+                      <option value="{{ manufacturer.manufacturer_id }}" {% if manufacturer.selected %}selected="selected"{% endif %}>{{ manufacturer.name }}</option>
+                      {% endfor %}
+                    </select>
+                    <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_manufacturer }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                  </div>
                 </div>
                 <div class="dcx-field">
-                  <label class="dcx-label" for="input-include-product">
-                    {{ entry_include_product }} <span data-toggle="tooltip" title="{{ help_include }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                  </label>
-                  <input type="text" name="include_product_search" value="" placeholder="{{ entry_include_product }}" id="input-include-product" class="form-control" />
+                  <label class="dcx-label" for="input-include-product">{{ entry_include_product }}</label>
+                  <div class="dcx-field-icon-wrap">
+                    <input type="text" name="include_product_search" value="" placeholder="{{ entry_include_product }}" id="input-include-product" class="form-control" />
+                    <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_include }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                  </div>
                   {% if include_products %}
                   <div id="holiday-include" class="dcx-picker__well">{% for item in include_products %}
                     <div class="dcx-picker__well-item" id="holiday-include{{ item.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ item.name }}</span>
@@ -177,10 +189,11 @@
                   {% endif %}
                 </div>
                 <div class="dcx-field">
-                  <label class="dcx-label" for="input-exclude-product">
-                    {{ entry_exclude_product }} <span data-toggle="tooltip" title="{{ help_exclude }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-                  </label>
-                  <input type="text" name="exclude_product_search" value="" placeholder="{{ entry_exclude_product }}" id="input-exclude-product" class="form-control" />
+                  <label class="dcx-label" for="input-exclude-product">{{ entry_exclude_product }}</label>
+                  <div class="dcx-field-icon-wrap">
+                    <input type="text" name="exclude_product_search" value="" placeholder="{{ entry_exclude_product }}" id="input-exclude-product" class="form-control" />
+                    <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_exclude }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                  </div>
                   {% if exclude_products %}
                   <div id="holiday-exclude" class="dcx-picker__well">{% for item in exclude_products %}
                     <div class="dcx-picker__well-item" id="holiday-exclude{{ item.product_id }}"><i data-lucide="circle-minus" width="14" height="14" class="dcx-picker__well-remove"></i> <span class="dcx-picker__well-label">{{ item.name }}</span>
@@ -229,19 +242,28 @@
           </div>
           <div class="dcx-sidebar-card__body">
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-status">{{ entry_status }} <span data-toggle="tooltip" title="{{ help_status }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-              <select name="status" id="input-status" class="form-control">
-                <option value="1" {% if status %}selected="selected"{% endif %}>{{ text_enabled }}</option>
-                <option value="0" {% if not status %}selected="selected"{% endif %}>{{ text_disabled }}</option>
-              </select>
+              <label class="dcx-sidebar-card__label" for="input-status">{{ entry_status }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                <select name="status" id="input-status" class="form-control">
+                  <option value="1" {% if status %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                  <option value="0" {% if not status %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                </select>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_status }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-priority">{{ entry_priority }} <span data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-              <input type="text" name="priority" value="{{ priority }}" id="input-priority" class="form-control" />
+              <label class="dcx-sidebar-card__label" for="input-priority">{{ entry_priority }}</label>
+              <div class="dcx-field-icon-wrap">
+                <input type="text" name="priority" value="{{ priority }}" id="input-priority" class="form-control" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_priority }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-sort-order">{{ entry_sort_order }} <span data-toggle="tooltip" title="{{ help_sort_order }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-              <input type="text" name="sort_order" value="{{ sort_order }}" id="input-sort-order" class="form-control" />
+              <label class="dcx-sidebar-card__label" for="input-sort-order">{{ entry_sort_order }}</label>
+              <div class="dcx-field-icon-wrap">
+                <input type="text" name="sort_order" value="{{ sort_order }}" id="input-sort-order" class="form-control" />
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_sort_order }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
             </div>
           </div>
         </div>
@@ -253,23 +275,27 @@
           </div>
           <div class="dcx-sidebar-card__body">
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-badge-style">
-                {{ entry_badge_style }} <span data-toggle="tooltip" title="{{ help_badge }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
-              </label>
-              <select name="badge_style" id="input-badge-style" class="form-control">
-                {% for style in badge_styles %}
-                <option value="{{ style.key }}" data-class="{{ style.class }}" {% if badge_style == style.key %}selected="selected"{% endif %}>{{ style.label }}</option>
-                {% endfor %}
-              </select>
+              <label class="dcx-sidebar-card__label" for="input-badge-style">{{ entry_badge_style }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                <select name="badge_style" id="input-badge-style" class="form-control">
+                  {% for style in badge_styles %}
+                  <option value="{{ style.key }}" data-class="{{ style.class }}" {% if badge_style == style.key %}selected="selected"{% endif %}>{{ style.label }}</option>
+                  {% endfor %}
+                </select>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_badge }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
             </div>
             <div class="dcx-sidebar-card__field">
-              <label class="dcx-sidebar-card__label" for="input-badge-icon">{{ entry_badge_icon }} <span data-toggle="tooltip" title="{{ help_badge_icon }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-              <select name="badge_icon" id="input-badge-icon" class="form-control">
-                <option value="" {% if badge_icon == '' %}selected="selected"{% endif %}>{{ text_badge_icon_none }}</option>
-                {% for icon in badge_icons %}
-                <option value="{{ icon }}" {% if badge_icon == icon %}selected="selected"{% endif %}>{{ icon }}</option>
-                {% endfor %}
-              </select>
+              <label class="dcx-sidebar-card__label" for="input-badge-icon">{{ entry_badge_icon }}</label>
+              <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                <select name="badge_icon" id="input-badge-icon" class="form-control">
+                  <option value="" {% if badge_icon == '' %}selected="selected"{% endif %}>{{ text_badge_icon_none }}</option>
+                  {% for icon in badge_icons %}
+                  <option value="{{ icon }}" {% if badge_icon == icon %}selected="selected"{% endif %}>{{ icon }}</option>
+                  {% endfor %}
+                </select>
+                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_badge_icon }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+              </div>
             </div>
             <div class="dcx-sidebar-card__field">
               <span id="holiday-badge-preview" class="bg-gradient-to-r from-gray-900 to-black text-white text-[10px] font-bold px-2 py-0.5 rounded-md" style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="tag" width="12" height="12"></i> {{ text_badge_preview }}</span>

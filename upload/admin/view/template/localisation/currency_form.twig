@@ -51,8 +51,11 @@
                   {% endif %}
                 </div>
                 <div class="dcx-field required">
-                  <label class="dcx-label" for="input-code">{{ entry_code }} <span data-toggle="tooltip" title="{{ help_code }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                  <input type="text" name="code" value="{{ code }}" placeholder="{{ entry_code }}" id="input-code" class="form-control" />
+                  <label class="dcx-label" for="input-code">{{ entry_code }}</label>
+                  <div class="dcx-field-icon-wrap">
+                    <input type="text" name="code" value="{{ code }}" placeholder="{{ entry_code }}" id="input-code" class="form-control" />
+                    <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_code }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                  </div>
                   {% if error_code %}
                   <div class="text-danger">{{ error_code }}</div>
                   {% endif %}
@@ -80,9 +83,12 @@
                   </div>
                   <div class="col-sm-3">
                     <div class="dcx-field">
-                      <label class="dcx-label" for="input-value">{{ entry_value }} <span data-toggle="tooltip" title="{{ help_value }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                      <input type="text" name="value" value="{{ value }}" placeholder="{{ entry_value }}" id="input-value" class="form-control" />
-                      <div class="help-block text-muted">{{ help_value_hint }}</div>
+                      <label class="dcx-label" for="input-value">{{ entry_value }}</label>
+                      <div class="dcx-field-icon-wrap dcx-field-icon-wrap--input-help">
+                        <input type="text" name="value" value="{{ value }}" placeholder="{{ entry_value }}" id="input-value" class="form-control" />
+                        <div class="help-block text-muted">{{ help_value_hint }}</div>
+                        <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_value }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                      </div>
                     </div>
                   </div>
                 </div>

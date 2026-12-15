@@ -49,8 +49,11 @@
               <div class="dcx-panel-body">
                 <div class="dcx-fields">
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-max-depth">{{ entry_max_depth }} <span data-toggle="tooltip" title="{{ help_max_depth }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <input type="number" name="max_depth" value="{{ max_depth }}" min="0" placeholder="{{ entry_max_depth }}" id="input-max-depth" class="form-control" />
+                    <label class="dcx-label" for="input-max-depth">{{ entry_max_depth }}</label>
+                    <div class="dcx-field-icon-wrap">
+                      <input type="number" name="max_depth" value="{{ max_depth }}" min="0" placeholder="{{ entry_max_depth }}" id="input-max-depth" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_max_depth }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                   </div>
                   <div class="dcx-field">
                     <label class="dcx-label" for="input-show-product-count">{{ entry_show_product_count }}</label>

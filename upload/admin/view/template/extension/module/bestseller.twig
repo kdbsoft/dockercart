@@ -49,8 +49,11 @@
               <div class="dcx-panel-body">
                 <div class="dcx-fields">
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-product">{{ entry_product }} <span data-toggle="tooltip" title="{{ help_product }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <input type="text" name="product_name" value="" placeholder="{{ entry_product }}" id="input-product" class="form-control" />
+                    <label class="dcx-label" for="input-product">{{ entry_product }}</label>
+                    <div class="dcx-field-icon-wrap">
+                      <input type="text" name="product_name" value="" placeholder="{{ entry_product }}" id="input-product" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_product }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                     <div id="bestseller-product" class="well well-sm" style="height: 150px; overflow: auto;">
                       {% for product in products %}
                       <div id="bestseller-product{{ product.product_id }}"><i data-lucide="circle-minus" width="14" height="14"></i> {{ product.name }}
@@ -60,16 +63,19 @@
                     </div>
                   </div>
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-category-filter">{{ entry_category_filter }} <span data-toggle="tooltip" title="{{ help_category_filter }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                    <select name="category_filter" id="input-category-filter" class="form-control">
-                      {% if category_filter %}
-                      <option value="1" selected="selected">{{ text_enabled }}</option>
-                      <option value="0">{{ text_disabled }}</option>
-                      {% else %}
-                      <option value="1">{{ text_enabled }}</option>
-                      <option value="0" selected="selected">{{ text_disabled }}</option>
-                      {% endif %}
-                    </select>
+                    <label class="dcx-label" for="input-category-filter">{{ entry_category_filter }}</label>
+                    <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                      <select name="category_filter" id="input-category-filter" class="form-control">
+                        {% if category_filter %}
+                        <option value="1" selected="selected">{{ text_enabled }}</option>
+                        <option value="0">{{ text_disabled }}</option>
+                        {% else %}
+                        <option value="1">{{ text_enabled }}</option>
+                        <option value="0" selected="selected">{{ text_disabled }}</option>
+                        {% endif %}
+                      </select>
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_category_filter }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                   </div>
                   <div class="dcx-field">
                     <label class="dcx-label" for="input-limit">{{ entry_limit }}</label>

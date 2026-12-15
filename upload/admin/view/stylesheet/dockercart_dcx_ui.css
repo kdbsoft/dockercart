@@ -511,6 +511,40 @@
 .dcx-field-icon-wrap .form-control {
     padding-right: 30px;
 }
+.dcx-field-icon-wrap--search .form-control {
+    padding-left: 30px;
+}
+.dcx-field-icon-wrap--button > .btn,
+.dcx-field-icon-wrap--button-inline > .btn {
+    padding-right: 36px;
+}
+.dcx-field-icon-wrap--button-inline {
+    display: inline-block;
+    max-width: 100%;
+}
+.dcx-field-icon-wrap--select select.form-control {
+    padding-right: 62px;
+}
+.dcx-field-icon-wrap--select .dcx-field-icon {
+    right: 34px;
+}
+.dcx-field-icon-wrap--select select[multiple].form-control ~ .dcx-field-icon {
+    top: 9px;
+    transform: none;
+}
+/* A select wrapped inside a Bootstrap input-group keeps its table-cell slot. */
+.input-group > .dcx-field-icon-wrap--select {
+    display: table-cell;
+    width: 100%;
+    vertical-align: middle;
+}
+.input-group > .dcx-field-icon-wrap--select > select.form-control {
+    float: none;
+    display: block;
+}
+.dcx-field-icon-wrap input[type="datetime-local"] {
+    padding-right: 54px;
+}
 .dcx-field-icon {
     position: absolute;
     right: 8px;
@@ -520,6 +554,31 @@
     display: flex;
     align-items: center;
     z-index: 1;
+}
+.dcx-field-icon--search {
+    right: auto;
+    left: 8px;
+}
+/* Autocomplete shows its clear (x) button once the field has a value; the
+   hint icon would sit on top of it, so hide the hint while the field is filled. */
+.dcx-field-icon-wrap .dc-autocomplete-wrap .form-control {
+    padding-right: 34px;
+}
+.dc-autocomplete-wrap.has-value ~ .dcx-field-icon {
+    display: none;
+}
+.dcx-field-icon-wrap input[type="datetime-local"] + .dcx-field-icon {
+    right: 30px;
+}
+.dcx-field-icon-wrap--input-help .dcx-field-icon {
+    top: 9px;
+    transform: none;
+}
+.dcx-tree-select__input-wrap--hint .dcx-tree-select__input {
+    padding-right: 62px !important;
+}
+.dcx-tree-select__input-wrap--hint .dcx-field-icon {
+    right: 34px;
 }
 .dcx-field-help {
     font-size: 12px;
@@ -1555,6 +1614,7 @@ div.dcx-field.required > .dcx-label:before {
 }
 .dcx-picker__input {
     width: 100%;
+    padding-right: 30px;
 }
 .dcx-picker__dropdown {
     display: none;
@@ -1850,11 +1910,6 @@ div.dcx-field.required > .dcx-label:before {
     background: var(--dc-primary-hover, var(--dc-primary));
     color: #fff;
 }
-
-/* ── Sidebar field-icon overrides ── */
-.dcx-sidebar-card__body .dcx-field-icon-wrap { position: relative; }
-.dcx-sidebar-card__body .dcx-field-icon { right: auto; left: 8px; }
-.dcx-sidebar-card__body .dcx-field-icon-wrap .form-control { padding-right: 0; padding-left: 30px; }
 
 /* ── Tag chip input ── */
 .dc-tag-input { position: relative; }

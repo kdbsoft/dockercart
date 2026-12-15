@@ -546,8 +546,11 @@
                               <input type="text" name="description" value="" placeholder="{{ entry_description }}" id="input-reward-description" class="form-control" />
                             </div>
                             <div class="dcx-field dcx-field--amount">
-                              <label class="dcx-label" for="input-points">{{ entry_points }} <span data-toggle="tooltip" title="{{ help_points }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                              <input type="text" name="points" value="" placeholder="{{ entry_points }}" id="input-points" class="form-control" />
+                              <label class="dcx-label" for="input-points">{{ entry_points }}</label>
+                              <div class="dcx-field-icon-wrap">
+                                <input type="text" name="points" value="" placeholder="{{ entry_points }}" id="input-points" class="form-control" />
+                                <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_points }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                              </div>
                             </div>
                           </div>
                           <div class="text-right">

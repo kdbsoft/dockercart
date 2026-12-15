@@ -449,12 +449,15 @@
               <h4><i data-lucide="paintbrush" width="16" height="16"></i> {{ tab_design }}</h4>
               <div class="dcx-fields">
                 <div class="dcx-field">
-                  <label class="dcx-label" for="input-theme">{{ entry_theme }} <span data-toggle="tooltip" title="{{ help_theme }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                  <select name="module_dockercart_checkout_theme" id="input-theme" class="form-control" style="max-width:300px;">
-                    {% for key, value in theme_options %}
-                    <option value="{{ key }}" {% if module_dockercart_checkout_theme == key %}selected{% endif %}>{{ value }}</option>
-                    {% endfor %}
-                  </select>
+                  <label class="dcx-label" for="input-theme">{{ entry_theme }}</label>
+                  <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select" style="max-width:300px;">
+                    <select name="module_dockercart_checkout_theme" id="input-theme" class="form-control">
+                      {% for key, value in theme_options %}
+                      <option value="{{ key }}" {% if module_dockercart_checkout_theme == key %}selected{% endif %}>{{ value }}</option>
+                      {% endfor %}
+                    </select>
+                    <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_theme }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                  </div>
                 </div>
                 <div class="dcx-field">
                   <label class="dcx-label" for="input-custom-css">{{ entry_custom_css }} <span data-toggle="tooltip" title="{{ help_custom_css }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
@@ -544,19 +547,25 @@
           <div class="dcx-sidebar-card__body">
             <div class="dcx-fields">
               <div class="dcx-field">
-                <label class="dcx-label" for="input-default-country">{{ entry_default_country|default('Default Country') }} <span data-toggle="tooltip" title="{{ help_default_country }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                <select name="module_dockercart_checkout_default_country_id" id="input-default-country" class="form-control">
-                  <option value="">{{ text_select|default('--- None ---') }}</option>
-                  {% for country in admin_countries %}
-                  <option value="{{ country.country_id }}" {% if module_dockercart_checkout_default_country_id == country.country_id %}selected{% endif %}>{{ country.name }}</option>
-                  {% endfor %}
-                </select>
+                <label class="dcx-label" for="input-default-country">{{ entry_default_country|default('Default Country') }}</label>
+                <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                  <select name="module_dockercart_checkout_default_country_id" id="input-default-country" class="form-control">
+                    <option value="">{{ text_select|default('--- None ---') }}</option>
+                    {% for country in admin_countries %}
+                    <option value="{{ country.country_id }}" {% if module_dockercart_checkout_default_country_id == country.country_id %}selected{% endif %}>{{ country.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_default_country }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                </div>
               </div>
               <div class="dcx-field">
-                <label class="dcx-label" for="input-default-zone">{{ entry_default_zone|default('Default Region / State') }} <span data-toggle="tooltip" title="{{ text_select_country_first|default('Select a country first, then choose a region') }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                <select name="module_dockercart_checkout_default_zone_id" id="input-default-zone" class="form-control">
-                  <option value="">{{ text_select|default('--- None ---') }}</option>
-                </select>
+                <label class="dcx-label" for="input-default-zone">{{ entry_default_zone|default('Default Region / State') }}</label>
+                <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                  <select name="module_dockercart_checkout_default_zone_id" id="input-default-zone" class="form-control">
+                    <option value="">{{ text_select|default('--- None ---') }}</option>
+                  </select>
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ text_select_country_first|default('Select a country first, then choose a region') }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                </div>
               </div>
             </div>
           </div>
@@ -570,15 +579,21 @@
           <div class="dcx-sidebar-card__body">
             <div class="dcx-fields">
               <div class="dcx-field">
-                <label class="dcx-label" for="input-cache-ttl">{{ entry_cache_ttl }} <span data-toggle="tooltip" title="{{ help_cache_ttl }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                <input type="number" name="module_dockercart_checkout_cache_ttl" id="input-cache-ttl" value="{{ module_dockercart_checkout_cache_ttl }}" class="form-control" min="0" max="86400">
+                <label class="dcx-label" for="input-cache-ttl">{{ entry_cache_ttl }}</label>
+                <div class="dcx-field-icon-wrap">
+                  <input type="number" name="module_dockercart_checkout_cache_ttl" id="input-cache-ttl" value="{{ module_dockercart_checkout_cache_ttl }}" class="form-control" min="0" max="86400">
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_cache_ttl }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                </div>
               </div>
               <div class="dcx-field">
-                <label class="dcx-label" for="input-debug">{{ entry_debug }} <span data-toggle="tooltip" title="{{ help_debug }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
-                <select name="module_dockercart_checkout_debug" id="input-debug" class="form-control">
-                  <option value="1" {% if module_dockercart_checkout_debug == 1 %}selected{% endif %}>{{ text_yes }}</option>
-                  <option value="0" {% if module_dockercart_checkout_debug == 0 %}selected{% endif %}>{{ text_no }}</option>
-                </select>
+                <label class="dcx-label" for="input-debug">{{ entry_debug }}</label>
+                <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                  <select name="module_dockercart_checkout_debug" id="input-debug" class="form-control">
+                    <option value="1" {% if module_dockercart_checkout_debug == 1 %}selected{% endif %}>{{ text_yes }}</option>
+                    <option value="0" {% if module_dockercart_checkout_debug == 0 %}selected{% endif %}>{{ text_no }}</option>
+                  </select>
+                  <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_debug }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                </div>
               </div>
             </div>
           </div>
