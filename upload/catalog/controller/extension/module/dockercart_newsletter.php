@@ -9,43 +9,42 @@ class ControllerExtensionModuleDockercartNewsletter extends Controller {
 
         $data['module_id'] = 'dc-newsletter-' . mt_rand(1000, 999999);
 
-        // Support multilingual module settings: if the setting value is an array keyed by language_id, pick the current language
-        $language_id = (int)$this->config->get('config_language_id');
+        // Localized settings may be keyed by language_id (normalized rows) or
+        // by language code (still-unapplied scheme data); resolve current ->
+        // store default -> language-file default, never an arbitrary first entry.
+        $this->load->model('localisation/language');
 
-        // helper to resolve a setting that may be language-specific
-        $resolve = function($key, $default) use ($setting, $language_id) {
+        $context = \Dockercart\LocalizedValue::context(
+            $this->model_localisation_language->getLanguages(),
+            (int)$this->config->get('config_language_id'),
+            isset($this->session->data['language']) ? (string)$this->session->data['language'] : '',
+            (string)$this->config->get('config_language')
+        );
+
+        $resolve = function($key, $default) use ($setting, $context) {
             if (isset($setting['module_settings']) && is_array($setting['module_settings'])) {
-                if (isset($setting['module_settings'][$language_id][$key]) && $setting['module_settings'][$language_id][$key] !== '') {
-                    return $setting['module_settings'][$language_id][$key];
-                }
+                $nested = \Dockercart\LocalizedValue::resolveRecord(
+                    $setting['module_settings'],
+                    $key,
+                    $context['language_id'],
+                    $context['language_code'],
+                    $context['default_language_id'],
+                    $context['default_language_code']
+                );
 
-                foreach ($setting['module_settings'] as $language_settings) {
-                    if (is_array($language_settings) && isset($language_settings[$key]) && $language_settings[$key] !== '') {
-                        return $language_settings[$key];
-                    }
+                if ($nested !== '') {
+                    return $nested;
                 }
             }
 
-            if (!isset($setting[$key])) {
-                return $default;
-            }
-
-            $val = $setting[$key];
-            if (is_array($val)) {
-                if (isset($val[$language_id]) && $val[$language_id] !== '') {
-                    return $val[$language_id];
-                }
-
-                foreach ($val as $candidate) {
-                    if ($candidate !== '') {
-                        return $candidate;
-                    }
-                }
-
-                return $default;
-            }
-
-            return $val !== '' ? $val : $default;
+            return \Dockercart\LocalizedValue::resolve(
+                isset($setting[$key]) ? $setting[$key] : null,
+                $context['language_id'],
+                $context['language_code'],
+                $context['default_language_id'],
+                $context['default_language_code'],
+                $default
+            );
         };
 
         $data['title'] = $resolve('title', $this->language->get('text_default_title'));

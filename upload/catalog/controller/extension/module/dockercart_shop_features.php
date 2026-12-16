@@ -7,81 +7,55 @@ class ControllerExtensionModuleDockercartShopFeatures extends Controller {
 
         $this->load->language('extension/module/dockercart_shop_features');
 
-        $language_id = (int)$this->config->get('config_language_id');
+        $this->load->model('localisation/language');
+
+        $context = \Dockercart\LocalizedValue::context(
+            $this->model_localisation_language->getLanguages(),
+            (int)$this->config->get('config_language_id'),
+            isset($this->session->data['language']) ? (string)$this->session->data['language'] : '',
+            (string)$this->config->get('config_language')
+        );
+
         $features = isset($setting['features']) && is_array($setting['features']) ? $setting['features'] : array();
 
         $data['features'] = array();
 
-        $section_title = '';
-        if (isset($setting['section_title'])) {
-            if (is_array($setting['section_title'])) {
-                if (isset($setting['section_title'][$language_id]) && $setting['section_title'][$language_id] !== '') {
-                    $section_title = (string)$setting['section_title'][$language_id];
-                } else {
-                    foreach ($setting['section_title'] as $candidate) {
-                        if ($candidate !== '') {
-                            $section_title = (string)$candidate;
-                            break;
-                        }
-                    }
-                }
-            } elseif (is_string($setting['section_title']) && $setting['section_title'] !== '') {
-                $section_title = $setting['section_title'];
-            }
-        }
-        $data['section_title'] = $section_title;
+        $data['section_title'] = \Dockercart\LocalizedValue::resolve(
+            isset($setting['section_title']) ? $setting['section_title'] : null,
+            $context['language_id'],
+            $context['language_code'],
+            $context['default_language_id'],
+            $context['default_language_code']
+        );
 
-        $section_subtitle = '';
-        if (isset($setting['section_subtitle'])) {
-            if (is_array($setting['section_subtitle'])) {
-                if (isset($setting['section_subtitle'][$language_id]) && $setting['section_subtitle'][$language_id] !== '') {
-                    $section_subtitle = (string)$setting['section_subtitle'][$language_id];
-                } else {
-                    foreach ($setting['section_subtitle'] as $candidate) {
-                        if ($candidate !== '') {
-                            $section_subtitle = (string)$candidate;
-                            break;
-                        }
-                    }
-                }
-            } elseif (is_string($setting['section_subtitle']) && $setting['section_subtitle'] !== '') {
-                $section_subtitle = $setting['section_subtitle'];
-            }
-        }
-        $data['section_subtitle'] = $section_subtitle;
+        $data['section_subtitle'] = \Dockercart\LocalizedValue::resolve(
+            isset($setting['section_subtitle']) ? $setting['section_subtitle'] : null,
+            $context['language_id'],
+            $context['language_code'],
+            $context['default_language_id'],
+            $context['default_language_code']
+        );
 
         foreach ($features as $feature) {
             if (!is_array($feature)) {
                 continue;
             }
 
-            $title = '';
-            if (isset($feature['title']) && is_array($feature['title'])) {
-                if (isset($feature['title'][$language_id]) && $feature['title'][$language_id] !== '') {
-                    $title = (string)$feature['title'][$language_id];
-                } else {
-                    foreach ($feature['title'] as $candidate) {
-                        if ($candidate !== '') {
-                            $title = (string)$candidate;
-                            break;
-                        }
-                    }
-                }
-            }
+            $title = \Dockercart\LocalizedValue::resolve(
+                isset($feature['title']) ? $feature['title'] : null,
+                $context['language_id'],
+                $context['language_code'],
+                $context['default_language_id'],
+                $context['default_language_code']
+            );
 
-            $text = '';
-            if (isset($feature['text']) && is_array($feature['text'])) {
-                if (isset($feature['text'][$language_id]) && $feature['text'][$language_id] !== '') {
-                    $text = (string)$feature['text'][$language_id];
-                } else {
-                    foreach ($feature['text'] as $candidate) {
-                        if ($candidate !== '') {
-                            $text = (string)$candidate;
-                            break;
-                        }
-                    }
-                }
-            }
+            $text = \Dockercart\LocalizedValue::resolve(
+                isset($feature['text']) ? $feature['text'] : null,
+                $context['language_id'],
+                $context['language_code'],
+                $context['default_language_id'],
+                $context['default_language_code']
+            );
 
             if ($title === '' && $text === '') {
                 continue;

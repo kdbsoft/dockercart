@@ -820,6 +820,98 @@ return array(
 		@unlink($file);
 	},
 
+	'scheme apply: localized settings map to installed language ids and keep arbitrary structures' => static function (): void {
+		$repository = theme_scheme_store();
+		$repository->languages = array('uk-ua' => 2, 'ru-ua' => 3);
+
+		$features = array(
+			array(
+				'icon' => 'truck',
+				'sort_order' => 0,
+				'title' => array(1 => 'Free Shipping', 2 => 'Безкоштовна доставка', 3 => 'Бесплатная доставка'),
+				'text' => array(1 => 'On all orders over $49.', 2 => 'Для всіх замовлень понад 49 доларів.', 3 => 'На все заказы свыше 49 долларов.'),
+			),
+		);
+		$arbitrary = array('enabled' => true, 'nested' => array('mode' => 'grid', 'count' => 4));
+
+		$document = theme_scheme_document();
+		$document['layout'][0]['modules'][1]['instance']['setting'] = array(
+			'status' => '1',
+			'title' => array(
+				'en-gb' => 'Stay in the Loop',
+				'uk-ua' => 'Будьте в курсі',
+				'ru-ua' => 'Оставайтесь на связи',
+			),
+			'subtitle' => array(
+				'en-gb' => 'Get the latest deals',
+				'uk-ua' => 'Отримуйте останні пропозиції',
+				'ru-ua' => 'Получайте лучшие предложения',
+			),
+			'section_title' => array('en-gb' => '', 'uk-ua' => '', 'ru-ua' => ''),
+			'features' => $features,
+			'arbitrary' => $arbitrary,
+		);
+
+		$file = theme_scheme_write($document);
+		$importer = new Importer($repository);
+		$result = $importer->apply($file, 0, array('default_language_id' => 2));
+
+		Assert::true($result['ok'], 'apply ok: ' . implode(', ', $result['errors']));
+
+		$instance = $repository->moduleByScheme('boston', 'home-featured');
+		$setting = $instance['setting'];
+
+		Assert::same(array(2 => 'Будьте в курсі', 3 => 'Оставайтесь на связи'), $setting['title'], 'title mapped to installed ids, en-gb dropped, sorted');
+		Assert::same(array(2 => 'Отримуйте останні пропозиції', 3 => 'Получайте лучшие предложения'), $setting['subtitle'], 'subtitle mapped too');
+		Assert::same(array(2 => '', 3 => ''), $setting['section_title'], 'empty localized values are mapped as well');
+		Assert::same(false, array_key_exists('en-gb', $setting['title']), 'uninstalled language is absent');
+		Assert::same($features, $setting['features'], 'features repeater untouched');
+		Assert::same($arbitrary, $setting['arbitrary'], 'arbitrary associative setting untouched');
+
+		@unlink($file);
+	},
+
+	'scheme apply: code-keyed current state against a code-keyed snapshot is updated, not kept' => static function (): void {
+		$repository = theme_scheme_store();
+		$repository->languages = array('uk-ua' => 2, 'ru-ua' => 3);
+
+		$document = theme_scheme_document();
+		$document['layout'][0]['modules'][1]['instance']['setting'] = array(
+			'status' => '1',
+			'title' => array(
+				'en-gb' => 'Stay in the Loop',
+				'uk-ua' => 'Будьте в курсі',
+				'ru-ua' => 'Оставайтесь на связи',
+			),
+		);
+
+		$file = theme_scheme_write($document);
+		$importer = new Importer($repository);
+		$importer->apply($file, 0, array('default_language_id' => 2));
+
+		$instance = $repository->moduleByScheme('boston', 'home-featured');
+		$module_id = (int)$instance['module_id'];
+
+		// Simulate a row written before the importer fix: both the stored setting
+		// and the previous snapshot carry the code-keyed form.
+		$old = $repository->instances[$module_id]['setting'];
+		$old['title'] = array(
+			'en-gb' => 'Stay in the Loop',
+			'uk-ua' => 'Будьте в курсі',
+			'ru-ua' => 'Оставайтесь на связи',
+		);
+		$repository->instances[$module_id]['setting'] = $old;
+		$repository->applied['0:boston:default']['snapshot']['instances']['home-featured']['state'] = $old;
+
+		$result = $importer->apply($file, 0, array('default_language_id' => 2));
+
+		Assert::true($result['ok'], 're-apply ok');
+		Assert::same('update', $result['instances']['home-featured']['action'], 'untouched code-keyed instance is updated, not kept');
+		Assert::same(array(2 => 'Будьте в курсі', 3 => 'Оставайтесь на связи'), $repository->instances[$module_id]['setting']['title'], 'stored setting normalized on re-apply');
+
+		@unlink($file);
+	},
+
 	'scheme apply: a broken document is refused before anything is written' => static function (): void {
 		$repository = theme_scheme_store();
 		$importer = new Importer($repository);

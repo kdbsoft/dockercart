@@ -18,6 +18,8 @@ class ControllerExtensionModuleDockercartShopFeatures extends Controller {
         if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
             $module_data = $this->request->post;
             $module_data['features'] = $this->normalizeFeatures(isset($module_data['features']) ? $module_data['features'] : array(), $data['languages']);
+            $module_data['section_title'] = $this->normalizeLanguageField(isset($module_data['section_title']) ? $module_data['section_title'] : array(), $data['languages']);
+            $module_data['section_subtitle'] = $this->normalizeLanguageField(isset($module_data['section_subtitle']) ? $module_data['section_subtitle'] : array(), $data['languages']);
 
             $language_id = (int)$this->config->get('config_language_id');
             if (isset($module_data['name_translation'][$language_id])) {
@@ -49,15 +51,12 @@ class ControllerExtensionModuleDockercartShopFeatures extends Controller {
             $module_info = array();
         }
 
-        // backward compat: convert old flat string section_title/subtitle to multilingual array
+        // Normalize section_title/subtitle to language_id keys: old flat strings,
+        // numeric maps and still-unapplied code-keyed scheme maps all prefill.
         if (!empty($module_info)) {
             foreach (['section_title', 'section_subtitle'] as $key) {
-                if (isset($module_info[$key]) && is_string($module_info[$key]) && $module_info[$key] !== '') {
-                    $old = $module_info[$key];
-                    $module_info[$key] = array();
-                    foreach ($data['languages'] as $language) {
-                        $module_info[$key][(int)$language['language_id']] = $old;
-                    }
+                if (isset($module_info[$key])) {
+                    $module_info[$key] = $this->normalizeLanguageField($module_info[$key], $data['languages']);
                 }
             }
         }
@@ -97,9 +96,9 @@ class ControllerExtensionModuleDockercartShopFeatures extends Controller {
 
         foreach ($defaults as $key => $default) {
             if (isset($this->request->post[$key])) {
-                $data[$key] = $this->request->post[$key];
+                $data[$key] = $this->normalizeLanguageField($this->request->post[$key], $data['languages']);
             } elseif (!empty($module_info) && isset($module_info[$key])) {
-                $data[$key] = $module_info[$key];
+                $data[$key] = $this->normalizeLanguageField($module_info[$key], $data['languages']);
             } else {
                 $data[$key] = $default;
             }
@@ -171,6 +170,34 @@ class ControllerExtensionModuleDockercartShopFeatures extends Controller {
         return !$this->error;
     }
 
+    private function normalizeLanguageField($value, $languages) {
+        $normalized = array();
+
+        if (!is_array($languages)) {
+            return $normalized;
+        }
+
+        foreach ($languages as $language) {
+            if (!is_array($language)) {
+                continue;
+            }
+
+            $language_id = (int)($language['language_id'] ?? 0);
+
+            if ($language_id <= 0) {
+                continue;
+            }
+
+            $normalized[$language_id] = \Dockercart\LocalizedValue::valueFor(
+                $value,
+                $language_id,
+                (string)($language['code'] ?? '')
+            );
+        }
+
+        return $normalized;
+    }
+
     private function normalizeFeatures($features, $languages) {
         $normalized = array();
         $icon_options = $this->getLucideIconOptions();
@@ -202,16 +229,19 @@ class ControllerExtensionModuleDockercartShopFeatures extends Controller {
 
             foreach ($languages as $language) {
                 $language_id = (int)$language['language_id'];
+                $language_code = (string)($language['code'] ?? '');
 
-                $title = '';
-                if (isset($feature['title'][$language_id])) {
-                    $title = trim((string)$feature['title'][$language_id]);
-                }
+                $title = trim(\Dockercart\LocalizedValue::valueFor(
+                    isset($feature['title']) ? $feature['title'] : null,
+                    $language_id,
+                    $language_code
+                ));
 
-                $text = '';
-                if (isset($feature['text'][$language_id])) {
-                    $text = trim((string)$feature['text'][$language_id]);
-                }
+                $text = trim(\Dockercart\LocalizedValue::valueFor(
+                    isset($feature['text']) ? $feature['text'] : null,
+                    $language_id,
+                    $language_code
+                ));
 
                 if ($title !== '' || $text !== '') {
                     $has_content = true;

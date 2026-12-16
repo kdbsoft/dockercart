@@ -1155,6 +1155,13 @@ final class Importer {
 	 * Localized setting values arrive keyed by language code; other arrays pass
 	 * through untouched (module-specific shape, e.g. a features repeater).
 	 *
+	 * A localized map may mention languages this store does not have (`en-gb` in
+	 * a scheme applied on a `uk-ua`/`ru-ua` store). Known installed codes are
+	 * mapped to their ids and everything else is dropped; keys stay sorted by
+	 * language id. When no string key matches an installed language the value is
+	 * not a localized map (numeric language-id maps, repeaters, arbitrary
+	 * associative settings) and is returned unchanged.
+	 *
 	 * @param mixed             $value
 	 * @param array<string, int> $language_ids
 	 *
@@ -1166,14 +1173,22 @@ final class Importer {
 		}
 
 		$mapped = array();
+		$matched = false;
 
 		foreach ($value as $key => $entry) {
 			if (!is_string($key) || !isset($language_ids[$key])) {
-				return $value;
+				continue;
 			}
 
+			$matched = true;
 			$mapped[(int)$language_ids[$key]] = $entry;
 		}
+
+		if (!$matched) {
+			return $value;
+		}
+
+		ksort($mapped, SORT_NUMERIC);
 
 		return $mapped;
 	}

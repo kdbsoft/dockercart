@@ -157,17 +157,18 @@ class ControllerExtensionModuleDockercartNewsletter extends Controller {
 
             foreach ($multilingual_fields as $field) {
                 $value = '';
+                $language_code = (string)($language['code'] ?? '');
 
-                if (isset($this->request->post['module_settings'][$language_id][$field])) {
-                    $value = (string)$this->request->post['module_settings'][$language_id][$field];
-                } elseif (!empty($module_info) && isset($module_info['module_settings'][$language_id][$field])) {
-                    $value = (string)$module_info['module_settings'][$language_id][$field];
-                } elseif (!empty($module_info) && isset($module_info[$field])) {
-                    if (is_array($module_info[$field])) {
-                        $value = isset($module_info[$field][$language_id]) ? (string)$module_info[$field][$language_id] : '';
-                    } else {
-                        $value = (string)$module_info[$field];
-                    }
+                if (isset($this->request->post['module_settings'])) {
+                    $value = \Dockercart\LocalizedValue::recordValue($this->request->post['module_settings'], $field, $language_id, $language_code);
+                }
+
+                if ($value === '' && !empty($module_info) && isset($module_info['module_settings'])) {
+                    $value = \Dockercart\LocalizedValue::recordValue($module_info['module_settings'], $field, $language_id, $language_code);
+                }
+
+                if ($value === '' && !empty($module_info) && isset($module_info[$field])) {
+                    $value = \Dockercart\LocalizedValue::valueFor($module_info[$field], $language_id, $language_code);
                 }
 
                 if ($value === '') {
