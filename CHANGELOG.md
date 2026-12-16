@@ -1,3 +1,9 @@
+## [3.74.4](https://github.com/kdbsoft/dockercart/compare/v3.74.3...v3.74.4) (2026-12-16)
+
+### Bug Fixes
+
+* **extension:** normalize localized module setting values ([248b0b1](https://github.com/kdbsoft/dockercart/commit/248b0b1963f83ae946dfb5ca0275e5838b3fdbd5))
+
 ## [3.74.3](https://github.com/kdbsoft/dockercart/compare/v3.74.2...v3.74.3) (2026-12-16)
 
 ### Bug Fixes
