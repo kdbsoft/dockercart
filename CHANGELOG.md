@@ -1,3 +1,9 @@
+## [3.74.3](https://github.com/kdbsoft/dockercart/compare/v3.74.2...v3.74.3) (2026-12-16)
+
+### Bug Fixes
+
+* **seed:** remove demo information pages in clean mode ([6116917](https://github.com/kdbsoft/dockercart/commit/61169176cc4b288f7605665b433897cdd1b59867))
+
 ## [3.74.2](https://github.com/kdbsoft/dockercart/compare/v3.74.1...v3.74.2) (2026-12-16)
 
 ### Bug Fixes
