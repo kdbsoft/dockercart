@@ -1403,7 +1403,8 @@ See [`SECURITY.md`](../SECURITY.md) for the full policy.
   an explicit confirmation when the domain is not local (``*.local``,
   `*.test`, `localhost`, private/loopback IPs); `start.sh` warns again on a
   fresh install. Set `DOCKERCART_SEED_MODE=clean` for a real store —
-  `docker/mysql/clean_demo.sql` removes all customers and orders.
+  `docker/mysql/clean_demo.sql` removes all demo content (catalogue,
+  information pages, customers and orders).
 
 ### Admin Roles & Permissions
 

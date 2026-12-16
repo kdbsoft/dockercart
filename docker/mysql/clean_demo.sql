@@ -1,12 +1,12 @@
 -- DockerCart: clean-demo data cleanup.
--- Removes demo catalogue content (products, categories, manufacturers, blog,
--- banners, coupons, reviews, customers, orders, SEO URLs, analytics) while
--- KEEPING: schema, localisation reference data (countries, zones, languages,
+-- Removes demo catalogue content (products, categories, manufacturers, information
+-- pages, blog, banners, coupons, reviews, customers, orders, SEO URLs, analytics)
+-- while KEEPING: schema, localisation reference data (countries, zones, languages,
 -- currencies, order/return/stock statuses, tax classes/rates/rules, geo zones,
 -- length/weight classes, customer groups, review criteria, voucher themes),
 -- the primary warehouse (id=1) with its schedule and delivery windows,
--- store settings (oc_setting), extensions/events/layouts/modules, information
--- pages, admin user and applied migrations.
+-- store settings (oc_setting; the four agreement-page links are reset to 0),
+-- extensions/events/layouts/modules, admin user and applied migrations.
 --
 -- This script is idempotent: safe to run on an already-clean database.
 -- Runs with FK checks off because product tables reference oc_product;
@@ -64,6 +64,23 @@ DELETE FROM `oc_category_related`;
 DELETE FROM `oc_manufacturer`;
 DELETE FROM `oc_manufacturer_description`;
 DELETE FROM `oc_manufacturer_to_store`;
+
+-- Information pages are demo content too (About Us, Delivery, Payment, Privacy
+-- Policy, Terms & Conditions) and their owned Page Builder landings.
+DELETE FROM `oc_landing_block_description` WHERE `block_id` IN (SELECT `block_id` FROM `oc_landing_block` WHERE `landing_id` IN (SELECT `landing_id` FROM `oc_landing` WHERE `information_id` IS NOT NULL));
+DELETE FROM `oc_landing_block` WHERE `landing_id` IN (SELECT `landing_id` FROM `oc_landing` WHERE `information_id` IS NOT NULL);
+DELETE FROM `oc_landing_description` WHERE `landing_id` IN (SELECT `landing_id` FROM `oc_landing` WHERE `information_id` IS NOT NULL);
+DELETE FROM `oc_landing` WHERE `information_id` IS NOT NULL;
+DELETE FROM `oc_information`;
+DELETE FROM `oc_information_description`;
+DELETE FROM `oc_information_to_layout`;
+DELETE FROM `oc_information_to_store`;
+
+-- Clear the store settings that pointed at those pages. A dangling
+-- config_checkout_id hides the agree checkbox while checkout validation still
+-- requires it, which blocks every order.
+UPDATE `oc_setting` SET `value` = '0'
+WHERE `key` IN ('config_account_id', 'config_checkout_id', 'config_affiliate_id', 'config_return_id');
 
 -- Options & attributes (reference content; clearing keeps the feature usable)
 DELETE FROM `oc_option`;
@@ -178,11 +195,12 @@ DELETE FROM `oc_review_vote`;
 
 -- SEO & analytics.
 -- Only remove SEO URLs that point at removed entities (products, categories,
--- manufacturers, blog). URLs for information pages, checkout, modules,
+-- manufacturers, information pages, blog). URLs for checkout, contact, modules,
 -- payment routes etc. are application config and must stay.
 DELETE FROM `oc_seo_url` WHERE `query` LIKE 'product_id=%'
    OR `query` LIKE 'category_id=%'
    OR `query` LIKE 'manufacturer_id=%'
+   OR `query` LIKE 'information_id=%'
    OR `query` LIKE 'blog_%';
 DELETE FROM `oc_blog_seo_url`;
 DELETE FROM `oc_redirect_manager`;
@@ -214,6 +232,7 @@ ALTER TABLE `oc_category_description` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_category_path` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_manufacturer` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_manufacturer_description` AUTO_INCREMENT = 1;
+ALTER TABLE `oc_information` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_customer` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_order` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_order_product` AUTO_INCREMENT = 1;
