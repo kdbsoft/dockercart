@@ -1,3 +1,9 @@
+## [3.74.2](https://github.com/kdbsoft/dockercart/compare/v3.74.1...v3.74.2) (2026-12-16)
+
+### Bug Fixes
+
+* **security:** use strict-origin-when-cross-origin referrer policy ([de63221](https://github.com/kdbsoft/dockercart/commit/de632210825ee587e6a131355eea65ea8087e6e3))
+
 ## [3.74.1](https://github.com/kdbsoft/dockercart/compare/v3.74.0...v3.74.1) (2026-12-15)
 
 ### Bug Fixes
