@@ -108,7 +108,7 @@
       <div class="lg:sticky lg:top-24 lg:z-10 self-start">
         <div class="rounded-3xl border border-gray-100 bg-gray-50 overflow-hidden">
           <button id="dc-zoom-btn" type="button" class="zoom-target group relative block w-full text-left" aria-label="{{ heading_title }}">
-            <img id="dc-main-img" src="{{ display is not empty ? display : 'image/no_image.png' }}" data-popup="{{ popup is not empty ? popup : 'image/no_image.png' }}" alt="{{ heading_title }}" class="w-full {{ image_orientation == 'portrait' ? 'aspect-[3/4]' : (image_orientation == 'square' ? 'aspect-square' : 'aspect-[4/3]') }} object-cover cursor-zoom-in" />
+            <img id="dc-main-img" src="{{ display is not empty ? display : 'image/no_image.png' }}" data-popup="{{ popup is not empty ? popup : 'image/no_image.png' }}" alt="{{ heading_title }}" class="block w-full aspect-[4/3] object-contain cursor-zoom-in" />
             <span class="zoom-hint absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-gray-900/80 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg backdrop-blur-sm">
               <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> {{ text_zoom }}
             </span>
@@ -120,32 +120,32 @@
           </button>
         </div>
         {% if images or model_3d_url or (video_type and video_url) or (image_360_enabled and image_360_url) %}
-        <div class="grid grid-cols-4 gap-3 mt-3">
-          <button class="dc-thumb active relative rounded-2xl border-2 overflow-hidden" data-img="{{ display is not empty ? display : 'image/no_image.png' }}" data-display="{{ display is not empty ? display : 'image/no_image.png' }}" data-popup="{{ popup is not empty ? popup : 'image/no_image.png' }}" data-orientation="{{ image_orientation }}">
-            <img src="{{ thumb is not empty ? thumb : 'image/no_image.png' }}" alt="{{ heading_title }}" class="w-full h-20 object-cover" />
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <button class="dc-thumb active relative flex-shrink-0 w-16 h-16 rounded-xl border-2 overflow-hidden" data-img="{{ display is not empty ? display : 'image/no_image.png' }}" data-display="{{ display is not empty ? display : 'image/no_image.png' }}" data-popup="{{ popup is not empty ? popup : 'image/no_image.png' }}">
+            <img src="{{ thumb is not empty ? thumb : 'image/no_image.png' }}" alt="{{ heading_title }}" class="block w-full h-full object-cover" />
             {% if video_type and video_url %}
-            <span class="pointer-events-none absolute bottom-1 right-1 inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-900/80 text-white">
-              <i data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span class="pointer-events-none absolute bottom-1 right-1 inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-900/80 text-white">
+              <i data-lucide="play" class="w-3 h-3"></i>
             </span>
             {% endif %}
           </button>
           {% for image in images %}
-          <button class="dc-thumb rounded-2xl border-2 border-gray-200 overflow-hidden" data-img="{{ image.display is not empty ? image.display : 'image/no_image.png' }}" data-display="{{ image.display is not empty ? image.display : 'image/no_image.png' }}" data-popup="{{ image.popup is not empty ? image.popup : 'image/no_image.png' }}" data-orientation="{{ image.orientation }}">
-            <img src="{{ image.thumb is not empty ? image.thumb : 'image/no_image.png' }}" alt="{{ heading_title }}" class="w-full h-20 object-cover" />
+          <button class="dc-thumb flex-shrink-0 w-16 h-16 rounded-xl border-2 border-gray-200 overflow-hidden" data-img="{{ image.display is not empty ? image.display : 'image/no_image.png' }}" data-display="{{ image.display is not empty ? image.display : 'image/no_image.png' }}" data-popup="{{ image.popup is not empty ? image.popup : 'image/no_image.png' }}">
+            <img src="{{ image.thumb is not empty ? image.thumb : 'image/no_image.png' }}" alt="{{ heading_title }}" class="block w-full h-full object-cover" />
           </button>
           {% endfor %}
           {# model_3d_url, not model_3d: the controller only builds the URL when the
              GLB exists under image/, so a missing file hides the tile instead of
              opening an empty viewer (same gate as the 360° tile). #}
           {% if model_3d_url %}
-          <button type="button" class="dc-thumb dc-thumb-media rounded-2xl border-2 border-gray-200 overflow-hidden flex flex-col items-center justify-center bg-gray-900 h-20" onclick="open3DViewer(this)">
-            <i data-lucide="box" class="w-8 h-8 text-white mb-1"></i>
+          <button type="button" class="dc-thumb dc-thumb-media flex-shrink-0 w-16 h-16 rounded-xl border-2 border-gray-200 overflow-hidden flex flex-col items-center justify-center bg-gray-900" onclick="open3DViewer(this)">
+            <i data-lucide="box" class="w-6 h-6 text-white mb-0.5"></i>
             <span class="text-white text-[10px]">3D</span>
           </button>
           {% endif %}
           {% if image_360_enabled and image_360_url %}
-          <button type="button" class="dc-thumb dc-thumb-media rounded-2xl border-2 border-gray-200 overflow-hidden flex flex-col items-center justify-center bg-gray-900 h-20" onclick="open360Viewer(this)">
-            <i data-lucide="rotate-3d" class="w-8 h-8 text-white mb-1"></i>
+          <button type="button" class="dc-thumb dc-thumb-media flex-shrink-0 w-16 h-16 rounded-xl border-2 border-gray-200 overflow-hidden flex flex-col items-center justify-center bg-gray-900" onclick="open360Viewer(this)">
+            <i data-lucide="rotate-3d" class="w-6 h-6 text-white mb-0.5"></i>
             <span class="text-white text-[10px]">360°</span>
           </button>
           {% endif %}
@@ -1330,12 +1330,6 @@ const initGallery = () => {
   };
   if (!zoomBtn) return;
 
-  const aspectMap = {
-    portrait:  'aspect-[3/4]',
-    square:    'aspect-square',
-    landscape: 'aspect-[4/3]'
-  };
-
   const items = thumbs.length
     ? thumbs.map(b => ({ href: b.dataset.popup || b.dataset.img, type: 'image' }))
     : (mainImg ? [{ href: mainImg.dataset?.popup || mainImg.src, type: 'image' }] : []);
@@ -1355,10 +1349,6 @@ const initGallery = () => {
       btn.classList.add('active');
       dcActiveImageThumb = btn;
       if (mainImg) {
-        const newOrient = btn.dataset.orientation || 'landscape';
-        Object.values(aspectMap).forEach(cls => mainImg.classList.remove(cls));
-        mainImg.classList.add(aspectMap[newOrient]);
-
         mainImg.src = btn.dataset.display || btn.dataset.popup;
         if (btn.dataset.popup) mainImg.dataset.popup = btn.dataset.popup;
       }
