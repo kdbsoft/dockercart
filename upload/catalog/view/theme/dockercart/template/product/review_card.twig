@@ -48,7 +48,7 @@
     {% if review.video %}
       {% if review.video.type == 'youtube' %}
         <div class="dc-review-video aspect-video rounded-2xl overflow-hidden bg-black">
-          <iframe src="{{ review.video.embed }}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="{{ text_review_video|default('Review video') }}"></iframe>
+          <iframe src="{{ review.video.embed }}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" title="{{ text_review_video|default('Review video') }}"></iframe>
         </div>
       {% else %}
         <video class="dc-review-video max-w-2xl w-full rounded-2xl bg-black" controls preload="metadata">

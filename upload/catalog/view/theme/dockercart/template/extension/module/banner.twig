@@ -120,7 +120,7 @@
       {% if banner.video_type == 'youtube' and banner.video_url %}
       <iframe src="{{ banner.video_url }}"
         class="banner-slide__iframe"
-        frameborder="0" allow="autoplay; fullscreen" allowfullscreen
+        frameborder="0" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
         style="pointer-events:none; width:100%; height:{{ banner_height ? banner_height ~ 'px' : 'auto' }}; object-fit:cover;"></iframe>
       {% elseif banner.video_type == 'mp4' and banner.video_url %}
       <video autoplay muted loop playsinline

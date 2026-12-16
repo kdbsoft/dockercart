@@ -188,7 +188,7 @@
           </div>
           <div class="modal-body">
             {% if video_type == 'youtube' %}
-            <iframe id="dc-youtube-iframe" data-src="{{ video_url }}" class="w-full aspect-video block" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+            <iframe id="dc-youtube-iframe" data-src="{{ video_url }}" class="w-full aspect-video block" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
             {% elseif video_type == 'mp4' %}
             <video id="dc-mp4-video" class="w-full aspect-video block bg-black" controls playsinline preload="metadata">
               <source src="{{ video_url }}" type="video/mp4">

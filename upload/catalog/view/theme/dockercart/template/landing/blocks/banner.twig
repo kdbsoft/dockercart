@@ -5,7 +5,7 @@
 	<div class="lp-banner-slide absolute inset-0 transition-opacity duration-500 {{ loop.first ? 'opacity-100' : 'opacity-0 pointer-events-none' }}" data-lp-slide>
 		{% if slide.video_url %}
 			{% if slide.video_type == 'youtube' %}
-			<iframe src="{{ slide.video_url }}" class="absolute inset-0 w-full h-full" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+			<iframe src="{{ slide.video_url }}" class="absolute inset-0 w-full h-full" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 			{% else %}
 			<video class="absolute inset-0 w-full h-full object-cover" autoplay muted loop playsinline><source src="{{ slide.video_url }}" /></video>
 			{% endif %}
