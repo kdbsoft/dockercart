@@ -182,6 +182,13 @@ class ControllerDesignLayout extends Controller {
 		$data['layout_theme'] = $layout_theme;
 		$data['layout_theme_name'] = $layout_theme;
 
+		foreach ($this->themeDirectories() as $theme) {
+			if ($theme['directory'] === $layout_theme) {
+				$data['layout_theme_name'] = $theme['name'];
+				break;
+			}
+		}
+
 		$data['layout_id'] = $layout_id;
 		$data['user_token'] = $this->session->data['user_token'];
 

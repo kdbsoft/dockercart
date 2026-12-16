@@ -236,13 +236,11 @@ tailwind.config = { theme: { extend: { colors: {
 		</div>
 		{% endfor %}
 	</div>
-	{% if layout_theme %}
 	<div class="px-3 pb-3 flex items-center gap-2 text-xs text-gray-500">
 		<i data-lucide="layers" class="w-3.5 h-3.5"></i>
 		{{ text_layout_theme }}:
-		<code class="px-1.5 py-0.5 bg-gray-100 rounded text-gray-700">{{ layout_theme_name }}</code>
+		<code class="px-1.5 py-0.5 bg-gray-100 rounded text-gray-700">{{ layout_theme ? layout_theme_name : text_shared_theme }}</code>
 	</div>
-	{% endif %}
 
 	<div id="panel-title-routes" class="px-3 py-2.5 border-b border-gray-100 font-semibold text-xs text-gray-500 uppercase tracking-wider flex items-center gap-2">
 		<i data-lucide="route" class="w-3.5 h-3.5"></i>

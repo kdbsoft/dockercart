@@ -66,3 +66,5 @@ $_['text_pick_module']         = 'Виберіть модуль у палітр�
 $_['text_module_added']        = 'Модуль додано до «%s»';
 $_['text_error_save']          = 'Не вдалося зберегти макет';
 $_['text_layout_theme'] = 'Тема';
+$_['text_shared_theme'] = 'Спільний (усі теми)';
+$_['text_theme_hint'] = 'Зони сторінки беруться зі scheme.json вибраної теми.';

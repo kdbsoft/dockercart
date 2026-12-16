@@ -178,4 +178,45 @@ return [
 			);
 		}
 	},
+
+	'theme: the Layouts Add button opens a theme picker before creation' => static function (): void {
+		$tpl = repo_file('upload/admin/view/template/design/layout_list.twig');
+
+		Assert::contains('data-toggle="modal" data-target="#modal-layout-add"', $tpl);
+		Assert::contains('id="modal-layout-add"', $tpl);
+		Assert::contains('<form action="index.php" method="get">', $tpl);
+		Assert::contains('<input type="hidden" name="route" value="design/layout/add" />', $tpl);
+		Assert::contains('name="theme" id="input-add-theme"', $tpl);
+		Assert::contains('{{ text_shared_theme }}', $tpl);
+		Assert::contains('{% for theme in themes %}', $tpl);
+		Assert::contains('{% if theme.directory == filter_theme %} selected="selected"{% endif %}', $tpl);
+		Assert::contains('{{ text_theme_hint }}', $tpl);
+		Assert::notContains('<a href="{{ add }}"', $tpl, 'Add no longer creates a shared layout directly');
+	},
+
+	'theme: the builder shows the layout theme read-only' => static function (): void {
+		$tpl = repo_file('upload/admin/view/template/design/layout_builder.twig');
+		$js = repo_file('upload/admin/view/javascript/dockercart_layout_builder.js');
+		$controller = repo_file('upload/admin/controller/design/layout.php');
+		$model = repo_file('upload/admin/model/design/layout.php');
+
+		Assert::contains('{{ layout_theme ? layout_theme_name : text_shared_theme }}', $tpl);
+		Assert::notContains('id="layout-theme"', $tpl);
+		Assert::notContains('name="layout_theme"', $tpl);
+		Assert::notContains("'layout_theme'", $js);
+		Assert::notContains('config.layoutTheme', $js);
+		Assert::notContains('window.location.reload();', $js);
+		Assert::contains("\$data['layout_theme_name'] = \$theme['name'];", $controller);
+		Assert::notContains("request->post['layout_theme']", $controller);
+		Assert::notContains("array_key_exists('theme', \$data)", $model, 'editLayout never re-homes an existing layout');
+	},
+
+	'theme: locales explain the shared option and the creation hint' => static function (): void {
+		foreach (LB_LOCALES as $locale) {
+			$language = layout_builder_language($locale);
+
+			Assert::true(($language['text_shared_theme'] ?? '') !== '', $locale . ' shared-theme option label');
+			Assert::contains('scheme.json', (string)($language['text_theme_hint'] ?? ''), $locale . ' theme hint explains the zones source');
+		}
+	},
 ];

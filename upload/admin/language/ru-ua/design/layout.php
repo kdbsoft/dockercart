@@ -63,3 +63,5 @@ $_['text_pick_module']         = 'Выберите модуль в палитр�
 $_['text_module_added']        = 'Модуль добавлен в «%s»';
 $_['text_error_save']          = 'Не удалось сохранить макет';
 $_['text_layout_theme'] = 'Тема';
+$_['text_shared_theme'] = 'Общий (все темы)';
+$_['text_theme_hint'] = 'Зоны страницы берутся из scheme.json выбранной темы.';

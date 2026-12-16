@@ -5549,6 +5549,14 @@ Layout rows and module instances are still shared between stores (as before);
 only route bindings carry `store_id`. Applying a scheme to a second store reuses
 the rows and adds that store's bindings.
 
+The Layouts list **Add** button opens a small dialog with a **Theme** select
+(`''` = shared + every theme directory; it preselects the active list filter)
+and creates the layout with that `oc_layout.theme`. The Builder shows the theme
+read-only and `editLayout()` never writes `theme`/`scheme_key`: a layout is
+re-homed only by creation, so scheme identity and per-theme route precedence
+stay stable. A layout created from a filtered list (`?theme=`) still belongs to
+that theme.
+
 ### `scheme.json`
 
 `catalog/view/theme/<directory>/scheme.json`, validated by
