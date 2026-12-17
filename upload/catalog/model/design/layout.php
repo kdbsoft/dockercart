@@ -50,6 +50,28 @@ class ModelDesignLayout extends Model {
 		return $layout_id;
 	}
 
+	/**
+	 * Theme directory a layout belongs to, '' for a shared layout.
+	 *
+	 * Cached under the `layout.` prefix, which the admin layout writer drops.
+	 */
+	public function getLayoutTheme($layout_id) {
+		$cache_key = 'layout.theme.' . (int)$layout_id;
+		$layout_theme = $this->cache->get($cache_key);
+
+		if ($layout_theme !== false && $layout_theme !== null) {
+			return (string)$layout_theme;
+		}
+
+		$query = $this->db->query("SELECT theme FROM " . DB_PREFIX . "layout WHERE layout_id = '" . (int)$layout_id . "'");
+
+		$layout_theme = $query->num_rows ? (string)$query->row['theme'] : '';
+
+		$this->cache->set($cache_key, $layout_theme);
+
+		return $layout_theme;
+	}
+
 	public function getLayoutModules($layout_id, $position) {
 		$cache_key = 'layout.modules.' . (int)$layout_id . '.' . md5((string)$position);
 		$modules = $this->cache->get($cache_key);

@@ -505,7 +505,13 @@ class ControllerCatalogInformation extends Controller {
 
 		$this->load->model('design/layout');
 
-		$data['layouts'] = $this->model_design_layout->getLayouts();
+		foreach ($data['stores'] as &$store) {
+			$store_id = (int)$store['store_id'];
+			$selected_layout_id = isset($data['information_layout'][$store_id]) ? (int)$data['information_layout'][$store_id] : 0;
+
+			$store['layouts'] = $this->model_design_layout->getLayoutsForStore($store_id, $selected_layout_id);
+		}
+		unset($store);
 
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');

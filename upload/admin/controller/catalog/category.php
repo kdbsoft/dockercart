@@ -750,7 +750,13 @@ class ControllerCatalogCategory extends Controller {
 
 		$this->load->model('design/layout');
 
-		$data['layouts'] = $this->model_design_layout->getLayouts();
+		foreach ($data['stores'] as &$store) {
+			$store_id = (int)$store['store_id'];
+			$selected_layout_id = isset($data['category_layout'][$store_id]) ? (int)$data['category_layout'][$store_id] : 0;
+
+			$store['layouts'] = $this->model_design_layout->getLayoutsForStore($store_id, $selected_layout_id);
+		}
+		unset($store);
 
 		$data['dockercart_version'] = defined('DOCKERCART_VERSION') ? DOCKERCART_VERSION : '';
 

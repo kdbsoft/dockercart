@@ -22,6 +22,7 @@ $_['text_banner_none'] = '— Нет баннера —';
 $_['text_banner_inactive'] = 'выключен';
 $_['entry_keyword'] = 'SEO наименование';
 $_['entry_layout'] = 'Переопределение макета';
+$_['text_layout_shared'] = 'общий';
 $_['entry_meta_description'] = 'Мета-описание';
 $_['entry_meta_keyword'] = 'Мета-ключевые слова';
 $_['entry_meta_title'] = 'Мета-заголовок';

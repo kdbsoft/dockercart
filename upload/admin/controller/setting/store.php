@@ -474,13 +474,28 @@ class ControllerSettingStore extends Controller {
 
 		$extensions = $this->model_setting_extension->getInstalled('theme');
 
+		$theme_store_id = isset($this->request->get['store_id']) ? (int)$this->request->get['store_id'] : 0;
+
+		$data['config_theme_edit'] = '';
+
 		foreach ($extensions as $code) {
 			$this->load->language('extension/theme/' . $code, 'extension');
 
+			$theme_edit = '';
+
+			if ($this->user->hasPermission('access', 'extension/theme/' . $code)) {
+				$theme_edit = $this->url->link('extension/theme/' . $code, 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $theme_store_id, true);
+			}
+
 			$data['themes'][] = array(
 				'text'  => $this->language->get('extension')->get('heading_title'),
-				'value' => $code
+				'value' => $code,
+				'edit'  => $theme_edit
 			);
+
+			if ((string)$code === (string)$data['config_theme'] && $theme_edit !== '') {
+				$data['config_theme_edit'] = $theme_edit;
+			}
 		}
 
 		if (isset($this->request->post['config_layout_id'])) {
@@ -493,7 +508,20 @@ class ControllerSettingStore extends Controller {
 
 		$this->load->model('design/layout');
 
-		$data['layouts'] = $this->model_design_layout->getLayouts();
+		$data['layouts'] = $this->model_design_layout->getLayoutsForStore($theme_store_id, (int)$data['config_layout_id'], (string)$data['config_theme']);
+
+		$data['layout_options'] = array();
+
+		foreach ($extensions as $code) {
+			$code = (string)$code;
+
+			$data['layout_options'][$code] = $code === (string)$data['config_theme']
+				? $data['layouts']
+				: $this->model_design_layout->getLayoutsForStore($theme_store_id, (int)$data['config_layout_id'], $code);
+		}
+
+		$data['layout_options_json'] = json_encode($data['layout_options'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+		$data['layout_shared_label_json'] = json_encode((string)$this->language->get('text_layout_shared'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 
 		if (isset($this->request->post['config_name_i18n'])) {
 			$data['config_name_i18n'] = $this->request->post['config_name_i18n'];

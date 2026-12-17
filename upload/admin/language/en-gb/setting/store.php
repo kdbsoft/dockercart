@@ -45,6 +45,7 @@ $_['entry_meta_title']             = 'Meta Title';
 $_['entry_meta_description']       = 'Meta Tag Description';
 $_['entry_meta_keyword']           = 'Meta Tag Keywords';
 $_['entry_layout']                 = 'Default Layout';
+$_['text_layout_shared']           = 'shared';
 $_['entry_theme']                  = 'Theme';
 $_['entry_name']                   = 'Store Name';
 $_['entry_owner']                  = 'Store Operator';
@@ -345,6 +346,7 @@ $_['text_warehouse_backfill']        = 'Success: You have modified settings! %s 
 $_['text_store_urls']                    = 'Store URLs';
 $_['text_store_details']                = 'Store Details';
 
+$_['text_edit_theme'] = 'Edit theme';
 $_['text_theme_scheme_applied'] = 'Theme page scheme applied: %s.';
 $_['text_theme_scheme_counts'] = '%d layouts, %d modules, %d skipped';
 $_['error_theme_scheme_apply'] = 'Warning: The theme page scheme could not be applied: %s';

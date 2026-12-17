@@ -50,6 +50,7 @@ $_['entry_isbn'] = 'ISBN';
 $_['entry_jan'] = 'JAN';
 $_['entry_keyword'] = 'Ключове слово';
 $_['entry_layout'] = 'Перевизначення макета';
+$_['text_layout_shared'] = 'спільний';
 $_['entry_length'] = 'Довжина';
 $_['entry_length_class'] = 'Клас довжини';
 $_['entry_main_category'] = 'Головна категорія';

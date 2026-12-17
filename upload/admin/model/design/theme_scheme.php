@@ -1083,27 +1083,9 @@ class ModelDesignThemeScheme extends Model implements \Dockercart\Theme\Reposito
 	}
 
 	private function storeThemeDirectory(int $store_id): string {
-		$this->load->model('setting/setting');
+		$this->load->model('design/layout');
 
-		$config = $this->model_setting_setting->getSetting('config', $store_id);
-		$code = isset($config['config_theme']) ? (string)$config['config_theme'] : '';
-
-		if ($code === '') {
-			$code = (string)$this->config->get('config_theme');
-		}
-
-		if ($code === '') {
-			return '';
-		}
-
-		$theme = $this->model_setting_setting->getSetting('theme_' . $code, $store_id);
-		$directory = isset($theme['theme_' . $code . '_directory']) ? (string)$theme['theme_' . $code . '_directory'] : '';
-
-		if ($directory === '') {
-			$directory = $code;
-		}
-
-		return trim($directory, '/');
+		return $this->model_design_layout->themeDirectoryForStore($store_id);
 	}
 
 	/**

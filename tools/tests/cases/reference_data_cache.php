@@ -165,6 +165,23 @@ return array(
 		Assert::same($before + 1, count($db->queries), 'a cached 0 must not fall back to a query');
 	},
 
+	'a layout theme lookup is cached and keeps shared layouts distinct' => static function (): void {
+		[$model, $db, $cache] = reference_layout_model();
+
+		$cache->delete('layout');
+		$before = count($db->queries);
+
+		$db->pushResult(array(array('theme' => 'dockercart')));
+		Assert::same('dockercart', $model->getLayoutTheme(7), 'the theme row is read');
+		Assert::same($before + 1, count($db->queries), 'one query');
+		Assert::same('dockercart', $model->getLayoutTheme(7), 'second call is a cache hit');
+		Assert::same($before + 1, count($db->queries), 'no second query');
+
+		$db->pushResult(array(array('theme' => '')));
+		Assert::same('', $model->getLayoutTheme(8), 'shared layouts have an empty theme');
+		Assert::same($before + 2, count($db->queries), 'a different layout is a new query');
+	},
+
 	'layout modules are cached per layout and position' => static function (): void {
 		[$model, $db, $cache] = reference_layout_model();
 
@@ -202,7 +219,7 @@ return array(
 
 	'every catalog reader goes through the cache' => static function (): void {
 		$readers = array(
-			'upload/catalog/model/design/layout.php' => array("'layout.route.'", "'layout.modules.'"),
+			'upload/catalog/model/design/layout.php' => array("'layout.route.'", "'layout.modules.'", "'layout.theme.'"),
 			'upload/catalog/model/setting/module.php' => array("'module.'"),
 			'upload/catalog/model/design/banner.php' => array("'banner.'"),
 			'upload/catalog/model/setting/event.php' => array("'event.catalog'"),

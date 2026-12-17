@@ -24,6 +24,7 @@ $_['text_banner_none'] = '— Немає банера —';
 $_['text_banner_inactive'] = 'вимкнено';
 $_['entry_keyword'] = 'SEO найменування';
 $_['entry_layout'] = 'Перевизначення макета';
+$_['text_layout_shared'] = 'спільний';
 $_['entry_meta_description'] = 'Мета-опис';
 $_['entry_meta_h1'] = 'HTML-тег H1';
 $_['entry_meta_keyword'] = 'Мета-ключові слова';

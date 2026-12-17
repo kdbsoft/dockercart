@@ -53,6 +53,7 @@ $_['entry_meta_title_same_as_name']  = 'Same as Store Name';
 $_['entry_meta_description']         = 'Meta Tag Description';
 $_['entry_meta_keyword']             = 'Meta Tag Keywords';
 $_['entry_layout']                   = 'Default Layout';
+$_['text_layout_shared']             = 'shared';
 $_['entry_theme']                    = 'Theme';
 $_['entry_name']                     = 'Store Name';
 $_['entry_owner']                    = 'Store Operator';
@@ -323,6 +324,7 @@ $_['text_seller_tax_type_CIF']        = 'CIF';
 $_['text_seller_tax_type_P.IVA']      = 'P.IVA';
 $_['text_seller_tax_type_Other']      = 'Other';
 
+$_['text_edit_theme'] = 'Edit theme';
 $_['text_theme_scheme_applied'] = 'Theme page scheme applied: %s.';
 $_['text_theme_scheme_counts'] = '%d layouts, %d modules, %d skipped';
 $_['error_theme_scheme_apply'] = 'Warning: The theme page scheme could not be applied: %s';

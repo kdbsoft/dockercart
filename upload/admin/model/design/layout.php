@@ -190,6 +190,59 @@ class ModelDesignLayout extends Model {
 	}
 
 	/**
+	 * Theme directory a store renders with (`dockercart`), '' when none is set.
+	 *
+	 * `$theme_code` overrides the store's saved `config_theme` (the settings
+	 * forms pass the posted value so a validation re-render keeps the chosen
+	 * theme). The directory comes from `theme_<code>_directory`, falling back to
+	 * the code itself.
+	 */
+	public function themeDirectoryForStore(int $store_id, string $theme_code = ''): string {
+		$this->load->model('setting/setting');
+
+		if ($theme_code === '') {
+			$config = $this->model_setting_setting->getSetting('config', $store_id);
+
+			$theme_code = isset($config['config_theme']) ? (string)$config['config_theme'] : '';
+
+			if ($theme_code === '') {
+				$theme_code = (string)$this->config->get('config_theme');
+			}
+		}
+
+		if ($theme_code === '') {
+			return '';
+		}
+
+		$settings = $this->model_setting_setting->getSetting('theme_' . $theme_code, $store_id);
+		$key = 'theme_' . $theme_code . '_directory';
+		$directory = isset($settings[$key]) ? (string)$settings[$key] : '';
+
+		if ($directory === '') {
+			$directory = $theme_code;
+		}
+
+		return trim($directory, '/');
+	}
+
+	/**
+	 * Layout options for one store's active theme.
+	 *
+	 * Returns the active theme's layouts plus shared layouts whose names are not
+	 * duplicated by them (a user-created unique shared layout stays selectable
+	 * even when its route is covered by the theme), and keeps
+	 * `$selected_layout_id` even when it falls outside that set (flagged
+	 * `fallback`) so a form save never drops an existing assignment.
+	 *
+	 * @return array<int, array{layout_id: int, name: string, theme: string, fallback: bool}>
+	 */
+	public function getLayoutsForStore(int $store_id, int $selected_layout_id = 0, string $theme_code = ''): array {
+		$theme = $this->themeDirectoryForStore($store_id, $theme_code);
+
+		return \Dockercart\Layout\Options::forTheme($this->getLayouts(), $theme, $selected_layout_id);
+	}
+
+	/**
 	 * Layout a theme's scheme owns under a key (`theme` + `scheme_key` identity).
 	 *
 	 * Layout rows are store-independent (`oc_layout_route` carries `store_id`),

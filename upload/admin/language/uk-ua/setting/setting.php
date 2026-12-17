@@ -69,6 +69,7 @@ $_['entry_image_thumb'] = 'Розмір великого зображення т
 $_['entry_image_wishlist'] = 'Розмір зображень в закладках';
 $_['entry_language'] = 'Мова';
 $_['entry_layout'] = 'Макет за замовчуванням';
+$_['text_layout_shared'] = 'спільний';
 $_['entry_length_class'] = 'Клас довжини';
 $_['entry_limit_admin'] = 'Кількість елементів за замовчуванням на сторінці (адміністратор)';
 $_['entry_login_attempts'] = 'Максимальна кількість спроб входу';
@@ -397,6 +398,7 @@ $_['text_voucher'] = 'Ваучери';
 
 $_['text_setting_subtitle'] = 'Загальні параметри конфігурації магазину';
 
+$_['text_edit_theme'] = 'Редагувати тему';
 $_['text_theme_scheme_applied'] = 'Схему сторінок теми застосовано: %s.';
 $_['text_theme_scheme_counts'] = '%d макетів, %d модулів, %d пропущено';
 $_['error_theme_scheme_apply'] = 'Увага: схему сторінок теми не вдалося застосувати: %s';

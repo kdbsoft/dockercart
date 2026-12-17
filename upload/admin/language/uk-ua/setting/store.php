@@ -40,6 +40,7 @@ $_['entry_image_thumb'] = 'Розмір великого зображення т
 $_['entry_image_wishlist'] = 'Розмір зображень в закладках';
 $_['entry_language'] = 'Мова';
 $_['entry_layout'] = 'Макет за замовчуванням';
+$_['text_layout_shared'] = 'спільний';
 $_['entry_logo'] = 'Логотип магазину';
 $_['entry_meta_description'] = 'Мета-опис';
 $_['entry_meta_keyword'] = 'Мета-ключові слова';
@@ -419,6 +420,7 @@ $_['text_warehouse_backfill'] = 'Успіх: Ви змінили налашту�
 $_['text_store_urls'] = 'URL магазину';
 $_['text_store_details'] = 'Дані магазину';
 
+$_['text_edit_theme'] = 'Редагувати тему';
 $_['text_theme_scheme_applied'] = 'Схему сторінок теми застосовано: %s.';
 $_['text_theme_scheme_counts'] = '%d макетів, %d модулів, %d пропущено';
 $_['error_theme_scheme_apply'] = 'Увага: схему сторінок теми не вдалося застосувати: %s';

@@ -30,6 +30,7 @@ $_['entry_images'] = 'Изображения магазина (до 5)';
 $_['entry_contact_form_status'] = 'Показывать контактную форму';
 $_['entry_language'] = 'Язык';
 $_['entry_layout'] = 'Макет по умолчанию';
+$_['text_layout_shared'] = 'общий';
 $_['entry_logo'] = 'Логотип магазина';
 $_['entry_meta_description'] = 'Мета-описание';
 $_['entry_meta_keyword'] = 'Мета-ключевые слова';
@@ -332,6 +333,7 @@ $_['text_warehouse_backfill'] = 'Успех: Вы изменили настро�
 $_['text_store_urls'] = 'URL магазина';
 $_['text_store_details'] = 'Данные магазина';
 
+$_['text_edit_theme'] = 'Редактировать тему';
 $_['text_theme_scheme_applied'] = 'Схема страниц темы применена: %s.';
 $_['text_theme_scheme_counts'] = '%d макетов, %d модулей, %d пропущено';
 $_['error_theme_scheme_apply'] = 'Внимание: схему страниц темы не удалось применить: %s';

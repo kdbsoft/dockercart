@@ -67,6 +67,7 @@ $_['entry_column']           = 'Columns';
 $_['entry_sort_order']       = 'Sort Order';
 $_['entry_status']           = 'Status';
 $_['entry_layout']           = 'Layout Override';
+$_['text_layout_shared']     = 'shared';
 $_['entry_related']           = 'Related Categories';
 $_['text_select_related']     = 'Select Related Categories';
 $_['text_selected']            = 'selected';

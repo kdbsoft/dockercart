@@ -61,10 +61,14 @@ final class Resolver {
 	 * Layout id a route renders for this store and the active theme.
 	 *
 	 * The explicit per-entity assignment (`oc_product_to_layout`, ...) wins, then
-	 * the route pattern, then the store default — exactly the legacy order.
+	 * the route pattern, then the store default — exactly the legacy order. An
+	 * assignment or default that belongs to a different theme is ignored so a
+	 * theme switch never keeps rendering the previous theme's composition; the
+	 * row stays in the database and becomes active again if that theme returns.
 	 */
 	public function layoutId(string $route): int {
 		$layout_id = 0;
+		$theme = self::themeDirectory($this->config);
 
 		if ($route === 'product/category' && isset($this->request->get['path'])) {
 			$this->load->model('catalog/category');
@@ -86,6 +90,10 @@ final class Resolver {
 			$layout_id = (int)$this->model_catalog_information->getInformationLayoutId($this->request->get['information_id']);
 		}
 
+		if ($layout_id > 0 && !$this->layoutAllowed($layout_id, $theme)) {
+			$layout_id = 0;
+		}
+
 		if (!$layout_id) {
 			$this->load->model('design/layout');
 
@@ -94,9 +102,24 @@ final class Resolver {
 
 		if (!$layout_id) {
 			$layout_id = (int)$this->config->get('config_layout_id');
+
+			if ($layout_id > 0 && !$this->layoutAllowed($layout_id, $theme)) {
+				$layout_id = 0;
+			}
 		}
 
 		return $layout_id;
+	}
+
+	/**
+	 * Whether a layout is usable with the store's active theme (shared or same theme).
+	 */
+	private function layoutAllowed(int $layout_id, string $theme): bool {
+		$this->load->model('design/layout');
+
+		$layout_theme = (string)$this->model_design_layout->getLayoutTheme($layout_id);
+
+		return $layout_theme === '' || ($theme !== '' && $layout_theme === $theme);
 	}
 
 	/**

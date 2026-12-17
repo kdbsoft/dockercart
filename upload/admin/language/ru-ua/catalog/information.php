@@ -14,6 +14,7 @@ $_['entry_full_width'] = 'На всю ширину';
 $_['entry_description'] = 'Описание';
 $_['entry_keyword'] = 'Ключевое слово';
 $_['entry_layout'] = 'Переопределение макета';
+$_['text_layout_shared'] = 'общий';
 $_['entry_meta_description'] = 'Мета-описание';
 $_['entry_meta_keyword'] = 'Мета-ключевые слова';
 $_['entry_meta_title'] = 'Мета-заголовок';

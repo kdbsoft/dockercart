@@ -5557,6 +5557,25 @@ re-homed only by creation, so scheme identity and per-theme route precedence
 stay stable. A layout created from a filtered list (`?theme=`) still belongs to
 that theme.
 
+Admin layout **selectors** (product/category/information layout overrides and
+the store's default layout in Settings) are scoped to each store's active
+theme: `Dockercart\Layout\Options::forTheme()` keeps the theme's layouts plus
+shared layouts (`theme = ''`) whose names are not duplicated by the theme and
+omits other themes. Hiding a shared layout is by name only: a user-created
+shared layout with a unique name stays selectable even when it targets a route
+the theme also covers, so it can still be assigned as an explicit override.
+A currently selected layout that falls outside that set is kept at the end
+with `fallback = true` and shown with its theme (or the localised `shared`
+label), so saving the form never silently reassigns it. The Settings forms
+rebuild the layout select when the theme select changes, using options
+precomputed for every installed theme.
+
+Changing the active theme also stops old assignments from leaking into the new
+storefront: explicit per-entity layout **and** `config_layout_id` rows pointing
+at a layout of another theme are ignored by `Dockercart\Layout\Resolver` (the
+layout's `theme` is cached under the `layout.` prefix). The rows stay in the
+database and apply again if that theme is reactivated.
+
 ### `scheme.json`
 
 `catalog/view/theme/<directory>/scheme.json`, validated by

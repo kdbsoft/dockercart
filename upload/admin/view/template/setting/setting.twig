@@ -161,21 +161,24 @@
                           <select name="config_theme" id="input-theme" class="form-control">
                             {% for theme in themes %}
                             {% if theme.value == config_theme %}
-                            <option value="{{ theme.value }}" selected="selected">{{ theme.text }}</option>
+                            <option value="{{ theme.value }}" data-edit="{{ theme.edit }}" selected="selected">{{ theme.text }}</option>
                             {% else %}
-                            <option value="{{ theme.value }}">{{ theme.text }}</option>
+                            <option value="{{ theme.value }}" data-edit="{{ theme.edit }}">{{ theme.text }}</option>
                             {% endif %}
                             {% endfor %}
                           </select>
+                          <div class="help-block">
+                            <a href="{{ config_theme_edit ?: '#' }}" id="theme-edit-link"{% if not config_theme_edit %} style="display:none;"{% endif %}><i data-lucide="pencil" width="14" height="14"></i> {{ text_edit_theme }}</a>
+                          </div>
                         </div>
                         <div class="dcx-field">
                           <label class="dcx-label" for="input-layout">{{ entry_layout }}</label>
                           <select name="config_layout_id" id="input-layout" class="form-control">
                             {% for layout in layouts %}
                             {% if layout.layout_id == config_layout_id %}
-                            <option value="{{ layout.layout_id }}" selected="selected">{{ layout.name }}</option>
+                            <option value="{{ layout.layout_id }}" selected="selected">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme ?: text_layout_shared }}){% endif %}</option>
                             {% else %}
-                            <option value="{{ layout.layout_id }}">{{ layout.name }}</option>
+                            <option value="{{ layout.layout_id }}">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme ?: text_layout_shared }}){% endif %}</option>
                             {% endif %}
                             {% endfor %}
                           </select>
@@ -1391,7 +1394,33 @@
     </div>
   </div>
   <script type="text/javascript"><!--
+var dcLayoutOptions = {{ layout_options_json|raw }};
+var dcLayoutSharedLabel = {{ layout_shared_label_json|raw }};
+
 $('select[name=\'config_theme\']').on('change', function() {
+	var themeEdit = $(this).find('option:selected').attr('data-edit');
+
+	if (themeEdit) {
+		$('#theme-edit-link').attr('href', themeEdit).show();
+	} else {
+		$('#theme-edit-link').attr('href', '#').hide();
+	}
+
+	var options = dcLayoutOptions[this.value] || [];
+	var current = $('#input-layout').val();
+	var select = $('#input-layout').empty();
+
+	$.each(options, function(index, layout) {
+		var label = layout.name + (layout.fallback ? ' (' + (layout.theme || dcLayoutSharedLabel) + ')' : '');
+		var option = $('<option></option>').val(layout.layout_id).text(label);
+
+		if (String(layout.layout_id) === String(current)) {
+			option.prop('selected', true);
+		}
+
+		select.append(option);
+	});
+
 	$.ajax({
 		url: 'index.php?route=setting/setting/theme&user_token={{ user_token }}&theme=' + this.value,
 		dataType: 'html',
