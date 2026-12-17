@@ -1,3 +1,9 @@
+## [3.75.0](https://github.com/kdbsoft/dockercart/compare/v3.74.4...v3.75.0) (2026-12-16)
+
+### Features
+
+* **design:** pick a theme when creating a layout ([fecdef3](https://github.com/kdbsoft/dockercart/commit/fecdef3bee55d9305547dab180cdeb7bf4fd333d))
+
 ## [3.74.4](https://github.com/kdbsoft/dockercart/compare/v3.74.3...v3.74.4) (2026-12-16)
 
 ### Bug Fixes
