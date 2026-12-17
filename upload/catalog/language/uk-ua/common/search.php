@@ -1,7 +1,7 @@
 <?php
 
 $_['text_all_categories'] = 'Усі категорії';
-$_['text_search'] = 'Товари, категорії, виробники…';
+$_['text_search'] = 'Я шукаю...';
 $_['text_search_scoped'] = 'Пошук у %s…';
 // Autocomplete group labels (Ukrainian)
 $_['text_suggest_categories'] = 'Категорії';

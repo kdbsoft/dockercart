@@ -1,7 +1,7 @@
 <?php
 
 $_['text_all_categories'] = 'Все категории';
-$_['text_search'] = 'Товары, категории, производители…';
+$_['text_search'] = 'Я ищу...';
 $_['text_search_scoped'] = 'Поиск в %s…';
 $_['text_suggest_categories'] = 'Категории';
 $_['text_suggest_manufacturers'] = 'Производители';

@@ -1,6 +1,6 @@
 <?php
 // Text
-$_['text_search']         = 'Products, categories, manufacturers…';
+$_['text_search']         = 'I\'m looking for...';
 $_['text_search_scoped']  = 'Search in %s…';
 $_['text_all_categories'] = 'All categories';
 // Autocomplete group labels
