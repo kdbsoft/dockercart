@@ -175,6 +175,45 @@ return [
 		Assert::same([], $undeclared, 'the catalog reads hardcoded theme settings the dockercart theme no longer declares: ' . implode(', ', $undeclared));
 	},
 
+	'theme settings: the image resize mode and WebP follow the active theme' => static function (): void {
+		$models = [
+			'upload/catalog/model/tool/image.php',
+			'upload/admin/model/tool/image.php',
+		];
+
+		foreach ($models as $model) {
+			$source = repo_file($model);
+
+			Assert::contains("private function themeSetting(string \$suffix, \$default = null)", $source, $model . ' must resolve theme image settings through the active config_theme');
+			Assert::contains("\$theme = (string)\$this->config->get('config_theme');", $source, $model . ' must read the active theme code');
+			Assert::contains("'theme_' . \$theme . '_' . \$suffix", $source, $model . ' must read theme_<code>_<suffix>, not a fixed theme key');
+			Assert::contains("\$value !== null && \$value !== ''", $source, $model . ' must treat 0 as a real WebP-off value instead of falling back');
+			Assert::notContains("get('theme_dockercart_image_resize_mode')", $source, $model . ' must not read the dockercart resize mode directly');
+		}
+
+		$catalog = repo_file('upload/catalog/model/tool/image.php');
+
+		Assert::contains("themeSetting('image_resize_mode', 'contain')", $catalog);
+		Assert::same(2, substr_count($catalog, "themeSetting('image_webp_status', false)"), 'resize() and convert() must both read the active theme WebP switch');
+		Assert::same(2, substr_count($catalog, "themeSetting('image_webp_quality', 90)"), 'resize() and convert() must both read the active theme WebP quality');
+		Assert::contains("themeSetting('image_resize_mode', 'contain')", repo_file('upload/admin/model/tool/image.php'));
+	},
+
+	'theme settings: product cards and category module use the active theme sizes' => static function (): void {
+		$cards = repo_file('upload/system/library/dockercart/catalog/product_cards.php');
+
+		Assert::contains("->get('theme_' . \$theme . '_image_product_width')", $cards, 'ProductCards must fall back to the active theme product width');
+		Assert::contains("->get('theme_' . \$theme . '_image_product_height')", $cards, 'ProductCards must fall back to the active theme product height');
+		Assert::contains("\$theme = (string)\$config->get('config_theme');", $cards);
+
+		$module = repo_file('upload/catalog/controller/extension/module/category.php');
+
+		Assert::contains("->get('theme_' . \$theme . '_image_category_width')", $module, 'the category module must use the active theme category width');
+		Assert::contains("->get('theme_' . \$theme . '_image_category_height')", $module, 'the category module must use the active theme category height');
+		Assert::contains("'.' . \$image_width . 'x' . \$image_height", $module, 'the category module cache key must include the dimensions so a size change applies immediately');
+		Assert::notContains('resize($category[\'image\'], 480, 640)', $module, 'the category module must not resize with hard-coded dimensions');
+	},
+
 	'theme settings: both ModelToolImage implementations sanitise dimensions' => static function (): void {
 		$models = [
 			'upload/catalog/model/tool/image.php',

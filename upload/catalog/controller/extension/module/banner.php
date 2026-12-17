@@ -21,14 +21,14 @@ class ControllerExtensionModuleBanner extends Controller {
 
         foreach ($results as $result) {
             if (is_file(DIR_IMAGE . $result['image'])) {
-                $image_landscape = $this->model_tool_image->resize($result['image'], $setting['width'], $setting['height']);
+                $image_landscape = $this->model_tool_image->resize($result['image'], $setting['width'], $setting['height'], 'cover');
             } else {
                 $image_landscape = '';
             }
 
             // Process portrait image
             if (!empty($result['image_portrait']) && is_file(DIR_IMAGE . $result['image_portrait'])) {
-                $image_portrait = $this->model_tool_image->resize($result['image_portrait'], $setting['height'], $setting['width']);
+                $image_portrait = $this->model_tool_image->resize($result['image_portrait'], $setting['height'], $setting['width'], 'cover');
             } else {
                 $image_portrait = '';
             }

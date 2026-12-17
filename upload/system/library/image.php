@@ -419,103 +419,236 @@ class Image {
 	}
 
 	/**
-	 * Analyze the source image and decide whether 'cover' or 'contain'
-	 * will produce the best visual result.
+	 * Collect border/background and focus signals for the hybrid resize mode.
 	 *
-	 * Samples all four edges, then calculates the average colour and
-	 * standard deviation (variance) of the non-transparent border
-	 * pixels.  Three criteria must be met for 'contain':
+	 * Border pixels are grouped into colour buckets and the dominant cluster is
+	 * matched against all four corners. That keeps product photos on light or
+	 * tinted studio backdrops classified as plain even when the product touches
+	 * an edge (the old average/stddev check classified them as scenes and
+	 * cropped them). A coarse luminance-gradient grid supplies the visual focus
+	 * point used by the smart cover crop.
 	 *
-	 *   1. Border is uniform    — stddev < 25  (low colour variation)
-	 *   2. Border is light      — average R/G/B all >= 240
-	 *
-	 * If the border has significant transparency (>= 50 % of samples)
-	 * 'contain' is also returned regardless of colour, because
-	 * transparent padding blends invisibly.
-	 *
-	 * Everything else → 'cover'.
-	 *
-	 * @return string 'cover' | 'contain'
+	 * @return array{transparent_ratio: float, dominant_ratio: float, light_ratio: float, corner_matches: int, background: array{int, int, int}, focus_x: float, focus_y: float}
 	 */
-	private function detectStrategy(): string {
+	private function analyzeForHybrid(): array {
 		$w = $this->width;
 		$h = $this->height;
 
-		$sample_step   = (int) max(1, min($w, $h) / 20);
-		$samples_r     = array();
-		$samples_g     = array();
-		$samples_b     = array();
-		$transparent   = 0;
-		$total_samples = 0;
+		$points = array();
+		$per_edge = 24;
 
-		$collect = function ($x, $y) use (&$samples_r, &$samples_g, &$samples_b, &$transparent, &$total_samples) {
-			$total_samples++;
-			$color_index = imagecolorat($this->image, $x, $y);
-			$rgba        = imagecolorsforindex($this->image, $color_index);
+		for ($i = 0; $i < $per_edge; $i++) {
+			$ratio = $per_edge > 1 ? $i / ($per_edge - 1) : 0.5;
+			$x = (int)round($ratio * ($w - 1));
+			$y = (int)round($ratio * ($h - 1));
 
-			if (isset($rgba['alpha']) && $rgba['alpha'] >= 96) {
+			$points[] = array($x, 0);
+			$points[] = array($x, $h - 1);
+
+			if ($i > 0 && $i < $per_edge - 1) {
+				$points[] = array(0, $y);
+				$points[] = array($w - 1, $y);
+			}
+		}
+
+		$total = count($points);
+		$transparent = 0;
+		$lights = 0;
+		$opaque = array();
+
+		foreach ($points as $point) {
+			$rgba = imagecolorsforindex($this->image, imagecolorat($this->image, $point[0], $point[1]));
+
+			if (($rgba['alpha'] ?? 0) >= 96) {
 				$transparent++;
-				return;
+				continue;
 			}
 
-			$samples_r[] = $rgba['red'];
-			$samples_g[] = $rgba['green'];
-			$samples_b[] = $rgba['blue'];
-		};
+			$rgb = array((int)$rgba['red'], (int)$rgba['green'], (int)$rgba['blue']);
+			$opaque[] = $rgb;
 
-		// top edge
-		for ($x = 0; $x < $w; $x += $sample_step) {
-			$collect($x, 0);
+			if (min($rgb) >= 215 && max($rgb) - min($rgb) <= 24) {
+				$lights++;
+			}
 		}
 
-		// bottom edge
-		for ($x = 0; $x < $w; $x += $sample_step) {
-			$collect($x, $h - 1);
+		$transparentRatio = $total > 0 ? $transparent / $total : 0.0;
+		$lightRatio = $total > 0 ? $lights / $total : 0.0;
+		$opaqueCount = count($opaque);
+		$dominantRatio = 0.0;
+		$background = array(255, 255, 255);
+
+		if ($opaqueCount > 0) {
+			$buckets = array();
+
+			foreach ($opaque as $rgb) {
+				$key = intdiv($rgb[0], 16) . ':' . intdiv($rgb[1], 16) . ':' . intdiv($rgb[2], 16);
+				$buckets[$key] = ($buckets[$key] ?? 0) + 1;
+			}
+
+			arsort($buckets);
+			$topKey = (string)array_key_first($buckets);
+			$top = array_map(static function ($value): int {
+				return (int)$value * 16 + 8;
+			}, explode(':', $topKey));
+
+			$sum = array(0, 0, 0);
+			$count = 0;
+
+			foreach ($opaque as $rgb) {
+				if ($this->maxChannelDistance($rgb, $top) <= 32) {
+					$sum[0] += $rgb[0];
+					$sum[1] += $rgb[1];
+					$sum[2] += $rgb[2];
+					$count++;
+				}
+			}
+
+			if ($count > 0) {
+				$background = array(
+					(int)round($sum[0] / $count),
+					(int)round($sum[1] / $count),
+					(int)round($sum[2] / $count),
+				);
+			} else {
+				$background = $top;
+			}
+
+			$near = 0;
+
+			foreach ($opaque as $rgb) {
+				if ($this->maxChannelDistance($rgb, $background) <= 32) {
+					$near++;
+				}
+			}
+
+			$dominantRatio = $total > 0 ? $near / $total : 0.0;
 		}
 
-		// left edge (skip corners already sampled)
-		for ($y = $sample_step; $y < $h - 1; $y += $sample_step) {
-			$collect(0, $y);
+		$cornerMatches = 0;
+		$inset = min(2, intdiv(min($w, $h), 4));
+		$corners = array(
+			array($inset, $inset),
+			array($w - 1 - $inset, $inset),
+			array($inset, $h - 1 - $inset),
+			array($w - 1 - $inset, $h - 1 - $inset),
+		);
+
+		foreach ($corners as $corner) {
+			$sum = array(0, 0, 0);
+			$alphaSum = 0;
+			$count = 0;
+
+			for ($dy = -1; $dy <= 1; $dy++) {
+				for ($dx = -1; $dx <= 1; $dx++) {
+					$cx = max(0, min($w - 1, $corner[0] + $dx));
+					$cy = max(0, min($h - 1, $corner[1] + $dy));
+					$rgba = imagecolorsforindex($this->image, imagecolorat($this->image, $cx, $cy));
+
+					$sum[0] += (int)$rgba['red'];
+					$sum[1] += (int)$rgba['green'];
+					$sum[2] += (int)$rgba['blue'];
+					$alphaSum += (int)($rgba['alpha'] ?? 0);
+					$count++;
+				}
+			}
+
+			if ($count === 0 || $alphaSum / $count >= 64) {
+				continue;
+			}
+
+			$patch = array(
+				(int)round($sum[0] / $count),
+				(int)round($sum[1] / $count),
+				(int)round($sum[2] / $count),
+			);
+
+			if ($this->maxChannelDistance($patch, $background) <= 48) {
+				$cornerMatches++;
+			}
 		}
 
-		// right edge (skip corners already sampled)
-		for ($y = $sample_step; $y < $h - 1; $y += $sample_step) {
-			$collect($w - 1, $y);
+		$focusX = 0.5;
+		$focusY = 0.5;
+		$grid = 24;
+		$luma = array();
+
+		for ($gy = 0; $gy < $grid; $gy++) {
+			$sy = (int)min($h - 1, floor(($gy + 0.5) * $h / $grid));
+
+			for ($gx = 0; $gx < $grid; $gx++) {
+				$sx = (int)min($w - 1, floor(($gx + 0.5) * $w / $grid));
+				$rgba = imagecolorsforindex($this->image, imagecolorat($this->image, $sx, $sy));
+
+				if (($rgba['alpha'] ?? 0) >= 96) {
+					$luma[$gy][$gx] = null;
+				} else {
+					$luma[$gy][$gx] = 0.299 * (int)$rgba['red'] + 0.587 * (int)$rgba['green'] + 0.114 * (int)$rgba['blue'];
+				}
+			}
 		}
 
-		if ($total_samples === 0) {
-			return 'contain';
+		$weightSum = 0.0;
+		$weightedX = 0.0;
+		$weightedY = 0.0;
+		$neighbours = array(array(-1, 0), array(1, 0), array(0, -1), array(0, 1));
+
+		for ($gy = 1; $gy < $grid - 1; $gy++) {
+			for ($gx = 1; $gx < $grid - 1; $gx++) {
+				$current = $luma[$gy][$gx];
+
+				if ($current === null) {
+					continue;
+				}
+
+				$energy = 0.0;
+
+				foreach ($neighbours as $offset) {
+					$neighbour = $luma[$gy + $offset[1]][$gx + $offset[0]];
+
+					if ($neighbour !== null) {
+						$energy += abs($current - $neighbour);
+					}
+				}
+
+				if ($energy <= 0) {
+					continue;
+				}
+
+				$weightSum += $energy;
+				$weightedX += $energy * (($gx + 0.5) / $grid);
+				$weightedY += $energy * (($gy + 0.5) / $grid);
+			}
 		}
 
-		// Predominantly transparent border → contain
-		if (($transparent / $total_samples) >= 0.50) {
-			return 'contain';
+		if ($weightSum > 0) {
+			$focusX = max(0.05, min(0.95, $weightedX / $weightSum));
+			$focusY = max(0.05, min(0.95, $weightedY / $weightSum));
 		}
 
-		$opaque_count = count($samples_r);
-		if ($opaque_count < 8) {
-			return 'cover';
-		}
+		return array(
+			'transparent_ratio' => $transparentRatio,
+			'dominant_ratio' => $dominantRatio,
+			'light_ratio' => $lightRatio,
+			'corner_matches' => $cornerMatches,
+			'background' => $background,
+			'focus_x' => $focusX,
+			'focus_y' => $focusY,
+		);
+	}
 
-		// Average colour of non-transparent border samples
-		$avg_r = (int) (array_sum($samples_r) / $opaque_count);
-		$avg_g = (int) (array_sum($samples_g) / $opaque_count);
-		$avg_b = (int) (array_sum($samples_b) / $opaque_count);
-
-		// Standard deviation (how much border colour varies)
-		$var = 0.0;
-		for ($i = 0; $i < $opaque_count; $i++) {
-			$var += ($samples_r[$i] - $avg_r) ** 2
-			      + ($samples_g[$i] - $avg_g) ** 2
-			      + ($samples_b[$i] - $avg_b) ** 2;
-		}
-		$var    /= $opaque_count;
-		$stddev  = sqrt($var);
-
-		$is_uniform = $stddev < 25;
-		$is_white   = $avg_r >= 240 && $avg_g >= 240 && $avg_b >= 240;
-
-		return ($is_uniform && $is_white) ? 'contain' : 'cover';
+	/**
+	 * Maximum per-channel difference between two RGB triples.
+	 *
+	 * @param array<int, int> $a
+	 * @param array<int, int> $b
+	 */
+	private function maxChannelDistance(array $a, array $b): int {
+		return max(
+			abs($a[0] - $b[0]),
+			abs($a[1] - $b[1]),
+			abs($a[2] - $b[2])
+		);
 	}
 
 	/**
@@ -527,8 +660,12 @@ class Image {
      * Strategy 'cover': scales the image so it fully fills the target rectangle
      * and crops from the center — no padding, no distortion, minimal quality loss.
      *
-     * Strategy 'hybrid': automatically chooses between 'contain' and 'cover'
-     * per image based on border pixel analysis.
+     * Strategy 'hybrid': analyzes the image and its target:
+     *   - plain/transparent backdrop (product photo) → contain, padding uses
+     *     the sampled backdrop colour so the product is never cropped;
+     *   - image smaller than the target → contain at 1:1, never upscaled/cropped;
+     *   - scene photo → cover only when the crop keeps at least 70% of the area,
+     *     otherwise contain; crop follows the detected visual focus point.
      *
      * @param	int		$width
 	 * @param	int		$height
@@ -540,9 +677,55 @@ class Image {
 			return;
 		}
 
-		// ── HYBRID strategy — auto-detect best mode per image ──────────────────
+		// ── HYBRID strategy — smart plan: no upscaling, no product cropping ────
 		if ($strategy === 'hybrid') {
-			$strategy = $this->detectStrategy();
+			$analysis = $this->analyzeForHybrid();
+			$supportsAlpha = ($this->mime === 'image/png' || $this->mime === 'image/webp');
+
+			$plan = \Dockercart\Image\Hybrid::plan(
+				$this->width,
+				$this->height,
+				$width,
+				$height,
+				$analysis['transparent_ratio'],
+				$analysis['dominant_ratio'],
+				$analysis['light_ratio'],
+				$analysis['corner_matches'],
+				$analysis['background'],
+				$supportsAlpha,
+				$analysis['focus_x'],
+				$analysis['focus_y']
+			);
+
+			$image_old = $this->image;
+			$this->image = imagecreatetruecolor($width, $height);
+
+			if ($supportsAlpha) {
+				imagealphablending($this->image, false);
+				imagesavealpha($this->image, true);
+			}
+
+			$fill = $plan['background'];
+			$background = imagecolorallocatealpha($this->image, $fill[0], $fill[1], $fill[2], $fill[3]);
+			imagefilledrectangle($this->image, 0, 0, $width, $height, $background);
+
+			imagecopyresampled(
+				$this->image,
+				$image_old,
+				$plan['destination_x'],
+				$plan['destination_y'],
+				$plan['source_x'],
+				$plan['source_y'],
+				$plan['destination_width'],
+				$plan['destination_height'],
+				$plan['source_width'],
+				$plan['source_height']
+			);
+
+			$this->width = $width;
+			$this->height = $height;
+
+			return;
 		}
 
 		$scale_w = $width / $this->width;

@@ -85,126 +85,150 @@
                     {% endif %}
                   </div>
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-image-resize-mode">
-                      <span data-toggle="tooltip" title="{{ help_image_resize_mode }}">{{ entry_image_resize_mode }}</span>
-                    </label>
-                    <select name="theme_dockercart_image_resize_mode" id="input-image-resize-mode" class="form-control">
-                      <option value="contain"{% if theme_dockercart_image_resize_mode == 'contain' %} selected="selected"{% endif %}>{{ text_resize_contain }}</option>
-                      <option value="cover"{% if theme_dockercart_image_resize_mode == 'cover' %} selected="selected"{% endif %}>{{ text_resize_cover }}</option>
-                      <option value="hybrid"{% if theme_dockercart_image_resize_mode == 'hybrid' %} selected="selected"{% endif %}>{{ text_resize_hybrid }}</option>
-                    </select>
-                    <p class="help-block" style="margin-top:6px;">
-                      <strong>Contain</strong> — вписывает в рамку, добавляет белый/прозрачный фон.<br>
-                      <strong>Cover</strong> — заполняет кадр целиком, обрезает лишнее по центру. Нет белых полос, изображение максимально похоже на оригинал.<br>
-                      <strong>Hybrid</strong> — автоматически определяет тип изображения: для товаров на белом/прозрачном фоне — contain, для сюжетных фотографий — cover.
-                    </p>
+                    <label class="dcx-label" for="input-image-resize-mode">{{ entry_image_resize_mode }}</label>
+                    <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                      <select name="theme_dockercart_image_resize_mode" id="input-image-resize-mode" class="form-control">
+                        <option value="contain"{% if theme_dockercart_image_resize_mode == 'contain' %} selected="selected"{% endif %}>{{ text_resize_contain }}</option>
+                        <option value="cover"{% if theme_dockercart_image_resize_mode == 'cover' %} selected="selected"{% endif %}>{{ text_resize_cover }}</option>
+                        <option value="hybrid"{% if theme_dockercart_image_resize_mode == 'hybrid' %} selected="selected"{% endif %}>{{ text_resize_hybrid }}</option>
+                      </select>
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_image_resize_mode }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
+                    <p class="help-block" style="margin-top:6px;">{{ help_image_resize_mode_options }}</p>
                   </div>
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-image-webp-status">
-                      <span data-toggle="tooltip" title="{{ help_image_webp_status }}">{{ entry_image_webp_status }}</span>
-                    </label>
-                    <select name="theme_dockercart_image_webp_status" id="input-image-webp-status" class="form-control">
-                      {% if theme_dockercart_image_webp_status %}
-                      <option value="1" selected="selected">{{ text_enabled }}</option>
-                      <option value="0">{{ text_disabled }}</option>
-                      {% else %}
-                      <option value="1">{{ text_enabled }}</option>
-                      <option value="0" selected="selected">{{ text_disabled }}</option>
-                      {% endif %}
-                    </select>
+                    <label class="dcx-label" for="input-image-webp-status">{{ entry_image_webp_status }}</label>
+                    <div class="dcx-field-icon-wrap dcx-field-icon-wrap--select">
+                      <select name="theme_dockercart_image_webp_status" id="input-image-webp-status" class="form-control">
+                        {% if theme_dockercart_image_webp_status %}
+                        <option value="1" selected="selected">{{ text_enabled }}</option>
+                        <option value="0">{{ text_disabled }}</option>
+                        {% else %}
+                        <option value="1">{{ text_enabled }}</option>
+                        <option value="0" selected="selected">{{ text_disabled }}</option>
+                        {% endif %}
+                      </select>
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_image_webp_status }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
+                    </div>
                   </div>
                   <div class="dcx-field">
-                    <label class="dcx-label" for="input-image-webp-quality">
-                      <span data-toggle="tooltip" title="{{ help_image_webp_quality }}">{{ entry_image_webp_quality }}</span>
-                    </label>
-                    <input type="number" min="1" max="100" name="theme_dockercart_image_webp_quality" value="{{ theme_dockercart_image_webp_quality }}" placeholder="{{ entry_image_webp_quality }}" id="input-image-webp-quality" class="form-control" />
-                  </div>
-                  <div class="dcx-field required">
-                    <label class="dcx-label" for="input-image-category-width">{{ entry_image_category }}</label>
-                    <div class="dcx-fields dcx-fields--row">
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_category_width" value="{{ theme_dockercart_image_category_width }}" placeholder="{{ entry_width }}" id="input-image-category-width" class="form-control" />
-                      </div>
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_category_height" value="{{ theme_dockercart_image_category_height }}" placeholder="{{ entry_height }}" class="form-control" />
-                      </div>
+                    <label class="dcx-label" for="input-image-webp-quality">{{ entry_image_webp_quality }}</label>
+                    <div class="dcx-field-icon-wrap">
+                      <input type="number" min="1" max="100" name="theme_dockercart_image_webp_quality" value="{{ theme_dockercart_image_webp_quality }}" placeholder="{{ entry_image_webp_quality }}" id="input-image-webp-quality" class="form-control" />
+                      <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_image_webp_quality }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
                     </div>
-                    {% if error_image_category %}
-                    <div class="text-danger">{{ error_image_category }}</div>
-                    {% endif %}
                   </div>
-                  <div class="dcx-field required">
-                    <label class="dcx-label" for="input-image-product-width">{{ entry_image_product }}</label>
-                    <div class="dcx-fields dcx-fields--row">
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_product_width" value="{{ theme_dockercart_image_product_width }}" placeholder="{{ entry_width }}" id="input-image-product-width" class="form-control" />
-                      </div>
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_product_height" value="{{ theme_dockercart_image_product_height }}" placeholder="{{ entry_height }}" class="form-control" />
-                      </div>
-                    </div>
-                    {% if error_image_product %}
-                    <div class="text-danger">{{ error_image_product }}</div>
-                    {% endif %}
-                  </div>
-                  <div class="dcx-field required">
-                    <label class="dcx-label" for="input-image-additional-width">{{ entry_image_additional }}</label>
-                    <div class="dcx-fields dcx-fields--row">
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_additional_width" value="{{ theme_dockercart_image_additional_width }}" placeholder="{{ entry_width }}" id="input-image-additional-width" class="form-control" />
-                      </div>
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_additional_height" value="{{ theme_dockercart_image_additional_height }}" placeholder="{{ entry_height }}" class="form-control" />
-                      </div>
-                    </div>
-                    {% if error_image_additional %}
-                    <div class="text-danger">{{ error_image_additional }}</div>
-                    {% endif %}
-                  </div>
-                  <div class="dcx-field required">
-                    <label class="dcx-label" for="input-image-related">{{ entry_image_related }}</label>
-                    <div class="dcx-fields dcx-fields--row">
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_related_width" value="{{ theme_dockercart_image_related_width }}" placeholder="{{ entry_width }}" id="input-image-related" class="form-control" />
-                      </div>
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_related_height" value="{{ theme_dockercart_image_related_height }}" placeholder="{{ entry_height }}" class="form-control" />
-                      </div>
-                    </div>
-                    {% if error_image_related %}
-                    <div class="text-danger">{{ error_image_related }}</div>
-                    {% endif %}
-                  </div>
-                  <div class="dcx-field required">
-                    <label class="dcx-label" for="input-image-compare">{{ entry_image_compare }}</label>
-                    <div class="dcx-fields dcx-fields--row">
-                      <div class="dcx-field dcx-field--half">
-                        <div class="dcx-field-icon-wrap">
-                          <input type="text" name="theme_dockercart_image_compare_width" value="{{ theme_dockercart_image_compare_width }}" placeholder="{{ entry_width }}" id="input-image-compare" class="form-control" />
-                          <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_image_compare }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
-                        </div>
-                      </div>
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_compare_height" value="{{ theme_dockercart_image_compare_height }}" placeholder="{{ entry_height }}" class="form-control" />
-                      </div>
-                    </div>
-                    {% if error_image_compare %}
-                    <div class="text-danger">{{ error_image_compare }}</div>
-                    {% endif %}
-                  </div>
-                  <div class="dcx-field required">
-                    <label class="dcx-label" for="input-image-cart">{{ entry_image_cart }}</label>
-                    <div class="dcx-fields dcx-fields--row">
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_cart_width" value="{{ theme_dockercart_image_cart_width }}" placeholder="{{ entry_width }}" id="input-image-cart" class="form-control" />
-                      </div>
-                      <div class="dcx-field dcx-field--half">
-                        <input type="text" name="theme_dockercart_image_cart_height" value="{{ theme_dockercart_image_cart_height }}" placeholder="{{ entry_height }}" class="form-control" />
-                      </div>
-                    </div>
-                    {% if error_image_cart %}
-                    <div class="text-danger">{{ error_image_cart }}</div>
-                    {% endif %}
+                  <div class="table-responsive">
+                    <table class="table table-bordered dcx-table dcx-image-sizes">
+                      <thead>
+                        <tr>
+                          <td>{{ text_image }}</td>
+                          <td style="width: 150px;">{{ entry_width }}</td>
+                          <td style="width: 150px;">{{ entry_height }}</td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <div class="dcx-field required">
+                              <label class="dcx-label" for="input-image-category-width">{{ entry_image_category }}</label>
+                            </div>
+                            {% if error_image_category %}
+                            <div class="text-danger">{{ error_image_category }}</div>
+                            {% endif %}
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_category_width" value="{{ theme_dockercart_image_category_width }}" placeholder="{{ entry_width }}" id="input-image-category-width" class="form-control" />
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_category_height" value="{{ theme_dockercart_image_category_height }}" placeholder="{{ entry_height }}" id="input-image-category-height" class="form-control" />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="dcx-field required">
+                              <label class="dcx-label" for="input-image-product-width">{{ entry_image_product }}</label>
+                            </div>
+                            {% if error_image_product %}
+                            <div class="text-danger">{{ error_image_product }}</div>
+                            {% endif %}
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_product_width" value="{{ theme_dockercart_image_product_width }}" placeholder="{{ entry_width }}" id="input-image-product-width" class="form-control" />
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_product_height" value="{{ theme_dockercart_image_product_height }}" placeholder="{{ entry_height }}" id="input-image-product-height" class="form-control" />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="dcx-field required">
+                              <label class="dcx-label" for="input-image-additional-width">{{ entry_image_additional }}</label>
+                            </div>
+                            {% if error_image_additional %}
+                            <div class="text-danger">{{ error_image_additional }}</div>
+                            {% endif %}
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_additional_width" value="{{ theme_dockercart_image_additional_width }}" placeholder="{{ entry_width }}" id="input-image-additional-width" class="form-control" />
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_additional_height" value="{{ theme_dockercart_image_additional_height }}" placeholder="{{ entry_height }}" id="input-image-additional-height" class="form-control" />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="dcx-field required">
+                              <label class="dcx-label" for="input-image-related">{{ entry_image_related }}</label>
+                            </div>
+                            {% if error_image_related %}
+                            <div class="text-danger">{{ error_image_related }}</div>
+                            {% endif %}
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_related_width" value="{{ theme_dockercart_image_related_width }}" placeholder="{{ entry_width }}" id="input-image-related" class="form-control" />
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_related_height" value="{{ theme_dockercart_image_related_height }}" placeholder="{{ entry_height }}" id="input-image-related-height" class="form-control" />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="dcx-field required">
+                              <label class="dcx-label" for="input-image-compare">
+                                {{ entry_image_compare }}
+                                <span data-toggle="tooltip" title="{{ help_image_compare }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span>
+                              </label>
+                            </div>
+                            {% if error_image_compare %}
+                            <div class="text-danger">{{ error_image_compare }}</div>
+                            {% endif %}
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_compare_width" value="{{ theme_dockercart_image_compare_width }}" placeholder="{{ entry_width }}" id="input-image-compare" class="form-control" />
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_compare_height" value="{{ theme_dockercart_image_compare_height }}" placeholder="{{ entry_height }}" id="input-image-compare-height" class="form-control" />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="dcx-field required">
+                              <label class="dcx-label" for="input-image-cart">{{ entry_image_cart }}</label>
+                            </div>
+                            {% if error_image_cart %}
+                            <div class="text-danger">{{ error_image_cart }}</div>
+                            {% endif %}
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_cart_width" value="{{ theme_dockercart_image_cart_width }}" placeholder="{{ entry_width }}" id="input-image-cart" class="form-control" />
+                          </td>
+                          <td>
+                            <input type="text" name="theme_dockercart_image_cart_height" value="{{ theme_dockercart_image_cart_height }}" placeholder="{{ entry_height }}" id="input-image-cart-height" class="form-control" />
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                   <div class="dcx-field">
                     <label class="dcx-label" for="input-status">{{ entry_status }}</label>

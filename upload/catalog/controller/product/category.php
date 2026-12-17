@@ -184,7 +184,7 @@ class ControllerProductCategory extends Controller {
 			}
 
 			if (!empty($category_info['background_image'])) {
-				$data['background_image'] = $this->model_tool_image->resize($category_info['background_image'], 1920, 400);
+				$data['background_image'] = $this->model_tool_image->resize($category_info['background_image'], 1920, 400, 'cover');
 			} else {
 				$data['background_image'] = '';
 			}
@@ -958,11 +958,11 @@ class ControllerProductCategory extends Controller {
 		$image_portrait = '';
 
 		if (is_file(DIR_IMAGE . $result['image'])) {
-			$image_landscape = $this->model_tool_image->resize($result['image'], 600, 900);
+			$image_landscape = $this->model_tool_image->resize($result['image'], 600, 900, 'cover');
 		}
 
 		if (!empty($result['image_portrait']) && is_file(DIR_IMAGE . $result['image_portrait'])) {
-			$image_portrait = $this->model_tool_image->resize($result['image_portrait'], 600, 900);
+			$image_portrait = $this->model_tool_image->resize($result['image_portrait'], 600, 900, 'cover');
 		}
 
 		$raw_title = html_entity_decode((string)$result['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8');

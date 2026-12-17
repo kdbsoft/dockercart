@@ -3,7 +3,9 @@ class ModelToolImage extends Model {
 	/**
 	 * Resize an image (admin side) and return its public URL.
 	 *
-	 * Strategy is read from `theme_dockercart_image_resize_mode`.
+	 * Strategy is read from the active theme's `theme_<theme>_image_resize_mode`
+	 * setting, falling back to `theme_dockercart_image_resize_mode` for themes
+	 * that do not declare it.
 	 * 'contain' (default) — pad with background.
 	 * 'cover'             — fill and crop from center.
 	 *
@@ -32,17 +34,19 @@ class ModelToolImage extends Model {
 
 		// Determine strategy: caller can override, otherwise use theme setting.
 		if ($strategy === '') {
-			$strategy = $this->config->get('theme_dockercart_image_resize_mode') ?: 'contain';
+			$strategy = $this->themeSetting('image_resize_mode', 'contain');
 		}
 		$strategy = ($strategy === 'cover' || $strategy === 'hybrid') ? $strategy : 'contain';
 
 		$extension = pathinfo($filename, PATHINFO_EXTENSION);
 
 		$image_old = $filename;
+		// The hybrid suffix is versioned so cached results from the old classifier
+		// are regenerated with the smart planner.
 		if ($strategy === 'cover') {
 			$suffix = '-cover';
 		} elseif ($strategy === 'hybrid') {
-			$suffix = '-hybrid';
+			$suffix = '-hybrid2';
 		} else {
 			$suffix = '';
 		}
@@ -131,5 +135,36 @@ class ModelToolImage extends Model {
 		} else {
 			return HTTP_CATALOG . 'image/' . $image_new;
 		}
+	}
+
+	/**
+	 * Read a theme image setting for the active theme (`config_theme`).
+	 *
+	 * Themes declare their own `theme_<code>_image_*` settings; reading
+	 * `theme_dockercart_*` hardcoded made the resize-mode forms of other themes
+	 * no-ops. Unknown/legacy themes keep the dockercart value as fallback.
+	 *
+	 * @param  string $suffix  Setting suffix after `theme_<code>_`.
+	 * @param  mixed  $default Used when neither key has a non-empty value.
+	 * @return mixed
+	 */
+	private function themeSetting(string $suffix, $default = null) {
+		$theme = (string)$this->config->get('config_theme');
+
+		if ($theme !== '') {
+			$value = $this->config->get('theme_' . $theme . '_' . $suffix);
+
+			if ($value !== null && $value !== '') {
+				return $value;
+			}
+		}
+
+		$value = $this->config->get('theme_dockercart_' . $suffix);
+
+		if ($value !== null && $value !== '') {
+			return $value;
+		}
+
+		return $default;
 	}
 }

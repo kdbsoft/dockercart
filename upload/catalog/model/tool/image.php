@@ -3,8 +3,9 @@ class ModelToolImage extends Model {
 	/**
 	 * Resize an image and return its public URL.
 	 *
-	 * The resize strategy is controlled by the theme setting
-	 * `theme_dockercart_image_resize_mode` (values: 'contain' | 'cover').
+	 * The resize strategy is controlled by the active theme setting
+	 * `theme_<theme>_image_resize_mode` (values: 'contain' | 'cover' | 'hybrid'),
+	 * with the dockercart key as a fallback for themes that do not declare it.
 	 *
 	 * 'contain' (default) — fit inside the rectangle, pad with background.
 	 * 'cover'             — fill and crop from center, no padding.
@@ -35,13 +36,13 @@ class ModelToolImage extends Model {
 
 		// Determine strategy: caller can override, otherwise use theme setting.
 		if ($strategy === '') {
-			$strategy = $this->config->get('theme_dockercart_image_resize_mode') ?: 'contain';
+			$strategy = $this->themeSetting('image_resize_mode', 'contain');
 		}
 		$strategy = ($strategy === 'cover' || $strategy === 'hybrid') ? $strategy : 'contain';
 
 		$source_extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-		$webp_enabled = (bool)$this->config->get('theme_dockercart_image_webp_status');
-		$webp_quality = (int)$this->config->get('theme_dockercart_image_webp_quality');
+		$webp_enabled = (bool)$this->themeSetting('image_webp_status', false);
+		$webp_quality = (int)$this->themeSetting('image_webp_quality', 90);
 
 		if ($webp_quality < 1 || $webp_quality > 100) {
 			$webp_quality = 90;
@@ -58,10 +59,12 @@ class ModelToolImage extends Model {
 
 		$image_old = $filename;
 		// Cover/hybrid images get a distinct cache filename to avoid collisions with contain.
+		// The hybrid suffix is versioned so cached results from the old border-average
+		// classifier are regenerated with the smart planner.
 		if ($strategy === 'cover') {
 			$suffix = '-cover';
 		} elseif ($strategy === 'hybrid') {
-			$suffix = '-hybrid';
+			$suffix = '-hybrid2';
 		} else {
 			$suffix = '';
 		}
@@ -186,8 +189,8 @@ class ModelToolImage extends Model {
 		$source_extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
 		// Check whether WebP conversion is enabled
-		$webp_enabled  = (bool)$this->config->get('theme_dockercart_image_webp_status');
-		$webp_quality  = (int)$this->config->get('theme_dockercart_image_webp_quality');
+		$webp_enabled  = (bool)$this->themeSetting('image_webp_status', false);
+		$webp_quality  = (int)$this->themeSetting('image_webp_quality', 90);
 
 		if ($webp_quality < 1 || $webp_quality > 100) {
 			$webp_quality = 90;
@@ -259,5 +262,36 @@ class ModelToolImage extends Model {
 		}
 
 		return $this->config->get('config_url') . 'image/' . $filename;
+	}
+
+	/**
+	 * Read a theme image setting for the active theme (`config_theme`).
+	 *
+	 * Themes declare their own `theme_<code>_image_*` settings; reading
+	 * `theme_dockercart_*` hardcoded made the resize-mode/WebP forms of other
+	 * themes no-ops. Unknown/legacy themes keep the dockercart value as fallback.
+	 *
+	 * @param  string $suffix  Setting suffix after `theme_<code>_`.
+	 * @param  mixed  $default Used when neither key has a non-empty value.
+	 * @return mixed
+	 */
+	private function themeSetting(string $suffix, $default = null) {
+		$theme = (string)$this->config->get('config_theme');
+
+		if ($theme !== '') {
+			$value = $this->config->get('theme_' . $theme . '_' . $suffix);
+
+			if ($value !== null && $value !== '') {
+				return $value;
+			}
+		}
+
+		$value = $this->config->get('theme_dockercart_' . $suffix);
+
+		if ($value !== null && $value !== '') {
+			return $value;
+		}
+
+		return $default;
 	}
 }

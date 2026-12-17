@@ -202,8 +202,13 @@ final class ProductCards {
 		$load->model('catalog/category');
 		$load->model('tool/image');
 
-		$width = isset($options['width']) ? (int)$options['width'] : 300;
-		$height = isset($options['height']) ? (int)$options['height'] : 300;
+		$config = $this->registry->get('config');
+		$theme = (string)$config->get('config_theme');
+		$theme_width = $theme !== '' ? (int)$config->get('theme_' . $theme . '_image_product_width') : 0;
+		$theme_height = $theme !== '' ? (int)$config->get('theme_' . $theme . '_image_product_height') : 0;
+
+		$width = isset($options['width']) ? (int)$options['width'] : $theme_width;
+		$height = isset($options['height']) ? (int)$options['height'] : $theme_height;
 
 		if ($width <= 0) {
 			$width = 300;
