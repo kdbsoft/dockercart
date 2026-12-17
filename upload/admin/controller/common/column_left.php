@@ -615,6 +615,16 @@ class ControllerCommonColumnLeft extends Controller {
 				);
 			}
 
+			// Theme settings (installed dockercart_theme module)
+			if (in_array('dockercart_theme', $this->model_setting_extension->getInstalled('module'), true) && $this->user->hasPermission('access', 'extension/module/dockercart_theme')) {
+				$system[] = array(
+					'name'	   => $this->language->get('text_theme_settings'),
+					'href'     => $this->url->link('extension/module/dockercart_theme', 'user_token=' . $this->session->data['user_token'], true),
+					'icon'	   => 'palette',
+					'children' => array()
+				);
+			}
+
 			// Indexing (robots.txt)
 			if ($this->user->hasPermission('access', 'setting/indexing')) {
 				$system[] = array(

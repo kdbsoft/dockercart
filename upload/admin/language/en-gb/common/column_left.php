@@ -71,6 +71,7 @@ $_['text_return_reason']        = 'Return Reasons';
 $_['text_return_status']        = 'Return Statuses';
 $_['text_sale']                 = 'Sales';
 $_['text_setting']              = 'Stores Settings';
+$_['text_theme_settings']       = 'Theme Settings';
 $_['text_seo_url']              = 'SEO URL';
 $_['text_statistics']           = 'Statistics';
 $_['text_system']               = 'System';

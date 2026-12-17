@@ -130,6 +130,7 @@ $_['text_seomanager'] = 'SEO Менеджер';
 $_['text_seopult'] = 'SeoPult';
 $_['text_seopult_help'] = 'Інструкція SeoPult';
 $_['text_setting'] = 'Налаштування магазинів';
+$_['text_theme_settings'] = 'Налаштування теми';
 $_['text_shipping'] = 'Доставка';
 $_['text_statistics'] = 'Статистика';
 $_['text_sticker'] = 'Промо стікери';

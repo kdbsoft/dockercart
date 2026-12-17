@@ -76,6 +76,7 @@ $_['text_api_log'] = 'Журнал запросов';
 $_['text_api_docs'] = 'Документация';
 $_['text_seo_url'] = 'SEO URL';
 $_['text_setting'] = 'Настройки магазинов';
+$_['text_theme_settings'] = 'Настройки темы';
 $_['text_statistics'] = 'Статистика';
 $_['text_system'] = 'Система';
 $_['text_tax'] = 'Налоги';
