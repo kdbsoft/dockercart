@@ -52,6 +52,31 @@ interface Repository {
 	public function layoutByScheme(string $theme, string $scheme_key): ?array;
 
 	/**
+	 * Layouts of one theme no scheme owns yet (`scheme_key = ''`).
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function unclaimedLayouts(string $theme): array;
+
+	/**
+	 * Module instances of one theme no scheme owns yet
+	 * (`scheme_theme = $theme`, `scheme_key = ''`), with decoded `setting`.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function unclaimedModules(string $theme): array;
+
+	/**
+	 * Assigns a scheme identity to an existing unclaimed layout (adoption).
+	 */
+	public function claimLayout(int $layout_id, string $scheme_key): void;
+
+	/**
+	 * Assigns a scheme identity to an existing unclaimed module instance.
+	 */
+	public function claimModule(int $module_id, string $scheme_key): void;
+
+	/**
 	 * Every route row of a layout, all stores.
 	 *
 	 * @return array<int, array{store_id: int, route: string}>

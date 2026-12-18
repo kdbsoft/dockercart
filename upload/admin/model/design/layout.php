@@ -86,6 +86,27 @@ class ModelDesignLayout extends Model {
 		}
 	}
 
+	/**
+	 * Claims an unclaimed layout (no `scheme_key`) for a scheme key on first
+	 * apply, preserving the store's existing composition instead of creating a
+	 * duplicate for the same theme and route.
+	 */
+	public function claimSchemeKey($layout_id, string $scheme_key): void {
+		$scheme_key = (string)preg_replace('/[^a-z0-9_.-]/i', '', $scheme_key);
+
+		if ($scheme_key === '') {
+			throw new \RuntimeException('Scheme key is required to claim a layout');
+		}
+
+		$this->db->query("UPDATE " . DB_PREFIX . "layout SET scheme_key = '" . $this->db->escape($scheme_key) . "' WHERE layout_id = '" . (int)$layout_id . "' AND scheme_key = '' AND theme <> ''");
+
+		if ($this->db->countAffected() !== 1) {
+			throw new \RuntimeException('Layout ' . (int)$layout_id . ' could not be claimed by the scheme');
+		}
+
+		$this->cache->delete('layout');
+	}
+
 	public function deleteLayout($layout_id) {
 		$this->db->query("DELETE FROM " . DB_PREFIX . "layout WHERE layout_id = '" . (int)$layout_id . "'");
 		$this->db->query("DELETE FROM " . DB_PREFIX . "layout_description WHERE layout_id = '" . (int)$layout_id . "'");

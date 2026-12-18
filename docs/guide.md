@@ -5537,7 +5537,10 @@ originally kept `theme = ''` as a shared fallback; the concept proved confusing
 (a layout that belongs to no theme) and `20261222_no_shared_layouts.sql` (plus
 its data migration) removed it — the default theme owns what the shared set
 used to cover, the schema defaults to `'dockercart'`, and every legacy shared
-row was re-homed, de-duplicated or deleted.
+row was re-homed, de-duplicated or deleted. A re-homed row keeps
+`scheme_key = ''` (it predates schemes), so a later scheme apply must adopt it
+instead of creating a second set; `20261223_retire_legacy_scheme_duplicates`
+cleans up databases where an earlier apply already duplicated the set.
 
 ### Resolution
 
@@ -5646,6 +5649,11 @@ button. The panel is styled by `view/stylesheet/dockercart_theme_scheme.css`.
 
 - **Identity from the database**, never from ids in the file: a layout is found
   by (`theme`, `scheme_key`), an instance by (`scheme_theme`, `scheme_key`).
+  A theme row without a scheme key (re-homed by the shared-layouts migration or
+  created before schemes) is matched to the document — layout by its route
+  patterns, instance by code/name/placement in a matched layout — and claimed
+  (`claimLayout()` / `claimModule()`) on first apply: the existing composition
+  is adopted, not duplicated. Unmatched unclaimed rows are left alone.
 - **3-way merge**: the snapshot stores the state the scheme wrote last time. An
   object the operator has not changed since follows the file; one with local
   edits is kept and reported (`kept_local_changes`); `reset` is the explicit

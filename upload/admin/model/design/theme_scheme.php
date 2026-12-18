@@ -56,6 +56,51 @@ class ModelDesignThemeScheme extends Model implements \Dockercart\Theme\Reposito
 		return $this->model_design_layout->getLayoutByScheme($theme, $scheme_key);
 	}
 
+	public function unclaimedLayouts(string $theme): array {
+		$this->load->model('design/layout');
+
+		$layouts = array();
+
+		foreach ($this->model_design_layout->getLayouts(array('theme' => $theme)) as $row) {
+			if ((string)($row['scheme_key'] ?? '') === '') {
+				$layouts[] = $row;
+			}
+		}
+
+		return $layouts;
+	}
+
+	public function unclaimedModules(string $theme): array {
+		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "module WHERE scheme_theme = '" . $this->db->escape($theme) . "' AND scheme_key = '' ORDER BY module_id ASC");
+
+		$modules = array();
+
+		foreach ($query->rows as $row) {
+			$row['module_id'] = (int)$row['module_id'];
+			$row['setting'] = json_decode((string)$row['setting'], true);
+
+			if (!is_array($row['setting'])) {
+				$row['setting'] = array();
+			}
+
+			$modules[] = $row;
+		}
+
+		return $modules;
+	}
+
+	public function claimLayout(int $layout_id, string $scheme_key): void {
+		$this->load->model('design/layout');
+
+		$this->model_design_layout->claimSchemeKey($layout_id, $scheme_key);
+	}
+
+	public function claimModule(int $module_id, string $scheme_key): void {
+		$this->load->model('setting/module');
+
+		$this->model_setting_module->claimSchemeKey($module_id, $scheme_key);
+	}
+
 	public function layoutRoutes(int $layout_id): array {
 		$this->load->model('design/layout');
 
@@ -159,7 +204,9 @@ class ModelDesignThemeScheme extends Model implements \Dockercart\Theme\Reposito
 		$instances = array();
 
 		foreach ($query->rows as $row) {
-			$instances[(int)$row['module_id']] = (string)$row['scheme_key'];
+			if ((string)$row['scheme_key'] !== '') {
+				$instances[(int)$row['module_id']] = (string)$row['scheme_key'];
+			}
 		}
 
 		return $instances;

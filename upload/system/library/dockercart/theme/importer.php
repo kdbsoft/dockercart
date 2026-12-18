@@ -342,6 +342,16 @@ final class Importer {
 		$instance_map = is_array($snapshot['instances'] ?? null) ? $snapshot['instances'] : array();
 		$universal = $this->repository->schemeInstances($theme);
 
+		// Legacy theme rows (a shared layout re-homed by migration, or a theme
+		// instance created before schemes existed) carry scheme_key = ''. Match
+		// them to the document before planning so the first scheme apply adopts
+		// and claims them instead of creating a duplicate set.
+		$legacy = $this->legacyClaims($theme, $document);
+
+		foreach ($legacy['instances'] as $key => $module_id) {
+			$universal[(int)$module_id] = (string)$key;
+		}
+
 		$banners = $this->resolveBanners($document, $applied, $options, $default_language_code);
 		$banner_ids = array();
 
@@ -359,6 +369,8 @@ final class Importer {
 			'document' => $document,
 			'layout_map' => $layout_map,
 			'instance_map' => $instance_map,
+			'legacy_layouts' => $legacy['layouts'],
+			'legacy_instances' => $legacy['instances'],
 			'inverse' => $universal,
 			'layouts' => array(),
 			'instances' => array(),
@@ -379,7 +391,9 @@ final class Importer {
 			$key = $layout['key'];
 			$previous = is_array($layout_map[$key]['state'] ?? null) ? $layout_map[$key]['state'] : null;
 			$existing = $this->repository->layoutByScheme($theme, $key);
-			$layout_id = $existing !== null ? (int)$existing['layout_id'] : (int)($layout_map[$key]['id'] ?? 0);
+			$legacy_id = (int)($legacy['layouts'][$key] ?? 0);
+			$layout_id = $existing !== null ? (int)$existing['layout_id'] : ($legacy_id > 0 ? $legacy_id : (int)($layout_map[$key]['id'] ?? 0));
+			$claim = $existing === null && $legacy_id > 0 && $layout_id === $legacy_id;
 
 			$modules = $this->planModules($plan, $layout, $installed);
 
@@ -410,6 +424,7 @@ final class Importer {
 			$plan['layouts'][$key] = array(
 				'action' => $action,
 				'id' => $layout_id,
+				'claim' => $claim,
 				'label' => self::label($layout['name'], $default_language_code),
 				'layout' => $layout,
 				'modules' => $modules,
@@ -499,6 +514,242 @@ final class Importer {
 	}
 
 	/**
+	 * Unclaimed theme rows that match the scheme document.
+	 *
+	 * Layouts match by their distinct route patterns (unique across a valid
+	 * document); module instances match by code and placement inside a matched
+	 * legacy layout, preferring identical localized names, then position/sort.
+	 * A claimed row gets the document key on apply instead of a duplicate row.
+	 *
+	 * @param array<string, mixed> $document
+	 *
+	 * @return array{layouts: array<string, int>, instances: array<string, int>}
+	 */
+	private function legacyClaims(string $theme, array $document): array {
+		$layout_candidates = array();
+
+		foreach ($this->repository->unclaimedLayouts($theme) as $layout) {
+			$layout_id = (int)($layout['layout_id'] ?? 0);
+
+			if ($layout_id <= 0) {
+				continue;
+			}
+
+			$routes = array();
+
+			foreach ($this->repository->layoutRoutes($layout_id) as $row) {
+				$routes[(string)$row['route']] = true;
+			}
+
+			$routes = array_keys($routes);
+			sort($routes);
+
+			$layout_candidates[$layout_id] = $routes;
+		}
+
+		$layout_claims = array();
+		$used_layouts = array();
+
+		foreach ($document['layout'] as $layout) {
+			$key = (string)$layout['key'];
+
+			if ($this->repository->layoutByScheme($theme, $key) !== null) {
+				continue;
+			}
+
+			$routes = array_values(array_unique(array_map('strval', $layout['routes'])));
+			sort($routes);
+
+			$best = 0;
+
+			foreach ($layout_candidates as $layout_id => $candidate_routes) {
+				if (isset($used_layouts[$layout_id]) || $candidate_routes !== $routes) {
+					continue;
+				}
+
+				if ($best === 0 || $layout_id < $best) {
+					$best = (int)$layout_id;
+				}
+			}
+
+			if ($best > 0) {
+				$layout_claims[$key] = $best;
+				$used_layouts[$best] = true;
+			}
+		}
+
+		if ($layout_claims === array()) {
+			return array('layouts' => array(), 'instances' => array());
+		}
+
+		$module_candidates = array();
+
+		foreach ($this->repository->unclaimedModules($theme) as $module) {
+			$module_id = (int)($module['module_id'] ?? 0);
+
+			if ($module_id > 0) {
+				$module_candidates[$module_id] = $module;
+			}
+		}
+
+		$instance_claims = array();
+		$claimed_modules = array();
+
+		foreach ($document['layout'] as $layout) {
+			$layout_key = (string)$layout['key'];
+			$legacy_layout_id = (int)($layout_claims[$layout_key] ?? 0);
+
+			if ($legacy_layout_id <= 0) {
+				continue;
+			}
+
+			$placed = array();
+
+			foreach ($this->repository->layoutModules($legacy_layout_id) as $row) {
+				$parsed = self::parsePlacedCode((string)$row['code']);
+				$module_id = $parsed['module_id'];
+
+				if ($module_id === null || !isset($module_candidates[$module_id]) || isset($claimed_modules[$module_id])) {
+					continue;
+				}
+
+				$placed[$module_id] = array(
+					'code' => $parsed['code'],
+					'position' => (string)$row['position'],
+					'sort' => (int)$row['sort_order'],
+				);
+			}
+
+			foreach ($layout['modules'] as $module) {
+				$instance = $module['instance'];
+
+				if (!is_array($instance) || $placed === array()) {
+					continue;
+				}
+
+				$key = (string)($instance['key'] ?? '');
+
+				if ($key === '' || isset($instance_claims[$key]) || $this->repository->moduleByScheme($theme, $key) !== null) {
+					continue;
+				}
+
+				$doc_code = (string)$module['code'];
+				$doc_names = self::nameSet($instance['name'] ?? array());
+
+				$best = 0;
+				$best_score = -1;
+
+				foreach ($placed as $module_id => $placement) {
+					if (isset($claimed_modules[$module_id]) || $placement['code'] !== $doc_code) {
+						continue;
+					}
+
+					if ((string)($module_candidates[$module_id]['code'] ?? '') !== $doc_code) {
+						continue;
+					}
+
+					$score = 0;
+
+					if (array_intersect_key($doc_names, self::moduleNameSet($module_candidates[$module_id])) !== array()) {
+						$score += 4;
+					}
+
+					if ($placement['position'] === (string)$module['position']) {
+						$score += 2;
+					}
+
+					if ($placement['sort'] === (int)$module['sort']) {
+						$score += 1;
+					}
+
+					if ($score > $best_score || ($score === $best_score && ($best === 0 || $module_id < $best))) {
+						$best = (int)$module_id;
+						$best_score = $score;
+					}
+				}
+
+				if ($best > 0) {
+					$instance_claims[$key] = $best;
+					$claimed_modules[$best] = true;
+				}
+			}
+		}
+
+		return array('layouts' => $layout_claims, 'instances' => $instance_claims);
+	}
+
+	/**
+	 * Parses `layout_module.code` into base module code and instance id.
+	 *
+	 * @return array{code: string, module_id: int|null}
+	 */
+	private static function parsePlacedCode(string $code): array {
+		$dot = strrpos($code, '.');
+
+		if ($dot !== false) {
+			$suffix = substr($code, $dot + 1);
+
+			if ($suffix !== '' && ctype_digit($suffix) && (int)$suffix > 0) {
+				return array('code' => substr($code, 0, $dot), 'module_id' => (int)$suffix);
+			}
+		}
+
+		return array('code' => $code, 'module_id' => null);
+	}
+
+	/**
+	 * Lower-cased localized names of a document value (`code => name`).
+	 *
+	 * @param mixed $names
+	 *
+	 * @return array<string, true>
+	 */
+	private static function nameSet($names): array {
+		$set = array();
+
+		if (!is_array($names)) {
+			return $set;
+		}
+
+		foreach ($names as $name) {
+			$name = mb_strtolower(trim((string)$name));
+
+			if ($name !== '') {
+				$set[$name] = true;
+			}
+		}
+
+		return $set;
+	}
+
+	/**
+	 * Lower-cased names an `oc_module` row carries (row name, setting name and
+	 * `name_translation` of any installed language stored in the setting).
+	 *
+	 * @param array<string, mixed> $module
+	 *
+	 * @return array<string, true>
+	 */
+	private static function moduleNameSet(array $module): array {
+		$names = array((string)($module['name'] ?? ''));
+		$setting = is_array($module['setting'] ?? null) ? $module['setting'] : array();
+
+		if (isset($setting['name'])) {
+			$names[] = (string)$setting['name'];
+		}
+
+		if (isset($setting['name_translation']) && is_array($setting['name_translation'])) {
+			foreach ($setting['name_translation'] as $name) {
+				if (is_scalar($name)) {
+					$names[] = (string)$name;
+				}
+			}
+		}
+
+		return self::nameSet($names);
+	}
+
+	/**
 	 * Plans a layout's modules and their instances.
 	 *
 	 * @param array<string, mixed>  $plan      the running plan (language/banner context)
@@ -552,10 +803,12 @@ final class Importer {
 			$key = $instance['key'];
 			$previous = is_array($plan['instance_map'][$key] ?? null) ? $plan['instance_map'][$key] : null;
 			$existing = $this->repository->moduleByScheme($plan['theme'], $key);
-			$module_id = $existing !== null ? (int)$existing['module_id'] : (int)($previous['id'] ?? 0);
+			$legacy_id = (int)($plan['legacy_instances'][$key] ?? 0);
+			$module_id = $existing !== null ? (int)$existing['module_id'] : ($legacy_id > 0 ? $legacy_id : (int)($previous['id'] ?? 0));
 
 			$entry = array(
 				'id' => $module_id > 0 ? $module_id : null,
+				'claim' => $existing === null && $legacy_id > 0 && $module_id === $legacy_id,
 				'code' => $code,
 				'label' => self::label($instance['name'], (string)$plan['default_language_code']),
 				'data' => $data,
@@ -607,6 +860,10 @@ final class Importer {
 		$instance_ids = array();
 
 		foreach ($plan['instances'] as $key => &$entry) {
+			if (!empty($entry['claim']) && (int)$entry['id'] > 0) {
+				$this->repository->claimModule((int)$entry['id'], (string)$key);
+			}
+
 			if ($entry['action'] === 'create') {
 				$entry['id'] = $this->repository->createModule($entry['code'], $entry['data'], $theme, $key);
 			} elseif ($entry['action'] === 'update') {
@@ -630,6 +887,10 @@ final class Importer {
 		foreach ($plan['layouts'] as $key => &$entry) {
 			$modules = $this->resolveModuleCodes($entry['modules'], $instance_ids);
 			$routes = $this->layoutRoutesFor($store_id, $entry);
+
+			if (!empty($entry['claim']) && (int)$entry['id'] > 0) {
+				$this->repository->claimLayout((int)$entry['id'], (string)$key);
+			}
 
 			if ($entry['action'] === 'create') {
 				$names = $this->layoutNames($entry['layout'], $plan['language_ids']);

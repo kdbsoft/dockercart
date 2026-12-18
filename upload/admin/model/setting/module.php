@@ -32,6 +32,27 @@ class ModelSettingModule extends Model {
 		$this->cache->delete('module');
 	}
 
+	/**
+	 * Claims an unclaimed module instance (no `scheme_key`) for a scheme key on
+	 * first apply, reusing the theme's existing instance instead of creating a
+	 * duplicate.
+	 */
+	public function claimSchemeKey($module_id, string $scheme_key): void {
+		$scheme_key = (string)preg_replace('/[^a-z0-9_.-]/i', '', $scheme_key);
+
+		if ($scheme_key === '') {
+			throw new \RuntimeException('Scheme key is required to claim a module instance');
+		}
+
+		$this->db->query("UPDATE `" . DB_PREFIX . "module` SET `scheme_key` = '" . $this->db->escape($scheme_key) . "' WHERE `module_id` = '" . (int)$module_id . "' AND `scheme_key` = '' AND `scheme_theme` <> ''");
+
+		if ($this->db->countAffected() !== 1) {
+			throw new \RuntimeException('Module instance ' . (int)$module_id . ' could not be claimed by the scheme');
+		}
+
+		$this->cache->delete('module');
+	}
+
 	public function deleteModule($module_id) {
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "module` WHERE `module_id` = '" . (int)$module_id . "'");
 		$this->db->query("DELETE FROM `" . DB_PREFIX . "layout_module` WHERE `code` LIKE '%." . (int)$module_id . "'");

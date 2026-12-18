@@ -69,6 +69,42 @@ final class ThemeSchemeMemoryRepository implements \Dockercart\Theme\Repository 
 		return null;
 	}
 
+	public function unclaimedLayouts(string $theme): array {
+		$layouts = array();
+
+		foreach ($this->layouts as $layout) {
+			if ($layout['theme'] === $theme && $layout['scheme_key'] === '') {
+				$layouts[] = $layout;
+			}
+		}
+
+		return $layouts;
+	}
+
+	public function unclaimedModules(string $theme): array {
+		$modules = array();
+
+		foreach ($this->instances as $instance) {
+			if ($instance['scheme_theme'] === $theme && $instance['scheme_key'] === '') {
+				$modules[] = $instance;
+			}
+		}
+
+		return $modules;
+	}
+
+	public function claimLayout(int $layout_id, string $scheme_key): void {
+		$this->calls[] = 'claimLayout';
+
+		$this->layouts[$layout_id]['scheme_key'] = $scheme_key;
+	}
+
+	public function claimModule(int $module_id, string $scheme_key): void {
+		$this->calls[] = 'claimModule';
+
+		$this->instances[$module_id]['scheme_key'] = $scheme_key;
+	}
+
 	public function layoutRoutes(int $layout_id): array {
 		return $this->layouts[$layout_id]['routes'] ?? array();
 	}
@@ -172,7 +208,7 @@ final class ThemeSchemeMemoryRepository implements \Dockercart\Theme\Repository 
 		$instances = array();
 
 		foreach ($this->instances as $module_id => $instance) {
-			if ($instance['scheme_theme'] === $theme) {
+			if ($instance['scheme_theme'] === $theme && (string)$instance['scheme_key'] !== '') {
 				$instances[(int)$module_id] = (string)$instance['scheme_key'];
 			}
 		}
@@ -908,6 +944,141 @@ return array(
 		Assert::true($result['ok'], 're-apply ok');
 		Assert::same('update', $result['instances']['home-featured']['action'], 'untouched code-keyed instance is updated, not kept');
 		Assert::same(array(2 => 'Будьте в курсі', 3 => 'Оставайтесь на связи'), $repository->instances[$module_id]['setting']['title'], 'stored setting normalized on re-apply');
+
+		@unlink($file);
+	},
+
+	'scheme apply: unclaimed legacy layouts and instances are adopted, not duplicated' => static function (): void {
+		$repository = theme_scheme_store();
+		$repository->layouts[200] = array(
+			'layout_id' => 200,
+			'name' => 'Homepage',
+			'theme' => 'boston',
+			'scheme_key' => '',
+			'names' => array(1 => 'Homepage'),
+			'routes' => array(array('store_id' => 0, 'route' => 'common/home')),
+			'modules' => array(
+				array('code' => 'slideshow.60', 'position' => 'content_top', 'sort_order' => 0),
+				array('code' => 'featured.61', 'position' => 'content_top', 'sort_order' => 1),
+			),
+		);
+		$repository->layouts[201] = array(
+			'layout_id' => 201,
+			'name' => 'Custom page',
+			'theme' => 'boston',
+			'scheme_key' => '',
+			'names' => array(1 => 'Custom page'),
+			'routes' => array(array('store_id' => 0, 'route' => 'custom/page')),
+			'modules' => array(),
+		);
+		$repository->instances[60] = array(
+			'module_id' => 60,
+			'name' => 'Old hero',
+			'code' => 'slideshow',
+			'scheme_theme' => 'boston',
+			'scheme_key' => '',
+			'setting' => array('name' => 'Old hero', 'status' => '1', 'banner_id' => '7', 'limit' => '4'),
+		);
+		$repository->instances[61] = array(
+			'module_id' => 61,
+			'name' => 'Homepage featured',
+			'code' => 'featured',
+			'scheme_theme' => 'boston',
+			'scheme_key' => '',
+			'setting' => array('name' => 'Homepage featured', 'status' => '1', 'limit' => '3'),
+		);
+
+		$importer = new Importer($repository);
+		$file = theme_scheme_write(theme_scheme_document());
+		$result = $importer->apply($file, 0, array('default_language_id' => 2));
+
+		Assert::true($result['ok'], 'apply ok: ' . implode(', ', $result['errors']));
+		Assert::same('adopt', $result['layouts']['home']['action'], 'legacy home layout adopted');
+		Assert::same(200, $result['layouts']['home']['id'], 'legacy home layout id reused');
+		Assert::same('adopt', $result['instances']['home-hero']['action'], 'legacy hero instance adopted');
+		Assert::same(60, $result['instances']['home-hero']['id'], 'legacy hero id reused');
+		Assert::same('adopt', $result['instances']['home-featured']['action'], 'legacy featured instance adopted');
+		Assert::same(61, $result['instances']['home-featured']['id'], 'legacy featured id reused');
+		Assert::same('home', $repository->layouts[200]['scheme_key'], 'adopted layout claimed the scheme key');
+		Assert::same('home-hero', $repository->instances[60]['scheme_key'], 'adopted hero claimed its scheme key');
+		Assert::same('home-featured', $repository->instances[61]['scheme_key'], 'adopted featured claimed its scheme key');
+		Assert::same('', $repository->layouts[201]['scheme_key'], 'an unrelated legacy layout is never claimed');
+		Assert::same('4', $repository->instances[60]['setting']['limit'], 'existing instance setting is kept on adoption');
+		Assert::same(false, in_array('createModule', $repository->calls, true), 'no duplicate instance was created');
+
+		$layouts_after_first = count($repository->layouts);
+		$instances_after_first = count($repository->instances);
+		$repository->calls = array();
+		$again = $importer->apply($file, 0);
+
+		Assert::true($again['ok'], 'second apply ok');
+		Assert::true(in_array($again['layouts']['home']['action'], array('unchanged', 'update'), true), 'adopted layout keeps its id');
+		Assert::same(200, $again['layouts']['home']['id'], 'adopted layout id stable on re-apply');
+		Assert::same($layouts_after_first, count($repository->layouts), 'no layout duplicated on re-apply');
+		Assert::same($instances_after_first, count($repository->instances), 'no instance duplicated on re-apply');
+		Assert::same(false, in_array('createLayout', $repository->calls, true), 'no layout duplicated on re-apply');
+		Assert::same(false, in_array('createModule', $repository->calls, true), 'no instance duplicated on re-apply');
+
+		@unlink($file);
+	},
+
+	'scheme apply: same-code legacy instances match by name, not row order' => static function (): void {
+		$repository = theme_scheme_store();
+		$document = theme_scheme_document();
+		$document['layout'][0]['modules'] = array(
+			array(
+				'position' => 'content_top',
+				'sort' => 0,
+				'code' => 'banner',
+				'instance' => array('key' => 'promo', 'name' => array('en-gb' => 'Promo'), 'setting' => array('status' => '1')),
+			),
+			array(
+				'position' => 'content_top',
+				'sort' => 1,
+				'code' => 'banner',
+				'instance' => array('key' => 'features', 'name' => array('en-gb' => 'Features'), 'setting' => array('status' => '1')),
+			),
+		);
+		$document['layout'] = array($document['layout'][0]);
+
+		$repository->layouts[200] = array(
+			'layout_id' => 200,
+			'name' => 'Homepage',
+			'theme' => 'boston',
+			'scheme_key' => '',
+			'names' => array(1 => 'Homepage'),
+			'routes' => array(array('store_id' => 0, 'route' => 'common/home')),
+			'modules' => array(
+				array('code' => 'banner.70', 'position' => 'content_top', 'sort_order' => 5),
+				array('code' => 'banner.71', 'position' => 'content_top', 'sort_order' => 0),
+			),
+		);
+		$repository->instances[70] = array(
+			'module_id' => 70,
+			'name' => 'Features',
+			'code' => 'banner',
+			'scheme_theme' => 'boston',
+			'scheme_key' => '',
+			'setting' => array('name' => 'Features', 'name_translation' => array(1 => 'Features'), 'status' => '1'),
+		);
+		$repository->instances[71] = array(
+			'module_id' => 71,
+			'name' => 'Promo',
+			'code' => 'banner',
+			'scheme_theme' => 'boston',
+			'scheme_key' => '',
+			'setting' => array('name' => 'Promo', 'name_translation' => array(1 => 'Promo'), 'status' => '1'),
+		);
+
+		$importer = new Importer($repository);
+		$file = theme_scheme_write($document);
+		$result = $importer->apply($file, 0);
+
+		Assert::true($result['ok'], 'apply ok: ' . implode(', ', $result['errors']));
+		Assert::same(71, $result['instances']['promo']['id'], 'promo matches the legacy instance with its name, not the lower id');
+		Assert::same(70, $result['instances']['features']['id'], 'features matches its own legacy instance');
+		Assert::same('promo', $repository->instances[71]['scheme_key'], 'promo claimed');
+		Assert::same('features', $repository->instances[70]['scheme_key'], 'features claimed');
 
 		@unlink($file);
 	},
