@@ -52,9 +52,10 @@
       <div class="flex flex-wrap items-center gap-2">
         {% for product in products %}
         <a href="{{ product.href }}"
-           class="dc-viewed-item relative block w-[60px] h-[60px] rounded-xl border border-gray-200 bg-white overflow-hidden hover:border-blue-300 hover:shadow-md transition"
+           class="dc-viewed-item relative block rounded-xl border border-gray-200 bg-white overflow-hidden hover:border-blue-300 hover:shadow-md transition"
+           style="width: {{ product.thumb_width }}px; height: {{ product.thumb_height }}px;"
            title="{{ product.name }}">
-          <img src="{{ product.thumb }}" alt="{{ product.name }}" class="w-full h-full object-cover" loading="lazy" width="60" height="60" />
+          <img src="{{ product.thumb }}" alt="{{ product.name }}" class="w-full h-full object-cover" loading="lazy" width="{{ product.thumb_width }}" height="{{ product.thumb_height }}" />
           <span class="dc-viewed-tooltip">{{ product.name }}</span>
         </a>
         {% endfor %}

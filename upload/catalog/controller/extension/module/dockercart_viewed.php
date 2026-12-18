@@ -15,6 +15,21 @@ class ControllerExtensionModuleDockercartViewed extends Controller {
 		$data['viewed_link'] = $this->url->link('account/viewed', '', true);
 		$data['products'] = array();
 
+		$theme = (string)$this->config->get('config_theme');
+		$thumb_width = $theme !== '' ? (int)$this->config->get('theme_' . $theme . '_image_viewed_width') : 0;
+		$thumb_height = $theme !== '' ? (int)$this->config->get('theme_' . $theme . '_image_viewed_height') : 0;
+
+		if ($thumb_width < 1) {
+			$thumb_width = 60;
+		}
+
+		if ($thumb_height < 1) {
+			$thumb_height = 60;
+		}
+
+		$data['thumb_width'] = $thumb_width;
+		$data['thumb_height'] = $thumb_height;
+
 		$limit = (int)$this->config->get('module_dockercart_viewed_limit');
 
 		if ($limit <= 0) {
@@ -49,15 +64,17 @@ class ControllerExtensionModuleDockercartViewed extends Controller {
 			}
 
 			if ($product_info['image']) {
-				$thumb = $this->model_tool_image->resize($product_info['image'], 60, 60);
+				$thumb = $this->model_tool_image->resize($product_info['image'], $thumb_width, $thumb_height);
 			} else {
-				$thumb = $this->model_tool_image->resize('placeholder.png', 60, 60);
+				$thumb = $this->model_tool_image->resize('placeholder.png', $thumb_width, $thumb_height);
 			}
 
 			$data['products'][] = array(
 				'product_id' => (int)$product_info['product_id'],
 				'name' => $product_info['name'],
 				'thumb' => $thumb,
+				'thumb_width' => $thumb_width,
+				'thumb_height' => $thumb_height,
 				'href' => $this->url->link('product/product', 'product_id=' . (int)$product_info['product_id'])
 			);
 		}
