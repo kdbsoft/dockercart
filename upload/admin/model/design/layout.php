@@ -261,4 +261,37 @@ class ModelDesignLayout extends Model {
 
 		return $query->num_rows ? $query->row : null;
 	}
+
+	/**
+	 * Default layout of one theme for a store.
+	 *
+	 * Selection follows `Dockercart\Layout\Options::defaultLayoutId()`: the
+	 * layout bound to the store's empty route pattern wins (the scheme default
+	 * over a re-homed legacy row), otherwise a scheme-owned `default` row.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public function getDefaultLayoutForTheme(string $theme, int $store_id = 0): ?array {
+		$theme = (string)preg_replace('/[^a-z0-9_.-]/i', '', $theme);
+
+		if ($theme === '') {
+			return null;
+		}
+
+		$layouts = $this->getLayouts(array('theme' => $theme));
+		$routes = $this->db->query("SELECT layout_id, store_id, route FROM " . DB_PREFIX . "layout_route WHERE store_id = '" . (int)$store_id . "'");
+		$default_id = \Dockercart\Layout\Options::defaultLayoutId($layouts, $routes->rows, $theme, $store_id);
+
+		if ($default_id <= 0) {
+			return null;
+		}
+
+		foreach ($layouts as $layout) {
+			if ((int)$layout['layout_id'] === $default_id) {
+				return $layout;
+			}
+		}
+
+		return null;
+	}
 }

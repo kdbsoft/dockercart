@@ -5586,7 +5586,13 @@ Changing the active theme also stops old assignments from leaking into the new
 storefront: explicit per-entity layout **and** `config_layout_id` rows pointing
 at a layout of another theme are ignored by `Dockercart\Layout\Resolver` (the
 layout's `theme` is cached under the `layout.` prefix). The rows stay in the
-database and apply again if that theme is reactivated.
+database and apply again if that theme is reactivated. On activation the
+settings controllers re-home the store's `config_layout_id` to the new theme's
+own default layout (`ModelDesignThemeScheme::alignDefaultLayout()`: the
+`scheme_key = 'default'` row bound to the store's empty route, or a re-homed
+legacy row bound to that route) when the saved value belongs to another theme
+or is missing; an explicit selection inside the active theme is kept.
+Per-entity layout overrides stay as they were.
 
 ### `scheme.json`
 

@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Dockercart\Layout;
 
+use Dockercart\Theme\Importer;
+
 final class Options {
 	/**
 	 * Layout options for the active theme.
@@ -67,5 +69,79 @@ final class Options {
 		}
 
 		return $options;
+	}
+
+	/**
+	 * Default layout id of one theme for a store.
+	 *
+	 * The theme layout bound to the store's empty route pattern is the default;
+	 * when both a scheme-owned `default` row and a re-homed legacy row (no
+	 * `scheme_key`) are bound, the scheme row wins, otherwise the lowest id.
+	 * Without an empty-route binding, only a scheme-owned `default` row counts
+	 * (the scheme apply adds the store binding). 0 when the theme has none.
+	 *
+	 * @param array<int, array<string, mixed>> $layouts rows with layout_id, theme, scheme_key
+	 * @param array<int, array<string, mixed>> $routes rows with layout_id, store_id, route
+	 */
+	public static function defaultLayoutId(array $layouts, array $routes, string $theme, int $store_id = 0): int {
+		if ($theme === '') {
+			return 0;
+		}
+
+		$theme_layouts = array();
+
+		foreach ($layouts as $layout) {
+			$layout_id = (int)($layout['layout_id'] ?? 0);
+
+			if ($layout_id <= 0 || (string)($layout['theme'] ?? '') !== $theme) {
+				continue;
+			}
+
+			$theme_layouts[$layout_id] = $layout;
+		}
+
+		if ($theme_layouts === array()) {
+			return 0;
+		}
+
+		$bound = array();
+
+		foreach ($routes as $route) {
+			if ((string)($route['route'] ?? '') !== '' || (int)($route['store_id'] ?? 0) !== $store_id) {
+				continue;
+			}
+
+			$layout_id = (int)($route['layout_id'] ?? 0);
+
+			if (isset($theme_layouts[$layout_id])) {
+				$bound[$layout_id] = $layout_id;
+			}
+		}
+
+		if ($bound !== array()) {
+			$candidates = array_values($bound);
+		} else {
+			$candidates = array();
+
+			foreach ($theme_layouts as $layout_id => $layout) {
+				if ((string)($layout['scheme_key'] ?? '') === Importer::SCHEME_KEY) {
+					$candidates[] = (int)$layout_id;
+				}
+			}
+		}
+
+		if ($candidates === array()) {
+			return 0;
+		}
+
+		sort($candidates);
+
+		foreach ($candidates as $layout_id) {
+			if ((string)($theme_layouts[$layout_id]['scheme_key'] ?? '') === Importer::SCHEME_KEY) {
+				return (int)$layout_id;
+			}
+		}
+
+		return (int)$candidates[0];
 	}
 }

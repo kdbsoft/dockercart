@@ -50,9 +50,10 @@ class ControllerSettingSetting extends Controller {
 			$this->session->data['success'] = $this->language->get('text_success');
 
 			$new_theme = isset($this->request->post['config_theme']) ? (string)$this->request->post['config_theme'] : $old_theme;
+			$activation = $new_theme !== '' && $new_theme !== $old_theme;
 
 			$this->load->model('design/theme_scheme');
-			$report = $this->model_design_theme_scheme->applyForTheme($new_theme, 0, $new_theme !== '' && $new_theme !== $old_theme, false);
+			$report = $this->model_design_theme_scheme->applyForTheme($new_theme, 0, $activation, false);
 
 			if (($report['status'] ?? '') === 'applied') {
 				$flash = (string)$this->model_design_theme_scheme->autoApplyFlash($report);
@@ -62,6 +63,10 @@ class ControllerSettingSetting extends Controller {
 				}
 			} elseif (in_array($report['status'] ?? '', array('error', 'invalid'), true)) {
 				$this->session->data['error_warning'] = (string)$this->model_design_theme_scheme->autoApplyError($report);
+			}
+
+			if ($activation) {
+				$this->model_design_theme_scheme->alignDefaultLayout($new_theme, 0, isset($report['theme']) ? (string)$report['theme'] : '');
 			}
 
 			$this->response->redirect($this->url->link('setting/store', 'user_token=' . $this->session->data['user_token'], true));

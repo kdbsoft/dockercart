@@ -187,6 +187,10 @@ class ControllerSettingStore extends Controller {
 		} elseif (in_array($report['status'] ?? '', array('error', 'invalid'), true)) {
 			$this->session->data['error_warning'] = (string)$this->model_design_theme_scheme->autoApplyError($report);
 		}
+
+		if ($activation) {
+			$this->model_design_theme_scheme->alignDefaultLayout($code, $store_id, isset($report['theme']) ? (string)$report['theme'] : '');
+		}
 	}
 
 	/**

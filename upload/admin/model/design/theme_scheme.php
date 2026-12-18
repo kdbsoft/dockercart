@@ -969,6 +969,58 @@ class ModelDesignThemeScheme extends Model implements \Dockercart\Theme\Reposito
 	}
 
 	/**
+	 * Points a store's default layout at its active theme's own default after a
+	 * theme activation.
+	 *
+	 * `config_layout_id` is one setting per store, not per theme: a value left
+	 * from the previous theme is ignored by the storefront resolver and shown as
+	 * a foreign fallback in the settings selector. On activation, when the saved
+	 * default belongs to another theme (or is missing), re-home it to the new
+	 * theme's default layout (`scheme_key = 'default'`, or the legacy empty-route
+	 * row) so the storefront fallback and the selector follow the switch. An
+	 * explicit selection already inside the active theme is kept.
+	 */
+	public function alignDefaultLayout(string $code, int $store_id, string $directory = ''): void {
+		$this->load->model('design/layout');
+		$this->load->model('setting/setting');
+
+		if ($directory === '') {
+			$directory = $this->model_design_layout->themeDirectoryForStore($store_id, $code);
+		}
+
+		$directory = (string)preg_replace('/[^a-z0-9_.-]/i', '', $directory);
+
+		if ($directory === '') {
+			return;
+		}
+
+		$config = $this->model_setting_setting->getSetting('config', $store_id);
+		$current = isset($config['config_layout_id']) ? (int)$config['config_layout_id'] : 0;
+
+		if ($current > 0) {
+			$row = $this->model_design_layout->getLayout($current);
+
+			if (is_array($row) && !empty($row['layout_id']) && (string)$row['theme'] === $directory) {
+				return;
+			}
+		}
+
+		$default = $this->model_design_layout->getDefaultLayoutForTheme($directory, $store_id);
+
+		if (!is_array($default) || empty($default['layout_id'])) {
+			return;
+		}
+
+		$target = (int)$default['layout_id'];
+
+		if ($target <= 0 || $target === $current) {
+			return;
+		}
+
+		$this->model_setting_setting->updateSetting('config', array('config_layout_id' => $target), $store_id);
+	}
+
+	/**
 	 * Counts summary used by the auto-apply flash messages (caller loads a
 	 * language file that defines `text_theme_scheme_counts`).
 	 *
