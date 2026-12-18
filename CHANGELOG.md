@@ -1,3 +1,10 @@
+## [3.77.1](https://github.com/kdbsoft/dockercart/compare/v3.77.0...v3.77.1) (2026-12-18)
+
+### Bug Fixes
+
+* **theme:** align store default layout on activation ([cde00d2](https://github.com/kdbsoft/dockercart/commit/cde00d2dd8a0b0233a9833eb632b2084f639bdb7))
+* **viewed:** size viewed product thumbnails from theme settings ([775caec](https://github.com/kdbsoft/dockercart/commit/775caeca7a1fa43bd5aa3ebd1f2d92b93b476743))
+
 ## [3.77.0](https://github.com/kdbsoft/dockercart/compare/v3.76.0...v3.77.0) (2026-12-18)
 
 ### Features
