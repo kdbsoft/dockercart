@@ -321,7 +321,6 @@
                           <span class="dc-promo-stat dc-promo-stat--active" id="dc-promo-active-count" hidden data-toggle="tooltip" title="{{ text_promo_active_help }}"><i data-lucide="circle-check" width="11" height="11"></i><b class="dc-promo-stat__num">0</b><span class="dc-promo-stat__label">{{ text_promo_active }}</span></span>
                           <span class="dc-promo-stat dc-promo-stat--expired" id="dc-promo-expired-count" hidden data-toggle="tooltip" title="{{ text_promo_expired_help }}"><i data-lucide="triangle-alert" width="11" height="11"></i><b class="dc-promo-stat__num">0</b><span class="dc-promo-stat__label">{{ text_promo_expired }}</span></span>
                           <span class="dc-promo-stat dc-promo-stat--scheduled" id="dc-promo-scheduled-count" hidden data-toggle="tooltip" title="{{ text_promo_scheduled_help }}"><i data-lucide="clock" width="11" height="11"></i><b class="dc-promo-stat__num">0</b><span class="dc-promo-stat__label">{{ text_promo_scheduled }}</span></span>
-                          <span data-toggle="tooltip" title="{{ text_panel_promo_subtitle }}"><i data-lucide="circle-question-mark" width="13" height="13" class="text-muted"></i></span>
                         </button>
                       <div class="dc-promo-add" id="promo-add-wrap">
                           <button type="button" class="btn btn-default btn-sm dc-promo-add-btn" id="promo-add-btn" aria-haspopup="true" aria-expanded="false">
@@ -336,6 +335,7 @@
                           </div>
                         </div>
                       </div>
+                      <div class="dcx-panel-subtitle dc-promo-section__subtitle">{{ text_panel_promo_subtitle }}</div>
                       <div class="dc-promo-section__body" id="dc-promo-section-body">
                         {% if holiday_sale_notice %}
                         <div class="alert alert-info" style="margin:0 0 12px;"><i data-lucide="party-popper" width="14" height="14"></i> {{ holiday_sale_notice }}</div>
@@ -659,9 +659,9 @@
                           <span class="dc-rewards-section__chevron"><i data-lucide="chevron-down" width="14" height="14"></i></span>
                           <span class="dc-rewards-section__icon"><i data-lucide="trophy" width="14" height="14"></i></span>
                           <span class="dc-rewards-section__title">{{ text_panel_rewards_title }}</span>
-                          <span data-toggle="tooltip" title="{{ text_panel_rewards_subtitle }}"><i data-lucide="circle-question-mark" width="13" height="13" class="text-muted"></i></span>
                         </button>
                       </div>
+                      <div class="dcx-panel-subtitle dc-rewards-section__subtitle">{{ text_panel_rewards_subtitle }}</div>
                       <div class="dc-rewards-section__body" id="dc-rewards-body">
                         <div class="dc-rewards-grid">
                           <div class="dc-rewards-cell dc-rewards-cell--points">
@@ -988,7 +988,8 @@
                       </div>
                     </div>
                     <div class="dcx-field">
-                      <label class="dcx-label"><i data-lucide="paperclip" width="14" height="14"></i> {{ text_panel_files_title }} <span data-toggle="tooltip" title="{{ text_files_allowed|format(product_file_allowed_extensions, product_file_max_size) }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                      <label class="dcx-label"><i data-lucide="paperclip" width="14" height="14"></i> {{ text_panel_files_title }}</label>
+                      <div class="help-block text-muted" style="margin-top:4px;">{{ text_files_allowed|format(product_file_allowed_extensions, product_file_max_size) }}</div>
                       <div class="dc-files-guide">
                         <div class="dc-files-guide__row"><i data-lucide="file-text" width="14" height="14"></i> <span>{{ text_files_instructions }}</span></div>
                       </div>
@@ -1045,7 +1046,8 @@
                 <div class="dcx-panel-head">
                   <div class="dcx-panel-head__icon"><i data-lucide="list-checks" width="18" height="18"></i></div>
                   <div>
-                    <div class="dcx-panel-title">{{ text_panel_attributes_title }} <span data-toggle="tooltip" title="{{ text_help_attributes }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span></div>
+                    <div class="dcx-panel-title">{{ text_panel_attributes_title }}</div>
+                    <div class="dcx-panel-subtitle">{{ text_help_attributes }}</div>
                   </div>
                 </div>
                 <div class="dcx-panel-body">
@@ -1096,7 +1098,8 @@
                 <div class="dcx-panel-head">
                   <div class="dcx-panel-head__icon"><i data-lucide="list" width="18" height="18"></i></div>
                   <div>
-                    <div class="dcx-panel-title">{{ text_panel_options_title }} <span data-toggle="tooltip" title="{{ text_help_options_mode }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span></div>
+                    <div class="dcx-panel-title">{{ text_panel_options_title }}</div>
+                    <div class="dcx-panel-subtitle">{{ text_help_options_mode }}</div>
                   </div>
                 </div>
                 <div class="dcx-panel-body">

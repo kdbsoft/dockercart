@@ -2305,6 +2305,7 @@ body.single-language .dc-opt-card--value .dc-opt-card__lang-row.dc-lang-input in
 /* ── Promo section (collapsible, inside the Pricing panel) ── */
 .dc-promo-section { border-top: 1px solid var(--dc-border-soft); padding-top: 12px; }
 .dc-promo-section__head { display: flex; align-items: center; gap: 8px; }
+.dc-promo-section__subtitle { margin: 4px 0 0; }
 .dc-promo-section__icon { display: flex; color: var(--dc-text-muted); }
 .dc-promo-section__toggle { display: flex; align-items: center; gap: 6px; min-width: 0; text-align: left; font-size: 12px; font-weight: 600; }
 .dc-promo-section__chevron { display: flex; color: var(--dc-text-muted); transition: transform .2s ease; }
@@ -2330,6 +2331,7 @@ body.single-language .dc-opt-card--value .dc-opt-card__lang-row.dc-lang-input in
 /* ── Reward points section (collapsible, inside the Pricing panel) ── */
 .dc-rewards-section { border-top: 1px solid var(--dc-border-soft); padding-top: 12px; margin-top: 12px; }
 .dc-rewards-section__head { display: flex; align-items: center; gap: 8px; }
+.dc-rewards-section__subtitle { margin: 4px 0 0; }
 .dc-rewards-section__icon { display: flex; color: var(--dc-text-muted); }
 .dc-rewards-section__toggle { display: flex; align-items: center; gap: 6px; min-width: 0; text-align: left; font-size: 12px; font-weight: 600; }
 .dc-rewards-section__chevron { display: flex; color: var(--dc-text-muted); transition: transform .2s ease; }
