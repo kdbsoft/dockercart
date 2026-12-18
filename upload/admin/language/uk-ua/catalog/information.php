@@ -15,7 +15,6 @@ $_['entry_full_width'] = 'На всю ширину';
 $_['entry_description'] = 'Опис';
 $_['entry_keyword'] = 'Ключове слово';
 $_['entry_layout'] = 'Перевизначення макета';
-$_['text_layout_shared'] = 'спільний';
 $_['entry_meta_description'] = 'Мета-опис';
 $_['entry_meta_h1'] = 'HTML-тег H1';
 $_['entry_meta_keyword'] = 'Мета-ключові слова';

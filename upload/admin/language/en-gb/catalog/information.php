@@ -44,7 +44,6 @@ $_['entry_full_width']       = 'Full Width';
 $_['entry_status']           = 'Status';
 $_['entry_sort_order']       = 'Sort Order';
 $_['entry_layout']           = 'Layout Override';
-$_['text_layout_shared']     = 'shared';
 
 // Help
 $_['help_bottom']            = 'Display in the bottom footer.';

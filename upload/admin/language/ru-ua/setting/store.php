@@ -30,7 +30,6 @@ $_['entry_images'] = 'Изображения магазина (до 5)';
 $_['entry_contact_form_status'] = 'Показывать контактную форму';
 $_['entry_language'] = 'Язык';
 $_['entry_layout'] = 'Макет по умолчанию';
-$_['text_layout_shared'] = 'общий';
 $_['entry_logo'] = 'Логотип магазина';
 $_['entry_meta_description'] = 'Мета-описание';
 $_['entry_meta_keyword'] = 'Мета-ключевые слова';

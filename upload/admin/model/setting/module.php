@@ -3,13 +3,19 @@ class ModelSettingModule extends Model {
 	/**
 	 * Adds a module instance.
 	 *
-	 * `$scheme_theme` / `$scheme_key` mark an instance a theme page scheme created
-	 * (see `Dockercart\Theme\Importer`). They are real columns, not a key inside
+	 * `$scheme_theme` / `$scheme_key` mark an instance owned by a theme (see
+	 * `Dockercart\Theme\Importer`). They are real columns, not a key inside
 	 * `setting`: every module form rewrites `setting` wholesale, so a marker in the
 	 * JSON would disappear on the first manual save and the importer would lose
-	 * track of the instance it owns.
+	 * track of the instance it owns. A manually created instance (no theme passed)
+	 * is stamped with the store's active theme directory, so it stays visible in
+	 * the active-theme instance lists.
 	 */
-	public function addModule($code, $data, $scheme_theme = '', $scheme_key = '') {
+	public function addModule($code, $data, $scheme_theme = null, $scheme_key = '') {
+		if ($scheme_theme === null) {
+			$scheme_theme = $this->getActiveThemeDirectory();
+		}
+
 		$scheme_theme = preg_replace('/[^a-z0-9_.-]/i', '', (string)$scheme_theme);
 		$scheme_key = preg_replace('/[^a-z0-9_.-]/i', '', (string)$scheme_key);
 
@@ -54,6 +60,26 @@ class ModelSettingModule extends Model {
 		$query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "module` WHERE `code` = '" . $this->db->escape($code) . "' ORDER BY `name`");
 
 		return $query->rows;
+	}
+
+	/**
+	 * Module instances of one code that belong to a theme directory.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function getModulesByCodeForTheme($code, string $theme) {
+		return \Dockercart\Theme\Instances::forTheme($this->getModulesByCode($code), $theme);
+	}
+
+	/**
+	 * Directory of the default store's active theme (`dockercart`, `boston`, …),
+	 * never '' — a store whose theme cannot be resolved reads the platform
+	 * default theme.
+	 */
+	public function getActiveThemeDirectory(): string {
+		$this->load->model('design/layout');
+
+		return $this->model_design_layout->themeDirectoryForStore(0);
 	}
 
 	/**

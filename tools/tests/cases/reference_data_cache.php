@@ -89,7 +89,7 @@ function reference_layout_model(): array {
 }
 
 return array(
-	'a route→layout lookup prefers the active theme and falls back to the shared layout' => static function (): void {
+	'a route→layout lookup matches the active theme only' => static function (): void {
 		require_once UPLOAD_DIR . '/catalog/model/design/layout.php';
 
 		$config = new Config();
@@ -111,8 +111,10 @@ return array(
 
 		$sql = (string) $db->queries[count($db->queries) - 1];
 
-		Assert::contains("(l.theme = '' OR l.theme = 'boston')", $sql, 'the theme directory scopes the lookup');
-		Assert::contains('ORDER BY (l.theme <> \'\') DESC, lr.route DESC', $sql, 'the theme layout wins over a more specific shared pattern');
+		Assert::contains("AND l.theme = 'boston'", $sql, 'the theme directory scopes the lookup');
+		Assert::notContains("l.theme = ''", $sql, 'there is no shared fallback');
+		Assert::notContains('(l.theme <> \'\')', $sql, 'there is no theme-beats-shared precedence');
+		Assert::contains('ORDER BY lr.route DESC LIMIT 1', $sql, 'the legacy tie-break is the only ordering');
 		Assert::contains("lr.store_id = '0'", $sql, 'the store still scopes the binding');
 
 		$keys = array_keys($cache->data);
@@ -123,15 +125,18 @@ return array(
 			Assert::true((bool) preg_match('/^[A-Za-z0-9._-]+$/', (string) $key), 'cache key stays adapter-safe');
 		}
 
-		// A split app without startup/theme has no template_directory: the storefront
-		// keeps resolving exactly as before (shared layouts only, no theme filter).
+		// A split app without startup/theme has no template_directory: it reads
+		// the platform default theme — what the shared layouts used to cover.
 		$config->set('template_directory', '');
 
 		$db->pushResult(array(array('layout_id' => 4)));
-		Assert::same(4, $model->getLayout('information/contact'), 'no theme → shared layouts');
+		Assert::same(4, $model->getLayout('information/contact'), 'no resolved theme → the default theme');
 
 		$sql = (string) $db->queries[count($db->queries) - 1];
-		Assert::same(false, strpos($sql, 'l.theme'), 'no theme column in the legacy query');
+		Assert::contains("AND l.theme = 'dockercart'", $sql, 'the platform default theme scopes the lookup');
+
+		$keys = array_keys($cache->data);
+		Assert::contains('.dockercart.', (string) $keys[count($keys) - 1], 'the default theme rides in the cache key');
 	},
 
 	'a route→layout lookup is served from cache on the second call' => static function (): void {
@@ -165,7 +170,7 @@ return array(
 		Assert::same($before + 1, count($db->queries), 'a cached 0 must not fall back to a query');
 	},
 
-	'a layout theme lookup is cached and keeps shared layouts distinct' => static function (): void {
+	'a layout theme lookup is cached per layout' => static function (): void {
 		[$model, $db, $cache] = reference_layout_model();
 
 		$cache->delete('layout');
@@ -177,8 +182,8 @@ return array(
 		Assert::same('dockercart', $model->getLayoutTheme(7), 'second call is a cache hit');
 		Assert::same($before + 1, count($db->queries), 'no second query');
 
-		$db->pushResult(array(array('theme' => '')));
-		Assert::same('', $model->getLayoutTheme(8), 'shared layouts have an empty theme');
+		$db->pushResult(array(array('theme' => 'boston')));
+		Assert::same('boston', $model->getLayoutTheme(8), 'another layout is another row');
 		Assert::same($before + 2, count($db->queries), 'a different layout is a new query');
 	},
 

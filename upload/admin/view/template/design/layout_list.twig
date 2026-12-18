@@ -66,7 +66,7 @@
                 <input type="checkbox" name="selected[]" value="{{ layout.layout_id }}" />
                 {% endif %}</td>
               <td class="text-left"><a href="{{ layout.edit }}" class="row-title-link">{{ layout.name }}</a></td>
-              <td class="text-left">{% if layout.theme %}<code class="dc-layout-route">{{ layout.theme }}</code>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+              <td class="text-left"><code class="dc-layout-route">{{ layout.theme }}</code></td>
               <td class="text-left">{% for route in layout.routes %}<code class="dc-layout-route">{{ route }}</code>{% else %}<span class="text-muted">—</span>{% endfor %}</td>
             </tr>
             {% endfor %}
@@ -99,9 +99,8 @@
           <div class="form-group">
             <label for="input-add-theme">{{ entry_theme }}</label>
             <select name="theme" id="input-add-theme" class="form-control">
-              <option value="">{{ text_shared_theme }}</option>
               {% for theme in themes %}
-              <option value="{{ theme.directory }}"{% if theme.directory == filter_theme %} selected="selected"{% endif %}>{{ theme.name }}</option>
+              <option value="{{ theme.directory }}"{% if theme.directory == (filter_theme ?: active_theme) %} selected="selected"{% endif %}>{{ theme.name }}</option>
               {% endfor %}
             </select>
             <p class="help-block">{{ text_theme_hint }}</p>

@@ -89,6 +89,8 @@ class ControllerMarketplaceExtension extends Controller {
 		$this->load->model('setting/store');
 		$this->load->model('setting/setting');
 
+		$active_theme_directory = $this->model_setting_module->getActiveThemeDirectory();
+
 		$data['groups']       = array();
 		$data['type_filters'] = array();
 
@@ -166,7 +168,7 @@ class ControllerMarketplaceExtension extends Controller {
 					$has_enabled_instance = false;
 					$instances = array();
 					if ($type === 'module' && $installed) {
-					$modules = $this->model_setting_module->getModulesByCode($code);
+					$modules = $this->model_setting_module->getModulesByCodeForTheme($code, $active_theme_directory);
 					$instance_count = count($modules);
 					$language_id = (int)$this->config->get('config_language_id');
 					foreach ($modules as $module) {

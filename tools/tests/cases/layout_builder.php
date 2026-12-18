@@ -187,11 +187,11 @@ return [
 		Assert::contains('<form action="index.php" method="get">', $tpl);
 		Assert::contains('<input type="hidden" name="route" value="design/layout/add" />', $tpl);
 		Assert::contains('name="theme" id="input-add-theme"', $tpl);
-		Assert::contains('{{ text_shared_theme }}', $tpl);
+		Assert::notContains('{{ text_shared_theme }}', $tpl, 'no shared option any more');
 		Assert::contains('{% for theme in themes %}', $tpl);
-		Assert::contains('{% if theme.directory == filter_theme %} selected="selected"{% endif %}', $tpl);
+		Assert::contains('{% if theme.directory == (filter_theme ?: active_theme) %} selected="selected"{% endif %}', $tpl, 'the dialog preselects the list filter or the active theme');
 		Assert::contains('{{ text_theme_hint }}', $tpl);
-		Assert::notContains('<a href="{{ add }}"', $tpl, 'Add no longer creates a shared layout directly');
+		Assert::notContains('<a href="{{ add }}"', $tpl, 'Add no longer creates an unscoped layout directly');
 	},
 
 	'theme: the builder shows the layout theme read-only' => static function (): void {
@@ -200,7 +200,8 @@ return [
 		$controller = repo_file('upload/admin/controller/design/layout.php');
 		$model = repo_file('upload/admin/model/design/layout.php');
 
-		Assert::contains('{{ layout_theme ? layout_theme_name : text_shared_theme }}', $tpl);
+		Assert::contains('{{ layout_theme_name }}', $tpl);
+		Assert::notContains('text_shared_theme', $tpl, 'the builder always names a concrete theme');
 		Assert::notContains('id="layout-theme"', $tpl);
 		Assert::notContains('name="layout_theme"', $tpl);
 		Assert::notContains("'layout_theme'", $js);
@@ -211,12 +212,15 @@ return [
 		Assert::notContains("array_key_exists('theme', \$data)", $model, 'editLayout never re-homes an existing layout');
 	},
 
-	'theme: locales explain the shared option and the creation hint' => static function (): void {
+	'theme: locales explain the creation hint' => static function (): void {
 		foreach (LB_LOCALES as $locale) {
 			$language = layout_builder_language($locale);
 
-			Assert::true(($language['text_shared_theme'] ?? '') !== '', $locale . ' shared-theme option label');
+			Assert::true(($language['text_theme_hint'] ?? '') !== '', $locale . ' theme hint label');
 			Assert::contains('scheme.json', (string)($language['text_theme_hint'] ?? ''), $locale . ' theme hint explains the zones source');
+			$locale_source = (string) file_get_contents(UPLOAD_DIR . '/admin/language/' . $locale . '/design/layout.php');
+
+			Assert::notContains('text_shared_theme', $locale_source, $locale . ' shared-theme option label is gone');
 		}
 	},
 ];

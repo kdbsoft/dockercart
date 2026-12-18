@@ -112,7 +112,7 @@ class ControllerExtensionModuleDockercartShopFeatures extends Controller {
             $data['features'] = $this->getDefaultFeatures($data['languages']);
         }
 
-        $modules = $this->model_setting_module->getModulesByCode('dockercart_shop_features');
+        $modules = $this->model_setting_module->getModulesByCodeForTheme('dockercart_shop_features', $this->model_setting_module->getActiveThemeDirectory());
         $data['widgets'] = array();
 
         foreach ($modules as $module) {

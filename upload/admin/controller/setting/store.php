@@ -521,7 +521,6 @@ class ControllerSettingStore extends Controller {
 		}
 
 		$data['layout_options_json'] = json_encode($data['layout_options'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
-		$data['layout_shared_label_json'] = json_encode((string)$this->language->get('text_layout_shared'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 
 		if (isset($this->request->post['config_name_i18n'])) {
 			$data['config_name_i18n'] = $this->request->post['config_name_i18n'];

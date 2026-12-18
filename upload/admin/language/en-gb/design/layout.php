@@ -71,5 +71,4 @@ $_['text_pick_module']         = 'Pick a module from the palette to add it to %s
 $_['text_module_added']        = 'Module added to %s';
 $_['text_error_save']          = 'Error saving layout';
 $_['text_layout_theme'] = 'Theme';
-$_['text_shared_theme'] = 'Shared (all themes)';
 $_['text_theme_hint'] = 'The page zones come from the scheme.json of the chosen theme.';

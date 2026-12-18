@@ -202,9 +202,9 @@
                           <select name="config_layout_id" id="input-layout" class="form-control">
                             {% for layout in layouts %}
                             {% if layout.layout_id == config_layout_id %}
-                            <option value="{{ layout.layout_id }}" selected="selected">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme ?: text_layout_shared }}){% endif %}</option>
+                            <option value="{{ layout.layout_id }}" selected="selected">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme }}){% endif %}</option>
                             {% else %}
-                            <option value="{{ layout.layout_id }}">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme ?: text_layout_shared }}){% endif %}</option>
+                            <option value="{{ layout.layout_id }}">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme }}){% endif %}</option>
                             {% endif %}
                             {% endfor %}
                           </select>
@@ -1421,7 +1421,6 @@
   </div>
   <script type="text/javascript"><!--
 var dcLayoutOptions = {{ layout_options_json|raw }};
-var dcLayoutSharedLabel = {{ layout_shared_label_json|raw }};
 
 $('select[name=\'config_theme\']').on('change', function() {
 	var themeEdit = $(this).find('option:selected').attr('data-edit');
@@ -1437,7 +1436,7 @@ $('select[name=\'config_theme\']').on('change', function() {
 	var select = $('#input-layout').empty();
 
 	$.each(options, function(index, layout) {
-		var label = layout.name + (layout.fallback ? ' (' + (layout.theme || dcLayoutSharedLabel) + ')' : '');
+		var label = layout.name + (layout.fallback ? ' (' + layout.theme + ')' : '');
 		var option = $('<option></option>').val(layout.layout_id).text(label);
 
 		if (String(layout.layout_id) === String(current)) {

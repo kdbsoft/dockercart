@@ -5526,47 +5526,57 @@ Now:
 
 | Table | New columns | Meaning |
 | --- | --- | --- |
-| `oc_layout` | `theme`, `scheme_key` | a layout belongs to a theme directory; `theme = ''` is a shared layout |
-| `oc_module` | `scheme_theme`, `scheme_key` | instance created by a theme's scheme (real columns: the module form rewrites `setting` wholesale) |
+| `oc_layout` | `theme`, `scheme_key` | a layout belongs to exactly one theme directory (never `''`; the platform default is `dockercart`) |
+| `oc_module` | `scheme_theme`, `scheme_key` | instance owned by a theme (real columns: the module form rewrites `setting` wholesale); a scheme sets both, a manually created instance is stamped with the active theme directory and an empty `scheme_key` |
 | `oc_theme_scheme` | — | per (store, theme, scheme): applied revision, timestamp, merge snapshot |
 
-The migration is `docker/mysql/migrations/20261220_theme_layouts.sql`.
+The columns come from `docker/mysql/migrations/20261220_theme_layouts.sql`, which
+originally kept `theme = ''` as a shared fallback; the concept proved confusing
+(a layout that belongs to no theme) and `20261222_no_shared_layouts.sql` (plus
+its data migration) removed it — the default theme owns what the shared set
+used to cover, the schema defaults to `'dockercart'`, and every legacy shared
+row was re-homed, de-duplicated or deleted.
 
 ### Resolution
 
-`catalog/model/design/layout.php::getLayout()` prefers the active theme's layout
-for a route and falls back to a shared one; the cache key is
+`catalog/model/design/layout.php::getLayout()` matches the active theme's
+layouts only — there is no shared fallback; the cache key is
 `layout.route.<store>.<theme>.<md5(route)>`, so a theme switch invalidates by
 construction. `Dockercart\Layout\Resolver` owns the route lookup the four zone
 controllers used to duplicate: explicit per-entity assignment
-(`oc_product_to_layout`, …) → route pattern → `config_layout_id`. A theme layout
-wins over *any* shared layout, even when the shared one has a more specific
-pattern — within one level the legacy `route DESC` tie-break is kept. The theme
-identity is the **directory** (`template_directory` without `/template/`), not the
-`config_theme` code.
+(`oc_product_to_layout`, …) → route pattern → `config_layout_id`, and within the
+theme the legacy `route DESC` tie-break is kept. The theme identity is the
+**directory** (`template_directory` without `/template/`), not the `config_theme`
+code; a store whose theme cannot be resolved (a split app that never runs
+`startup/theme`, a broken config) reads `Resolver::DEFAULT_THEME` (`dockercart`)
+instead.
 
 Layout rows and module instances are still shared between stores (as before);
 only route bindings carry `store_id`. Applying a scheme to a second store reuses
 the rows and adds that store's bindings.
 
+Admin module-instance lists (`Extensions` → `Modules` / legacy `extension/extension/module`,
+the layout-builder module palette and module forms' instance sidebars) are scoped
+to the active theme directory: only rows whose `scheme_theme` matches that
+directory are listed, while other themes' rows stay hidden. Manually added
+instances are stamped with the active theme directory so they remain visible in
+its list.
+
 The Layouts list **Add** button opens a small dialog with a **Theme** select
-(`''` = shared + every theme directory; it preselects the active list filter)
-and creates the layout with that `oc_layout.theme`. The Builder shows the theme
+(every theme directory; it preselects the active list filter, or the store's
+active theme when the list is unfiltered) and creates the layout with that
+`oc_layout.theme` — a layout without a theme cannot exist any more, so a missing
+or unknown value falls back to the active theme. The Builder shows the theme
 read-only and `editLayout()` never writes `theme`/`scheme_key`: a layout is
-re-homed only by creation, so scheme identity and per-theme route precedence
-stay stable. A layout created from a filtered list (`?theme=`) still belongs to
-that theme.
+re-homed only by creation, so scheme identity stays stable. A layout created
+from a filtered list (`?theme=`) still belongs to that theme.
 
 Admin layout **selectors** (product/category/information layout overrides and
 the store's default layout in Settings) are scoped to each store's active
-theme: `Dockercart\Layout\Options::forTheme()` keeps the theme's layouts plus
-shared layouts (`theme = ''`) whose names are not duplicated by the theme and
-omits other themes. Hiding a shared layout is by name only: a user-created
-shared layout with a unique name stays selectable even when it targets a route
-the theme also covers, so it can still be assigned as an explicit override.
-A currently selected layout that falls outside that set is kept at the end
-with `fallback = true` and shown with its theme (or the localised `shared`
-label), so saving the form never silently reassigns it. The Settings forms
+theme: `Dockercart\Layout\Options::forTheme()` offers that theme's layouts and
+omits every other theme's rows. A currently selected layout that falls outside
+that set is kept at the end with `fallback = true` and shown with its concrete
+theme, so saving the form never silently reassigns it. The Settings forms
 rebuild the layout select when the theme select changes, using options
 precomputed for every installed theme.
 
@@ -5665,8 +5675,9 @@ module and banner models). Rules:
   banner name (with localized names from `oc_banner_description`); `required` is
   carried over from the existing file; only referenced banners are declared.
 - **Source:** the theme's own layouts bound to the store when there are any;
-  otherwise the store's effective composition (routes for the store, active
-  theme beats shared, `route DESC` tie-break) with per-route de-duplication.
+  otherwise the store's effective composition (routes for the store, resolved
+  from the active theme's layouts with the `route DESC` tie-break) with
+  per-route de-duplication.
   Per-product/category/information layout bindings are not representable and
   are reported as a warning.
 - Generated documents are validated with `Scheme::validate()` (and the same
@@ -5701,9 +5712,10 @@ theme settings panel. Errors flash `error_warning` and are logged; the package u
 returns success in `message` and failures in `sync_warning`. The settings
 controllers read and clear the session `error_warning` flash. What the operator
 sees after a switch: demo instances are created with `status=1` (live
-immediately), theme layouts win on their routes over shared ones (shared edits
-stay intact), banners bind by name (missing → skipped zone), and a layout is
-shared across stores while route rows are per store. Installing a theme does not
+immediately), the new theme's layouts own their routes (the previous theme's
+rows stay intact and come back if that theme is reactivated), banners bind by
+name (missing → skipped zone), and a layout is shared across stores while route
+rows are per store. Installing a theme does not
 apply its scheme (it is not active yet).
 
 ### Banners (content, not theme)

@@ -201,7 +201,8 @@ final class CatalogControllers {
 	}
 
 	/**
-	 * Storefront theme directory of the request store (e.g. "dockercart").
+	 * Storefront theme directory of the request store (e.g. "dockercart");
+	 * an unresolved theme reads the platform default.
 	 */
 	private static function themeDirectory($config): string {
 		$theme = (string)$config->get('config_theme');
@@ -209,7 +210,7 @@ final class CatalogControllers {
 		$directory = $theme !== '' ? (string)$config->get('theme_' . $theme . '_directory') : '';
 
 		if ($directory === '') {
-			$directory = $theme !== '' ? $theme : 'default';
+			$directory = $theme !== '' ? $theme : \Dockercart\Layout\Resolver::DEFAULT_THEME;
 		}
 
 		return $directory;

@@ -935,9 +935,9 @@ INSERT INTO `oc_banner_image` VALUES
 (1262,8,3,'Ред Булл','','','#6366f1','','','modern','catalog/demo/manufacturer/redbull.png','','','','',7,'left'),
 (1263,8,3,'Оболочка','','','#6366f1','','','modern','catalog/demo/manufacturer/shell.png','','','','',8,'left'),
 (1264,8,3,'Старбакс','','','#6366f1','','','modern','catalog/demo/manufacturer/starbucks.png','','','','',9,'left'),
-(1331,11,1,'New Tech Arrivals','Smartphones, laptops & audio','','#e8f264','Shop Electronics','','modern','catalog/dockercart/banners/electronics-collection.jpg','','route=product/category&amp;path=101','','',0,'left'),
-(1332,11,2,'Новинки техніки','Смартфони, ноутбуки та аудіо','','#e8f264','До каталогу','','modern','catalog/dockercart/banners/electronics-collection.jpg','','route=product/category&amp;path=101','','',0,'left'),
-(1333,11,3,'Новинки техники','Смартфоны, ноутбуки и аудио','','#e8f264','В каталог','','modern','catalog/dockercart/banners/electronics-collection.jpg','','route=product/category&amp;path=101','','',0,'left'),
+(1331,11,1,'New Tech Arrivals','Smartphones, laptops & audio','','#e8f264','Shop Electronics','','modern','catalog/demo/demo-seed/banners/electronics-collection.jpg','','route=product/category&amp;path=101','','',0,'left'),
+(1332,11,2,'Новинки техніки','Смартфони, ноутбуки та аудіо','','#e8f264','До каталогу','','modern','catalog/demo/demo-seed/banners/electronics-collection.jpg','','route=product/category&amp;path=101','','',0,'left'),
+(1333,11,3,'Новинки техники','Смартфоны, ноутбуки и аудио','','#e8f264','В каталог','','modern','catalog/demo/demo-seed/banners/electronics-collection.jpg','','route=product/category&amp;path=101','','',0,'left'),
 (1337,6,1,'Active Sports Collection','More than 100 products','','#e8f264','View All','#e8f264','modern','catalog/demo/demo-seed/banners/hp-products-3.jpg','','route=product/category&amp;path=104','','',0,'left'),
 (1338,6,2,'Колекція для активного спорту','Більше 100 товарів для вибору','','#e8f264','До каталогу','#e8f264','modern','catalog/demo/demo-seed/banners/hp-products-3.jpg','','route=product/category&amp;path=104','','',0,'left'),
 (1339,6,3,'Коллекция спортивных товаров для активного отдыха','Более 100 товаров для выбора','','#e8f264','В каталог','#e8f264','modern','catalog/demo/demo-seed/banners/hp-products-3.jpg','','route=product/category&amp;path=104','','',0,'left'),
@@ -1671,8 +1671,8 @@ INSERT INTO `oc_cart` VALUES
 (14879,0,'8ce8bd5a03e604c948305a8e4b',5013,0,'{\"variant_id\":\"675\",\"9040\":\"9944\",\"9041\":\"9946\"}',1.00,'2026-12-02 20:02:19'),
 (14880,0,'8ce8bd5a03e604c948305a8e4b',5059,0,'{\"variant_id\":\"823\",\"9112\":\"10096\",\"9113\":\"10098\"}',1.00,'2026-12-02 20:02:34'),
 (14882,0,'590fd018ecbdd0928c4e93f962',5006,0,'{\"variant_id\":\"654\"}',2.00,'2026-12-02 20:15:17'),
-(14894,0,'beaebd9bdb4283b484202f02a0',5022,0,'{\"9059\":\"9984\",\"9058\":\"9981\",\"variant_id\":\"697\"}',2.00,'2026-12-05 15:32:23'),
-(14895,0,'beaebd9bdb4283b484202f02a0',5021,0,'{\"9057\":\"9980\",\"9056\":\"9978\",\"variant_id\":\"696\"}',8.00,'2026-12-05 19:40:55'),
+(14894,0,'20112f56d298d11d25a506f02e',5022,0,'{\"9059\":\"9984\",\"9058\":\"9981\",\"variant_id\":\"697\"}',2.00,'2026-12-05 15:32:23'),
+(14895,0,'20112f56d298d11d25a506f02e',5021,0,'{\"9057\":\"9980\",\"9056\":\"9978\",\"variant_id\":\"696\"}',8.00,'2026-12-05 19:40:55'),
 (14901,0,'f74f01c560cafc0a649ae69408',5080,0,'[]',1.00,'2026-12-07 12:25:05'),
 (14903,0,'f749add3a665bbcd895664570b',5080,0,'[]',2.00,'2026-12-07 12:26:53'),
 (14904,0,'f749add3a665bbcd895664570b',5083,0,'[]',2.00,'2026-12-07 12:26:53'),
@@ -1740,7 +1740,7 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_category` WRITE;
 /*!40000 ALTER TABLE `oc_category` DISABLE KEYS */;
 INSERT INTO `oc_category` VALUES
-(101,'catalog/demo/demo-seed/categories/electronics.jpg','','catalog/demo/demo-seed/products/electronics/apple-iphone-15-pro-2.jpg',11,0,1,0,1,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/electronics.jpg\",\"position\":\"right\"}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}','2026-03-03 08:51:04','2026-12-01 17:56:18',0,'on'),
+(101,'catalog/demo/demo-seed/categories/electronics.jpg','','catalog/demo/demo-seed/banners/category-electronics-hero.jpg',11,0,1,0,1,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/electronics.jpg\",\"position\":\"right\"}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}','2026-03-03 08:51:04','2026-12-01 17:56:18',0,'on'),
 (103,'catalog/demo/demo-seed/categories/fashion.jpg','','catalog/demo/demo-seed/products/fashion/converse-chuck-taylor-all-star.jpg',NULL,0,1,0,3,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"statement\",\"settings\":[]},{\"sid\":\"s2\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}},{\"sid\":\"s4\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}}]}','2026-03-03 08:51:05','2026-12-01 17:56:04',0,'on'),
 (104,'catalog/demo/demo-seed/categories/sports-outdoors.jpg','','catalog/demo/demo-seed/products/sports-outdoors/trx-suspension-trainer.jpg',NULL,0,1,0,4,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"gallery\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/fashion.jpg\"},{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/beauty-health.jpg\"},{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/toys-games.jpg\"},{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/books-media.jpg\"}]}},{\"sid\":\"s2\",\"type\":\"statement\",\"settings\":[]},{\"sid\":\"s3\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/sports-outdoors.jpg\",\"position\":\"left\"}},{\"sid\":\"s4\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}','2026-03-03 08:51:05','2026-12-01 17:56:08',0,'on'),
 (105,'catalog/demo/demo-seed/categories/beauty-health.jpg','','catalog/demo/demo-seed/products/electronics/bose-quietcomfort-ultra.jpg',NULL,0,1,0,5,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}},{\"sid\":\"s2\",\"type\":\"gallery\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/fashion.jpg\"},{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/sports-outdoors.jpg\"},{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/toys-games.jpg\"},{\"image\":\"catalog\\/demo\\/demo-seed\\/categories\\/books-media.jpg\"}]}},{\"sid\":\"s3\",\"type\":\"features\",\"settings\":{\"columns\":\"3\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"}]}},{\"sid\":\"s4\",\"type\":\"statement\",\"settings\":[]}]}','2026-03-03 08:51:06','2026-12-01 17:55:59',0,'on'),
@@ -3527,10 +3527,10 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_currency` WRITE;
 /*!40000 ALTER TABLE `oc_currency` DISABLE KEYS */;
 INSERT INTO `oc_currency` VALUES
-(1,'Pound Sterling','GBP','£','','2',0.77969813,1,'2026-12-16 08:51:18'),
-(2,'US Dollar','USD','$','','2',1.00000000,1,'2026-12-16 08:51:18'),
-(3,'Euro','EUR','','€','2',0.93170595,1,'2026-12-16 08:51:18'),
-(4,'Гривна','UAH','','₴','0',45.34435852,1,'2026-12-16 08:51:18');
+(1,'Pound Sterling','GBP','£','','2',0.78282140,1,'2026-12-18 09:56:46'),
+(2,'US Dollar','USD','$','','2',1.00000000,1,'2026-12-18 09:56:46'),
+(3,'Euro','EUR','','€','2',0.93361964,1,'2026-12-18 09:56:46'),
+(4,'Гривна','UAH','','₴','0',45.21473252,1,'2026-12-18 09:56:46');
 /*!40000 ALTER TABLE `oc_currency` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -4269,7 +4269,7 @@ CREATE TABLE `oc_customer_search` (
   `ip` varchar(40) NOT NULL,
   `date_added` datetime NOT NULL,
   PRIMARY KEY (`customer_search_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=738 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=739 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -5007,7 +5007,8 @@ INSERT INTO `oc_customer_search` VALUES
 (734,0,1,0,'iphone',0,0,0,1,'10.89.2.7','2026-12-09 12:43:49'),
 (735,0,1,0,'iphone',0,0,0,1,'10.89.2.14','2026-12-12 12:52:02'),
 (736,0,1,0,'iphone',0,0,0,1,'10.89.2.14','2026-12-12 12:52:09'),
-(737,0,1,0,'Catit Senses 2.0 Digger',0,0,0,1,'10.89.2.14','2026-12-16 11:30:10');
+(737,0,1,0,'Catit Senses 2.0 Digger',0,0,0,1,'10.89.2.14','2026-12-16 11:30:10'),
+(738,0,3,0,'Garmin Forerunner 965',0,0,0,1,'10.89.0.7','2026-12-17 19:02:42');
 /*!40000 ALTER TABLE `oc_customer_search` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -5106,7 +5107,7 @@ CREATE TABLE `oc_dockercart_checkout_abandoned` (
   KEY `customer_id` (`customer_id`),
   KEY `email` (`email`),
   KEY `recovered` (`recovered`)
-) ENGINE=InnoDB AUTO_INCREMENT=956 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=958 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -5134,7 +5135,7 @@ INSERT INTO `oc_dockercart_checkout_abandoned` VALUES
 (891,'c522c0abb450ca1aae855a30f0',0,'','','[{\"cart_id\":\"14895\",\"product_id\":\"5021\",\"variant_id\":696,\"variant_sku\":\"DEMO-5021-BLU-L\",\"name\":\"Levi\'s 501 Original Jeans\",\"model\":\"DEMO-5021-BLU-L\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/fashion\\/levis-501-original-jeans.jpg\",\"option\":[{\"product_option_id\":\"9057\",\"product_option_value_id\":\"9980\",\"option_id\":\"1\",\"option_value_id\":\"4\",\"name\":\"Color\",\"value\":\"Blue\",\"type\":\"color\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"},{\"product_option_id\":\"9056\",\"product_option_value_id\":\"9978\",\"option_id\":\"2\",\"option_value_id\":\"10\",\"name\":\"Size\",\"value\":\"L\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":1,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":4553.8552,\"total\":4553.8552,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":1,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"},{\"cart_id\":\"14894\",\"product_id\":\"5022\",\"variant_id\":697,\"variant_sku\":\"DEMO-5022-BLK-M\",\"name\":\"Nike Air Max 270\",\"model\":\"DEMO-5022-BLK-M\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/fashion\\/nike-air-max-270.jpg\",\"option\":[{\"product_option_id\":\"9059\",\"product_option_value_id\":\"9984\",\"option_id\":\"1\",\"option_value_id\":\"1\",\"name\":\"Color\",\"value\":\"Black\",\"type\":\"color\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"},{\"product_option_id\":\"9058\",\"product_option_value_id\":\"9981\",\"option_id\":\"2\",\"option_value_id\":\"9\",\"name\":\"Size\",\"value\":\"M\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":2,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":6600.5317,\"total\":13201.0634,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":2,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"},{\"cart_id\":\"14893\",\"product_id\":\"5053\",\"variant_id\":811,\"variant_sku\":\"DEMO-5053-STD\",\"name\":\"Xbox Series X\",\"model\":\"DEMO-5053-STD\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/toys-games\\/xbox-series-x.jpg\",\"option\":[{\"product_option_id\":\"9100\",\"product_option_value_id\":\"10072\",\"option_id\":\"7\",\"option_value_id\":\"23\",\"name\":\"Edition\",\"value\":\"Standard\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":1,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":25532.2894,\"total\":25532.2894,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":1,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"}]','{\"firstname\":\"\",\"lastname\":\"\",\"company\":\"\",\"address_1\":\"\",\"address_2\":\"\",\"postcode\":\"\",\"city\":\"\",\"zone_id\":\"3490\",\"zone\":\"Kyiv\",\"zone_code\":\"30\",\"country_id\":\"220\",\"country\":\"Ukraine\",\"iso_code_2\":\"UA\",\"iso_code_3\":\"UKR\",\"address_format\":\"{lastname} {firstname}\\r\\n{company}\\r\\n{country}\\r\\n{zone}\\r\\n{city} {postcode}\\r\\n{address_1}\",\"custom_field\":[]}','payment_address',NULL,NULL,0,NULL,0,NULL,0,'2026-12-07 10:01:25','2026-12-07 10:01:25'),
 (893,'ce34f00a957e45f6f248bbb2b1',0,'','','[{\"cart_id\":\"14895\",\"product_id\":\"5021\",\"variant_id\":696,\"variant_sku\":\"DEMO-5021-BLU-L\",\"name\":\"\\u041e\\u0440\\u0438\\u0433\\u0456\\u043d\\u0430\\u043b\\u044c\\u043d\\u0456 \\u0434\\u0436\\u0438\\u043d\\u0441\\u0438 Levi\'s 501\",\"model\":\"DEMO-5021-BLU-L\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/fashion\\/levis-501-original-jeans.jpg\",\"option\":[{\"product_option_id\":\"9057\",\"product_option_value_id\":\"9980\",\"option_id\":\"1\",\"option_value_id\":\"4\",\"name\":\"\\u041a\\u043e\\u043b\\u0456\\u0440\",\"value\":\"\\u0421\\u0438\\u043d\\u0456\\u0439\",\"type\":\"color\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"},{\"product_option_id\":\"9056\",\"product_option_value_id\":\"9978\",\"option_id\":\"2\",\"option_value_id\":\"10\",\"name\":\"\\u0420\\u043e\\u0437\\u043c\\u0456\\u0440\",\"value\":\"L\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":8,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":4553.8552,\"total\":36430.8416,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":8,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"},{\"cart_id\":\"14894\",\"product_id\":\"5022\",\"variant_id\":697,\"variant_sku\":\"DEMO-5022-BLK-M\",\"name\":\"\\u041a\\u0440\\u043e\\u0441\\u0456\\u0432\\u043a\\u0438 Nike Air Max 270\",\"model\":\"DEMO-5022-BLK-M\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/fashion\\/nike-air-max-270.jpg\",\"option\":[{\"product_option_id\":\"9059\",\"product_option_value_id\":\"9984\",\"option_id\":\"1\",\"option_value_id\":\"1\",\"name\":\"\\u041a\\u043e\\u043b\\u0456\\u0440\",\"value\":\"\\u0427\\u043e\\u0440\\u043d\\u0438\\u0439\",\"type\":\"color\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"},{\"product_option_id\":\"9058\",\"product_option_value_id\":\"9981\",\"option_id\":\"2\",\"option_value_id\":\"9\",\"name\":\"\\u0420\\u043e\\u0437\\u043c\\u0456\\u0440\",\"value\":\"M\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":2,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":6600.5317,\"total\":13201.0634,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":2,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"}]','{\"firstname\":\"\",\"lastname\":\"\",\"company\":\"\",\"address_1\":\"\",\"address_2\":\"\",\"postcode\":\"\",\"city\":\"\",\"zone_id\":\"3490\",\"zone\":\"\\u041a\\u0438\\u0457\\u0432\",\"zone_code\":\"30\",\"country_id\":\"220\",\"country\":\"\\u0423\\u043a\\u0440\\u0430\\u0457\\u043d\\u0430\",\"iso_code_2\":\"UA\",\"iso_code_3\":\"UKR\",\"address_format\":\"{lastname} {firstname}\\r\\n{company}\\r\\n{country}\\r\\n{zone}\\r\\n{city} {postcode}\\r\\n{address_1}\",\"custom_field\":[]}','payment_address',NULL,NULL,0,NULL,0,NULL,0,'2026-12-08 16:52:21','2026-12-09 15:53:47'),
 (905,'578579621e5a01e5116219da26',0,'','','[{\"cart_id\":\"14933\",\"product_id\":\"5080\",\"variant_id\":0,\"variant_sku\":\"\",\"name\":\"\\u041a\\u043e\\u043c\\u043f\\u043b\\u0435\\u043a\\u0442 \\u043d\\u0430\\u043f\\u043e\\u043b\\u044c\\u043d\\u044b\\u0445 \\u043a\\u043e\\u0432\\u0440\\u0438\\u043a\\u043e\\u0432 WeatherTech\",\"model\":\"DEMO-5080\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/automotive\\/weathertech-floorliner-set.jpg\",\"option\":[],\"download\":[],\"quantity\":1,\"minimum\":1,\"quantity_step\":1,\"subtract\":\"1\",\"stock\":true,\"preorder\":false,\"price\":10182.2156,\"total\":10182.2156,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":1,\"weight_class_id\":\"1\",\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"}]','{\"firstname\":\"\",\"lastname\":\"\",\"company\":\"\",\"address_1\":\"\",\"address_2\":\"\",\"postcode\":\"\",\"city\":\"\",\"zone_id\":\"3490\",\"zone\":\"\\u041a\\u0438\\u0435\\u0432\",\"zone_code\":\"30\",\"country_id\":\"220\",\"country\":\"\\u0423\\u043a\\u0440\\u0430\\u0438\\u043d\\u0430\",\"iso_code_2\":\"UA\",\"iso_code_3\":\"UKR\",\"address_format\":\"{lastname} {firstname}\\r\\n{company}\\r\\n{country}\\r\\n{zone}\\r\\n{city} {postcode}\\r\\n{address_1}\",\"custom_field\":[]}','payment_address',NULL,NULL,0,NULL,0,NULL,0,'2026-12-08 17:04:00','2026-12-08 17:10:21'),
-(950,'beaebd9bdb4283b484202f02a0',0,'','','[{\"cart_id\":\"14895\",\"product_id\":\"5021\",\"variant_id\":696,\"variant_sku\":\"DEMO-5021-BLU-L\",\"name\":\"\\u041e\\u0440\\u0438\\u0433\\u0456\\u043d\\u0430\\u043b\\u044c\\u043d\\u0456 \\u0434\\u0436\\u0438\\u043d\\u0441\\u0438 Levi\'s 501\",\"model\":\"DEMO-5021-BLU-L\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/fashion\\/levis-501-original-jeans.jpg\",\"option\":[{\"product_option_id\":\"9057\",\"product_option_value_id\":\"9980\",\"option_id\":\"1\",\"option_value_id\":\"4\",\"name\":\"\\u041a\\u043e\\u043b\\u0456\\u0440\",\"value\":\"\\u0421\\u0438\\u043d\\u0456\\u0439\",\"type\":\"color\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"},{\"product_option_id\":\"9056\",\"product_option_value_id\":\"9978\",\"option_id\":\"2\",\"option_value_id\":\"10\",\"name\":\"\\u0420\\u043e\\u0437\\u043c\\u0456\\u0440\",\"value\":\"L\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":8,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":4553.8552,\"total\":36430.8416,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":8,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"},{\"cart_id\":\"14894\",\"product_id\":\"5022\",\"variant_id\":697,\"variant_sku\":\"DEMO-5022-BLK-M\",\"name\":\"\\u041a\\u0440\\u043e\\u0441\\u0456\\u0432\\u043a\\u0438 Nike Air Max 270\",\"model\":\"DEMO-5022-BLK-M\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/fashion\\/nike-air-max-270.jpg\",\"option\":[{\"product_option_id\":\"9059\",\"product_option_value_id\":\"9984\",\"option_id\":\"1\",\"option_value_id\":\"1\",\"name\":\"\\u041a\\u043e\\u043b\\u0456\\u0440\",\"value\":\"\\u0427\\u043e\\u0440\\u043d\\u0438\\u0439\",\"type\":\"color\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"},{\"product_option_id\":\"9058\",\"product_option_value_id\":\"9981\",\"option_id\":\"2\",\"option_value_id\":\"9\",\"name\":\"\\u0420\\u043e\\u0437\\u043c\\u0456\\u0440\",\"value\":\"M\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":2,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":6600.5317,\"total\":13201.0634,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":2,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"}]','{\"firstname\":\"\",\"lastname\":\"\",\"company\":\"\",\"address_1\":\"\",\"address_2\":\"\",\"postcode\":\"\",\"city\":\"\",\"zone_id\":\"3490\",\"zone\":\"\\u041a\\u0438\\u0457\\u0432\",\"zone_code\":\"30\",\"country_id\":\"220\",\"country\":\"\\u0423\\u043a\\u0440\\u0430\\u0457\\u043d\\u0430\",\"iso_code_2\":\"UA\",\"iso_code_3\":\"UKR\",\"address_format\":\"{lastname} {firstname}\\r\\n{company}\\r\\n{country}\\r\\n{zone}\\r\\n{city} {postcode}\\r\\n{address_1}\",\"custom_field\":[]}','payment_address',NULL,NULL,0,NULL,0,NULL,0,'2026-12-11 13:52:55','2026-12-11 13:54:02');
+(950,'beaebd9bdb4283b484202f02a0',0,'','','[{\"cart_id\":\"14895\",\"product_id\":\"5021\",\"variant_id\":696,\"variant_sku\":\"DEMO-5021-BLU-L\",\"name\":\"\\u0414\\u0436\\u0438\\u043d\\u0441\\u044b Levi\'s 501 Original\",\"model\":\"DEMO-5021-BLU-L\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/fashion\\/levis-501-original-jeans.jpg\",\"option\":[{\"product_option_id\":\"9057\",\"product_option_value_id\":\"9980\",\"option_id\":\"1\",\"option_value_id\":\"4\",\"name\":\"\\u0426\\u0432\\u0435\\u0442\",\"value\":\"\\u0421\\u0438\\u043d\\u0438\\u0439\",\"type\":\"color\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"},{\"product_option_id\":\"9056\",\"product_option_value_id\":\"9978\",\"option_id\":\"2\",\"option_value_id\":\"10\",\"name\":\"\\u0420\\u0430\\u0437\\u043c\\u0435\\u0440\",\"value\":\"L\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":8,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":4553.8552,\"total\":36430.8416,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":8,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"},{\"cart_id\":\"14894\",\"product_id\":\"5022\",\"variant_id\":697,\"variant_sku\":\"DEMO-5022-BLK-M\",\"name\":\"Nike Air Max 270\",\"model\":\"DEMO-5022-BLK-M\",\"digital\":false,\"image\":\"catalog\\/demo\\/demo-seed\\/products\\/fashion\\/nike-air-max-270.jpg\",\"option\":[{\"product_option_id\":\"9059\",\"product_option_value_id\":\"9984\",\"option_id\":\"1\",\"option_value_id\":\"1\",\"name\":\"\\u0426\\u0432\\u0435\\u0442\",\"value\":\"\\u0427\\u0435\\u0440\\u043d\\u044b\\u0439\",\"type\":\"color\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"},{\"product_option_id\":\"9058\",\"product_option_value_id\":\"9981\",\"option_id\":\"2\",\"option_value_id\":\"9\",\"name\":\"\\u0420\\u0430\\u0437\\u043c\\u0435\\u0440\",\"value\":\"M\",\"type\":\"radio\",\"price\":\"0.0000\",\"price_prefix\":\"+\",\"points\":\"0\",\"points_prefix\":\"+\",\"weight\":\"0.0000\",\"weight_prefix\":\"+\"}],\"download\":[],\"quantity\":2,\"minimum\":1,\"quantity_step\":1,\"subtract\":1,\"stock\":true,\"preorder\":false,\"price\":6600.5317,\"total\":13201.0634,\"bxgy_applied\":false,\"bxgy_per_unit\":0,\"bxgy_units\":0,\"bxgy_text\":\"\",\"bxgy_original_price\":\"\",\"reward\":0,\"points\":0,\"tax_class_id\":\"9\",\"weight\":2,\"weight_class_id\":1,\"length\":\"20.0000\",\"width\":\"15.0000\",\"height\":\"10.0000\",\"length_class_id\":\"1\"}]','{\"firstname\":\"\",\"lastname\":\"\",\"company\":\"\",\"address_1\":\"\",\"address_2\":\"\",\"postcode\":\"\",\"city\":\"\",\"zone_id\":\"3490\",\"zone\":\"\\u041a\\u0438\\u0435\\u0432\",\"zone_code\":\"30\",\"country_id\":\"220\",\"country\":\"\\u0423\\u043a\\u0440\\u0430\\u0438\\u043d\\u0430\",\"iso_code_2\":\"UA\",\"iso_code_3\":\"UKR\",\"address_format\":\"{lastname} {firstname}\\r\\n{company}\\r\\n{country}\\r\\n{zone}\\r\\n{city} {postcode}\\r\\n{address_1}\",\"custom_field\":[]}','payment_address',NULL,NULL,0,NULL,0,NULL,0,'2026-12-11 13:52:55','2026-12-17 12:52:01');
 /*!40000 ALTER TABLE `oc_dockercart_checkout_abandoned` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -5158,7 +5159,7 @@ CREATE TABLE `oc_dockercart_checkout_analytics` (
   KEY `session_id` (`session_id`),
   KEY `step` (`step`),
   KEY `date_added` (`date_added`)
-) ENGINE=InnoDB AUTO_INCREMENT=2058 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2062 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -7214,7 +7215,11 @@ INSERT INTO `oc_dockercart_checkout_analytics` VALUES
 (2054,'beaebd9bdb4283b484202f02a0',0,'cart','[]','2026-12-11 13:54:01'),
 (2055,'beaebd9bdb4283b484202f02a0',0,'shipping_address','[]','2026-12-11 13:54:01'),
 (2056,'beaebd9bdb4283b484202f02a0',0,'payment_address','[]','2026-12-11 13:54:02'),
-(2057,'beaebd9bdb4283b484202f02a0',0,'payment_method','[]','2026-12-11 13:54:02');
+(2057,'beaebd9bdb4283b484202f02a0',0,'payment_method','[]','2026-12-11 13:54:02'),
+(2058,'beaebd9bdb4283b484202f02a0',0,'cart','[]','2026-12-17 12:52:00'),
+(2059,'beaebd9bdb4283b484202f02a0',0,'shipping_address','[]','2026-12-17 12:52:01'),
+(2060,'beaebd9bdb4283b484202f02a0',0,'payment_address','[]','2026-12-17 12:52:01'),
+(2061,'beaebd9bdb4283b484202f02a0',0,'payment_method','[]','2026-12-17 12:52:02');
 /*!40000 ALTER TABLE `oc_dockercart_checkout_analytics` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -7892,9 +7897,9 @@ INSERT INTO `oc_dockercart_product_compare` VALUES
 (5083,1,'{\"columns\":[5089],\"rows\":[{\"attribute_id\":7,\"label\":\"Material\",\"cells\":[{\"text\":\"Rubber\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":10,\"label\":\"Type\",\"cells\":[{\"text\":\"Dog toy\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":25,\"label\":\"Capacity\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"270 pcs\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":3,\"hidden_count\":0,\"counts\":{\"better\":2,\"equal\":0,\"worse\":1,\"differs\":0},\"owner_modified\":1797072706,\"owner_modified_raw\":\"2026-12-12 12:51:46\",\"settings\":\"c846ba32fd9f\"}',3,'index','2026-12-13 07:14:16'),
 (5083,2,'{\"columns\":[5089],\"rows\":[{\"attribute_id\":7,\"label\":\"Матеріал\",\"cells\":[{\"text\":\"Гума\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":10,\"label\":\"Тип\",\"cells\":[{\"text\":\"Іграшка для собак\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":25,\"label\":\"Місткість\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"270 шт\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":3,\"hidden_count\":0,\"counts\":{\"better\":2,\"equal\":0,\"worse\":1,\"differs\":0},\"owner_modified\":1797072706,\"owner_modified_raw\":\"2026-12-12 12:51:46\",\"settings\":\"c846ba32fd9f\"}',3,'index','2026-12-13 07:14:16'),
 (5083,3,'{\"columns\":[5089],\"rows\":[{\"attribute_id\":7,\"label\":\"Материал\",\"cells\":[{\"text\":\"Резина\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":10,\"label\":\"Тип\",\"cells\":[{\"text\":\"Игрушка для собак\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":25,\"label\":\"Ёмкость\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"270 шт\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":3,\"hidden_count\":0,\"counts\":{\"better\":2,\"equal\":0,\"worse\":1,\"differs\":0},\"owner_modified\":1797072706,\"owner_modified_raw\":\"2026-12-12 12:51:46\",\"settings\":\"c846ba32fd9f\"}',3,'index','2026-12-13 07:14:16'),
-(5087,1,'{\"columns\":[5081],\"rows\":[{\"attribute_id\":10,\"label\":\"Type\",\"cells\":[{\"text\":\"Cat toy\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":22,\"label\":\"Connectivity\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Wi-Fi, 2-way audio\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":4,\"label\":\"Warranty\",\"cells\":[{\"text\":\"12 months\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"12 months\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"equal\",\"delta\":0},{\"attribute_id\":16,\"label\":\"Screen resolution\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"1080p\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":4,\"hidden_count\":0,\"counts\":{\"better\":1,\"equal\":1,\"worse\":1,\"differs\":1},\"owner_modified\":1786272729,\"owner_modified_raw\":\"2026-08-09 13:52:09\",\"settings\":\"c846ba32fd9f\"}',4,'index','2026-12-12 10:39:33'),
-(5087,2,'{\"columns\":[5081],\"rows\":[{\"attribute_id\":10,\"label\":\"Тип\",\"cells\":[{\"text\":\"Іграшка для котів\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":22,\"label\":\"Підключення\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Wi-Fi, двосторонній звук\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":4,\"label\":\"Гарантія\",\"cells\":[{\"text\":\"12 місяців\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"12 місяців\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"equal\",\"delta\":0},{\"attribute_id\":16,\"label\":\"Роздільна здатність екрана\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"1080p\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":4,\"hidden_count\":0,\"counts\":{\"better\":1,\"equal\":1,\"worse\":1,\"differs\":1},\"owner_modified\":1786272729,\"owner_modified_raw\":\"2026-08-09 13:52:09\",\"settings\":\"c846ba32fd9f\"}',4,'index','2026-12-12 10:39:33'),
-(5087,3,'{\"columns\":[5081],\"rows\":[{\"attribute_id\":10,\"label\":\"Тип\",\"cells\":[{\"text\":\"Игрушка для кошек\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":22,\"label\":\"Подключение\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Wi-Fi, двусторонний звук\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":4,\"label\":\"Гарантия\",\"cells\":[{\"text\":\"12 месяцев\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"12 месяцев\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"equal\",\"delta\":0},{\"attribute_id\":16,\"label\":\"Разрешение экрана\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"1080p\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":4,\"hidden_count\":0,\"counts\":{\"better\":1,\"equal\":1,\"worse\":1,\"differs\":1},\"owner_modified\":1786272729,\"owner_modified_raw\":\"2026-08-09 13:52:09\",\"settings\":\"c846ba32fd9f\"}',4,'index','2026-12-12 10:39:33'),
+(5087,1,'{\"columns\":[5081,5086],\"rows\":[{\"attribute_id\":4,\"label\":\"Warranty\",\"cells\":[{\"text\":\"12 months\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"12 months\",\"best\":false,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":10,\"label\":\"Type\",\"cells\":[{\"text\":\"Cat toy\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Cat food\",\"best\":false,\"state\":\"differs\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":22,\"label\":\"Connectivity\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Wi-Fi, 2-way audio\",\"best\":false,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":16,\"label\":\"Screen resolution\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"1080p\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"worse\",\"delta\":0},{\"attribute_id\":14,\"label\":\"Weight\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"3 kg\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":5,\"hidden_count\":0,\"counts\":{\"better\":2,\"equal\":0,\"worse\":2,\"differs\":1},\"owner_modified\":1797413402,\"owner_modified_raw\":\"2026-12-16 11:30:02\",\"settings\":\"c846ba32fd9f\"}',5,'index','2026-12-17 08:34:56'),
+(5087,2,'{\"columns\":[5081,5086],\"rows\":[{\"attribute_id\":4,\"label\":\"Гарантія\",\"cells\":[{\"text\":\"12 місяців\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"12 місяців\",\"best\":false,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":10,\"label\":\"Тип\",\"cells\":[{\"text\":\"Іграшка для котів\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Корм для котів\",\"best\":false,\"state\":\"differs\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":22,\"label\":\"Підключення\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Wi-Fi, двосторонній звук\",\"best\":false,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":16,\"label\":\"Роздільна здатність екрана\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"1080p\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"worse\",\"delta\":0},{\"attribute_id\":14,\"label\":\"Вага\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"3 кг\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":5,\"hidden_count\":0,\"counts\":{\"better\":2,\"equal\":0,\"worse\":2,\"differs\":1},\"owner_modified\":1797413402,\"owner_modified_raw\":\"2026-12-16 11:30:02\",\"settings\":\"c846ba32fd9f\"}',5,'index','2026-12-17 08:34:56'),
+(5087,3,'{\"columns\":[5081,5086],\"rows\":[{\"attribute_id\":4,\"label\":\"Гарантия\",\"cells\":[{\"text\":\"12 месяцев\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"12 месяцев\",\"best\":false,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":10,\"label\":\"Тип\",\"cells\":[{\"text\":\"Игрушка для кошек\",\"best\":true,\"state\":\"better\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Корм для кошек\",\"best\":false,\"state\":\"differs\",\"delta\":0}],\"state\":\"better\",\"delta\":0},{\"attribute_id\":22,\"label\":\"Подключение\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"Wi-Fi, двусторонний звук\",\"best\":false,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":16,\"label\":\"Разрешение экрана\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"1080p\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0}],\"state\":\"worse\",\"delta\":0},{\"attribute_id\":14,\"label\":\"Вес\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"3 кг\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":5,\"hidden_count\":0,\"counts\":{\"better\":2,\"equal\":0,\"worse\":2,\"differs\":1},\"owner_modified\":1797413402,\"owner_modified_raw\":\"2026-12-16 11:30:02\",\"settings\":\"c846ba32fd9f\"}',5,'index','2026-12-17 08:34:56'),
 (5088,1,'{\"columns\":[5082],\"rows\":[{\"attribute_id\":10,\"label\":\"Type\",\"cells\":[{\"text\":\"Pet feeder\",\"best\":false,\"state\":\"differs\",\"delta\":0},{\"text\":\"Pet fountain\",\"best\":false,\"state\":\"differs\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":4,\"label\":\"Warranty\",\"cells\":[{\"text\":\"24 months\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"24 months\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"equal\",\"delta\":0},{\"attribute_id\":25,\"label\":\"Capacity\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"2.2 L\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":3,\"hidden_count\":0,\"counts\":{\"better\":0,\"equal\":1,\"worse\":1,\"differs\":1},\"owner_modified\":1786272729,\"owner_modified_raw\":\"2026-08-09 13:52:09\",\"settings\":\"c846ba32fd9f\"}',3,'index','2026-12-12 10:39:33'),
 (5088,2,'{\"columns\":[5082],\"rows\":[{\"attribute_id\":10,\"label\":\"Тип\",\"cells\":[{\"text\":\"Годівниця для тварин\",\"best\":false,\"state\":\"differs\",\"delta\":0},{\"text\":\"Фонтан для тварин\",\"best\":false,\"state\":\"differs\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":4,\"label\":\"Гарантія\",\"cells\":[{\"text\":\"24 місяці\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"24 місяці\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"equal\",\"delta\":0},{\"attribute_id\":25,\"label\":\"Місткість\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"2,2 л\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":3,\"hidden_count\":0,\"counts\":{\"better\":0,\"equal\":1,\"worse\":1,\"differs\":1},\"owner_modified\":1786272729,\"owner_modified_raw\":\"2026-08-09 13:52:09\",\"settings\":\"c846ba32fd9f\"}',3,'index','2026-12-12 10:39:33'),
 (5088,3,'{\"columns\":[5082],\"rows\":[{\"attribute_id\":10,\"label\":\"Тип\",\"cells\":[{\"text\":\"Кормушка для животных\",\"best\":false,\"state\":\"differs\",\"delta\":0},{\"text\":\"Фонтан для животных\",\"best\":false,\"state\":\"differs\",\"delta\":0}],\"state\":\"differs\",\"delta\":0},{\"attribute_id\":4,\"label\":\"Гарантия\",\"cells\":[{\"text\":\"24 месяца\",\"best\":true,\"state\":\"equal\",\"delta\":0},{\"text\":\"24 месяца\",\"best\":false,\"state\":\"equal\",\"delta\":0}],\"state\":\"equal\",\"delta\":0},{\"attribute_id\":25,\"label\":\"Ёмкость\",\"cells\":[{\"text\":\"\",\"best\":false,\"state\":\"missing\",\"delta\":0},{\"text\":\"2,2 л\",\"best\":true,\"state\":\"equal\",\"delta\":0}],\"state\":\"worse\",\"delta\":0}],\"visible\":3,\"hidden_count\":0,\"counts\":{\"better\":0,\"equal\":1,\"worse\":1,\"differs\":1},\"owner_modified\":1786272729,\"owner_modified_raw\":\"2026-08-09 13:52:09\",\"settings\":\"c846ba32fd9f\"}',3,'index','2026-12-12 10:39:33'),
@@ -8374,8 +8379,8 @@ INSERT INTO `oc_dockercart_product_similarity` VALUES
 (5085,5086,0.3249,0.2000,0.5581,0.0000,0,0,'spec','2026-12-12 10:39:32'),
 (5086,5085,0.3249,0.2000,0.5581,0.0000,0,0,'spec','2026-12-12 10:39:32'),
 (5086,5087,0.3084,0.0000,0.8751,0.0000,0,0,'category','2026-12-12 10:39:32'),
-(5087,5081,0.3667,0.1667,0.0000,1.0000,0,0,'spec','2026-12-12 10:39:32'),
-(5087,5086,0.3084,0.0000,0.8751,0.0000,0,0,'category','2026-12-12 10:39:32'),
+(5087,5081,0.5167,0.1667,0.0000,1.0000,1,0,'spec','2026-12-17 08:34:56'),
+(5087,5086,0.4584,0.0000,0.8751,0.0000,1,0,'behavior','2026-12-17 08:34:56'),
 (5088,5082,0.3904,0.1667,0.1189,1.0000,0,0,'spec','2026-12-12 10:39:32'),
 (5089,5083,0.4719,0.0000,0.8597,1.0000,0,0,'category','2026-12-12 10:39:32');
 /*!40000 ALTER TABLE `oc_dockercart_product_similarity` ENABLE KEYS */;
@@ -8879,7 +8884,7 @@ CREATE TABLE `oc_dockercart_product_variant_special` (
   KEY `variant_id` (`variant_id`),
   KEY `idx_campaign` (`campaign_id`),
   CONSTRAINT `fk_vsp_variant` FOREIGN KEY (`variant_id`) REFERENCES `oc_product_variant` (`variant_id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3862 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3930 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -9998,7 +10003,47 @@ INSERT INTO `oc_dockercart_product_variant_special` VALUES
 (3851,833,1,1,594.5600,'2026-12-16','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
 (3852,852,1,1,2460.0500,'2026-12-16','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
 (3853,579,1,1,38000.0000,'2026-12-16','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
-(3861,869,1,1,1496.1200,'0000-00-00','0000-00-00',0,NULL,'0000-00-00 00:00:00');
+(3861,869,1,1,1496.1200,'0000-00-00','0000-00-00',0,NULL,'0000-00-00 00:00:00'),
+(3862,625,1,1,50582.3200,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3863,684,1,1,34678.6600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3864,724,1,1,3597.5500,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3865,814,1,1,6751.6600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3866,815,1,1,8145.7700,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3867,833,1,1,594.5600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3868,852,1,1,2460.0500,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3869,579,1,1,38000.0000,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3877,625,1,1,50582.3200,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3878,684,1,1,34678.6600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3879,724,1,1,3597.5500,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3880,814,1,1,6751.6600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3881,815,1,1,8145.7700,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3882,833,1,1,594.5600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3883,852,1,1,2460.0500,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3884,579,1,1,38000.0000,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3885,625,1,1,50582.3200,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3886,684,1,1,34678.6600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3887,724,1,1,3597.5500,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3888,814,1,1,6751.6600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3889,815,1,1,8145.7700,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3890,833,1,1,594.5600,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3891,852,1,1,2460.0500,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3892,579,1,1,38000.0000,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3900,625,1,1,50582.3200,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3901,684,1,1,34678.6600,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3902,724,1,1,3597.5500,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3903,814,1,1,6751.6600,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3904,815,1,1,8145.7700,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3905,833,1,1,594.5600,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3906,852,1,1,2460.0500,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3907,579,1,1,38000.0000,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3915,625,1,1,50582.3200,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3916,684,1,1,34678.6600,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3917,724,1,1,3597.5500,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3918,814,1,1,6751.6600,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3919,815,1,1,8145.7700,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3920,833,1,1,594.5600,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3921,852,1,1,2460.0500,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3922,579,1,1,38000.0000,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00');
 /*!40000 ALTER TABLE `oc_dockercart_product_variant_special` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -10039,26 +10084,26 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_dockercart_scheduler_task` WRITE;
 /*!40000 ALTER TABLE `oc_dockercart_scheduler_task` DISABLE KEYS */;
 INSERT INTO `oc_dockercart_scheduler_task` VALUES
-(29,'dockercart_sitemap_generate','Sitemap Generate',1,'daily','2026-12-16 08:51:16',NULL,'2026-07-02 11:00:50','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_sitemap_generate.php',1,0),
-(41,'license_check','License Verification',1,'every_3d','2026-12-14 11:06:00',NULL,'2026-07-03 18:33:04','2026-12-14 11:06:00',NULL,0,'php /var/www/html/bin/dockercart_license_check.php',1,1),
-(79,'traffic_source_cleanup','Traffic Source Cleanup',1,'daily','2026-12-16 08:51:16',NULL,'2026-07-24 18:51:04','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_traffic_cleanup.php',1,1),
-(96,'currency_refresh','Currency Refresh',1,'daily','2026-12-16 08:51:16',NULL,'2026-07-29 10:46:20','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_currency_refresh.php',1,0),
-(117,'reservation_cleanup','Reservation Cleanup',1,'every_15m','2026-12-16 18:26:49',NULL,'2026-08-01 18:17:04','2026-12-16 18:26:49',NULL,0,'php /var/www/html/bin/dockercart_reservation_cleanup.php',1,1),
-(140,'reward_auto_award','Auto-award reward points',1,'daily','2026-12-16 08:51:16',NULL,'2026-08-06 08:09:03','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_reward_award.php',1,0),
-(141,'abandoned_cart_cleanup','Abandoned cart cleanup',1,'daily','2026-12-16 08:51:16',NULL,'2026-08-06 15:36:09','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_abandoned_cart_cleanup.php',1,0),
-(154,'manticore_search_reindex','Manticore Search Reindex',1,'daily','2026-12-16 08:51:16',NULL,'2026-08-09 15:39:28','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_search_reindex.php',1,0),
-(158,'promo_renew','Renew auto-renewable promotions',1,'daily','2026-12-16 08:51:16',NULL,'2026-08-10 13:33:35','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_promo_renew.php',1,0),
-(168,'dockercart_update_check','Update availability check',1,'hourly','2026-12-16 18:11:49',NULL,'2026-08-18 13:20:23','2026-12-16 18:11:49',NULL,0,'php /var/www/html/bin/dockercart_update_check.php',1,1),
-(169,'recycle_bin_cleanup','Recycle bin purge',1,'daily','2026-12-16 08:51:16',NULL,'2026-08-18 14:08:08','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_recycle_bin_cleanup.php',1,1),
-(172,'warehouse_audit','Warehouse Audit',1,'daily','2026-12-16 08:51:16',NULL,'2026-08-23 10:13:15','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_warehouse_audit.php',1,1),
+(29,'dockercart_sitemap_generate','Sitemap Generate',1,'daily','2026-12-18 09:56:44',NULL,'2026-07-02 11:00:50','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_sitemap_generate.php',1,0),
+(41,'license_check','License Verification',1,'every_3d','2026-12-17 11:06:34',NULL,'2026-07-03 18:33:04','2026-12-17 11:06:34',NULL,0,'php /var/www/html/bin/dockercart_license_check.php',1,1),
+(79,'traffic_source_cleanup','Traffic Source Cleanup',1,'daily','2026-12-18 09:56:44',NULL,'2026-07-24 18:51:04','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_traffic_cleanup.php',1,1),
+(96,'currency_refresh','Currency Refresh',1,'daily','2026-12-18 09:56:44',NULL,'2026-07-29 10:46:20','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_currency_refresh.php',1,0),
+(117,'reservation_cleanup','Reservation Cleanup',1,'every_15m','2026-12-18 10:56:45',NULL,'2026-08-01 18:17:04','2026-12-18 10:56:45',NULL,0,'php /var/www/html/bin/dockercart_reservation_cleanup.php',1,1),
+(140,'reward_auto_award','Auto-award reward points',1,'daily','2026-12-18 09:56:44',NULL,'2026-08-06 08:09:03','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_reward_award.php',1,0),
+(141,'abandoned_cart_cleanup','Abandoned cart cleanup',1,'daily','2026-12-18 09:56:44',NULL,'2026-08-06 15:36:09','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_abandoned_cart_cleanup.php',1,0),
+(154,'manticore_search_reindex','Manticore Search Reindex',1,'daily','2026-12-18 09:56:44',NULL,'2026-08-09 15:39:28','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_search_reindex.php',1,0),
+(158,'promo_renew','Renew auto-renewable promotions',1,'daily','2026-12-18 09:56:44',NULL,'2026-08-10 13:33:35','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_promo_renew.php',1,0),
+(168,'dockercart_update_check','Update availability check',1,'hourly','2026-12-18 10:56:45',NULL,'2026-08-18 13:20:23','2026-12-18 10:56:45',NULL,0,'php /var/www/html/bin/dockercart_update_check.php',1,1),
+(169,'recycle_bin_cleanup','Recycle bin purge',1,'daily','2026-12-18 09:56:44',NULL,'2026-08-18 14:08:08','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_recycle_bin_cleanup.php',1,1),
+(172,'warehouse_audit','Warehouse Audit',1,'daily','2026-12-18 09:56:44',NULL,'2026-08-23 10:13:15','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_warehouse_audit.php',1,1),
 (173,'backup_s3','S3 Backup',0,'','2026-08-23 22:12:03','{\"status\":\"ok\",\"ts\":\"20260823_221152\",\"size_bytes\":106312990,\"size_mb\":101.39,\"db_size_bytes\":2000599,\"s3_key\":\"dockercart/backups/dockercart_20260823_221152.tar.gz\",\"retention_deleted\":[]}','2026-08-23 22:11:19','2026-08-23 22:12:03',NULL,0,'',1,1),
-(179,'api_log_cleanup','API log cleanup',1,'daily','2026-12-16 08:51:16',NULL,'2026-10-21 16:01:03','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_api_log_cleanup.php',1,1),
-(180,'webhook_deliver','Webhook delivery',1,'* * * * *','2026-12-16 18:29:49',NULL,'2026-10-21 23:31:58','2026-12-16 18:29:49',NULL,0,'php /var/www/html/bin/dockercart_webhook_deliver.php',1,1),
-(181,'webhook_cleanup','Webhook log cleanup',1,'daily','2026-12-16 08:51:16',NULL,'2026-10-21 23:31:58','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_webhook_cleanup.php',1,1),
-(182,'dockercart_store_cache_warm','Extension store cache warm',1,'hourly','2026-12-16 18:11:49',NULL,'2026-10-27 09:46:11','2026-12-16 18:11:49',NULL,0,'php /var/www/html/bin/dockercart_store_cache_warm.php',1,1),
-(184,'session_gc','Session cleanup',1,'hourly','2026-12-16 18:11:49',NULL,'2026-11-25 22:20:32','2026-12-16 18:11:49',NULL,0,'php /var/www/html/bin/dockercart_session_gc.php',1,1),
-(191,'dockercart_similar_index','Similar products index',1,'daily','2026-12-16 08:51:16',NULL,'2026-12-01 17:55:15','2026-12-16 08:51:16',NULL,0,'php /var/www/html/bin/dockercart_similar_index.php',1,0),
-(192,'cart_gc','Cart cleanup',1,'hourly','2026-12-16 18:11:49',NULL,'2026-12-06 12:07:39','2026-12-16 18:11:49',NULL,0,'php /var/www/html/bin/dockercart_cart_gc.php',1,1);
+(179,'api_log_cleanup','API log cleanup',1,'daily','2026-12-18 09:56:44',NULL,'2026-10-21 16:01:03','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_api_log_cleanup.php',1,1),
+(180,'webhook_deliver','Webhook delivery',1,'* * * * *','2026-12-18 11:03:45',NULL,'2026-10-21 23:31:58','2026-12-18 11:03:45',NULL,0,'php /var/www/html/bin/dockercart_webhook_deliver.php',1,1),
+(181,'webhook_cleanup','Webhook log cleanup',1,'daily','2026-12-18 09:56:44',NULL,'2026-10-21 23:31:58','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_webhook_cleanup.php',1,1),
+(182,'dockercart_store_cache_warm','Extension store cache warm',1,'hourly','2026-12-18 10:56:45',NULL,'2026-10-27 09:46:11','2026-12-18 10:56:45',NULL,0,'php /var/www/html/bin/dockercart_store_cache_warm.php',1,1),
+(184,'session_gc','Session cleanup',1,'hourly','2026-12-18 10:56:45',NULL,'2026-11-25 22:20:32','2026-12-18 10:56:45',NULL,0,'php /var/www/html/bin/dockercart_session_gc.php',1,1),
+(191,'dockercart_similar_index','Similar products index',1,'daily','2026-12-18 09:56:44',NULL,'2026-12-01 17:55:15','2026-12-18 09:56:44',NULL,0,'php /var/www/html/bin/dockercart_similar_index.php',1,0),
+(192,'cart_gc','Cart cleanup',1,'hourly','2026-12-18 10:56:45',NULL,'2026-12-06 12:07:39','2026-12-18 10:56:45',NULL,0,'php /var/www/html/bin/dockercart_cart_gc.php',1,1);
 /*!40000 ALTER TABLE `oc_dockercart_scheduler_task` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -10825,7 +10870,7 @@ CREATE TABLE `oc_dockercart_traffic_source` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_session_source` (`session_id`,`source`),
   KEY `idx_date_added` (`date_added`)
-) ENGINE=InnoDB AUTO_INCREMENT=4726 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4727 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -13728,7 +13773,8 @@ INSERT INTO `oc_dockercart_traffic_source` VALUES
 (4722,'ce34f00a957e45f6f248bbb2b1','','none','','2026-12-11 10:53:22'),
 (4723,'efad220bf689e86560d5f562b9','','none','','2026-12-12 12:37:56'),
 (4724,'e1efa07b8aaa53cd903cc37e4e','','none','','2026-12-12 12:37:57'),
-(4725,'b659337cdc59f270cff21bc646','','none','','2026-12-12 12:40:22');
+(4725,'b659337cdc59f270cff21bc646','','none','','2026-12-12 12:40:22'),
+(4726,'20112f56d298d11d25a506f02e','','none','','2026-12-17 17:21:24');
 /*!40000 ALTER TABLE `oc_dockercart_traffic_source` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -13918,7 +13964,7 @@ CREATE TABLE `oc_dockercart_viewed_product` (
   KEY `idx_session_modified` (`session_id`,`date_modified`),
   KEY `idx_product_id` (`product_id`),
   KEY `idx_modified` (`date_modified`)
-) ENGINE=InnoDB AUTO_INCREMENT=7992 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8010 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -13929,7 +13975,6 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_dockercart_viewed_product` WRITE;
 /*!40000 ALTER TABLE `oc_dockercart_viewed_product` DISABLE KEYS */;
 INSERT INTO `oc_dockercart_viewed_product` VALUES
-(6719,NULL,'68575c20ab5aee89ea12bbbeb3',5023,'2026-09-16 15:32:15','2026-09-16 15:32:15'),
 (6720,NULL,'1ae675740aa2306472bab2752a',5023,'2026-09-25 16:43:21','2026-09-25 16:43:21'),
 (6721,NULL,'1ae675740aa2306472bab2752a',5011,'2026-09-25 17:02:46','2026-09-25 17:02:46'),
 (6723,NULL,'1ae675740aa2306472bab2752a',5020,'2026-09-25 20:11:06','2026-09-25 20:11:06'),
@@ -14437,16 +14482,26 @@ INSERT INTO `oc_dockercart_viewed_product` VALUES
 (7918,NULL,'ce34f00a957e45f6f248bbb2b1',5021,'2026-12-09 16:40:06','2026-12-09 16:40:06'),
 (7919,NULL,'ce34f00a957e45f6f248bbb2b1',5041,'2026-12-09 16:40:11','2026-12-09 16:40:11'),
 (7940,NULL,'e1efa07b8aaa53cd903cc37e4e',5001,'2026-12-12 12:37:57','2026-12-12 12:37:57'),
-(7978,NULL,'beaebd9bdb4283b484202f02a0',5037,'2026-12-15 13:03:48','2026-12-15 13:03:48'),
-(7979,NULL,'beaebd9bdb4283b484202f02a0',5023,'2026-12-16 11:14:44','2026-12-16 11:14:44'),
-(7980,NULL,'beaebd9bdb4283b484202f02a0',5021,'2026-12-16 11:14:54','2026-12-16 11:14:54'),
-(7981,NULL,'beaebd9bdb4283b484202f02a0',5002,'2026-12-16 11:14:58','2026-12-16 11:14:58'),
 (7982,NULL,'beaebd9bdb4283b484202f02a0',5051,'2026-12-16 11:15:03','2026-12-16 11:15:03'),
 (7983,NULL,'beaebd9bdb4283b484202f02a0',5052,'2026-12-16 11:15:57','2026-12-16 11:15:57'),
 (7984,NULL,'beaebd9bdb4283b484202f02a0',5031,'2026-12-16 11:16:08','2026-12-16 11:16:08'),
 (7989,NULL,'beaebd9bdb4283b484202f02a0',5087,'2026-12-16 12:34:46','2026-12-16 12:34:46'),
 (7990,NULL,'beaebd9bdb4283b484202f02a0',5086,'2026-12-16 12:57:34','2026-12-16 12:57:34'),
-(7991,NULL,'beaebd9bdb4283b484202f02a0',5081,'2026-12-16 12:59:07','2026-12-16 12:59:07');
+(7991,NULL,'beaebd9bdb4283b484202f02a0',5081,'2026-12-16 12:59:07','2026-12-16 12:59:07'),
+(7992,NULL,'beaebd9bdb4283b484202f02a0',5023,'2026-12-16 19:16:28','2026-12-16 19:16:28'),
+(7993,NULL,'beaebd9bdb4283b484202f02a0',5026,'2026-12-16 19:17:14','2026-12-16 19:17:14'),
+(7994,NULL,'beaebd9bdb4283b484202f02a0',5011,'2026-12-17 10:21:13','2026-12-17 10:21:13'),
+(7995,NULL,'beaebd9bdb4283b484202f02a0',5010,'2026-12-17 17:02:17','2026-12-17 17:02:17'),
+(7998,NULL,'20112f56d298d11d25a506f02e',5065,'2026-12-17 17:38:07','2026-12-17 17:38:07'),
+(7999,NULL,'20112f56d298d11d25a506f02e',5066,'2026-12-17 17:38:17','2026-12-17 17:38:17'),
+(8000,NULL,'20112f56d298d11d25a506f02e',5070,'2026-12-17 17:39:04','2026-12-17 17:39:04'),
+(8001,NULL,'20112f56d298d11d25a506f02e',5061,'2026-12-17 17:44:14','2026-12-17 17:44:14'),
+(8002,NULL,'20112f56d298d11d25a506f02e',5021,'2026-12-17 17:47:46','2026-12-17 17:47:46'),
+(8003,NULL,'20112f56d298d11d25a506f02e',5041,'2026-12-17 17:47:52','2026-12-17 17:47:52'),
+(8005,NULL,'20112f56d298d11d25a506f02e',5045,'2026-12-17 17:48:03','2026-12-17 17:48:03'),
+(8006,NULL,'20112f56d298d11d25a506f02e',5011,'2026-12-17 18:12:33','2026-12-17 18:12:33'),
+(8008,NULL,'20112f56d298d11d25a506f02e',5031,'2026-12-17 19:02:46','2026-12-17 19:02:46'),
+(8009,NULL,'20112f56d298d11d25a506f02e',5040,'2026-12-18 10:02:46','2026-12-18 10:02:46');
 /*!40000 ALTER TABLE `oc_dockercart_viewed_product` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -14929,7 +14984,7 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_guest_cart` WRITE;
 /*!40000 ALTER TABLE `oc_guest_cart` DISABLE KEYS */;
 INSERT INTO `oc_guest_cart` VALUES
-('415c146dd49148832dca2d356109ac19b8f97aabe6573d34efa49900747ea8e5','beaebd9bdb4283b484202f02a0','2026-12-11 11:17:45'),
+('415c146dd49148832dca2d356109ac19b8f97aabe6573d34efa49900747ea8e5','20112f56d298d11d25a506f02e','2026-12-17 17:21:21'),
 ('4df173641f37e908e7e766172ee280589714619f9c55e51fab7a93197150a0b7','cb4bdace26b66fc1e057baf944','2026-12-15 10:33:36');
 /*!40000 ALTER TABLE `oc_guest_cart` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -15450,7 +15505,7 @@ DROP TABLE IF EXISTS `oc_layout`;
 CREATE TABLE `oc_layout` (
   `layout_id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(64) NOT NULL,
-  `theme` varchar(64) NOT NULL DEFAULT '',
+  `theme` varchar(64) NOT NULL DEFAULT 'dockercart',
   `scheme_key` varchar(64) NOT NULL DEFAULT '',
   PRIMARY KEY (`layout_id`),
   KEY `idx_theme_scheme` (`theme`,`scheme_key`)
@@ -15465,19 +15520,6 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_layout` WRITE;
 /*!40000 ALTER TABLE `oc_layout` DISABLE KEYS */;
 INSERT INTO `oc_layout` VALUES
-(1,'Homepage','',''),
-(2,'Product','',''),
-(3,'Category','',''),
-(4,'Default','',''),
-(5,'Manufacturer','',''),
-(6,'Account','',''),
-(8,'Contact','',''),
-(9,'Sitemap','',''),
-(10,'Affiliate','',''),
-(11,'Information','',''),
-(12,'Compare','',''),
-(13,'Search','',''),
-(18,'Checkout','',''),
 (31,'Homepage','dockercart','homepage'),
 (32,'Product','dockercart','product'),
 (33,'Category','dockercart','category'),
@@ -15519,45 +15561,6 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_layout_description` WRITE;
 /*!40000 ALTER TABLE `oc_layout_description` DISABLE KEYS */;
 INSERT INTO `oc_layout_description` VALUES
-(1,1,'Homepage'),
-(1,2,'Головна'),
-(1,3,'Главная'),
-(2,1,'Product'),
-(2,2,'Товар'),
-(2,3,'Товар'),
-(3,1,'Category'),
-(3,2,'Категорія'),
-(3,3,'Категория'),
-(4,1,'Default'),
-(4,2,'За замовчуванням'),
-(4,3,'По умолчанию'),
-(5,1,'Manufacturer'),
-(5,2,'Бренд'),
-(5,3,'Бренд'),
-(6,1,'Account'),
-(6,2,'Обліковий запис'),
-(6,3,'Личный кабинет'),
-(8,1,'Contact'),
-(8,2,'Контакти'),
-(8,3,'Контакты'),
-(9,1,'Sitemap'),
-(9,2,'Карта сайту'),
-(9,3,'Карта сайта'),
-(10,1,'Affiliate'),
-(10,2,'Партнерська програма'),
-(10,3,'Партнерская программа'),
-(11,1,'Information'),
-(11,2,'Інформація'),
-(11,3,'Информация'),
-(12,1,'Compare'),
-(12,2,'Порівняння'),
-(12,3,'Сравнение'),
-(13,1,'Search'),
-(13,2,'Пошук'),
-(13,3,'Поиск'),
-(18,1,'Checkout'),
-(18,2,'Оформлення замовлення'),
-(18,3,'Оформление заказа'),
 (31,1,'Homepage'),
 (31,2,'Головна'),
 (31,3,'Главная'),
@@ -15627,22 +15630,6 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_layout_module` WRITE;
 /*!40000 ALTER TABLE `oc_layout_module` DISABLE KEYS */;
 INSERT INTO `oc_layout_module` VALUES
-(390,8,'dockercart_viewed','content_bottom',0),
-(406,2,'dockercart_viewed','content_bottom',0),
-(455,3,'banner.30','column_left',0),
-(457,3,'dockercart_viewed','content_bottom',1),
-(458,1,'slideshow.27','content_top',0),
-(459,1,'category','content_top',1),
-(460,1,'featured.28','content_top',2),
-(461,1,'banner.49','content_top',3),
-(462,1,'latest.33','content_top',4),
-(463,1,'dockercart_category_tree.52','content_top',5),
-(464,1,'carousel.29','content_top',6),
-(465,1,'dockercart_blog_latest.32','content_top',7),
-(466,1,'dockercart_shop_features.50','content_top',8),
-(467,1,'dockercart_newsletter.48','content_top',10),
-(468,1,'dockercart_viewed','content_top',11),
-(469,5,'dockercart_viewed','content_bottom',0),
 (500,31,'slideshow.89','content_top',0),
 (501,31,'category','content_top',1),
 (502,31,'featured.90','content_top',2),
@@ -15688,20 +15675,6 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_layout_route` WRITE;
 /*!40000 ALTER TABLE `oc_layout_route` DISABLE KEYS */;
 INSERT INTO `oc_layout_route` VALUES
-(102,6,0,'account/%'),
-(103,10,0,'affiliate/%'),
-(106,12,0,'product/compare'),
-(107,8,0,'information/contact'),
-(114,2,0,'product/product'),
-(116,9,0,'information/sitemap'),
-(119,11,0,'information/information'),
-(121,4,0,''),
-(129,13,0,'product/search'),
-(133,18,0,'checkout/dockercart_checkout'),
-(136,3,0,'product/category'),
-(137,1,0,'common/home'),
-(138,5,0,'product/manufacturer'),
-(139,5,0,'product/manufacturer/info'),
 (151,31,0,'common/home'),
 (152,32,0,'product/product'),
 (153,33,0,'product/category'),
@@ -16020,7 +15993,7 @@ CREATE TABLE `oc_module` (
   `name` varchar(64) NOT NULL,
   `code` varchar(32) NOT NULL,
   `setting` mediumtext NOT NULL,
-  `scheme_theme` varchar(64) NOT NULL DEFAULT '',
+  `scheme_theme` varchar(64) NOT NULL DEFAULT 'dockercart',
   `scheme_key` varchar(64) NOT NULL DEFAULT '',
   PRIMARY KEY (`module_id`),
   KEY `idx_scheme` (`scheme_theme`,`scheme_key`)
@@ -16035,18 +16008,6 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_module` WRITE;
 /*!40000 ALTER TABLE `oc_module` DISABLE KEYS */;
 INSERT INTO `oc_module` VALUES
-(27,'Главная','slideshow','{\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"banner_id\":\"7\",\"status\":\"1\",\"name\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"}','',''),
-(28,'Homepage','featured','{\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"product_name\":\"\",\"product\":[\"5023\",\"5077\",\"5001\",\"5006\"],\"category_filter\":\"1\",\"limit\":\"4\",\"width\":\"300\",\"height\":\"300\",\"status\":\"1\",\"name\":\"Homepage\"}','',''),
-(29,'Homepage','carousel','{\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"banner_id\":\"8\",\"width\":\"130\",\"height\":\"100\",\"status\":\"1\",\"name\":\"Homepage\"}','',''),
-(30,'Category','banner','{\"name_translation\":{\"1\":\"Category\",\"2\":\"\\u041a\\u0430\\u0442\\u0435\\u0433\\u043e\\u0440\\u0456\\u044f\",\"3\":\"\\u041a\\u0430\\u0442\\u0435\\u0433\\u043e\\u0440\\u0438\\u044f\"},\"banner_id\":\"6\",\"width\":\"280\",\"height\":\"400\",\"layout\":\"grid\",\"full_width\":\"0\",\"status\":\"1\",\"name\":\"Category\"}','',''),
-(32,'Homepage','dockercart_blog_latest','{\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"limit\":\"3\",\"category_id\":\"0\",\"status\":\"1\",\"name\":\"Homepage\"}','',''),
-(33,'Homepage','latest','{\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"product_name\":\"\",\"category_filter\":\"0\",\"limit\":\"4\",\"width\":\"300\",\"height\":\"300\",\"status\":\"1\",\"name\":\"Homepage\"}','',''),
-(38,'Homepage','bestseller','{\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"product_name\":\"\",\"category_filter\":\"0\",\"limit\":\"4\",\"width\":\"300\",\"height\":\"300\",\"status\":\"1\",\"name\":\"Homepage\"}','',''),
-(39,'Homepage','special','{\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"limit\":\"4\",\"width\":\"300\",\"height\":\"300\",\"status\":\"1\",\"name\":\"Homepage\"}','',''),
-(48,'Newsletter Subscription','dockercart_newsletter','{\"name_translation\":{\"1\":\"Newsletter Subscription\",\"2\":\"\\u041f\\u0456\\u0434\\u043f\\u0438\\u0441\\u043a\\u0430 \\u043d\\u0430 \\u0440\\u043e\\u0437\\u0441\\u0438\\u043b\\u043a\\u0443\",\"3\":\"\\u041f\\u043e\\u0434\\u043f\\u0438\\u0441\\u043a\\u0430 \\u043d\\u0430 \\u0440\\u0430\\u0441\\u0441\\u044b\\u043b\\u043a\\u0443\"},\"status\":\"1\",\"name\":\"Newsletter Subscription\",\"title\":{\"1\":\"Stay in the Loop\",\"2\":\"\\u0411\\u0443\\u0434\\u044c\\u0442\\u0435 \\u0432 \\u043a\\u0443\\u0440\\u0441\\u0456\",\"3\":\"\\u041e\\u0441\\u0442\\u0430\\u0432\\u0430\\u0439\\u0442\\u0435\\u0441\\u044c \\u043d\\u0430 \\u0441\\u0432\\u044f\\u0437\\u0438\"},\"subtitle\":{\"1\":\"Get the latest deals, new arrivals and exclusive offers straight to your inbox.\",\"2\":\"\\u041e\\u0442\\u0440\\u0438\\u043c\\u0443\\u0439\\u0442\\u0435 \\u043e\\u0441\\u0442\\u0430\\u043d\\u043d\\u0456 \\u043f\\u0440\\u043e\\u043f\\u043e\\u0437\\u0438\\u0446\\u0456\\u0457, \\u043d\\u043e\\u0432\\u0456 \\u043d\\u0430\\u0434\\u0445\\u043e\\u0434\\u0436\\u0435\\u043d\\u043d\\u044f \\u0442\\u0430 \\u0435\\u043a\\u0441\\u043a\\u043b\\u044e\\u0437\\u0438\\u0432\\u043d\\u0456 \\u043f\\u0440\\u043e\\u043f\\u043e\\u0437\\u0438\\u0446\\u0456\\u0457 \\u043f\\u0440\\u044f\\u043c\\u043e \\u0443 \\u0441\\u0432\\u043e\\u044e \\u043f\\u043e\\u0448\\u0442\\u043e\\u0432\\u0443 \\u0441\\u043a\\u0440\\u0438\\u043d\\u044c\\u043a\\u0443.\",\"3\":\"\\u041f\\u043e\\u043b\\u0443\\u0447\\u0430\\u0439\\u0442\\u0435 \\u043b\\u0443\\u0447\\u0448\\u0438\\u0435 \\u043f\\u0440\\u0435\\u0434\\u043b\\u043e\\u0436\\u0435\\u043d\\u0438\\u044f, \\u043d\\u043e\\u0432\\u0438\\u043d\\u043a\\u0438 \\u0438 \\u044d\\u043a\\u0441\\u043a\\u043b\\u044e\\u0437\\u0438\\u0432\\u043d\\u044b\\u0435 \\u0441\\u043a\\u0438\\u0434\\u043a\\u0438 \\u043f\\u0440\\u044f\\u043c\\u043e \\u043d\\u0430 email.\"},\"placeholder\":{\"1\":\"Enter your email address\",\"2\":\"\\u0412\\u0432\\u0435\\u0434\\u0456\\u0442\\u044c \\u0441\\u0432\\u043e\\u044e \\u0430\\u0434\\u0440\\u0435\\u0441\\u0443 \\u0435\\u043b\\u0435\\u043a\\u0442\\u0440\\u043e\\u043d\\u043d\\u043e\\u0457 \\u043f\\u043e\\u0448\\u0442\\u0438\",\"3\":\"\\u0412\\u0432\\u0435\\u0434\\u0438\\u0442\\u0435 \\u0441\\u0432\\u043e\\u0439 \\u0430\\u0434\\u0440\\u0435\\u0441 \\u044d\\u043b\\u0435\\u043a\\u0442\\u0440\\u043e\\u043d\\u043d\\u043e\\u0439 \\u043f\\u043e\\u0447\\u0442\\u044b\"},\"button_text\":{\"1\":\"Subscribe\",\"2\":\"\\u041f\\u0456\\u0434\\u043f\\u0438\\u0441\\u0430\\u0442\\u0438\\u0441\\u044f\",\"3\":\"\\u041f\\u043e\\u0434\\u043f\\u0438\\u0441\\u0430\\u0442\\u044c\\u0441\\u044f\"},\"privacy_text\":{\"1\":\"By subscribing you agree to our Privacy Policy.\",\"2\":\"\\u041f\\u0456\\u0434\\u043f\\u0438\\u0441\\u0443\\u044e\\u0447\\u0438\\u0441\\u044c, \\u0432\\u0438 \\u043f\\u043e\\u0433\\u043e\\u0434\\u0436\\u0443\\u0454\\u0442\\u0435\\u0441\\u044f \\u0437 \\u043d\\u0430\\u0448\\u043e\\u044e \\u041f\\u043e\\u043b\\u0456\\u0442\\u0438\\u043a\\u043e\\u044e \\u043a\\u043e\\u043d\\u0444\\u0456\\u0434\\u0435\\u043d\\u0446\\u0456\\u0439\\u043d\\u043e\\u0441\\u0442\\u0456.\",\"3\":\"\\u041f\\u043e\\u0434\\u043f\\u0438\\u0441\\u044b\\u0432\\u0430\\u044f\\u0441\\u044c, \\u0432\\u044b \\u0441\\u043e\\u0433\\u043b\\u0430\\u0448\\u0430\\u0435\\u0442\\u0435\\u0441\\u044c \\u0441 \\u043d\\u0430\\u0448\\u0435\\u0439 \\u041f\\u043e\\u043b\\u0438\\u0442\\u0438\\u043a\\u043e\\u0439 \\u043a\\u043e\\u043d\\u0444\\u0438\\u0434\\u0435\\u043d\\u0446\\u0438\\u0430\\u043b\\u044c\\u043d\\u043e\\u0441\\u0442\\u0438.\"},\"success_text\":{\"1\":\"Thanks! You are now subscribed.\",\"2\":\"\\u0414\\u044f\\u043a\\u0443\\u0454\\u043c\\u043e! \\u0412\\u0438 \\u0442\\u0435\\u043f\\u0435\\u0440 \\u043f\\u0456\\u0434\\u043f\\u0438\\u0441\\u0430\\u043d\\u0456.\",\"3\":\"\\u0421\\u043f\\u0430\\u0441\\u0438\\u0431\\u043e! \\u0412\\u044b \\u0443\\u0441\\u043f\\u0435\\u0448\\u043d\\u043e \\u043f\\u043e\\u0434\\u043f\\u0438\\u0441\\u0430\\u043b\\u0438\\u0441\\u044c.\"},\"already_text\":{\"1\":\"You are subscribed\",\"2\":\"\\u0412\\u0438 \\u043f\\u0456\\u0434\\u043f\\u0438\\u0441\\u0430\\u043d\\u0456\",\"3\":\"\\u0412\\u044b \\u043f\\u043e\\u0434\\u043f\\u0438\\u0441\\u0430\\u043d\\u044b\"}}','',''),
-(49,'Избранная категория на главной','banner','{\"banner_id\":\"9\",\"width\":\"1000\",\"height\":\"300\",\"layout\":\"grid\",\"full_width\":\"1\",\"status\":\"1\",\"name_translation\":{\"1\":\"Homepage Featured Category\",\"2\":\"\\u041e\\u0431\\u0440\\u0430\\u043d\\u0430 \\u043a\\u0430\\u0442\\u0435\\u0433\\u043e\\u0440\\u0456\\u044f \\u043d\\u0430 \\u0433\\u043e\\u043b\\u043e\\u0432\\u043d\\u0456\\u0439\",\"3\":\"\\u0418\\u0437\\u0431\\u0440\\u0430\\u043d\\u043d\\u0430\\u044f \\u043a\\u0430\\u0442\\u0435\\u0433\\u043e\\u0440\\u0438\\u044f \\u043d\\u0430 \\u0433\\u043b\\u0430\\u0432\\u043d\\u043e\\u0439\"},\"name\":\"\\u0418\\u0437\\u0431\\u0440\\u0430\\u043d\\u043d\\u0430\\u044f \\u043a\\u0430\\u0442\\u0435\\u0433\\u043e\\u0440\\u0438\\u044f \\u043d\\u0430 \\u0433\\u043b\\u0430\\u0432\\u043d\\u043e\\u0439\"}','',''),
-(50,'Главная','dockercart_shop_features','{\"section_title\":{\"1\":\"\",\"2\":\"\",\"3\":\"\"},\"section_subtitle\":{\"1\":\"\",\"2\":\"\",\"3\":\"\"},\"features\":[{\"icon\":\"truck\",\"sort_order\":0,\"title\":{\"1\":\"Free Shipping\",\"2\":\"\\u0411\\u0435\\u0437\\u043a\\u043e\\u0448\\u0442\\u043e\\u0432\\u043d\\u0430 \\u0434\\u043e\\u0441\\u0442\\u0430\\u0432\\u043a\\u0430\",\"3\":\"\\u0411\\u0435\\u0441\\u043f\\u043b\\u0430\\u0442\\u043d\\u0430\\u044f \\u0434\\u043e\\u0441\\u0442\\u0430\\u0432\\u043a\\u0430\"},\"text\":{\"1\":\"On all orders over $49. Worldwide delivery available.\",\"2\":\"\\u0414\\u043b\\u044f \\u0432\\u0441\\u0456\\u0445 \\u0437\\u0430\\u043c\\u043e\\u0432\\u043b\\u0435\\u043d\\u044c \\u043f\\u043e\\u043d\\u0430\\u0434 49 \\u0434\\u043e\\u043b\\u0430\\u0440\\u0456\\u0432. \\u0414\\u043e\\u0441\\u0442\\u0443\\u043f\\u043d\\u0430 \\u0434\\u043e\\u0441\\u0442\\u0430\\u0432\\u043a\\u0430 \\u043f\\u043e \\u0432\\u0441\\u044c\\u043e\\u043c\\u0443 \\u0441\\u0432\\u0456\\u0442\\u0443.\",\"3\":\"\\u041d\\u0430 \\u0432\\u0441\\u0435 \\u0437\\u0430\\u043a\\u0430\\u0437\\u044b \\u0441\\u0432\\u044b\\u0448\\u0435 49 \\u0434\\u043e\\u043b\\u043b\\u0430\\u0440\\u043e\\u0432. \\u0414\\u043e\\u0441\\u0442\\u0430\\u0432\\u043a\\u0430 \\u043f\\u043e \\u0432\\u0441\\u0435\\u043c\\u0443 \\u043c\\u0438\\u0440\\u0443.\"}},{\"icon\":\"shield-check\",\"sort_order\":1,\"title\":{\"1\":\"2-Year Warranty\",\"2\":\"2-\\u0440\\u0456\\u0447\\u043d\\u0430 \\u0433\\u0430\\u0440\\u0430\\u043d\\u0442\\u0456\\u044f\",\"3\":\"\\u0413\\u0430\\u0440\\u0430\\u043d\\u0442\\u0438\\u044f 2 \\u0433\\u043e\\u0434\\u0430\"},\"text\":{\"1\":\"All products covered. No questions asked repairs.\",\"2\":\"\\u0412\\u0441\\u044f \\u043f\\u0440\\u043e\\u0434\\u0443\\u043a\\u0446\\u0456\\u044f \\u043f\\u043e\\u043a\\u0440\\u0438\\u0432\\u0430\\u0454\\u0442\\u044c\\u0441\\u044f. \\u0420\\u0435\\u043c\\u043e\\u043d\\u0442 \\u0431\\u0435\\u0437 \\u0437\\u0430\\u0439\\u0432\\u0438\\u0445 \\u043f\\u0438\\u0442\\u0430\\u043d\\u044c.\",\"3\":\"\\u0413\\u0430\\u0440\\u0430\\u043d\\u0442\\u0438\\u044f \\u0440\\u0430\\u0441\\u043f\\u0440\\u043e\\u0441\\u0442\\u0440\\u0430\\u043d\\u044f\\u0435\\u0442\\u0441\\u044f \\u043d\\u0430 \\u0432\\u0441\\u0435 \\u0442\\u043e\\u0432\\u0430\\u0440\\u044b. \\u0420\\u0435\\u043c\\u043e\\u043d\\u0442 \\u0431\\u0435\\u0437 \\u043b\\u0438\\u0448\\u043d\\u0438\\u0445 \\u0432\\u043e\\u043f\\u0440\\u043e\\u0441\\u043e\\u0432.\"}},{\"icon\":\"refresh-ccw\",\"sort_order\":2,\"title\":{\"1\":\"Easy Returns\",\"2\":\"2-\\u0440\\u0456\\u0447\\u043d\\u0430 \\u0433\\u0430\\u0440\\u0430\\u043d\\u0442\\u0456\\u044f\",\"3\":\"\\u041f\\u0440\\u043e\\u0441\\u0442\\u043e\\u0439 \\u0432\\u043e\\u0437\\u0432\\u0440\\u0430\\u0442\"},\"text\":{\"1\":\"30-day hassle-free returns on all items.\",\"2\":\"\\u0412\\u0441\\u044f \\u043f\\u0440\\u043e\\u0434\\u0443\\u043a\\u0446\\u0456\\u044f \\u043f\\u043e\\u043a\\u0440\\u0438\\u0432\\u0430\\u0454\\u0442\\u044c\\u0441\\u044f. \\u0420\\u0435\\u043c\\u043e\\u043d\\u0442 \\u0431\\u0435\\u0437 \\u0437\\u0430\\u0439\\u0432\\u0438\\u0445 \\u043f\\u0438\\u0442\\u0430\\u043d\\u044c.\",\"3\":\"\\u0412\\u043e\\u0437\\u0432\\u0440\\u0430\\u0442 \\u0432\\u0441\\u0435\\u0445 \\u0442\\u043e\\u0432\\u0430\\u0440\\u043e\\u0432 \\u0432\\u043e\\u0437\\u043c\\u043e\\u0436\\u0435\\u043d \\u0432 \\u0442\\u0435\\u0447\\u0435\\u043d\\u0438\\u0435 30 \\u0434\\u043d\\u0435\\u0439 \\u0431\\u0435\\u0437 \\u043b\\u0438\\u0448\\u043d\\u0438\\u0445 \\u0445\\u043b\\u043e\\u043f\\u043e\\u0442.\"}},{\"icon\":\"headset\",\"sort_order\":3,\"title\":{\"1\":\"24\\/7 Support\",\"2\":\"\\u041f\\u0456\\u0434\\u0442\\u0440\\u0438\\u043c\\u043a\\u0430 24\\/7\",\"3\":\"\\u041f\\u043e\\u0434\\u0434\\u0435\\u0440\\u0436\\u043a\\u0430 24\\/7\"},\"text\":{\"1\":\"Live chat, email, and phone support any time.\",\"2\":\"\\u041f\\u0456\\u0434\\u0442\\u0440\\u0438\\u043c\\u043a\\u0430 \\u0432 \\u0447\\u0430\\u0442\\u0456, \\u0435\\u043b\\u0435\\u043a\\u0442\\u0440\\u043e\\u043d\\u043d\\u043e\\u044e \\u043f\\u043e\\u0448\\u0442\\u043e\\u044e \\u0442\\u0430 \\u0442\\u0435\\u043b\\u0435\\u0444\\u043e\\u043d\\u043e\\u043c \\u0443 \\u0431\\u0443\\u0434\\u044c-\\u044f\\u043a\\u0438\\u0439 \\u0447\\u0430\\u0441.\",\"3\":\"\\u041f\\u043e\\u0434\\u0434\\u0435\\u0440\\u0436\\u043a\\u0430 \\u0432 \\u0447\\u0430\\u0442\\u0435, \\u043f\\u043e email, \\u043f\\u043e \\u0442\\u0435\\u043b\\u0435\\u0444\\u043e\\u043d\\u0443 \\u0432 \\u043b\\u044e\\u0431\\u043e\\u0435 \\u0432\\u0440\\u0435\\u043c\\u044f\"}}],\"status\":\"1\",\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"name\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"}','',''),
-(52,'Homepage','dockercart_category_tree','{\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"max_depth\":\"2\",\"show_product_count\":\"0\",\"status\":\"1\",\"name\":\"Homepage\"}','',''),
 (89,'Homepage','slideshow','{\"name\":\"Homepage\",\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"banner_id\":\"7\",\"status\":\"1\"}','dockercart','slideshow-homepage'),
 (90,'Homepage','featured','{\"name\":\"Homepage\",\"name_translation\":{\"1\":\"Homepage\",\"2\":\"\\u0413\\u043e\\u043b\\u043e\\u0432\\u043d\\u0430\",\"3\":\"\\u0413\\u043b\\u0430\\u0432\\u043d\\u0430\\u044f\"},\"product_name\":\"\",\"product\":[\"5023\",\"5077\",\"5001\",\"5006\"],\"category_filter\":\"1\",\"limit\":\"4\",\"width\":\"300\",\"height\":\"300\",\"status\":\"1\"}','dockercart','featured-homepage'),
 (91,'Homepage Featured Category','banner','{\"name\":\"Homepage Featured Category\",\"name_translation\":{\"1\":\"Homepage Featured Category\",\"2\":\"\\u041e\\u0431\\u0440\\u0430\\u043d\\u0430 \\u043a\\u0430\\u0442\\u0435\\u0433\\u043e\\u0440\\u0456\\u044f \\u043d\\u0430 \\u0433\\u043e\\u043b\\u043e\\u0432\\u043d\\u0456\\u0439\",\"3\":\"\\u0418\\u0437\\u0431\\u0440\\u0430\\u043d\\u043d\\u0430\\u044f \\u043a\\u0430\\u0442\\u0435\\u0433\\u043e\\u0440\\u0438\\u044f \\u043d\\u0430 \\u0433\\u043b\\u0430\\u0432\\u043d\\u043e\\u0439\"},\"banner_id\":\"9\",\"width\":\"1000\",\"height\":\"300\",\"layout\":\"grid\",\"full_width\":\"1\",\"status\":\"1\"}','dockercart','banner-homepage-featured-category'),
@@ -17446,7 +17407,7 @@ LOCK TABLES `oc_product` WRITE;
 /*!40000 ALTER TABLE `oc_product` DISABLE KEYS */;
 INSERT INTO `oc_product` VALUES
 (5001,'DEMO-5001',1101,'SKU-5001','','','','','',820.00,1,'catalog/demo/demo-seed/products/electronics/apple-iphone-15-pro.jpg','','catalog/test_360_iphone.jpg',310,0,50000.0000,0,1,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/electronics/apple-iphone-15-pro.jpg\",\"position\":\"right\"}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}',0,0,1213,'2026-03-03 08:51:04','2026-12-01 17:49:13'),
-(5002,'DEMO-5002',1101,'SKU-5002','','','','','',186.00,0,'catalog/demo/demo-seed/products/electronics/samsung-galaxy-s24-ultra.jpg','','catalog/test_360_iphone.jpg',312,0,61349.1282,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,1,1,0,NULL,0,0,399,'2026-03-03 08:51:04','2026-12-03 14:02:20'),
+(5002,'DEMO-5002',1101,'SKU-5002','','','','','',186.00,0,'catalog/demo/demo-seed/products/electronics/samsung-galaxy-s24-ultra.jpg','','catalog/test_360_iphone.jpg',312,0,61349.1282,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,1,1,0,NULL,0,0,400,'2026-03-03 08:51:04','2026-12-03 14:02:20'),
 (5003,'DEMO-5003',1101,'SKU-5003','','','','','',392.00,0,'catalog/demo/demo-seed/products/electronics/google-pixel-8-pro.jpg','','',302,0,45999.0544,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,2,1,0,NULL,0,0,338,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
 (5004,'DEMO-5004',1101,'SKU-5004','','','','','',240.00,0,'catalog/demo/demo-seed/products/electronics/oneplus-12.jpg','catalog/Aero_Airship_01.glb','catalog/test_360_iphone.jpg',304,0,40882.3632,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,3,1,0,NULL,0,0,70,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
 (5005,'DEMO-5005',1102,'SKU-5005','','','','','',193.00,0,'catalog/demo/demo-seed/products/electronics/dell-xps-13.jpg','catalog/Aero_Airship_01.glb','',306,0,66465.8195,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,4,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"statement\",\"settings\":[]},{\"sid\":\"s2\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}},{\"sid\":\"s4\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}}]}',0,0,191,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
@@ -17454,8 +17415,8 @@ INSERT INTO `oc_product` VALUES
 (5007,'DEMO-5007',1102,'SKU-5007','','','','','',245.00,0,'catalog/demo/demo-seed/products/electronics/lenovo-thinkpad-x1-carbon.jpg','','',310,0,86932.5845,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,6,1,0,NULL,0,0,26,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
 (5008,'DEMO-5008',1103,'SKU-5008','','','','','',265.00,0,'catalog/demo/demo-seed/products/electronics/sony-wh-1000xm5.jpg','','',312,0,17857.2525,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,7,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/electronics/sony-wh-1000xm5.jpg\",\"position\":\"right\"}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/electronics/samsung-galaxy-s24-ultra.jpg\",\"position\":\"left\"}},{\"sid\":\"s3\",\"type\":\"statement\",\"settings\":[]}]}',0,0,50,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
 (5009,'DEMO-5009',1103,'SKU-5009','','','','','',296.00,0,'catalog/demo/demo-seed/products/electronics/bose-quietcomfort-ultra.jpg','','',302,0,21950.6055,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,8,1,0,NULL,0,0,11,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
-(5010,'DEMO-5010',1103,'SKU-5010','','','','','',338.00,0,'catalog/demo/demo-seed/products/electronics/jbl-charge-5.jpg','','',304,0,7623.8700,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,0,0,19,'2026-03-03 08:51:04','2026-10-21 17:53:11'),
-(5011,'DEMO-5011',1973,'SKU-5011','','','','','',11.00,0,'catalog/demo/demo-seed/products/home-kitchen/instant-pot-duo-plus.jpg','','catalog/test_360_lounge_chair.jpg',308,0,4553.8552,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,0,NULL,0,0,168,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
+(5010,'DEMO-5010',1103,'SKU-5010','','','','','',338.00,0,'catalog/demo/demo-seed/products/electronics/jbl-charge-5.jpg','','',304,0,7623.8700,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,0,0,20,'2026-03-03 08:51:04','2026-10-21 17:53:11'),
+(5011,'DEMO-5011',1973,'SKU-5011','','','','','',11.00,0,'catalog/demo/demo-seed/products/home-kitchen/instant-pot-duo-plus.jpg','','catalog/test_360_lounge_chair.jpg',308,0,4553.8552,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,0,NULL,0,0,170,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
 (5012,'DEMO-5012',1973,'SKU-5012','','','','','',64.00,0,'catalog/demo/demo-seed/products/home-kitchen/philips-airfryer-xxl.jpg','','catalog/test_360_lounge_chair.jpg',310,0,10182.2156,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,1,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/home-kitchen/philips-airfryer-xxl.jpg\",\"position\":\"right\"}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}',0,0,129,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
 (5013,'DEMO-5013',1973,'SKU-5013','','','','','',76.00,0,'catalog/demo/demo-seed/products/home-kitchen/delonghi-magnifica-evo.jpg','','',312,0,28090.6350,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,2,1,0,NULL,0,0,26,'2026-03-03 08:51:04','2026-08-09 13:52:09'),
 (5014,'DEMO-5014',1972,'SKU-5014','','','','','',76.00,0,'catalog/demo/demo-seed/products/home-kitchen/kitchenaid-artisan-mixer.jpg','','',302,0,25532.2894,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,0.50,0.10,3,1,0,NULL,0,0,390,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
@@ -17465,17 +17426,17 @@ INSERT INTO `oc_product` VALUES
 (5018,'DEMO-5018',1974,'SKU-5018','','','','','',146.00,0,'catalog/demo/demo-seed/products/home-kitchen/irobot-roomba-j7-plus.jpg','','',310,0,40882.3632,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,7,1,0,NULL,0,0,5,'2026-03-03 08:51:05','2026-08-10 12:03:57'),
 (5019,'DEMO-5019',1973,'SKU-5019','','','','','',164.00,0,'catalog/demo/demo-seed/products/home-kitchen/ninja-foodi-blender.jpg','','catalog/test_360_lounge_chair.jpg',312,0,8647.2082,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,8,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}},{\"sid\":\"s2\",\"type\":\"gallery\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/home-kitchen/philips-airfryer-xxl.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/home-kitchen/delonghi-magnifica-evo.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/home-kitchen/kitchenaid-artisan-mixer.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/home-kitchen/tefal-ingenio-cookware-set.jpg\"}]}},{\"sid\":\"s3\",\"type\":\"features\",\"settings\":{\"columns\":\"3\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"}]}},{\"sid\":\"s4\",\"type\":\"statement\",\"settings\":[]}]}',0,0,5,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
 (5020,'DEMO-5020',1973,'SKU-5020','','','','','',165.00,0,'catalog/demo/demo-seed/products/home-kitchen/nespresso-vertuo-next.jpg','','',302,0,6600.5317,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,0,0,20,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
-(5021,'DEMO-5021',1301,'SKU-5021','','','','','',162.00,0,'catalog/demo/demo-seed/products/fashion/levis-501-original-jeans.jpg','','',306,0,4553.8552,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,0,NULL,0,0,191,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
+(5021,'DEMO-5021',1301,'SKU-5021','','','','','',162.00,0,'catalog/demo/demo-seed/products/fashion/levis-501-original-jeans.jpg','','',306,0,4553.8552,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,0,NULL,0,0,192,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
 (5022,'DEMO-5022',1302,'SKU-5022','','','','','',204.00,0,'catalog/demo/demo-seed/products/fashion/nike-air-max-270.jpg','','',308,0,6600.5317,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,1,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"statement\",\"settings\":[]},{\"sid\":\"s2\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}},{\"sid\":\"s4\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}}]}',0,0,19,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
-(5023,'DEMO-5023',1303,'SKU-5023','','','','','',75.00,0,'catalog/demo/demo-seed/products/fashion/adidas-ultraboost-light-2.jpg','','',303,0,61349.1300,0,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,2,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/fashion/adidas-ultraboost-light-2.jpg\",\"position\":\"right\"}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/fashion/nike-air-max-270.jpg\",\"position\":\"left\"}},{\"sid\":\"s3\",\"type\":\"statement\",\"settings\":[]}]}',0,0,2278,'2026-03-03 08:51:05','2026-12-11 13:59:32'),
+(5023,'DEMO-5023',1303,'SKU-5023','','','','','',75.00,0,'catalog/demo/demo-seed/products/fashion/adidas-ultraboost-light-2.jpg','','',303,0,61349.1300,0,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,2,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/fashion/adidas-ultraboost-light-2.jpg\",\"position\":\"right\"}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/fashion/nike-air-max-270.jpg\",\"position\":\"left\"}},{\"sid\":\"s3\",\"type\":\"statement\",\"settings\":[]}]}',0,0,2279,'2026-03-03 08:51:05','2026-12-11 13:59:32'),
 (5024,'DEMO-5024',1301,'SKU-5024','','','','','',206.00,0,'catalog/demo/demo-seed/products/fashion/uniqlo-ultra-light-down-jacket.jpg','','',312,0,4042.1861,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,3,1,0,NULL,0,0,5,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
 (5025,'DEMO-5025',1302,'SKU-5025','','','','','',213.00,0,'catalog/demo/demo-seed/products/fashion/calvin-klein-slim-fit-shirt.jpg','','',302,0,3530.5170,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,4,1,0,NULL,0,0,7,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
-(5026,'DEMO-5026',1302,'SKU-5026','','','','','',375.00,0,'catalog/demo/demo-seed/products/fashion/tommy-hilfiger-polo-shirt.jpg','','',304,0,4553.8552,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,5,1,0,NULL,0,0,8,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
+(5026,'DEMO-5026',1302,'SKU-5026','','','','','',375.00,0,'catalog/demo/demo-seed/products/fashion/tommy-hilfiger-polo-shirt.jpg','','',304,0,4553.8552,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,5,1,0,NULL,0,0,9,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
 (5027,'DEMO-5027',1301,'SKU-5027','','','','','',347.00,0,'catalog/demo/demo-seed/products/fashion/the-north-face-nuptse-jacket.jpg','','',306,0,12740.5612,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,6,1,0,NULL,0,0,4,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
 (5028,'DEMO-5028',1303,'SKU-5028','','','','','',357.00,0,'catalog/demo/demo-seed/products/fashion/converse-chuck-taylor-all-star.jpg','','',308,0,3530.5170,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,7,1,0,NULL,0,0,9,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
 (5029,'DEMO-5029',1303,'SKU-5029','','','','','',401.00,0,'catalog/demo/demo-seed/products/fashion/ray-ban-wayfarer-classic.jpg','','',310,0,7623.8700,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,8,1,0,NULL,0,0,3,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
 (5030,'DEMO-5030',1301,'SKU-5030','','','','','',263.00,0,'catalog/demo/demo-seed/products/fashion/fjallraven-kanken-backpack.jpg','','',312,0,4042.1861,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,0,0,32,'2026-03-03 08:51:05','2026-08-09 13:52:09'),
-(5031,'DEMO-5031',1401,'SKU-5031','','','','','',81.00,0,'catalog/demo/demo-seed/products/sports-outdoors/garmin-forerunner-965.jpg','','',304,0,30648.9807,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/sports-outdoors/garmin-forerunner-965.jpg\",\"position\":\"right\"}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}',0,0,182,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
+(5031,'DEMO-5031',1401,'SKU-5031','','','','','',81.00,0,'catalog/demo/demo-seed/products/sports-outdoors/garmin-forerunner-965.jpg','','',304,0,30648.9807,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"features\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"icon\":\"sparkles\"},{\"icon\":\"zap\"},{\"icon\":\"shield-check\"},{\"icon\":\"truck\"}]}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/sports-outdoors/garmin-forerunner-965.jpg\",\"position\":\"right\"}},{\"sid\":\"s3\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}',0,0,184,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5032,'DEMO-5032',1402,'SKU-5032','','','','','',102.00,0,'catalog/demo/demo-seed/products/sports-outdoors/polar-h10-heart-rate-sensor.jpg','','',306,0,4553.8552,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,1,1,0,NULL,0,0,30,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5033,'DEMO-5033',1403,'SKU-5033','','','','','',174.00,0,'catalog/demo/demo-seed/products/sports-outdoors/trx-suspension-trainer.jpg','','',308,0,10182.2156,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,2,1,0,NULL,0,0,92,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5034,'DEMO-5034',1401,'SKU-5034','','','','','',0.00,0,'catalog/demo/demo-seed/products/sports-outdoors/yeti-rambler-36oz-bottle.jpg','','',310,0,0.0000,0,0,0,9,'2026-03-03',0.0000,1,0.0000,0.0000,0.0000,1,1,1.00,1.00,3,1,0,NULL,1,0,68,'2026-03-03 08:51:06','2026-09-10 14:12:37'),
@@ -17484,12 +17445,12 @@ INSERT INTO `oc_product` VALUES
 (5037,'DEMO-5037',1401,'SKU-5037','','','','','',213.00,0,'catalog/demo/demo-seed/products/sports-outdoors/black-diamond-spot-400.jpg','','',304,0,2507.1787,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,6,1,0,NULL,0,0,36,'2026-03-03 08:51:06','2026-08-23 12:49:52'),
 (5038,'DEMO-5038',1402,'SKU-5038','','','','','',228.00,0,'catalog/demo/demo-seed/products/sports-outdoors/gopro-hero12-black.jpg','','',306,0,22973.9438,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,7,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"gallery\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/sports-outdoors/polar-h10-heart-rate-sensor.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/sports-outdoors/trx-suspension-trainer.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/sports-outdoors/yeti-rambler-36oz-bottle.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/sports-outdoors/coleman-sundome-tent.jpg\"}]}},{\"sid\":\"s2\",\"type\":\"statement\",\"settings\":[]},{\"sid\":\"s3\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/sports-outdoors/gopro-hero12-black.jpg\",\"position\":\"left\"}},{\"sid\":\"s4\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}',0,0,1,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5039,'DEMO-5039',1403,'SKU-5039','','','','','',259.00,0,'catalog/demo/demo-seed/products/sports-outdoors/schwinn-ic4-indoor-bike.jpg','','',308,0,45999.0544,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,8,1,0,NULL,0,0,0,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
-(5040,'DEMO-5040',1401,'SKU-5040','','','','','',281.00,0,'catalog/demo/demo-seed/products/sports-outdoors/therm-a-rest-neoair-xlite.jpg','','catalog/test_360_chair.jpg',310,0,10182.2156,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,0,0,6,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
-(5041,'DEMO-5041',1501,'SKU-5041','','','','','',59.00,0,'catalog/demo/demo-seed/products/beauty-health/cerave-hydrating-cleanser.jpg','','',302,0,716.3400,3,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,0,NULL,0,0,223,'2026-03-03 08:51:06','2026-08-20 09:37:48'),
+(5040,'DEMO-5040',1401,'SKU-5040','','','','','',281.00,0,'catalog/demo/demo-seed/products/sports-outdoors/therm-a-rest-neoair-xlite.jpg','','catalog/test_360_chair.jpg',310,0,10182.2156,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,0,0,7,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
+(5041,'DEMO-5041',1501,'SKU-5041','','','','','',59.00,0,'catalog/demo/demo-seed/products/beauty-health/cerave-hydrating-cleanser.jpg','','',302,0,716.3400,3,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,0,NULL,0,0,224,'2026-03-03 08:51:06','2026-08-20 09:37:48'),
 (5042,'DEMO-5042',1502,'SKU-5042','','','','','',81.00,0,'catalog/demo/demo-seed/products/beauty-health/la-roche-posay-anthelios-spf50.jpg','','',304,0,972.1713,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,1,1,0,NULL,0,0,76,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5043,'DEMO-5043',1503,'SKU-5043','','','','','',98.00,0,'catalog/demo/demo-seed/products/beauty-health/the-ordinary-niacinamide-10.jpg','','',306,0,460.5022,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,2,1,0,NULL,0,0,18,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5044,'DEMO-5044',1501,'SKU-5044','','','','','',106.00,0,'catalog/demo/demo-seed/products/beauty-health/neutrogena-hydro-boost-gel.jpg','','',308,0,1228.0059,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,3,1,0,NULL,0,0,11,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
-(5045,'DEMO-5045',1502,'SKU-5045','','','','','',64.00,0,'catalog/demo/demo-seed/products/beauty-health/dyson-supersonic-hair-dryer.jpg','','',310,0,20415.5981,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,4,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"gallery\",\"settings\":{\"columns\":\"3\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/beauty-health/la-roche-posay-anthelios-spf50.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/beauty-health/the-ordinary-niacinamide-10.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/beauty-health/neutrogena-hydro-boost-gel.jpg\"}]}},{\"sid\":\"s2\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}},{\"sid\":\"s3\",\"type\":\"gallery\",\"settings\":{\"columns\":\"2\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/beauty-health/philips-sonicare-protectiveclean.jpg\"}]}}]}',0,0,6,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
+(5045,'DEMO-5045',1502,'SKU-5045','','','','','',64.00,0,'catalog/demo/demo-seed/products/beauty-health/dyson-supersonic-hair-dryer.jpg','','',310,0,20415.5981,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,4,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"gallery\",\"settings\":{\"columns\":\"3\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/beauty-health/la-roche-posay-anthelios-spf50.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/beauty-health/the-ordinary-niacinamide-10.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/beauty-health/neutrogena-hydro-boost-gel.jpg\"}]}},{\"sid\":\"s2\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}},{\"sid\":\"s3\",\"type\":\"gallery\",\"settings\":{\"columns\":\"2\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/beauty-health/philips-sonicare-protectiveclean.jpg\"}]}}]}',0,0,8,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5046,'DEMO-5046',1503,'SKU-5046','','','','','',127.00,0,'catalog/demo/demo-seed/products/beauty-health/philips-sonicare-protectiveclean.jpg','','',312,0,5065.5243,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,5,1,0,NULL,0,0,7,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5047,'DEMO-5047',1501,'SKU-5047','','','','','',138.00,0,'catalog/demo/demo-seed/products/beauty-health/oral-b-io-series-6.jpg','','',302,0,7623.8700,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,6,1,0,NULL,0,0,2,'2026-03-03 08:51:06','2026-08-09 13:52:09'),
 (5048,'DEMO-5048',1502,'SKU-5048','','','','','',45.00,0,'catalog/demo/demo-seed/products/beauty-health/braun-series-9-pro.jpg','','',304,0,15298.9069,NULL,0,0,0,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,7,1,0,NULL,1,0,45,'2026-03-03 08:51:07','2026-08-12 16:03:24'),
@@ -17505,16 +17466,16 @@ INSERT INTO `oc_product` VALUES
 (5058,'DEMO-5058',1602,'SKU-5058','','','','','',154.00,0,'catalog/demo/demo-seed/products/toys-games/hasbro-monopoly-classic.jpg','','',302,0,1228.0059,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,7,1,0,NULL,0,0,2,'2026-03-03 08:51:07','2026-08-09 13:52:09'),
 (5059,'DEMO-5059',1603,'SKU-5059','','','','','',185.00,0,'catalog/demo/demo-seed/products/toys-games/jenga-classic-game.jpg','','',304,0,972.1713,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,8,1,0,NULL,0,0,8,'2026-03-03 08:51:07','2026-08-09 13:52:09'),
 (5060,'DEMO-5060',1601,'SKU-5060','','','','','',201.00,0,'catalog/demo/demo-seed/products/toys-games/hot-wheels-20-car-pack.jpg','','catalog/test_360_cube.jpg',306,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,0,0,26,'2026-03-03 08:51:07','2026-08-09 13:52:09'),
-(5061,'DEMO-5061',1701,'SKU-5061','','','','','',79.00,0,'catalog/demo/demo-seed/products/books-media/atomic-habits-by-james-clear.jpg','','',310,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"gallery\",\"settings\":{\"columns\":\"3\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/books-media/the-psychology-of-money.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/books-media/sapiens-by-yuval-noah-harari.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/books-media/the-hobbit-by-j.r.r.-tolkien.jpg\"}]}},{\"sid\":\"s2\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}},{\"sid\":\"s3\",\"type\":\"gallery\",\"settings\":{\"columns\":\"2\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/books-media/dune-by-frank-herbert.jpg\"}]}}]}',0,0,169,'2026-03-03 08:51:07','2026-08-09 13:52:09'),
+(5061,'DEMO-5061',1701,'SKU-5061','','','','','',79.00,0,'catalog/demo/demo-seed/products/books-media/atomic-habits-by-james-clear.jpg','','',310,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"gallery\",\"settings\":{\"columns\":\"3\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/books-media/the-psychology-of-money.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/books-media/sapiens-by-yuval-noah-harari.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/books-media/the-hobbit-by-j.r.r.-tolkien.jpg\"}]}},{\"sid\":\"s2\",\"type\":\"text\",\"settings\":{\"align\":\"center\"}},{\"sid\":\"s3\",\"type\":\"gallery\",\"settings\":{\"columns\":\"2\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/books-media/dune-by-frank-herbert.jpg\"}]}}]}',0,0,170,'2026-03-03 08:51:07','2026-08-09 13:52:09'),
 (5062,'DEMO-5062',1702,'SKU-5062','','','','','',97.00,0,'catalog/demo/demo-seed/products/books-media/deep-work-by-cal-newport.jpg','','',312,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,1,1,0,NULL,0,0,64,'2026-03-03 08:51:07','2026-10-14 23:23:25'),
 (5063,'DEMO-5063',1703,'SKU-5063','','','','','',98.00,0,'catalog/demo/demo-seed/products/books-media/the-psychology-of-money.jpg','','',302,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,2,1,0,NULL,0,0,49,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
 (5064,'DEMO-5064',1701,'SKU-5064','','','','','',115.00,0,'catalog/demo/demo-seed/products/books-media/sapiens-by-yuval-noah-harari.jpg','','',304,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,3,1,0,NULL,0,0,130,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
-(5065,'DEMO-5065',1702,'SKU-5065','','','','','',65.00,0,'catalog/demo/demo-seed/products/books-media/the-hobbit-by-j.r.r.-tolkien.jpg','','',306,0,614.0030,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,4,1,0,NULL,0,0,4,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
-(5066,'DEMO-5066',1703,'SKU-5066','','','','','',153.00,0,'catalog/demo/demo-seed/products/books-media/dune-by-frank-herbert.jpg','','',308,0,614.0030,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,5,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/books-media/dune-by-frank-herbert.jpg\",\"position\":\"right\"}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/books-media/deep-work-by-cal-newport.jpg\",\"position\":\"left\"}},{\"sid\":\"s3\",\"type\":\"statement\",\"settings\":[]}]}',0,0,4,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
+(5065,'DEMO-5065',1702,'SKU-5065','','','','','',65.00,0,'catalog/demo/demo-seed/products/books-media/the-hobbit-by-j.r.r.-tolkien.jpg','','',306,0,614.0030,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,4,1,0,NULL,0,0,6,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
+(5066,'DEMO-5066',1703,'SKU-5066','','','','','',153.00,0,'catalog/demo/demo-seed/products/books-media/dune-by-frank-herbert.jpg','','',308,0,614.0030,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,5,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/books-media/dune-by-frank-herbert.jpg\",\"position\":\"right\"}},{\"sid\":\"s2\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/books-media/deep-work-by-cal-newport.jpg\",\"position\":\"left\"}},{\"sid\":\"s3\",\"type\":\"statement\",\"settings\":[]}]}',0,0,5,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
 (5067,'DEMO-5067',1701,'SKU-5067','','','','','',160.00,0,'catalog/demo/demo-seed/products/books-media/harry-potter-and-the-sorcerers-stone.jpg','','',310,0,614.0030,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,6,1,0,NULL,0,0,4,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
 (5068,'DEMO-5068',1702,'SKU-5068','','','','','',84.00,0,'catalog/demo/demo-seed/products/books-media/the-very-hungry-caterpillar.jpg','','',312,0,409.3353,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,7,1,0,NULL,0,0,6,'2026-03-03 08:51:08','2026-12-12 12:51:46'),
 (5069,'DEMO-5069',1703,'SKU-5069','','','','','',191.00,0,'catalog/demo/demo-seed/products/books-media/rich-dad-poor-dad.jpg','','',302,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,8,1,0,NULL,0,0,2,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
-(5070,'DEMO-5070',1701,'SKU-5070','','','','','',0.00,1,'catalog/demo/demo-seed/products/books-media/the-lean-startup.jpg','','',304,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,1,0,5,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
+(5070,'DEMO-5070',1701,'SKU-5070','','','','','',0.00,1,'catalog/demo/demo-seed/products/books-media/the-lean-startup.jpg','','',304,0,716.3368,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,9,1,0,NULL,1,0,6,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
 (5071,'DEMO-5071',1801,'SKU-5071','','','','','',74.00,0,'catalog/demo/demo-seed/products/automotive/garmin-dash-cam-67w.jpg','','',308,0,10182.2156,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,0,1,1,'{\"sections\":[{\"sid\":\"s1\",\"type\":\"gallery\",\"settings\":{\"columns\":\"4\",\"rows\":[{\"image\":\"catalog/demo/demo-seed/products/automotive/michelin-easy-grip-wipers.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/automotive/bosch-icon-wiper-blades.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/automotive/armor-all-cleaning-wipes.jpg\"},{\"image\":\"catalog/demo/demo-seed/products/automotive/meguiars-ultimate-wax.jpg\"}]}},{\"sid\":\"s2\",\"type\":\"statement\",\"settings\":[]},{\"sid\":\"s3\",\"type\":\"text_image\",\"settings\":{\"image\":\"catalog/demo/demo-seed/products/automotive/garmin-dash-cam-67w.jpg\",\"position\":\"left\"}},{\"sid\":\"s4\",\"type\":\"stats\",\"settings\":{\"columns\":\"3\",\"rows\":[[],[],[]]}}]}',0,0,123,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
 (5072,'DEMO-5072',1802,'SKU-5072','','','','','',0.00,0,'catalog/demo/demo-seed/products/automotive/noco-boost-plus-gb40.jpg','','',310,0,5065.5243,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,1,1,0,NULL,0,0,35,'2026-03-03 08:51:08','2026-08-12 16:05:50'),
 (5073,'DEMO-5073',1803,'SKU-5073','','','','','',108.00,0,'catalog/demo/demo-seed/products/automotive/michelin-easy-grip-wipers.jpg','','',312,0,1995.5096,NULL,0,0,9,'2026-03-03',1.0000,1,20.0000,15.0000,10.0000,1,1,1.00,1.00,2,1,0,NULL,0,0,13,'2026-03-03 08:51:08','2026-08-09 13:52:09'),
@@ -23609,7 +23570,7 @@ INSERT INTO `oc_product_rating` VALUES
 (5023,5.00,1,'{\"5\": 1, \"4\": 0, \"3\": 0, \"2\": 0, \"1\": 0}','2026-08-08 11:08:26'),
 (5024,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-01 19:38:57'),
 (5025,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-08-05 17:15:59'),
-(5026,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-11 17:07:45'),
+(5026,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-16 19:17:14'),
 (5027,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-08-13 08:41:19'),
 (5028,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-08-13 10:40:02'),
 (5029,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-02 18:00:21'),
@@ -23622,7 +23583,7 @@ INSERT INTO `oc_product_rating` VALUES
 (5036,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-14 20:23:46'),
 (5037,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-15 13:03:48'),
 (5038,5.00,1,'{\"5\": 1, \"4\": 0, \"3\": 0, \"2\": 0, \"1\": 0}','2026-08-15 15:06:25'),
-(5040,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-11 17:21:11'),
+(5040,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-18 10:02:46'),
 (5041,5.00,1,'{\"5\": 1, \"4\": 0, \"3\": 0, \"2\": 0, \"1\": 0}','2026-08-15 15:06:25'),
 (5042,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-06 11:57:47'),
 (5043,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-11-26 13:49:08'),
@@ -23646,12 +23607,12 @@ INSERT INTO `oc_product_rating` VALUES
 (5062,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-06 11:57:52'),
 (5063,3.00,1,'{\"5\": 0, \"4\": 0, \"3\": 1, \"2\": 0, \"1\": 0}','2026-08-15 15:06:25'),
 (5064,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-08-13 08:11:36'),
-(5065,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-08-08 20:48:23'),
-(5066,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-08-13 13:42:37'),
+(5065,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-17 17:38:07'),
+(5066,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-17 17:38:17'),
 (5067,5.00,1,'{\"5\": 1, \"4\": 0, \"3\": 0, \"2\": 0, \"1\": 0}','2026-08-15 15:06:25'),
 (5068,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-12 12:51:37'),
 (5069,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-08-11 12:54:55'),
-(5070,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-02 20:14:10'),
+(5070,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-17 17:39:04'),
 (5071,5.00,1,'{\"5\": 1, \"4\": 0, \"3\": 0, \"2\": 0, \"1\": 0}','2026-08-15 15:06:25'),
 (5072,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-08-12 16:00:14'),
 (5073,0.00,0,'{\"5\":0,\"4\":0,\"3\":0,\"2\":0,\"1\":0}','2026-12-02 19:55:28'),
@@ -24317,7 +24278,7 @@ CREATE TABLE `oc_product_special` (
   PRIMARY KEY (`product_special_id`),
   KEY `product_id` (`product_id`),
   KEY `idx_campaign` (`campaign_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3099 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=3134 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -25390,7 +25351,42 @@ INSERT INTO `oc_product_special` VALUES
 (3095,5021,4,1,2960.0059,'2026-12-16','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
 (3096,5057,4,1,1009.0115,'2026-12-16','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
 (3097,5070,4,1,530.0892,'2026-12-16','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
-(3098,5078,2,1,11321.1911,'2026-12-16','0000-00-00',1,NULL,'0000-00-00 00:00:00');
+(3098,5078,2,1,11321.1911,'2026-12-16','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3099,5017,2,1,32575.4149,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3100,5019,4,1,5707.1574,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3101,5020,2,1,5808.4679,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3102,5021,4,1,2960.0059,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3103,5057,4,1,1009.0115,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3104,5070,4,1,530.0892,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3105,5078,2,1,11321.1911,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3106,5017,2,1,32575.4149,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3107,5019,4,1,5707.1574,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3108,5020,2,1,5808.4679,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3109,5021,4,1,2960.0059,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3110,5057,4,1,1009.0115,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3111,5070,4,1,530.0892,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3112,5078,2,1,11321.1911,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3113,5017,2,1,32575.4149,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3114,5019,4,1,5707.1574,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3115,5020,2,1,5808.4679,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3116,5021,4,1,2960.0059,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3117,5057,4,1,1009.0115,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3118,5070,4,1,530.0892,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3119,5078,2,1,11321.1911,'2026-12-17','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3120,5017,2,1,32575.4149,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3121,5019,4,1,5707.1574,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3122,5020,2,1,5808.4679,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3123,5021,4,1,2960.0059,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3124,5057,4,1,1009.0115,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3125,5070,4,1,530.0892,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3126,5078,2,1,11321.1911,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3127,5017,2,1,32575.4149,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3128,5019,4,1,5707.1574,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3129,5020,2,1,5808.4679,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3130,5021,4,1,2960.0059,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3131,5057,4,1,1009.0115,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3132,5070,4,1,530.0892,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00'),
+(3133,5078,2,1,11321.1911,'2026-12-18','0000-00-00',1,NULL,'0000-00-00 00:00:00');
 /*!40000 ALTER TABLE `oc_product_special` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -29521,7 +29517,10 @@ INSERT INTO `oc_schema_migrations` VALUES
 ('20261218_account_return_status.sql','2026-12-12 10:50:42'),
 ('20261219_holiday_sales.sql','2026-12-12 10:50:43'),
 ('20261220_remove_theme_features_settings.sql','2026-12-14 04:28:33'),
-('20261220_theme_layouts.sql','2026-12-14 12:01:10');
+('20261220_theme_layouts.sql','2026-12-14 12:01:10'),
+('20261221_demo_banner_images.sql','2026-12-17 15:51:33'),
+('20261222_no_shared_layouts.php','2026-12-18 09:03:42'),
+('20261222_no_shared_layouts.sql','2026-12-18 09:03:42');
 /*!40000 ALTER TABLE `oc_schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -30110,7 +30109,7 @@ CREATE TABLE `oc_setting` (
   `value` mediumtext NOT NULL,
   `serialized` tinyint(1) NOT NULL,
   PRIMARY KEY (`setting_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=37623 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB AUTO_INCREMENT=37668 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -30386,8 +30385,8 @@ INSERT INTO `oc_setting` VALUES
 (34179,0,'dockercart_landing_design','dockercart_landing_design_content_width','normal',0),
 (34401,0,'config','config_indexing_status','0',0),
 (34402,0,'config','config_indexing_robots','User-agent: *\r\nAllow: /catalog/view/javascript/\r\nAllow: /catalog/view/theme/\r\nAllow: /image/\r\n\r\nDisallow: /admin/\r\nDisallow: /system/\r\nDisallow: /storage/\r\nDisallow: /tool-\r\nDisallow: /*/tool-\r\nDisallow: /account-\r\nDisallow: /*/account-\r\nDisallow: /checkout-\r\nDisallow: /*/checkout-\r\nDisallow: /affiliate-\r\nDisallow: /*/affiliate-\r\nDisallow: /product-search\r\nDisallow: /*/product-search\r\nDisallow: /product-compare\r\nDisallow: /*/product-compare\r\nDisallow: /*?*sort=\r\nDisallow: /*?*order=\r\nDisallow: /*?*limit=\r\nDisallow: /*?*page=\r\nDisallow: /*?*tracking=\r\nDisallow: /*?*utm_\r\n\r\nSitemap: http://dockercart.local:8080/sitemap.xml',0),
-(35126,0,'dockercart_compare','dockercart_compare_index_stamp','1797138856',0),
-(35130,0,'dockercart_compare','dockercart_compare_last_run','{\"date\":\"2026-12-16 08:51:17\",\"mode\":\"incremental\",\"singles\":0,\"payloads\":0,\"products\":0,\"no_attributes\":0,\"no_similar\":0,\"too_few_rows\":0,\"category_off\":0,\"batches\":0,\"sweep_started\":\"2026-12-16 08:51:17\",\"seconds\":0}',0),
+(35126,0,'dockercart_compare','dockercart_compare_index_stamp','1797489296',0),
+(35130,0,'dockercart_compare','dockercart_compare_last_run','{\"date\":\"2026-12-18 09:56:45\",\"mode\":\"incremental\",\"singles\":0,\"payloads\":0,\"products\":0,\"no_attributes\":0,\"no_similar\":0,\"too_few_rows\":0,\"category_off\":0,\"batches\":0,\"sweep_started\":\"2026-12-18 09:56:45\",\"seconds\":0}',0),
 (35256,0,'module_dockercart_compare','module_dockercart_compare_columns','2',0),
 (35257,0,'module_dockercart_compare','module_dockercart_compare_rows','8',0),
 (35258,0,'module_dockercart_compare','module_dockercart_compare_min_score','0.35',0),
@@ -30397,7 +30396,7 @@ INSERT INTO `oc_setting` VALUES
 (35262,0,'module_dockercart_compare','module_dockercart_compare_status','1',0),
 (35310,0,'dockercart_compare','dockercart_compare_last_full','2026-12-12 10:39:33',0),
 (35311,0,'dockercart_compare','dockercart_compare_needs_full','0',0),
-(35312,0,'dockercart_compare','dockercart_compare_last_attempt','{\"date\":\"2026-12-16 08:51:17\",\"started_at\":\"2026-12-16 08:51:17\",\"mode\":\"incremental\",\"incomplete\":false,\"done\":0,\"total\":0,\"cursor\":0,\"products\":0,\"pairs\":0,\"payloads\":0,\"batches\":0,\"seconds\":0,\"error\":\"\"}',0),
+(35312,0,'dockercart_compare','dockercart_compare_last_attempt','{\"date\":\"2026-12-18 09:56:45\",\"started_at\":\"2026-12-18 09:56:45\",\"mode\":\"incremental\",\"incomplete\":false,\"done\":0,\"total\":0,\"cursor\":0,\"products\":0,\"pairs\":0,\"payloads\":0,\"batches\":0,\"seconds\":0,\"error\":\"\"}',0),
 (37169,0,'dockercart_theme','dockercart_theme_status','1',0),
 (37170,0,'dockercart_theme','dockercart_theme_logo_dark','catalog/demo/dockercart_logo_white.png',0),
 (37171,0,'dockercart_theme','dockercart_theme_logo_light','catalog/demo/dockercart_logo.png',0),
@@ -30493,7 +30492,7 @@ INSERT INTO `oc_setting` VALUES
 (37493,0,'config','config_meta_description_i18n','{\"1\":\"DockerCart Store\",\"2\":\"\\u041c\\u0430\\u0433\\u0430\\u0437\\u0438\\u043d DockerCart\",\"3\":\"\\u041c\\u0430\\u0433\\u0430\\u0437\\u0438\\u043d DockerCart\"}',1),
 (37494,0,'config','config_meta_keyword_i18n','{\"1\":\"\",\"2\":\"\",\"3\":\"\"}',1),
 (37495,0,'config','config_theme','dockercart',0),
-(37496,0,'config','config_layout_id','4',0),
+(37496,0,'config','config_layout_id','34',0),
 (37497,0,'config','config_theme_scheme_auto','1',0),
 (37498,0,'config','config_contact_form_status','0',0),
 (37499,0,'config','config_geocode','',0),
@@ -30617,9 +30616,9 @@ INSERT INTO `oc_setting` VALUES
 (37617,0,'config','config_address','1 Main street, Kyiv, Ukraine',0),
 (37618,0,'config','config_open','Mon–Fri: 9 AM – 6 PM',0),
 (37619,0,'config','config_comment','',0),
-(37620,0,'dockercart_update','dockercart_update_last_check','1797437512',0),
-(37621,0,'dockercart_update','dockercart_update_remote_version','3.67.1',0),
-(37622,0,'dockercart_update','dockercart_update_changelog','',0);
+(37665,0,'dockercart_update','dockercart_update_last_check','1797584207',0),
+(37666,0,'dockercart_update','dockercart_update_remote_version','3.67.1',0),
+(37667,0,'dockercart_update','dockercart_update_changelog','',0);
 /*!40000 ALTER TABLE `oc_setting` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -30649,7 +30648,7 @@ CREATE TABLE `oc_stock_reservation` (
   KEY `idx_reservation_order` (`order_id`),
   KEY `idx_reservation_warehouse` (`warehouse_id`),
   CONSTRAINT `fk_sr_product` FOREIGN KEY (`product_id`) REFERENCES `oc_product` (`product_id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1677 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1679 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -30659,8 +30658,6 @@ CREATE TABLE `oc_stock_reservation` (
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_stock_reservation` WRITE;
 /*!40000 ALTER TABLE `oc_stock_reservation` DISABLE KEYS */;
-INSERT INTO `oc_stock_reservation` VALUES
-(1589,'ccaf87439ecdee4f10de0b2980',5023,703,1.0000,999921,1,'2026-12-03 17:47:27','2026-12-03 17:17:27');
 /*!40000 ALTER TABLE `oc_stock_reservation` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -30979,7 +30976,7 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `oc_user` WRITE;
 /*!40000 ALTER TABLE `oc_user` DISABLE KEYS */;
 INSERT INTO `oc_user` VALUES
-(1,1,'admin','PASSWORD_PLACEHOLDER','','DockerCart','Admin','admin@example.com','','',NULL,'10.89.2.14',1,'2026-04-29 15:01:43');
+(1,1,'admin','PASSWORD_PLACEHOLDER','','DockerCart','Admin','admin@example.com','','',NULL,'10.89.0.7',1,'2026-04-29 15:01:43');
 /*!40000 ALTER TABLE `oc_user` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -31413,7 +31410,7 @@ CREATE TABLE `oc_warehouse_stock` (
   UNIQUE KEY `ux_warehouse_stock` (`warehouse_id`,`product_id`,`variant_id`),
   KEY `idx_stock_product` (`product_id`,`variant_id`),
   CONSTRAINT `fk_ws_product` FOREIGN KEY (`product_id`) REFERENCES `oc_product` (`product_id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1846 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1848 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -47219,4 +47216,4 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-12-16 18:29:55
+-- Dump completed on 2026-12-18 11:04:14

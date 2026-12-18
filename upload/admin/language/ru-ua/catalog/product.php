@@ -47,7 +47,6 @@ $_['entry_isbn'] = 'ISBN';
 $_['entry_jan'] = 'JAN';
 $_['entry_keyword'] = 'Ключевое слово';
 $_['entry_layout'] = 'Переопределение макета';
-$_['text_layout_shared'] = 'общий';
 $_['entry_length'] = 'Длина';
 $_['entry_length_class'] = 'Класс длины';
 $_['entry_manufacturer'] = 'Производитель';

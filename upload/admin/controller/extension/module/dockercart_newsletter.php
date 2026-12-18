@@ -500,7 +500,9 @@ class ControllerExtensionModuleDockercartNewsletter extends Controller {
     private function getDefaultModuleId() {
         $this->load->model('setting/module');
 
-        $layout_query = $this->db->query("SELECT code FROM `" . DB_PREFIX . "layout_module` WHERE code LIKE 'dockercart_newsletter.%' ORDER BY layout_module_id ASC LIMIT 1");
+        $theme = $this->model_setting_module->getActiveThemeDirectory();
+
+        $layout_query = $this->db->query("SELECT lm.code FROM `" . DB_PREFIX . "layout_module` lm INNER JOIN `" . DB_PREFIX . "layout` l ON l.layout_id = lm.layout_id WHERE lm.code LIKE 'dockercart_newsletter.%' AND l.theme = '" . $this->db->escape($theme) . "' ORDER BY lm.layout_module_id ASC LIMIT 1");
 
         if ($layout_query->num_rows && !empty($layout_query->row['code'])) {
             $parts = explode('.', (string)$layout_query->row['code']);
@@ -510,7 +512,7 @@ class ControllerExtensionModuleDockercartNewsletter extends Controller {
             }
         }
 
-        $modules = $this->model_setting_module->getModulesByCode('dockercart_newsletter');
+        $modules = $this->model_setting_module->getModulesByCodeForTheme('dockercart_newsletter', $theme);
 
         if (!$modules) {
             return 0;

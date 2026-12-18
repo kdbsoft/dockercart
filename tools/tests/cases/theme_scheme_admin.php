@@ -57,7 +57,7 @@ return array(
 	'theme scheme: the layout builder feeds the theme zones into the canvas' => static function (): void {
 		$controller = (string)file_get_contents(REPO_ROOT . '/upload/admin/controller/design/layout.php');
 
-		Assert::contains("RouteConfig::forRoute(\$first_route, \$layout_theme !== '' ? \$this->themeZones(\$layout_theme) : array())", $controller, 'the canvas uses the theme zones');
+		Assert::contains("RouteConfig::forRoute(\$first_route, \$this->themeZones(\$layout_theme))", $controller, 'the canvas uses the theme zones');
 		Assert::contains('private function sanitizeTheme', $controller, 'only installed theme directories are accepted');
 		Assert::contains("'theme' => \$theme", $controller, 'a layout created from a filtered list belongs to that theme');
 	},

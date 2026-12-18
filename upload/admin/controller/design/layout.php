@@ -29,9 +29,14 @@ class ControllerDesignLayout extends Controller {
 		// No legacy form: create a layout with a default name and open it in the Builder.
 		$language_id = (int)$this->config->get('config_language_id');
 
-		// A theme filter (or the theme-scheme page) pre-scopes the new layout, so
-		// it belongs to that theme's page composition instead of the shared set.
+		// A theme filter (or the theme-scheme page) pre-scopes the new layout; a
+		// missing or unknown theme joins the store's active composition — every
+		// layout belongs to a theme.
 		$theme = isset($this->request->get['theme']) ? $this->sanitizeTheme($this->request->get['theme']) : '';
+
+		if ($theme === '') {
+			$theme = $this->activeThemeDirectory();
+		}
 
 		$layout_id = $this->model_design_layout->addLayout(array(
 			'layout_description' => array(
@@ -213,11 +218,11 @@ class ControllerDesignLayout extends Controller {
 		// Route-based layout config for template position filtering.
 		// Uses the first route assigned to this layout.
 		$first_route = !empty($data['layout_routes']) ? $data['layout_routes'][0]['route'] : 'common/home';
-		$route_config = RouteConfig::forRoute($first_route, $layout_theme !== '' ? $this->themeZones($layout_theme) : array());
+		$route_config = RouteConfig::forRoute($first_route, $this->themeZones($layout_theme));
 		$data['active_positions'] = $route_config['positions'];
 		$data['responsive_map'] = $route_config['responsive'];
 
-		$data['extensions'] = $this->buildBuilderPalette((int)$data['current_language_id']);
+		$data['extensions'] = $this->buildBuilderPalette((int)$data['current_language_id'], $layout_theme);
 
 		$data = array_merge($data, $this->buildBuilderModules(
 			$layout_id,
@@ -235,7 +240,7 @@ class ControllerDesignLayout extends Controller {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function buildBuilderPalette(int $language_id): array {
+	private function buildBuilderPalette(int $language_id, string $theme): array {
 		$this->load->model('setting/extension');
 		$this->load->model('setting/module');
 
@@ -245,7 +250,7 @@ class ControllerDesignLayout extends Controller {
 			$this->load->language('extension/module/' . $code, 'extension');
 
 			$module_data = array();
-			foreach ($this->model_setting_module->getModulesByCode($code) as $module) {
+			foreach ($this->model_setting_module->getModulesByCodeForTheme($code, $theme) as $module) {
 				$module_info = $this->model_setting_module->getModule($module['module_id']);
 				$module_data[] = array(
 					'name' => strip_tags($this->moduleDisplayName($module_info ?: $module, $language_id) ?: $module['name']),
@@ -465,8 +470,8 @@ class ControllerDesignLayout extends Controller {
 			$page = 1;
 		}
 
-		// Theme filter: a theme's layouts sit next to the shared ones in the same
-		// table, so the list has to be able to scope down to one composition.
+		// Theme filter: '' lists every theme's layouts; a concrete directory
+		// scopes the list down to one composition.
 		$filter_theme = isset($this->request->get['theme']) ? $this->sanitizeTheme($this->request->get['theme']) : '';
 		$filter_url = $filter_theme !== '' ? '&theme=' . rawurlencode($filter_theme) : '';
 
@@ -491,6 +496,7 @@ class ControllerDesignLayout extends Controller {
 		$data['filter_theme'] = $filter_theme;
 		$data['filter_action'] = $this->url->link('design/layout', 'user_token=' . $this->session->data['user_token'], true);
 		$data['themes'] = $this->themeDirectories();
+		$data['active_theme'] = $this->activeThemeDirectory();
 
 		$data['layouts'] = array();
 
@@ -671,6 +677,16 @@ class ControllerDesignLayout extends Controller {
 		}
 
 		return $theme;
+	}
+
+	/**
+	 * Directory of the default store's active theme — the fallback owner for a
+	 * new layout and the Add dialog's preselect.
+	 */
+	private function activeThemeDirectory(): string {
+		$this->load->model('design/layout');
+
+		return $this->model_design_layout->themeDirectoryForStore(0);
 	}
 
 	protected function validateDelete() {

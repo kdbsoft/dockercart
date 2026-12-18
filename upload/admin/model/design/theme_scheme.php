@@ -469,7 +469,7 @@ class ModelDesignThemeScheme extends Model implements \Dockercart\Theme\Reposito
 
 		if ($layout_entries === array()) {
 			$source = 'store';
-			$layout_entries = $this->effectiveStoreLayouts($directory, $store_id);
+			$layout_entries = $this->effectiveStoreLayouts($store_id);
 		}
 
 		$module_rows = $this->moduleRows();
@@ -1034,19 +1034,14 @@ class ModelDesignThemeScheme extends Model implements \Dockercart\Theme\Reposito
 
 	/**
 	 * Effective composition for a store: every route resolved like the
-	 * storefront (active theme beats shared, then `route DESC`).
+	 * storefront (the active theme's layouts, `route DESC` tie-break).
 	 *
 	 * @return array<int, array{row: array<string, mixed>, routes: array<int, string>}>
 	 */
-	private function effectiveStoreLayouts(string $directory, int $store_id): array {
+	private function effectiveStoreLayouts(int $store_id): array {
 		$active = $this->storeThemeDirectory($store_id);
-		$theme_sql = " AND l.theme = ''";
 
-		if ($active !== '') {
-			$theme_sql = " AND (l.theme = '' OR l.theme = '" . $this->db->escape($active) . "')";
-		}
-
-		$query = $this->db->query("SELECT lr.layout_id, lr.route, l.* FROM " . DB_PREFIX . "layout_route lr INNER JOIN " . DB_PREFIX . "layout l ON (l.layout_id = lr.layout_id) WHERE lr.store_id = '" . (int)$store_id . "'" . $theme_sql . " ORDER BY (l.theme <> '') DESC, lr.route DESC, l.layout_id ASC");
+		$query = $this->db->query("SELECT lr.layout_id, lr.route, l.* FROM " . DB_PREFIX . "layout_route lr INNER JOIN " . DB_PREFIX . "layout l ON (l.layout_id = lr.layout_id) WHERE lr.store_id = '" . (int)$store_id . "' AND l.theme = '" . $this->db->escape($active) . "' ORDER BY lr.route DESC, l.layout_id ASC");
 
 		$chosen = array();
 		$rows = array();

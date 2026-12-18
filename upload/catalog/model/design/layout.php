@@ -13,10 +13,10 @@ class ModelDesignLayout extends Model {
 	 * cached per route+store+theme and dropped by `ModelDesignLayout::addLayout/
 	 * editLayout/deleteLayout` (admin) and by the store copier.
 	 *
-	 * Theme-scoped layouts (a paid theme ships its own page composition) win over
-	 * shared ones for the same route, even when the shared row has a more specific
-	 * pattern: otherwise a theme could never override a page completely. Within
-	 * one level the legacy tie-break (`route DESC`) is kept.
+	 * Every layout belongs to a theme (`oc_layout.theme`, default
+	 * `dockercart`), so the lookup matches the active theme's rows only —
+	 * there is no shared fallback. The legacy tie-break (`route DESC`) is kept
+	 * within the theme.
 	 *
 	 * The route goes into the key as an md5: the file cache adaptor strips
 	 * anything but `[A-Z0-9._-]`, so a raw `product/category` would collide with
@@ -25,23 +25,14 @@ class ModelDesignLayout extends Model {
 	public function getLayout($route) {
 		$store_id = (int)$this->config->get('config_store_id');
 		$theme = Resolver::themeDirectory($this->config);
-		$theme_key = $theme !== '' ? $theme : '-';
-		$cache_key = 'layout.route.' . $store_id . '.' . $theme_key . '.' . md5((string)$route);
+		$cache_key = 'layout.route.' . $store_id . '.' . $theme . '.' . md5((string)$route);
 		$layout_id = $this->cache->get($cache_key);
 
 		if ($layout_id !== false && $layout_id !== null) {
 			return (int)$layout_id;
 		}
 
-		$theme_sql = '';
-
-		if ($theme !== '') {
-			$theme_sql = " AND (l.theme = '' OR l.theme = '" . $this->db->escape($theme) . "')";
-		}
-
-		$theme_order = $theme !== '' ? '(l.theme <> \'\') DESC, ' : '';
-
-		$query = $this->db->query("SELECT lr.layout_id FROM " . DB_PREFIX . "layout_route lr LEFT JOIN " . DB_PREFIX . "layout l ON (l.layout_id = lr.layout_id) WHERE '" . $this->db->escape($route) . "' LIKE lr.route AND lr.store_id = '" . $store_id . "'" . $theme_sql . " ORDER BY " . $theme_order . "lr.route DESC LIMIT 1");
+		$query = $this->db->query("SELECT lr.layout_id FROM " . DB_PREFIX . "layout_route lr LEFT JOIN " . DB_PREFIX . "layout l ON (l.layout_id = lr.layout_id) WHERE '" . $this->db->escape($route) . "' LIKE lr.route AND lr.store_id = '" . (int)$store_id . "' AND l.theme = '" . $this->db->escape($theme) . "' ORDER BY lr.route DESC LIMIT 1");
 
 		$layout_id = $query->num_rows ? (int)$query->row['layout_id'] : 0;
 
@@ -51,7 +42,8 @@ class ModelDesignLayout extends Model {
 	}
 
 	/**
-	 * Theme directory a layout belongs to, '' for a shared layout.
+	 * Theme directory a layout belongs to (never '' — every layout is owned by a
+	 * theme; the platform default is `dockercart`).
 	 *
 	 * Cached under the `layout.` prefix, which the admin layout writer drops.
 	 */

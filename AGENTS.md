@@ -530,11 +530,13 @@ Same pattern for `session_gc`.
 
 A paid theme may ship `catalog/view/theme/<directory>/scheme.json` — the layouts,
 routes and modules its demo shows — and the store applies it from
-**Design → Theme Page Schemes**. Layouts are theme-scoped now
-(`oc_layout.theme`/`scheme_key`), so a theme's composition lives next to the
-store's own layouts, switches with the store theme and is never merged into it
-(`catalog/model/design/layout.php` prefers the active theme's layout and falls
-back to `theme = ''`).
+**Design → Theme Page Schemes**. Every layout belongs to exactly one theme
+(`oc_layout.theme`, never `''` — the platform default is `dockercart`,
+`Dockercart\Layout\Resolver::DEFAULT_THEME`): a theme's composition lives next
+to the other themes' layouts, switches with the store theme and is never merged
+into it (`catalog/model/design/layout.php` matches only the active theme's
+layouts; the legacy shared rows were migrated away by
+`docker/mysql/migrations/20261222_no_shared_layouts.sql`).
 
 - `Dockercart\Theme\Scheme` is the single validator: the importer and
   `module-packager.php` both use it, so a package that builds always applies.

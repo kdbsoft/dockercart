@@ -1,6 +1,11 @@
 <?php
 /**
- * Admin layout selectors — theme-aware options without duplicated shared layouts.
+ * Admin layout selectors — one theme's composition per store.
+ *
+ * Every layout belongs to a theme (`oc_layout.theme`, platform default
+ * `dockercart`): the selectors offer the store's active theme only, and a
+ * selection that falls outside that set survives as a flagged fallback so a
+ * form save never silently reassigns it.
  *
  * @package    DockerCart
  * @subpackage Tests
@@ -11,82 +16,59 @@ declare(strict_types=1);
 use Dockercart\Layout\Options;
 
 return array(
-	'layout options: theme layouts replace named shared duplicates and other themes stay hidden' => static function (): void {
+	'layout options: the active theme\'s layouts only, other themes stay hidden' => static function (): void {
 		$layouts = array(
-			array('layout_id' => 1, 'name' => 'Homepage', 'theme' => ''),
-			array('layout_id' => 2, 'name' => 'Same Name', 'theme' => ''),
-			array('layout_id' => 3, 'name' => 'Same Name', 'theme' => 'dockercart'),
-			array('layout_id' => 4, 'name' => 'Covered Shared', 'theme' => ''),
-			array('layout_id' => 5, 'name' => 'Theme Route', 'theme' => 'dockercart'),
-			array('layout_id' => 6, 'name' => 'Homepage', 'theme' => 'boston'),
-			array('layout_id' => 7, 'name' => 'Custom Shared', 'theme' => ''),
-			array('layout_id' => 10, 'name' => 'Homepage', 'theme' => 'dockercart'),
+			array('layout_id' => 1, 'name' => 'Homepage', 'theme' => 'dockercart'),
+			array('layout_id' => 2, 'name' => 'Product', 'theme' => 'dockercart'),
+			array('layout_id' => 3, 'name' => 'Same Name', 'theme' => 'boston'),
+			array('layout_id' => 4, 'name' => 'Another Name', 'theme' => 'boston'),
+			array('layout_id' => 5, 'name' => 'Dockercart Duplicate', 'theme' => 'dockercart'),
 		);
 
 		$options = Options::forTheme($layouts, 'dockercart');
 
-		Assert::same(
-			array(3, 4, 5, 7, 10),
-			array_column($options, 'layout_id'),
-			'active theme layouts + unique shared layouts only'
-		);
+		Assert::same(array(1, 2, 5), array_column($options, 'layout_id'), 'the active theme\'s layouts only');
 
 		foreach ($options as $option) {
 			Assert::false($option['fallback'], 'normal options are not fallback');
+			Assert::same('dockercart', $option['theme'], 'offered options carry the active theme');
 		}
 	},
 
-	'layout options: a user-created shared layout stays even when its route is covered by the theme' => static function (): void {
+	'layout options: a selected layout of another theme stays in the list as fallback' => static function (): void {
 		$layouts = array(
-			array('layout_id' => 1, 'name' => 'Custom Promo', 'theme' => ''),
-			array('layout_id' => 2, 'name' => 'Product', 'theme' => 'dockercart'),
+			array('layout_id' => 1, 'name' => 'Homepage', 'theme' => 'dockercart'),
+			array('layout_id' => 2, 'name' => 'Old Homepage', 'theme' => 'boston'),
 		);
 
-		$options = Options::forTheme($layouts, 'dockercart');
+		$foreign = Options::forTheme($layouts, 'dockercart', 2);
 
-		Assert::same(array(1, 2), array_column($options, 'layout_id'), 'unique shared layout remains selectable for an explicit override');
+		Assert::same(array(1, 2), array_column($foreign, 'layout_id'), 'the foreign selection is preserved');
+		Assert::false($foreign[0]['fallback'], 'the theme option is normal');
+		Assert::true($foreign[1]['fallback'], 'the preserved foreign option is flagged');
+		Assert::same('boston', $foreign[1]['theme'], 'the preserved option keeps its theme');
+
+		$normal = Options::forTheme($layouts, 'dockercart', 1);
+
+		Assert::same(array(1), array_column($normal, 'layout_id'), 'a selected visible layout is not duplicated');
 	},
 
-	'layout options: a selected hidden layout stays in the list as fallback' => static function (): void {
+	'layout options: without a resolved theme only the selection survives' => static function (): void {
 		$layouts = array(
-			array('layout_id' => 1, 'name' => 'Homepage', 'theme' => ''),
-			array('layout_id' => 2, 'name' => 'Homepage', 'theme' => 'dockercart'),
-			array('layout_id' => 3, 'name' => 'Old Theme', 'theme' => 'boston'),
+			array('layout_id' => 1, 'name' => 'Homepage', 'theme' => 'dockercart'),
+			array('layout_id' => 2, 'name' => 'Old Theme', 'theme' => 'boston'),
 		);
 
-		$shifted = Options::forTheme($layouts, 'dockercart', 1);
-
-		Assert::same(array(2, 1), array_column($shifted, 'layout_id'), 'selected shared layout is preserved');
-		Assert::false($shifted[0]['fallback'], 'the theme option is normal');
-		Assert::true($shifted[1]['fallback'], 'the preserved shared option is flagged');
-		Assert::same('', $shifted[1]['theme'], 'preserved shared option keeps its theme');
-
-		$foreign = Options::forTheme($layouts, 'dockercart', 3);
-
-		Assert::same(array(2, 3), array_column($foreign, 'layout_id'), 'selected layout from another theme is preserved');
-		Assert::true($foreign[1]['fallback'], 'preserved foreign layout is flagged');
-		Assert::same('boston', $foreign[1]['theme'], 'preserved foreign layout keeps its theme');
-
-		$normal = Options::forTheme($layouts, 'dockercart', 2);
-
-		Assert::same(array(2), array_column($normal, 'layout_id'), 'selected visible layout is not duplicated');
-	},
-
-	'layout options: without a resolved theme only shared layouts are offered' => static function (): void {
-		$layouts = array(
-			array('layout_id' => 1, 'name' => 'Shared', 'theme' => ''),
-			array('layout_id' => 2, 'name' => 'DockerCart', 'theme' => 'dockercart'),
-			array('layout_id' => 3, 'name' => 'Old Theme', 'theme' => 'boston'),
-		);
-
+		// Defensive: the model resolves a concrete theme (the platform default),
+		// so an empty one offers nothing but a kept selection.
 		$options = Options::forTheme($layouts, '', 0);
 
-		Assert::same(array(1), array_column($options, 'layout_id'), 'shared layouts only');
+		Assert::same(array(), $options, 'no theme → no options');
 
-		$selected = Options::forTheme($layouts, '', 3);
+		$selected = Options::forTheme($layouts, '', 2);
 
-		Assert::same(array(1, 3), array_column($selected, 'layout_id'), 'a selected foreign layout is still kept');
-		Assert::true($selected[1]['fallback'], 'and flagged as fallback');
+		Assert::same(array(2), array_column($selected, 'layout_id'), 'the selection is still kept');
+		Assert::true($selected[0]['fallback'], 'and flagged as fallback');
 	},
 
 	'layout options: the model resolves the store theme and passes it to the options' => static function (): void {
@@ -96,6 +78,7 @@ return array(
 		Assert::contains('public function themeDirectoryForStore(int $store_id, string $theme_code = \'\'): string', $model);
 		Assert::contains('public function getLayoutsForStore(int $store_id, int $selected_layout_id = 0, string $theme_code = \'\'): array', $model);
 		Assert::contains('\\Dockercart\\Layout\\Options::forTheme($this->getLayouts(), $theme, $selected_layout_id);', $model);
+		Assert::contains('\\Dockercart\\Layout\\Resolver::DEFAULT_THEME', $model, 'an unresolved theme reads the platform default');
 		Assert::contains("return \$this->model_design_layout->themeDirectoryForStore(\$store_id);", $scheme, 'the scheme model delegates theme resolution');
 	},
 
@@ -124,7 +107,8 @@ return array(
 
 			Assert::contains('{% for layout in store.layouts %}', $source, $template . ' uses per-store options');
 			Assert::contains('layout.fallback', $source, $template . ' renders the fallback marker');
-			Assert::contains('text_layout_shared', $source, $template . ' labels shared fallbacks');
+			Assert::contains('({{ layout.theme }})', $source, $template . ' labels a fallback with its concrete theme');
+			Assert::notContains('text_layout_shared', $source, $template . ' has no shared label any more');
 			Assert::notContains('{% for layout in layouts %}', $source, $template . ' must not use the global list');
 		}
 
@@ -133,7 +117,8 @@ return array(
 
 			Assert::contains('{% for layout in layouts %}', $source, $template . ' keeps its single-store list');
 			Assert::contains('layout.fallback', $source, $template . ' renders the fallback marker');
-			Assert::contains('text_layout_shared', $source, $template . ' labels shared fallbacks');
+			Assert::notContains('text_layout_shared', $source, $template . ' has no shared label any more');
+			Assert::notContains('dcLayoutSharedLabel', $source, $template . ' has no shared JS label any more');
 		}
 	},
 
@@ -144,15 +129,17 @@ return array(
 			Assert::contains("\$data['layout_options'] = array();", $source, $controller . ' builds options per installed theme');
 			Assert::contains("\$data['layout_options_json'] = json_encode", $source, $controller . ' embeds the options map safely');
 			Assert::contains('getLayoutsForStore(', $source, $controller . ' reads each theme\'s options');
+			Assert::notContains('layout_shared_label_json', $source, $controller . ' no longer ships a shared label');
 		}
 
 		foreach (array('setting/setting.twig', 'setting/store_form.twig') as $template) {
 			$source = repo_file('upload/admin/view/template/' . $template);
 
 			Assert::contains('var dcLayoutOptions = {{ layout_options_json|raw }};', $source, $template . ' receives the options map');
-			Assert::contains('var dcLayoutSharedLabel = {{ layout_shared_label_json|raw }};', $source, $template . ' receives the shared label');
 			Assert::contains("var select = $('#input-layout').empty();", $source, $template . ' rebuilds the layout select');
 			Assert::contains('String(layout.layout_id) === String(current)', $source, $template . ' preserves the current selection');
+			Assert::contains("' (' + layout.theme + ')'", $source, $template . ' a fallback is labelled with its concrete theme');
+			Assert::notContains('dcLayoutSharedLabel', $source, $template . ' the shared label variable is gone');
 		}
 
 		$resolver = repo_file('upload/system/library/dockercart/layout/resolver.php');
@@ -160,24 +147,26 @@ return array(
 
 		Assert::contains("if (\$layout_id > 0 && !\$this->layoutAllowed(\$layout_id, \$theme))", $resolver, 'explicit assignments from another theme are ignored');
 		Assert::contains('private function layoutAllowed(int $layout_id, string $theme): bool', $resolver);
+		Assert::contains('return $layout_theme === $theme;', $resolver, 'layout ownership is a strict theme match');
 		Assert::contains('public function getLayoutTheme($layout_id)', $catalog_layout);
 		Assert::contains("'layout.theme.'", $catalog_layout, 'layout theme reads are cached under the layout prefix');
 	},
 
-	'layout options: every affected locale has the shared fallback label' => static function (): void {
-		$expected = array(
-			'en-gb' => 'shared',
-			'ru-ua' => 'общий',
-			'uk-ua' => 'спільний',
-		);
+	'layout options: no locale still carries the shared fallback labels' => static function (): void {
+		$sections = array('catalog/product', 'catalog/category', 'catalog/information', 'setting/setting', 'setting/store', 'design/layout');
 
-		$sections = array('catalog/product', 'catalog/category', 'catalog/information', 'setting/setting', 'setting/store');
-
-		foreach ($expected as $locale => $label) {
+		foreach (array('en-gb', 'ru-ua', 'uk-ua') as $locale) {
 			foreach ($sections as $section) {
-				$strings = read_language_file(UPLOAD_DIR . '/admin/language/' . $locale . '/' . $section . '.php');
+				$path = UPLOAD_DIR . '/admin/language/' . $locale . '/' . $section . '.php';
 
-				Assert::same($label, $strings['text_layout_shared'] ?? null, $locale . '/' . $section . ': text_layout_shared');
+				if (!is_file($path)) {
+					continue;
+				}
+
+				$source = (string) file_get_contents($path);
+
+				Assert::notContains('text_layout_shared', $source, $locale . '/' . $section . ': text_layout_shared is gone');
+				Assert::notContains('text_shared_theme', $source, $locale . '/' . $section . ': text_shared_theme is gone');
 			}
 		}
 	},

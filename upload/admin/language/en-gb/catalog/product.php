@@ -151,7 +151,6 @@ $_['entry_gift_product']     = 'Gift Product';
 $_['entry_tag']              = 'Product Tags';
 $_['entry_reward']           = 'Reward Points';
 $_['entry_layout']           = 'Layout Override';
-$_['text_layout_shared']     = 'shared';
 
 // Help
 $_['help_model']              = 'Unique identifier for this product, used across your store and integrations.';

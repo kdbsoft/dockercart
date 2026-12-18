@@ -169,9 +169,10 @@ final class Importer {
 	/**
 	 * Removes what the scheme created for this store.
 	 *
-	 * Shared layouts and the operator's own layouts are untouched: only this
-	 * store's route rows go, and a scheme layout itself is deleted once no store
-	 * is bound to it any more. Banners are never touched (operator content).
+	 * Layouts the scheme does not own and the operator's own objects stay
+	 * untouched: only this store's route rows go, and a scheme layout itself is
+	 * deleted once no store is bound to it any more. Banners are never touched
+	 * (operator content).
 	 *
 	 * @return array<string, mixed>
 	 */

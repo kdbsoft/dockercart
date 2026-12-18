@@ -40,7 +40,6 @@ $_['entry_image_thumb'] = 'Розмір великого зображення т
 $_['entry_image_wishlist'] = 'Розмір зображень в закладках';
 $_['entry_language'] = 'Мова';
 $_['entry_layout'] = 'Макет за замовчуванням';
-$_['text_layout_shared'] = 'спільний';
 $_['entry_logo'] = 'Логотип магазину';
 $_['entry_meta_description'] = 'Мета-опис';
 $_['entry_meta_keyword'] = 'Мета-ключові слова';

@@ -312,10 +312,11 @@ return array(
 		$model = (string)file_get_contents(UPLOAD_DIR . '/admin/model/design/theme_scheme.php');
 
 		Assert::contains('themeExportLayouts($directory, $store_id)', $model, 'theme layouts are read first');
-		Assert::contains('effectiveStoreLayouts($directory, $store_id)', $model, 'falls back to the effective store composition');
-		Assert::contains("ORDER BY (l.theme <> '') DESC, lr.route DESC, l.layout_id ASC", $model, 'storefront priority order');
+		Assert::contains('effectiveStoreLayouts($store_id)', $model, 'falls back to the effective store composition');
+		Assert::contains('ORDER BY lr.route DESC, l.layout_id ASC', $model, 'the storefront tie-break orders the fallback');
 		Assert::contains("return !empty(\$query->row['total']) ? 'theme' : 'store';", $model, 'exportSource reports theme vs store');
-		Assert::contains("AND (l.theme = '' OR l.theme = ", $model, 'active theme layouts join shared ones');
+		Assert::contains("AND l.theme = '", $model, 'the effective composition is the active theme only');
+		Assert::notContains("l.theme = ''", $model, 'no shared rows join the composition');
 		Assert::contains('product/category/information layout assignments cannot be represented', $model, 'unrepresentable bindings warn');
 	},
 

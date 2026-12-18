@@ -316,9 +316,9 @@
                   <option value=""></option>
                   {% for layout in store.layouts %}
                   {% if category_layout[store.store_id] and category_layout[store.store_id] == layout.layout_id %}
-                  <option value="{{ layout.layout_id }}" selected="selected">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme ?: text_layout_shared }}){% endif %}</option>
+                  <option value="{{ layout.layout_id }}" selected="selected">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme }}){% endif %}</option>
                   {% else %}
-                  <option value="{{ layout.layout_id }}">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme ?: text_layout_shared }}){% endif %}</option>
+                  <option value="{{ layout.layout_id }}">{{ layout.name }}{% if layout.fallback %} ({{ layout.theme }}){% endif %}</option>
                   {% endif %}
                   {% endfor %}
                 </select>

@@ -127,6 +127,8 @@ class ControllerExtensionExtensionModule extends Controller {
 
 		$data['extensions'] = array();
 
+		$active_theme_directory = $this->model_setting_module->getActiveThemeDirectory();
+
 		// Create a new language container so we don't pollute the current one
 		$language = new Language($this->config->get('config_language'));
 		
@@ -161,7 +163,7 @@ class ControllerExtensionExtensionModule extends Controller {
 
 				$module_data = array();
 
-				$modules = $this->model_setting_module->getModulesByCode($extension);
+				$modules = $this->model_setting_module->getModulesByCodeForTheme($extension, $active_theme_directory);
 
 			foreach ($modules as $module) {
 				if ($module['setting']) {

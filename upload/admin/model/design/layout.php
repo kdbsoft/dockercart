@@ -16,6 +16,12 @@ class ModelDesignLayout extends Model {
 		}
 
 		$theme = isset($data['theme']) ? preg_replace('/[^a-z0-9_.-]/i', '', (string)$data['theme']) : '';
+
+		if ($theme === '') {
+			// Every layout belongs to a theme; an unset one joins the store's
+			// active composition.
+			$theme = $this->themeDirectoryForStore(0);
+		}
 		$scheme_key = isset($data['scheme_key']) ? preg_replace('/[^a-z0-9_.-]/i', '', (string)$data['scheme_key']) : '';
 
 		$this->db->query("INSERT INTO " . DB_PREFIX . "layout SET name = '" . $this->db->escape($name) . "', theme = '" . $this->db->escape($theme) . "', scheme_key = '" . $this->db->escape($scheme_key) . "'");
@@ -190,12 +196,13 @@ class ModelDesignLayout extends Model {
 	}
 
 	/**
-	 * Theme directory a store renders with (`dockercart`), '' when none is set.
+	 * Theme directory a store renders with (`dockercart`), never ''.
 	 *
 	 * `$theme_code` overrides the store's saved `config_theme` (the settings
 	 * forms pass the posted value so a validation re-render keeps the chosen
 	 * theme). The directory comes from `theme_<code>_directory`, falling back to
-	 * the code itself.
+	 * the code itself, and a store whose theme cannot be resolved reads the
+	 * platform default theme — every layout owner is a concrete theme.
 	 */
 	public function themeDirectoryForStore(int $store_id, string $theme_code = ''): string {
 		$this->load->model('setting/setting');
@@ -211,7 +218,7 @@ class ModelDesignLayout extends Model {
 		}
 
 		if ($theme_code === '') {
-			return '';
+			return \Dockercart\Layout\Resolver::DEFAULT_THEME;
 		}
 
 		$settings = $this->model_setting_setting->getSetting('theme_' . $theme_code, $store_id);
@@ -228,11 +235,9 @@ class ModelDesignLayout extends Model {
 	/**
 	 * Layout options for one store's active theme.
 	 *
-	 * Returns the active theme's layouts plus shared layouts whose names are not
-	 * duplicated by them (a user-created unique shared layout stays selectable
-	 * even when its route is covered by the theme), and keeps
-	 * `$selected_layout_id` even when it falls outside that set (flagged
-	 * `fallback`) so a form save never drops an existing assignment.
+	 * Returns the active theme's layouts; another theme's rows stay hidden. A
+	 * selected layout outside that set is kept (flagged `fallback`) so a form
+	 * save never drops an existing assignment.
 	 *
 	 * @return array<int, array{layout_id: int, name: string, theme: string, fallback: bool}>
 	 */

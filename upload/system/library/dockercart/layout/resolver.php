@@ -31,6 +31,9 @@ namespace Dockercart\Layout;
  * @property \Proxy<\ModelDesignLayout> $model_design_layout
  */
 final class Resolver {
+	/** Theme directory every layout owner defaults to (`catalog/view/theme/dockercart/`). */
+	public const DEFAULT_THEME = 'dockercart';
+
 	/** @var \Registry */
 	private $registry;
 
@@ -112,42 +115,47 @@ final class Resolver {
 	}
 
 	/**
-	 * Whether a layout is usable with the store's active theme (shared or same theme).
+	 * Whether a layout belongs to the store's active theme.
 	 */
 	private function layoutAllowed(int $layout_id, string $theme): bool {
 		$this->load->model('design/layout');
 
 		$layout_theme = (string)$this->model_design_layout->getLayoutTheme($layout_id);
 
-		return $layout_theme === '' || ($theme !== '' && $layout_theme === $theme);
+		return $layout_theme === $theme;
 	}
 
 	/**
-	 * Directory the storefront renders from (`boston`), '' when none is resolved.
+	 * Directory the storefront renders from (`boston`), never ''.
 	 *
 	 * `template_directory` (`boston/template/`) is what `Loader::view()` actually
 	 * prepends, so the directory — not the `config_theme` code — is the theme's
-	 * identity for layouts, template fallback and `scheme.json`. Split apps that
-	 * never run `startup/theme` (customer API) keep '' and therefore see the
-	 * shared layouts, exactly as before.
+	 * identity for layouts, template fallback and `scheme.json`. A store whose
+	 * theme cannot be resolved — a split app that never runs `startup/theme`
+	 * (the customer API) or a broken theme config — reads the platform default
+	 * theme, which owns what the shared layouts used to cover.
 	 *
 	 * @param \Config $config
 	 */
 	public static function themeDirectory($config): string {
+		$directory = '';
+
 		$template_directory = (string)$config->get('template_directory');
 
 		if ($template_directory !== '') {
-			$directory = preg_replace('#/template/?$#', '', $template_directory);
+			$stripped = preg_replace('#/template/?$#', '', $template_directory);
 
-			return $directory === null ? '' : trim((string)$directory, '/');
+			$directory = $stripped === null ? '' : trim((string)$stripped, '/');
 		}
 
-		$code = (string)$config->get('config_theme');
+		if ($directory === '') {
+			$code = (string)$config->get('config_theme');
 
-		if ($code === '') {
-			return '';
+			if ($code !== '') {
+				$directory = trim((string)$config->get('theme_' . $code . '_directory'), '/');
+			}
 		}
 
-		return trim((string)$config->get('theme_' . $code . '_directory'), '/');
+		return $directory !== '' ? $directory : self::DEFAULT_THEME;
 	}
 }
