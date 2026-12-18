@@ -1,3 +1,13 @@
+## [3.77.0](https://github.com/kdbsoft/dockercart/compare/v3.76.0...v3.77.0) (2026-12-18)
+
+### Features
+
+* **theme:** remove shared layouts and scope module instances ([0a023cc](https://github.com/kdbsoft/dockercart/commit/0a023cc2f6598a4ff521e02f1e27a9bf2086666a))
+
+### Bug Fixes
+
+* **seed:** keep payment and shipping methods in clean mode ([52eb6be](https://github.com/kdbsoft/dockercart/commit/52eb6be62a3e8cb8e53aca24e51d228693e3aae1))
+
 ## [3.76.0](https://github.com/kdbsoft/dockercart/compare/v3.75.0...v3.76.0) (2026-12-17)
 
 ### Features
