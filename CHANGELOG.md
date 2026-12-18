@@ -1,3 +1,11 @@
+## [3.76.0](https://github.com/kdbsoft/dockercart/compare/v3.75.0...v3.76.0) (2026-12-17)
+
+### Features
+
+* **admin:** add theme settings shortcut to system menu ([8f63f36](https://github.com/kdbsoft/dockercart/commit/8f63f364b78464fad56298061aeba4f17ebb340f))
+* **admin:** scope layout selectors to the store theme ([18e8b86](https://github.com/kdbsoft/dockercart/commit/18e8b86f1b6f6140510ec4c1c6a4b0a7193b92f5))
+* **image:** add smart hybrid resize and theme-scoped settings ([68c25ee](https://github.com/kdbsoft/dockercart/commit/68c25eed3e6a69bd6f590ad90e12cf61cafa0fad))
+
 ## [3.75.0](https://github.com/kdbsoft/dockercart/compare/v3.74.4...v3.75.0) (2026-12-16)
 
 ### Features
