@@ -1162,7 +1162,7 @@
                         <div class="dc-option-section{% if product_option.is_axis %} dc-option-axis{% endif %}{% if not opt_static and error_option[product_option.option_id] is not defined %} dc-option-section--collapsed{% endif %}" id="option-section{{ option_row }}">
                           <div class="dc-option-section__header">
                             {% if opt_static %}<span class="dc-option-section__lead">{% else %}<button type="button" class="dc-option-section__toggle" data-option-section="option-section{{ option_row }}" aria-expanded="{% if error_option[product_option.option_id] is defined %}true{% else %}false{% endif %}" aria-controls="option-section{{ option_row }}-body">{% endif %}
-                              <span class="dc-option-section__title">{{ product_option.name }}</span>
+                              <span class="dc-option-section__title"><span class="dc-option-section__required-mark" aria-hidden="true"{% if not product_option.required %} hidden{% endif %}>*</span>{{ product_option.name }}</span>
                               <span class="dc-option-section__type">({{ product_option.type }})</span>
                               {% if product_option.is_axis %}<span class="dc-axis-badge" title="{{ entry_axis_lock_warning|e('html_attr') }}"><i data-lucide="lock" width="10" height="10"></i> {{ text_variant|e('html') }}</span>{% endif %}
                               {% if opt_summary %}<span class="dc-option-section__values">{{ opt_summary }}</span>{% endif %}
@@ -2200,7 +2200,7 @@
 	  html += '<div class="dc-option-section" id="option-section' + option_row + '">';
 	  html += '  <div class="dc-option-section__header">';
 	  html += '    <button type="button" class="dc-option-section__toggle" data-option-section="option-section' + option_row + '" aria-expanded="true" aria-controls="option-section' + option_row + '-body">';
-	  html += '      <span class="dc-option-section__title">' + item['label'] + '</span>';
+	  html += '      <span class="dc-option-section__title"><span class="dc-option-section__required-mark" aria-hidden="true">*</span>' + item['label'] + '</span>';
 	  html += '      <span class="dc-option-section__type">(' + item['type'] + ')</span>';
 	  html += '    </button>';
 	  html += '    <div class="dc-option-section__controls">';
@@ -2521,6 +2521,13 @@
 		  $badges.find('.dc-opt-badge--hit').remove();
 	  }
   }
+
+  // Required options get a red asterisk before their name; keep it in step
+  // with the Required select (axis options are locked but rendered too).
+  $(document).on('change', '.dc-option-section__required select', function() {
+	  var required = $(this).val() === '1';
+	  $(this).closest('.dc-option-section').find('.dc-option-section__title .dc-option-section__required-mark').first().prop('hidden', !required);
+  });
 
   // Every simple option is a collapsible sub-section of the Options panel.
   // The whole header toggles (like the promo variant groups); the required
