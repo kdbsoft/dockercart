@@ -54,4 +54,18 @@ return [
 
 		Assert::contains('ALTER TABLE `oc_information` AUTO_INCREMENT = 1;', $sql, 'a clean store starts its first information page at 1');
 	},
+
+	'clean_demo.sql: keeps configured payment and shipping methods' => static function (): void {
+		$sql = repo_file('docker/mysql/clean_demo.sql');
+
+		foreach ([
+			'oc_dockercart_universal_payment',
+			'oc_dockercart_universal_payment_description',
+			'oc_dockercart_universal_shipping',
+			'oc_dockercart_universal_shipping_description',
+		] as $table) {
+			Assert::notContains('DELETE FROM `' . $table . '`;', $sql, 'clean mode must keep ' . $table);
+			Assert::notContains('ALTER TABLE `' . $table . '` AUTO_INCREMENT = 1;', $sql, 'clean mode must not reset the ' . $table . ' counter while keeping its rows');
+		}
+	},
 ];

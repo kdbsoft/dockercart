@@ -6,7 +6,10 @@
 -- length/weight classes, customer groups, review criteria, voucher themes),
 -- the primary warehouse (id=1) with its schedule and delivery windows,
 -- store settings (oc_setting; the four agreement-page links are reset to 0),
--- extensions/events/layouts/modules, admin user and applied migrations.
+-- extensions/events/layouts/modules, admin user and applied migrations,
+-- and the configured universal payment/shipping methods (Cash on Delivery,
+-- Bank Transfer, Standard/Express Shipping, Local Pickup) so a clean store
+-- can take and ship orders out of the box.
 --
 -- This script is idempotent: safe to run on an already-clean database.
 -- Runs with FK checks off because product tables reference oc_product;
@@ -115,12 +118,9 @@ DELETE FROM `oc_dockercart_newsletter_description`;
 DELETE FROM `oc_dockercart_newsletter_subscriber`;
 DELETE FROM `oc_marketing`;
 
--- Demo payment/shipping methods created via the universal method editor
--- (fixed-price demo shipping rates, demo payment methods).
-DELETE FROM `oc_dockercart_universal_payment`;
-DELETE FROM `oc_dockercart_universal_payment_description`;
-DELETE FROM `oc_dockercart_universal_shipping`;
-DELETE FROM `oc_dockercart_universal_shipping_description`;
+-- Payment and shipping methods (oc_dockercart_universal_payment*,
+-- oc_dockercart_universal_shipping*) are configuration, not demo content:
+-- a clean store keeps them so checkout works out of the box.
 
 -- Blog
 DELETE FROM `oc_blog_author`;
@@ -249,8 +249,6 @@ ALTER TABLE `oc_blog_category` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_blog_post` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_blog_comment` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_warehouse` AUTO_INCREMENT = 1;
-ALTER TABLE `oc_dockercart_universal_payment` AUTO_INCREMENT = 1;
-ALTER TABLE `oc_dockercart_universal_shipping` AUTO_INCREMENT = 1;
 ALTER TABLE `oc_trash` AUTO_INCREMENT = 1;
 
 SET FOREIGN_KEY_CHECKS = @OLD_FOREIGN_KEY_CHECKS;

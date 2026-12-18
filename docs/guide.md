@@ -1404,7 +1404,9 @@ See [`SECURITY.md`](../SECURITY.md) for the full policy.
   `*.test`, `localhost`, private/loopback IPs); `start.sh` warns again on a
   fresh install. Set `DOCKERCART_SEED_MODE=clean` for a real store —
   `docker/mysql/clean_demo.sql` removes all demo content (catalogue,
-  information pages, customers and orders).
+  information pages, customers and orders) but keeps the configured payment
+  and shipping methods (Cash on Delivery, Bank Transfer, Standard/Express
+  Shipping, Local Pickup) so checkout works out of the box.
 
 ### Admin Roles & Permissions
 
