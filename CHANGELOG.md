@@ -1,3 +1,9 @@
+## [3.77.2](https://github.com/kdbsoft/dockercart/compare/v3.77.1...v3.77.2) (2026-12-18)
+
+### Bug Fixes
+
+* **theme:** adopt legacy scheme rows instead of duplicating ([956ac22](https://github.com/kdbsoft/dockercart/commit/956ac22f45845e738c19485acd72c4b2ae3dfd3b))
+
 ## [3.77.1](https://github.com/kdbsoft/dockercart/compare/v3.77.0...v3.77.1) (2026-12-18)
 
 ### Bug Fixes
