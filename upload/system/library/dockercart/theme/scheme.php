@@ -175,9 +175,13 @@ final class Scheme {
 						continue;
 					}
 
+					$size = self::bannerSize($banner, 'banners.' . $key, $report);
+
 					$document['banners'][$key] = array(
 						'name' => $name,
 						'required' => !empty($banner['required']),
+						'width' => $size['width'],
+						'height' => $size['height'],
 					);
 				}
 			}
@@ -330,6 +334,48 @@ final class Scheme {
 		}
 
 		return self::result($document, $report->errors, $report->warnings);
+	}
+
+	/**
+	 * Optional desktop banner size (`width` and `height`, positive integers).
+	 *
+	 * Both keys must be present together; an absent pair normalizes to 0 × 0.
+	 *
+	 * @param array<string, mixed> $banner
+	 *
+	 * @return array{width: int, height: int}
+	 */
+	private static function bannerSize(array $banner, string $path, Report $report): array {
+		$has_width = array_key_exists('width', $banner);
+		$has_height = array_key_exists('height', $banner);
+
+		if (!$has_width && !$has_height) {
+			return array('width' => 0, 'height' => 0);
+		}
+
+		if (!$has_width || !$has_height) {
+			$report->error($path . ' must declare both width and height');
+
+			return array('width' => 0, 'height' => 0);
+		}
+
+		$size = array('width' => 0, 'height' => 0);
+		$valid = true;
+
+		foreach (array('width', 'height') as $field) {
+			$value = $banner[$field];
+
+			if (!is_int($value) || $value <= 0 || $value > \Dockercart\Theme\BannerSizes::MAX_PIXELS) {
+				$report->error($path . '.' . $field . ' must be a positive integer up to ' . \Dockercart\Theme\BannerSizes::MAX_PIXELS);
+				$valid = false;
+
+				continue;
+			}
+
+			$size[$field] = $value;
+		}
+
+		return $valid ? $size : array('width' => 0, 'height' => 0);
 	}
 
 	/**

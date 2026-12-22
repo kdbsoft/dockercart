@@ -208,11 +208,13 @@
                             <a href="" id="thumb-image{{ image_row }}" data-toggle="image" class="img-thumbnail"><img src="{{ banner_image.thumb }}" alt="" title="" data-placeholder="{{ placeholder }}" style="max-height:90px;" /></a>
                             <input type="hidden" name="banner_image[{{ language.language_id }}][{{ image_row }}][image]" value="{{ banner_image.image }}" id="input-image{{ image_row }}" />
                             <small>{{ text_landscape }}</small>
+                            <small class="dc-image-size" data-image-size>{{ text_actual_size }}: <span>{% if banner_image.image_width and banner_image.image_height %}{{ banner_image.image_width }} × {{ banner_image.image_height }} px{% else %}—{% endif %}</span></small>
                           </div>
                           <div class="slide-image-block">
                             <a href="" id="thumb-image-portrait{{ image_row }}" data-toggle="image" class="img-thumbnail"><img src="{{ banner_image.thumb_portrait }}" alt="" title="" data-placeholder="{{ placeholder }}" style="max-height:90px;" /></a>
                             <input type="hidden" name="banner_image[{{ language.language_id }}][{{ image_row }}][image_portrait]" value="{{ banner_image.image_portrait }}" id="input-image-portrait{{ image_row }}" />
                             <small>{{ text_portrait }}</small>
+                            <small class="dc-image-size" data-image-size>{{ text_actual_size }}: <span>{% if banner_image.image_portrait_width and banner_image.image_portrait_height %}{{ banner_image.image_portrait_width }} × {{ banner_image.image_portrait_height }} px{% else %}—{% endif %}</span></small>
                           </div>
                         </div>
                       </div>
@@ -344,6 +346,38 @@
             </div>
           </div>
         </div>
+        {% if banner_id %}
+        <div class="dcx-sidebar-card" style="margin-top: 16px;">
+          <div class="dcx-sidebar-card__header">
+            <div class="dcx-sidebar-card__header-icon"><i data-lucide="ruler" width="16" height="16"></i></div>
+            <h3 class="dcx-sidebar-card__title">{{ text_banner_sizes_card }}</h3>
+          </div>
+          <div class="dcx-sidebar-card__body">
+            <p class="text-muted" style="font-size: 11px; margin: 0 0 8px;">{{ text_banner_sizes_help }}</p>
+            {% if banner_size_info.rows %}
+              {% for row in banner_size_info.rows %}
+              <div style="padding: 9px 0; border-top: 1px solid #f1f5f9; font-size: 11px; line-height: 1.45;">
+                <div style="font-weight: 600; font-size: 12px; color: #374151;">{{ row.theme_name }}</div>
+                {% if row.layout %}
+                <div style="color: #6b7280;"><i data-lucide="layout-template" width="11" height="11"></i> {{ row.layout }}{% if row.routes %} · {{ row.routes|join(', ') }}{% endif %}</div>
+                <div style="color: #6b7280;">{{ row.module }}{% if row.position %} · {{ row.position }}{% endif %}</div>
+                {% else %}
+                <div style="color: #6b7280;">{{ row.module }}</div>
+                {% endif %}
+                {% if row.recommended_label %}
+                <div style="margin-top: 4px;"><span class="text-muted">{{ text_recommended_size }}:</span> <strong>{{ row.recommended_label }}</strong></div>
+                {% endif %}
+                {% if row.configured_label %}
+                <div><span class="text-muted">{{ text_module_size }}:</span> {{ row.configured_label }}</div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-muted" style="font-size: 12px;">{{ text_no_banner_sizes }}</div>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
       </div>{# /sidebar col #}
 
     </div>{# /row #}
@@ -354,8 +388,35 @@
 <script type="text/javascript">
 var image_row = {{ image_row }};
 var placeholder = '{{ placeholder }}';
+var imageBase = {{ image_base|json_encode|raw }};
 var _dragCard = null;
 var _dragSrcLangId = null;
+
+function refreshImageSize($label) {
+  var $input = $label.closest('.slide-image-block').find('input[type="hidden"]');
+  var path = $input.length ? String($input.val() || '').trim() : '';
+  var $value = $label.find('span');
+
+  if (!path) {
+    $value.text('—');
+    return;
+  }
+
+  var src = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path) ? path : imageBase + path.replace(/^\/+/, '');
+  var probe = new Image();
+  probe.onload = function() {
+    if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+      $value.text(probe.naturalWidth + ' × ' + probe.naturalHeight + ' px');
+    }
+  };
+  probe.src = src;
+}
+
+function refreshImageSizes() {
+  $('[data-image-size]').each(function() {
+    refreshImageSize($(this));
+  });
+}
 
 function removeSlide(row) {
   var $card = $('#image-row' + row);
@@ -416,6 +477,7 @@ function duplicateSlide(row, language_id) {
   initColorInputs($clone);
   initVideoFields($clone);
   DcLinkField.init($clone, { hiddenClass: null });
+  refreshImageSizes();
   if (window.lucide && typeof window.lucide.createIcons === 'function') {
     window.lucide.createIcons();
   }
@@ -590,11 +652,13 @@ function addSlide(language_id) {
   html += '<a href="" id="thumb-image' + row + '" data-toggle="image" class="img-thumbnail"><img src="{{ placeholder }}" alt="" title="" data-placeholder="{{ placeholder }}" style="max-height:90px;" /></a>';
   html += '<input type="hidden" name="' + pfx + '[image]" value="" id="input-image' + row + '" />';
   html += '<small>{{ text_landscape }}</small>';
+  html += '<small class="dc-image-size" data-image-size>{{ text_actual_size }}: <span>—</span></small>';
   html += '</div>';
   html += '<div class="slide-image-block">';
   html += '<a href="" id="thumb-image-portrait' + row + '" data-toggle="image" class="img-thumbnail"><img src="{{ placeholder }}" alt="" title="" data-placeholder="{{ placeholder }}" style="max-height:90px;" /></a>';
   html += '<input type="hidden" name="' + pfx + '[image_portrait]" value="" id="input-image-portrait' + row + '" />';
   html += '<small>{{ text_portrait }}</small>';
+  html += '<small class="dc-image-size" data-image-size>{{ text_actual_size }}: <span>—</span></small>';
   html += '</div>';
   html += '</div>';
   html += '</div>';
@@ -768,13 +832,17 @@ $(document).ready(function() {
 
   $(document).on('hidden.bs.modal', '#modal-image', function() {
     updateAllVideoPreviews();
+    refreshImageSizes();
   });
 
   $(document).on('click', '#button-clear', function() {
     setTimeout(function() {
       updateAllVideoPreviews();
+      refreshImageSizes();
     }, 100);
   });
+
+  refreshImageSizes();
 
   $('.banner-slide-card').each(function() {
     initColorInputs($(this));

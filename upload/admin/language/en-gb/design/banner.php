@@ -85,3 +85,12 @@ $_['button_duplicate_slide']    = 'Duplicate';
 $_['error_permission'] = 'Warning: You do not have permission to modify banners!';
 $_['error_name']       = 'Banner Name must be between 3 and 64 characters!';
 $_['error_title']      = 'Banner Title must be between 2 and 255 characters!';
+
+// Sizes
+$_['text_banner_sizes_card'] = 'Banner Sizes';
+$_['text_banner_sizes_help'] = 'Where this banner is used and the sizes the themes expect.';
+$_['text_no_banner_sizes'] = 'This banner is not used in any theme layout yet.';
+$_['text_recommended_size'] = 'Recommended size';
+$_['text_module_size'] = 'Module size';
+$_['text_actual_size'] = 'Actual size';
+$_['text_used_in'] = 'Used in';

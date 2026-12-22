@@ -328,4 +328,69 @@ return array(
 
 		@unlink($file);
 	},
+
+	'scheme: banner declarations accept an optional desktop width and height' => static function (): void {
+		$result = theme_scheme_validate(static function (array $document): array {
+			$document['banners'] = array(
+				'home-slideshow' => array(
+					'name' => array('en-gb' => 'Slideshow on the Homepage'),
+					'required' => true,
+					'width' => 1920,
+					'height' => 600,
+				),
+			);
+			$document['layout'][0]['modules'][0]['instance']['setting'] = array(
+				'banner_id' => '$banner:home-slideshow',
+			);
+
+			return $document;
+		});
+
+		Assert::true($result['ok'], 'sized banner accepted');
+		Assert::same(1920, $result['document']['banners']['home-slideshow']['width'], 'width normalized');
+		Assert::same(600, $result['document']['banners']['home-slideshow']['height'], 'height normalized');
+
+		$without = theme_scheme_validate(static function (array $document): array {
+			$document['banners'] = array(
+				'home-slideshow' => array('name' => array('en-gb' => 'Slideshow')),
+			);
+
+			return $document;
+		});
+
+		Assert::true($without['ok'], 'size is optional');
+		Assert::same(0, $without['document']['banners']['home-slideshow']['width'], 'absent width defaults to 0');
+		Assert::same(0, $without['document']['banners']['home-slideshow']['height'], 'absent height defaults to 0');
+
+		$half = theme_scheme_validate(static function (array $document): array {
+			$document['banners'] = array(
+				'home-slideshow' => array(
+					'name' => array('en-gb' => 'Slideshow'),
+					'width' => 1920,
+				),
+			);
+
+			return $document;
+		});
+
+		Assert::false($half['ok'], 'half a size pair is refused');
+		Assert::contains('must declare both width and height', implode("\n", $half['errors']));
+
+		foreach (array(0, -10, '1920', 100001) as $invalid) {
+			$bad = theme_scheme_validate(static function (array $document) use ($invalid): array {
+				$document['banners'] = array(
+					'home-slideshow' => array(
+						'name' => array('en-gb' => 'Slideshow'),
+						'width' => $invalid,
+						'height' => 600,
+					),
+				);
+
+				return $document;
+			});
+
+			Assert::false($bad['ok'], 'invalid width refused: ' . var_export($invalid, true));
+			Assert::contains('must be a positive integer', implode("\n", $bad['errors']));
+		}
+	},
 );

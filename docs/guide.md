@@ -5610,6 +5610,13 @@ theme layer, one level), `name`, `zones`, `banners`, `layout[]`.
   `template/<route>.twig`, because the base template would not output the zone.
   Only the four canonical positions exist (`content_top`, `column_left`,
   `column_right`, `content_bottom`, `oc_layout_module.position` is varchar(14)).
+- `banners.<key>` — localised `name`, `required`, and optional desktop `width` /
+  `height` (positive integers, both together, at most
+  `BannerSizes::MAX_PIXELS`). The size is informational metadata shown in the
+  admin: the Banner editor lists recommended/module/actual image sizes and the
+  Layout Builder shows a badge on banner modules plus recommended and configured
+  sizes in the properties panel. It never affects storefront rendering or
+  blocks an image upload; `Exporter` preserves it when rebuilding the file.
 - `layout[]` — `key` (unique, the identity), localised `name`, `routes`
   (patterns, unique across the document — one layout per route) and `modules[]`.
 - `modules[]` — `position` (must be a declared zone of one of the layout's
@@ -5738,7 +5745,11 @@ apply its scheme (it is not active yet).
 
 A banner is the store's content; the theme only styles it
 (`theme/<dir>/template/extension/module/{slideshow,banner,carousel}.twig`). A
-scheme declares keys with localised name hints and `required`. Resolution order:
+scheme declares keys with localised name hints, `required` and (optionally) the
+desktop `width`/`height` the theme expects. The sizes are shown in the Banner
+editor (placements, recommended vs actual image dimensions) and in the Layout
+Builder; a module without a declared theme size falls back to its own
+`width`/`height` setting. Resolution order:
 manual binding saved by the operator → previous binding → case-insensitive name
 match in `oc_banner_description` of any installed language. Unresolved keys are
 listed in the preview with a banner selector and a "create an empty banner"

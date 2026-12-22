@@ -1330,6 +1330,8 @@ final class Importer {
 				'name' => self::label($banner['name'], $default_language_code),
 				'names' => $banner['name'],
 				'required' => (bool)$banner['required'],
+				'width' => (int)($banner['width'] ?? 0),
+				'height' => (int)($banner['height'] ?? 0),
 			);
 
 			if ($banner_id === null) {

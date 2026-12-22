@@ -64,3 +64,8 @@ $_['text_module_added']        = 'Модуль добавлен в «%s»';
 $_['text_error_save']          = 'Не удалось сохранить макет';
 $_['text_layout_theme'] = 'Тема';
 $_['text_theme_hint'] = 'Зоны страницы берутся из scheme.json выбранной темы.';
+
+// Banner sizes
+$_['text_banner_size'] = 'Размер баннера';
+$_['text_recommended_size'] = 'Рекомендуемый размер';
+$_['text_module_size'] = 'Размер модуля';

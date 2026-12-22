@@ -337,6 +337,13 @@ class ControllerDesignBanner extends Controller {
 		$data['placeholder_primary_btn']    = $this->language->get('placeholder_primary_btn');
 		$data['placeholder_secondary_btn']  = $this->language->get('placeholder_secondary_btn');
 		$data['button_duplicate_slide']    = $this->language->get('button_duplicate_slide');
+		$data['text_banner_sizes_card']     = $this->language->get('text_banner_sizes_card');
+		$data['text_banner_sizes_help']     = $this->language->get('text_banner_sizes_help');
+		$data['text_no_banner_sizes']       = $this->language->get('text_no_banner_sizes');
+		$data['text_recommended_size']      = $this->language->get('text_recommended_size');
+		$data['text_module_size']           = $this->language->get('text_module_size');
+		$data['text_actual_size']           = $this->language->get('text_actual_size');
+		$data['text_used_in']               = $this->language->get('text_used_in');
 
 		if (isset($this->error['warning'])) {
 			$data['error_warning'] = $this->error['warning'];
@@ -405,6 +412,18 @@ class ControllerDesignBanner extends Controller {
 		$data['languages'] = $this->model_localisation_language->getLanguages();
 
 		$this->load->model('tool/image');
+		$this->load->model('design/banner_size');
+
+		$banner_id = isset($this->request->get['banner_id']) ? (int)$this->request->get['banner_id'] : 0;
+		$data['banner_id'] = $banner_id;
+
+		if ($banner_id > 0) {
+			$data['banner_size_info'] = $this->model_design_banner_size->bannerInfo($banner_id, (int)$this->config->get('config_language_id'));
+		} else {
+			$data['banner_size_info'] = array('rows' => array(), 'has' => false);
+		}
+
+		$data['image_base'] = rtrim((string)HTTP_CATALOG, '/') . '/image/';
 
 		if (isset($this->request->post['banner_image'])) {
 			$banner_images = $this->request->post['banner_image'];
@@ -446,6 +465,9 @@ class ControllerDesignBanner extends Controller {
 				$video_youtube_id = '';
 			}
 
+			$landscape_dimensions = $image !== '' ? $this->model_design_banner_size->imageDimensions($image) : null;
+			$portrait_dimensions = $image_portrait !== '' ? $this->model_design_banner_size->imageDimensions($image_portrait) : null;
+
 			$data['banner_images'][$key][] = array(
 				'title'              => $banner_image['title'],
 				// Form field is `text` (paragraph under the title); `subtitle`
@@ -460,8 +482,12 @@ class ControllerDesignBanner extends Controller {
 				'link_value'         => $link_data['value'],
 				'link_entity_name'   => $link_data['entity_name'],
 				'image'              => $image,
+				'image_width'        => $landscape_dimensions ? (int)$landscape_dimensions['width'] : 0,
+				'image_height'       => $landscape_dimensions ? (int)$landscape_dimensions['height'] : 0,
 				'thumb'          	 => $this->model_tool_image->resize($thumb, 100, 100),
 				'image_portrait'     => $image_portrait,
+				'image_portrait_width'  => $portrait_dimensions ? (int)$portrait_dimensions['width'] : 0,
+				'image_portrait_height' => $portrait_dimensions ? (int)$portrait_dimensions['height'] : 0,
 				'thumb_portrait'     => $this->model_tool_image->resize($thumb_portrait, 100, 100),
 				'video_type'         => isset($banner_image['video_type']) ? $banner_image['video_type'] : '',
 				'video'              => $video,

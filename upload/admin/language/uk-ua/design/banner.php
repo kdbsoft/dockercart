@@ -76,3 +76,12 @@ $_['text_link_information']  = 'Інформаційна сторінка';
 $_['text_link_blog']         = 'Запис блогу';
 $_['help_link_type']         = 'Виберіть тип посилання';
 $_['entry_video_youtube_placeholder'] = 'ID відео YouTube (напр. dQw4w9WgXcQ)';
+
+// Sizes
+$_['text_banner_sizes_card'] = 'Розміри банера';
+$_['text_banner_sizes_help'] = 'Де використовується цей банер і які розміри очікують теми.';
+$_['text_no_banner_sizes'] = 'Цей банер поки не використовується в жодному макеті теми.';
+$_['text_recommended_size'] = 'Рекомендований розмір';
+$_['text_module_size'] = 'Розмір модуля';
+$_['text_actual_size'] = 'Фактичний розмір';
+$_['text_used_in'] = 'Використовується в';

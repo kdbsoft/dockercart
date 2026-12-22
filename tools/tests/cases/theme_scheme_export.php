@@ -113,6 +113,8 @@ return array(
 		Assert::same(array('slideshow-on-the-homepage'), array_keys($banners), 'used banner declared under a slug key');
 		Assert::same(array('en-gb' => 'Slideshow on the Homepage', 'ru-ua' => 'Слайд-шоу на главной странице'), $banners['slideshow-on-the-homepage']['name'], 'banner names use descriptions');
 		Assert::same(false, $banners['slideshow-on-the-homepage']['required'], 'required is false when there is no existing file');
+		Assert::false(isset($banners['slideshow-on-the-homepage']['width']), 'new file omits width');
+		Assert::false(isset($banners['slideshow-on-the-homepage']['height']), 'new file omits height');
 	},
 
 	'scheme export: the document validates and round-trips' => static function (): void {
@@ -150,6 +152,8 @@ return array(
 				'slideshow-on-the-homepage' => array(
 					'name' => array('en-gb' => 'Old name'),
 					'required' => true,
+					'width' => 1920,
+					'height' => 600,
 				),
 			),
 			'layout' => array(),
@@ -164,6 +168,8 @@ return array(
 		Assert::same($input['existing']['name'], $document['name'], 'name kept');
 		Assert::same($input['existing']['zones'], $document['zones'], 'zones kept');
 		Assert::same(true, $document['banners']['slideshow-on-the-homepage']['required'], 'required preserved from the file');
+		Assert::same(1920, $document['banners']['slideshow-on-the-homepage']['width'], 'width preserved from the file');
+		Assert::same(600, $document['banners']['slideshow-on-the-homepage']['height'], 'height preserved from the file');
 	},
 
 	'scheme export: the previous snapshot key wins over the name slug' => static function (): void {

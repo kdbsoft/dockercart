@@ -676,11 +676,20 @@ final class Exporter {
 			? $banner_state['existing']['banners']
 			: array();
 		$existing_required = !empty($existing_banners[$key]['required']);
+		$existing_width = isset($existing_banners[$key]['width']) && is_numeric($existing_banners[$key]['width']) ? (int)$existing_banners[$key]['width'] : 0;
+		$existing_height = isset($existing_banners[$key]['height']) && is_numeric($existing_banners[$key]['height']) ? (int)$existing_banners[$key]['height'] : 0;
 
-		$banner_state['declared'][$key] = array(
+		$declaration = array(
 			'name' => $names,
 			'required' => (bool)$existing_required,
 		);
+
+		if ($existing_width > 0 && $existing_height > 0) {
+			$declaration['width'] = $existing_width;
+			$declaration['height'] = $existing_height;
+		}
+
+		$banner_state['declared'][$key] = $declaration;
 		$banner_state['by_id'][$banner_id] = $key;
 
 		return $key;

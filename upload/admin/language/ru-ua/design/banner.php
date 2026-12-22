@@ -76,3 +76,12 @@ $_['text_link_information']  = 'Информационная страница';
 $_['text_link_blog']         = 'Запись блога';
 $_['help_link_type']         = 'Выберите тип ссылки';
 $_['entry_video_youtube_placeholder'] = 'ID видео YouTube (напр. dQw4w9WgXcQ)';
+
+// Sizes
+$_['text_banner_sizes_card'] = 'Размеры баннера';
+$_['text_banner_sizes_help'] = 'Где используется этот баннер и какие размеры ожидают темы.';
+$_['text_no_banner_sizes'] = 'Этот баннер пока не используется ни в одном макете темы.';
+$_['text_recommended_size'] = 'Рекомендуемый размер';
+$_['text_module_size'] = 'Размер модуля';
+$_['text_actual_size'] = 'Фактический размер';
+$_['text_used_in'] = 'Используется в';

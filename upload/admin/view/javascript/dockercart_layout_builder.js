@@ -78,7 +78,7 @@
 			var meta = paletteMeta(item);
 			if (!meta) return;
 
-			var newCard = createModuleCard(meta.code, meta.name, buildEditUrl(meta.code), meta.display, meta.icon);
+			var newCard = createModuleCard(meta.code, meta.name, buildEditUrl(meta.code), meta.display, meta.icon, meta);
 			item.replaceWith(newCard);
 			lucide.createIcons();
 			updateEmptyStates();
@@ -88,7 +88,8 @@
 
 	// ==================== MODULE CARD ====================
 
-	function createModuleCard(code, name, editUrl, displayName, icon) {
+	function createModuleCard(code, name, editUrl, displayName, icon, meta) {
+		meta = meta || {};
 		var idx = nextModuleIdx;
 		nextModuleIdx++;
 
@@ -98,6 +99,11 @@
 		div.setAttribute('data-module-code', code);
 		div.setAttribute('data-module-name', name);
 		div.setAttribute('data-module-edit', editUrl);
+		div.setAttribute('data-module-banner-size-label', meta.bannerSizeLabel || '');
+		div.setAttribute('data-module-banner-recommended-size', meta.bannerRecommendedSize || '');
+		div.setAttribute('data-module-banner-module-size', meta.bannerModuleSize || '');
+		div.setAttribute('data-module-banner-size-source', meta.bannerSizeSource || '');
+		div.setAttribute('data-module-banner-size-hint', meta.bannerSizeTitle || '');
 
 		var gripIcon = document.createElement('i');
 		gripIcon.setAttribute('data-lucide', 'grip-vertical');
@@ -110,6 +116,14 @@
 		var nameSpan = document.createElement('span');
 		nameSpan.className = 'flex-1 truncate text-sm font-medium';
 		nameSpan.textContent = displayName || name;
+
+		var sizeBadge = null;
+		if (meta.bannerSizeLabel) {
+			sizeBadge = document.createElement('span');
+			sizeBadge.className = 'module-size-badge shrink-0 text-[10px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5 cursor-help';
+			sizeBadge.setAttribute('aria-label', meta.bannerSizeTitle || meta.bannerSizeLabel);
+			sizeBadge.textContent = meta.bannerSizeLabel;
+		}
 
 		var editBtn = document.createElement('button');
 		editBtn.type = 'button';
@@ -132,6 +146,7 @@
 		div.appendChild(gripIcon);
 		div.appendChild(typeIcon);
 		div.appendChild(nameSpan);
+		if (sizeBadge) div.appendChild(sizeBadge);
 		div.appendChild(editBtn);
 		div.appendChild(removeBtn);
 
@@ -161,7 +176,12 @@
 			code: code,
 			name: name,
 			display: card.getAttribute('data-palette-display') || name,
-			icon: card.getAttribute('data-extension-icon') || 'box'
+			icon: card.getAttribute('data-extension-icon') || 'box',
+			bannerSizeLabel: card.getAttribute('data-palette-banner-size-label') || '',
+			bannerRecommendedSize: card.getAttribute('data-palette-banner-recommended-size') || '',
+			bannerModuleSize: card.getAttribute('data-palette-banner-module-size') || '',
+			bannerSizeSource: card.getAttribute('data-palette-banner-size-source') || '',
+			bannerSizeTitle: card.getAttribute('data-palette-banner-size-hint') || ''
 		};
 	}
 
@@ -277,6 +297,25 @@
 		document.getElementById('prop-module-name').value = cardEl.getAttribute('data-module-name') || '';
 		document.getElementById('prop-position').value = currentZone;
 		document.getElementById('prop-sort-order').value = sortIdx;
+
+		var sizeBlock = document.getElementById('prop-module-size-block');
+		var sizeLabel = cardEl.getAttribute('data-module-banner-size-label') || '';
+		var recommendedSize = cardEl.getAttribute('data-module-banner-recommended-size') || '';
+		var moduleSize = cardEl.getAttribute('data-module-banner-module-size') || '';
+
+		if (sizeBlock) {
+			if (sizeLabel || recommendedSize || moduleSize) {
+				sizeBlock.classList.remove('hidden');
+				document.getElementById('prop-module-size-label').textContent = sizeLabel;
+				document.getElementById('prop-module-size-label').classList.toggle('hidden', !sizeLabel);
+				document.getElementById('prop-module-recommended').classList.toggle('hidden', !recommendedSize);
+				document.getElementById('prop-module-recommended-value').textContent = recommendedSize;
+				document.getElementById('prop-module-configured').classList.toggle('hidden', !moduleSize);
+				document.getElementById('prop-module-configured-value').textContent = moduleSize;
+			} else {
+				sizeBlock.classList.add('hidden');
+			}
+		}
 		document.getElementById('prop-remove-btn').onclick = function() { removeModule(cardEl); };
 		document.getElementById('prop-edit-btn').onclick = function() {
 			var url = cardEl.getAttribute('data-module-edit');
@@ -735,7 +774,7 @@
 		var meta = paletteMeta(card);
 		if (!meta) return;
 
-		var newCard = createModuleCard(meta.code, meta.name, buildEditUrl(meta.code), meta.display, meta.icon);
+		var newCard = createModuleCard(meta.code, meta.name, buildEditUrl(meta.code), meta.display, meta.icon, meta);
 
 		targetZone.appendChild(newCard);
 		lucide.createIcons();

@@ -72,3 +72,8 @@ $_['text_module_added']        = 'Module added to %s';
 $_['text_error_save']          = 'Error saving layout';
 $_['text_layout_theme'] = 'Theme';
 $_['text_theme_hint'] = 'The page zones come from the scheme.json of the chosen theme.';
+
+// Banner sizes
+$_['text_banner_size'] = 'Banner size';
+$_['text_recommended_size'] = 'Recommended size';
+$_['text_module_size'] = 'Module size';

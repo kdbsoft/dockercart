@@ -47,7 +47,9 @@
         "uk-ua": "Слайд-шоу на головній сторінці",
         "ru-ua": "Слайд-шоу на главной странице"
       },
-      "required": false
+      "required": false,
+      "width": 1920,
+      "height": 540
     },
     "homepage-featured-category": {
       "name": {
@@ -55,7 +57,9 @@
         "uk-ua": "Обрана категорія на головній",
         "ru-ua": "Избранная категория на главной"
       },
-      "required": false
+      "required": false,
+      "width": 1000,
+      "height": 300
     },
     "brand-carousel": {
       "name": {
@@ -63,7 +67,9 @@
         "uk-ua": "Карусель брендів",
         "ru-ua": "Карусель брендов"
       },
-      "required": false
+      "required": false,
+      "width": 130,
+      "height": 100
     },
     "banner-in-categories": {
       "name": {
@@ -71,7 +77,9 @@
         "uk-ua": "Банер в категоріях",
         "ru-ua": "Баннер в категориях"
       },
-      "required": false
+      "required": false,
+      "width": 280,
+      "height": 400
     }
   },
   "layout": [

@@ -222,13 +222,17 @@ class ControllerDesignLayout extends Controller {
 		$data['active_positions'] = $route_config['positions'];
 		$data['responsive_map'] = $route_config['responsive'];
 
+		$this->load->model('design/banner_size');
+		$this->load->model('design/theme_scheme');
+
 		$data['extensions'] = $this->buildBuilderPalette((int)$data['current_language_id'], $layout_theme);
 
 		$data = array_merge($data, $this->buildBuilderModules(
 			$layout_id,
 			(int)$data['current_language_id'],
 			$data['extensions'],
-			$route_config['positions']
+			$route_config['positions'],
+			$layout_theme
 		));
 
 		// Do NOT load admin chrome — standalone page
@@ -243,7 +247,9 @@ class ControllerDesignLayout extends Controller {
 	private function buildBuilderPalette(int $language_id, string $theme): array {
 		$this->load->model('setting/extension');
 		$this->load->model('setting/module');
+		$this->load->model('design/banner_size');
 
+		$size_context = $this->model_design_banner_size->themeContext($theme, $language_id);
 		$extensions = array();
 
 		foreach ($this->model_setting_extension->getInstalled('module') as $code) {
@@ -252,10 +258,17 @@ class ControllerDesignLayout extends Controller {
 			$module_data = array();
 			foreach ($this->model_setting_module->getModulesByCodeForTheme($code, $theme) as $module) {
 				$module_info = $this->model_setting_module->getModule($module['module_id']);
-				$module_data[] = array(
+				$size_info = $this->model_design_banner_size->moduleSize($size_context, array(
+					'module_id' => (int)$module['module_id'],
+					'code' => $code,
+					'name' => isset($module['name']) ? (string)$module['name'] : '',
+					'setting' => is_array($module_info) ? $module_info : array(),
+					'scheme_key' => isset($module['scheme_key']) ? (string)$module['scheme_key'] : '',
+				), '');
+				$module_data[] = array_merge(array(
 					'name' => strip_tags($this->moduleDisplayName($module_info ?: $module, $language_id) ?: $module['name']),
 					'code' => $code . '.' . $module['module_id']
-				);
+				), $this->bannerSizeData($size_info));
 			}
 
 			if ($this->config->has('module_' . $code . '_status') || $module_data) {
@@ -279,7 +292,13 @@ class ControllerDesignLayout extends Controller {
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function buildBuilderModules(int $layout_id, int $language_id, array $extensions, array $active_positions): array {
+	private function buildBuilderModules(int $layout_id, int $language_id, array $extensions, array $active_positions, string $theme = ''): array {
+		$this->load->model('design/banner_size');
+		$this->load->model('design/theme_scheme');
+
+		$size_context = $this->model_design_banner_size->themeContext($theme, $language_id);
+		$layout_row = $this->model_design_layout->getLayout($layout_id);
+		$layout_scheme_key = is_array($layout_row) && isset($layout_row['scheme_key']) ? (string)$layout_row['scheme_key'] : '';
 		$result = array(
 			'layout_modules'      => array(),
 			'hidden_modules'      => array(),
@@ -300,10 +319,16 @@ class ControllerDesignLayout extends Controller {
 		$idx = 0;
 		foreach ($this->model_design_layout->getLayoutModules($layout_id) as $layout_module) {
 			$part = explode('.', $layout_module['code']);
+			$module_row = array();
+			$module_info = array();
 
 			$module_name = $layout_module['code'];
 			if (isset($part[1])) {
-				$module_info = $this->model_setting_module->getModule($part[1]);
+				$module_row = $this->model_design_theme_scheme->module((int)$part[1]);
+				if (!is_array($module_row)) {
+					$module_row = array();
+				}
+				$module_info = isset($module_row['setting']) && is_array($module_row['setting']) ? $module_row['setting'] : array();
 				$module_name = $this->moduleDisplayName($module_info ?: array(), $language_id);
 				if (!$module_name) {
 					$module_name = !empty($module_info['name']) ? (string)$module_info['name'] : $layout_module['code'];
@@ -318,7 +343,12 @@ class ControllerDesignLayout extends Controller {
 				? $this->url->link('extension/module/' . $part[0], 'user_token=' . $this->session->data['user_token'], true)
 				: $this->url->link('extension/module/' . $part[0], 'user_token=' . $this->session->data['user_token'] . '&module_id=' . $part[1], true);
 
-			$module_entry = array(
+			$size_info = $this->model_design_banner_size->moduleSize(
+				$size_context,
+				$module_row ?: array('setting' => $module_info),
+				$layout_scheme_key
+			);
+			$module_entry = array_merge(array(
 				'idx'          => $idx,
 				'code'         => $layout_module['code'],
 				'name'         => strip_tags($module_name),
@@ -327,7 +357,7 @@ class ControllerDesignLayout extends Controller {
 				'position'     => $layout_module['position'],
 				'sort_order'   => $layout_module['sort_order'],
 				'icon'         => $this->moduleIcon($part[0])
-			);
+			), $this->bannerSizeData($size_info));
 
 			$result['layout_modules'][] = $module_entry;
 
@@ -359,6 +389,58 @@ class ControllerDesignLayout extends Controller {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Template-friendly banner size fields for the Layout Builder.
+	 *
+	 * @param array<string, mixed>|null $size
+	 *
+	 * @return array<string, string>
+	 */
+	private function bannerSizeData($size): array {
+		$data = array(
+			'banner_recommended_size' => '',
+			'banner_module_size' => '',
+			'banner_size_label' => '',
+			'banner_size_source' => '',
+			'banner_size_title' => '',
+		);
+
+		if (!is_array($size)) {
+			return $data;
+		}
+
+		if (isset($size['recommended']) && is_array($size['recommended'])) {
+			$data['banner_recommended_size'] = \Dockercart\Theme\BannerSizes::label((int)$size['recommended']['width'], (int)$size['recommended']['height']);
+		}
+
+		if (isset($size['configured']) && is_array($size['configured'])) {
+			$data['banner_module_size'] = \Dockercart\Theme\BannerSizes::label((int)$size['configured']['width'], (int)$size['configured']['height']);
+		}
+
+		if (isset($size['resolved']) && is_array($size['resolved'])) {
+			$data['banner_size_label'] = \Dockercart\Theme\BannerSizes::short((int)$size['resolved']['width'], (int)$size['resolved']['height']);
+			$data['banner_size_source'] = (string)($size['resolved']['source'] ?? '');
+		}
+
+		$parts = array();
+
+		if ($data['banner_size_label'] !== '') {
+			$parts[] = $this->language->get('text_banner_size') . ': ' . $data['banner_size_label'];
+		}
+
+		if ($data['banner_recommended_size'] !== '') {
+			$parts[] = $this->language->get('text_recommended_size') . ': ' . $data['banner_recommended_size'];
+		}
+
+		if ($data['banner_module_size'] !== '') {
+			$parts[] = $this->language->get('text_module_size') . ': ' . $data['banner_module_size'];
+		}
+
+		$data['banner_size_title'] = implode(' · ', $parts);
+
+		return $data;
 	}
 
 	/**
