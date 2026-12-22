@@ -4083,6 +4083,14 @@ body .dcx-checkbox-group:has(input[type="radio"]) .dcx-checkbox-label:has(> inpu
 }
 
 
+/* ── Sitemap content-type rows: priority + changefreq share one width ──── */
+
+body .dcx-sitemap-fields--row > .dcx-field {
+	flex: 1 1 0;
+	max-width: 280px;
+}
+
+
 /* ── Return type (sale/return_form.twig, sale/order_detail.twig) ───────── */
 
 body .return-type-row {
