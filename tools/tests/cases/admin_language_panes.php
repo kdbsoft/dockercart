@@ -59,7 +59,6 @@ return [
 		$templates = admin_language_templates_for_panes();
 		$custom_nav_tabs = [];
 		$pane_markup = [];
-		$with_tabs = [];
 
 		foreach ($templates as $path => $source) {
 			Assert::same(0, substr_count($source, 'dc-lang-pane'), basename($path) . ' still uses the legacy stacked language panes');
@@ -74,7 +73,6 @@ return [
 				continue;
 			}
 
-			$with_tabs[] = $path;
 			$pane_markup[$path] = true;
 
 			foreach (['role="tablist"', 'data-lang-tabs-group=', 'class="dc-lang-tabs__link', 'class="tab-content dc-lang-tabs__panes', 'class="tab-pane dc-lang-tabs__pane', 'role="tab"', 'role="tabpanel"', 'aria-controls=', 'aria-selected=', 'data-lang-tabs-target=', 'data-language='] as $needle) {
@@ -86,8 +84,37 @@ return [
 		}
 
 		Assert::same([], $custom_nav_tabs, 'self-made nav-tabs with language badges are forbidden outside the component');
-		Assert::same(22, count($with_tabs), 'banner, product/catalog/customer/blog/module/setting/warehouse/holiday-sale forms use the component');
-		Assert::true(count($pane_markup) >= 22, 'all converted forms render component markup');
+
+		$core_forms = [
+			'catalog/category_form.twig',
+			'catalog/information_form.twig',
+			'catalog/manufacturer_form.twig',
+			'catalog/product_form.twig',
+			'catalog/review_setting_group.twig',
+			'customer/customer_group_form.twig',
+			'customer/custom_field_form.twig',
+			'design/banner_form.twig',
+			'extension/module/dockercart_blog_category_form.twig',
+			'extension/module/dockercart_blog_post_form.twig',
+			'extension/module/dockercart_checkout.twig',
+			'extension/module/dockercart_newsletter.twig',
+			'extension/module/dockercart_seo_description.twig',
+			'extension/module/dockercart_shop_features.twig',
+			'extension/module/dockercart_theme.twig',
+			'extension/module/html.twig',
+			'extension/payment/dockercart_universal_form.twig',
+			'extension/shipping/dockercart_universal_form.twig',
+			'marketing/holiday_sale_form.twig',
+			'setting/setting.twig',
+			'setting/store_form.twig',
+			'warehouse/warehouse_form.twig',
+		];
+
+		foreach ($core_forms as $form) {
+			Assert::contains('class="dc-lang-tabs"', $templates[UPLOAD_DIR . '/admin/view/template/' . $form], $form . ' must use the shared language tabs component');
+		}
+
+		Assert::true(count($pane_markup) >= count($core_forms), 'all converted forms render component markup');
 
 		$banner = $templates[UPLOAD_DIR . '/admin/view/template/design/banner_form.twig'];
 		Assert::contains('data-lang-tabs-group="banner"', $banner);
