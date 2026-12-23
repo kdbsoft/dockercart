@@ -844,7 +844,8 @@ then `make doctor` for the containers/certificate side.
 ### Moving the store to another server (`make transfer`)
 
 For a full server-to-server move (code, media, persistent storage and the database) run
-one command **on the source server**:
+one command **on the source server**. It only copies the files, `.env` and a fresh database
+dump; it does **not** start the stack or restore the database on the target:
 
 ```bash
 make transfer user@host:/srv/dockercart
@@ -858,10 +859,11 @@ make transfer user@host:/srv/dockercart \
 Prerequisites:
 
 - SSH access from the source to `TARGET` (an SSH key is recommended; password auth works
-  too, but may prompt several times), with passwordless/sudo-free access to Docker.
-- `docker` + `docker compose` (v2 plugin), `make` and `bash` on the target.
+  too, but may prompt several times).
+- `bash` and `find` on the target; for the `scp` fallback also `tar` and `gzip`. Docker,
+  Compose and `make` are not needed on the target for the transfer itself.
 - An empty (or not yet existing) target directory; `FORCE=1` allows writing into a
-  non-empty one (it overwrites files and the database is restored into the target stack).
+  non-empty one (it overwrites files and the copied dump is added to `backups/`).
 - Both `make transfer user@host:/path` and `make transfer TARGET=user@host:/path` are
   accepted.
 - The source stack running (the database is dumped via `make backup`).
@@ -872,7 +874,7 @@ to `scp` (a `tar.gz` archive over `scp`). Override the detection with
 
 Server-specific `.env` values can be changed in the same command; the source `.env` is
 never modified, the overrides are applied to a temporary copy that replaces `.env` on the
-target before the first start:
+target so it is ready for the first start (which you run separately):
 
 | Option | Effect on the target `.env` |
 |---|---|
@@ -903,18 +905,25 @@ nginx user with mode `0700`, unreadable by the host deploy user — Docker recre
 the target). MariaDB is moved as a logical dump, not by copying its volume;
 Redis and Manticore are rebuilt on the target.
 
-The target is started in the same mode recorded in the copied `.env`
-(`DOCKERCART_COMPOSE_FILES` → `--traefik` / `--ssl` / `--le`) or in the mode passed with
-`MODE=...`, then the dump is restored and the stack is stopped and started once more so
-Redis has no cache from the initial seed database and Manticore is reindexed from the
-restored data.
+The transfer finishes after copying the files and dump. It does not launch anything on
+the target, so the database is not restored automatically. To finish, log in to the
+target and start the stack in the mode recorded in `.env` (or pass `ARGS=...` explicitly),
+restore the newest dump, then stop and start once more:
+
+```bash
+ssh user@host
+cd /srv/dockercart
+make start                 # choose the mode prepared in .env, or pass ARGS="--traefik --le"
+make restore               # restores the newest backups/backup_*.sql
+make stop && make start    # clears Redis and rebuilds Manticore from the restored DB
+```
 
 If the target server needs a different domain, ports or mode, pass `DOMAIN=...`,
 `HTTP_PORT=...`, `HTTPS_PORT=...` and/or `MODE=...` to `make transfer` so the target `.env`
-is rewritten before the start. Content, webhooks and other absolute URLs stored in the
-database still need the audit: run `make retarget-check` on the target and follow the
+is rewritten before the first start. Content, webhooks and other absolute URLs stored in
+the database still need the audit: run `make retarget-check` on the target and follow the
 checklist in [Moving the store to another domain](#moving-the-store-to-another-domain-local--server).
-Finish with `make doctor` on the target.
+Finish with `make doctor` on the running target.
 
 ### Standalone Mode
 

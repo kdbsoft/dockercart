@@ -54,7 +54,7 @@ help: ## Show this help
 	@echo "  make shell        Bash into app container"
 	@echo "  make mariadb      Open MariaDB CLI"
 	@echo "  make backup       Dump DB to ./backups/ (keeps the newest BACKUP_KEEP, default 5)"
-	@echo "  make transfer     Copy the whole project + DB to another server (user@host:/path or TARGET=...)"
+	@echo "  make transfer     Copy the whole project + DB to another server (does not start it there; user@host:/path or TARGET=...)"
 	@echo "  make test         Run the webhook/test suite (no DB needed)"
 	@echo "  make lint         Run every CI gate locally (syntax, tests, phpstan x2, cs-fixer, shell, migrations, compose)"
 	@echo "  make doctor       Read-only diagnostics: health checks + Traefik ACME resolver preflight"
@@ -307,7 +307,7 @@ restore: ## Restore from the latest dump in ./backups/
 	$(ACTIVE_COMPOSE) exec -T -e MYSQL_PWD=$${MARIADB_PASSWORD:-dockercart_password} mariadb mariadb -u$${MARIADB_USER:-dockercart} $${MARIADB_DATABASE:-dockercart} < $$LATEST
 	@echo "Restored"
 
-transfer: ## Copy the whole project + DB to another server over SSH (user@host:/path or TARGET=... DOMAIN=...)
+transfer: ## Copy the whole project + DB to another server over SSH, without starting it there (user@host:/path or TARGET=... DOMAIN=...)
 	@if [ -z "$(TARGET)" ]; then \
 		echo "Usage: make transfer user@host:/absolute/path [DOMAIN=... HTTP_PORT=... HTTPS_PORT=... MODE=...]"; \
 		echo "   or: make transfer TARGET=user@host:/absolute/path [DOMAIN=... HTTP_PORT=... HTTPS_PORT=... MODE=...]"; \

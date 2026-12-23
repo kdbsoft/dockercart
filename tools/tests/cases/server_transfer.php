@@ -3,9 +3,10 @@
  * Server-to-server transfer contract (`make transfer`).
  *
  * The transfer script is the one place that copies the whole store to another
- * host: it must pick rsync when both sides have it, fall back to scp, dump and
- * restore the database through the existing Makefile targets, and skip the
- * runtime junk (caches, sessions, logs, node_modules, old backups). These
+ * host: it must pick rsync when both sides have it, fall back to scp, create a
+ * database dump through the existing Makefile target, and skip the runtime junk
+ * (caches, sessions, logs, node_modules, old backups). It must only transfer —
+ * no stack start, database restore or other execution on the target. These
  * checks are static (files only, no SSH/Docker/DB) so they run inside the
  * normal `make test` suite.
  *
@@ -33,8 +34,10 @@ return [
 		Assert::contains('make transfer TARGET=user@host:/srv/dockercart', $guide, 'guide §4 must document the TARGET= form too');
 		Assert::contains('DOMAIN=shop.example.com', $guide, 'guide §4 must document the DOMAIN override');
 		Assert::contains('Moving the store to another server (`make transfer`)', $guide, 'guide §4 must have the transfer section');
+		Assert::contains('does **not** start the stack or restore the database on the target', $guide, 'guide must state that transfer does not start/restore on the target');
 		Assert::contains('make transfer user@host:/srv/dockercart', $readme, 'README must mention make transfer');
 		Assert::contains('DOMAIN=shop.example.com', $readme, 'README must mention DOMAIN');
+		Assert::contains('does not start the stack on the target or restore the dump', $readme, 'README must state that transfer is copy-only');
 	},
 
 	'Makefile: backup/restore follow the active compose mode' => static function (): void {
@@ -69,8 +72,11 @@ return [
 		Assert::contains('tar -czf', $script, 'scp fallback must pack a tar archive');
 		Assert::contains('command -v rsync', $script, 'rsync availability must be detected');
 		Assert::contains('transport=scp', $script, 'the fallback must select scp');
-		Assert::contains('docker info', $script, 'the target preflight must verify the Docker daemon');
-		Assert::contains('docker compose version', $script, 'the target preflight must verify docker compose');
+		Assert::contains('command -v bash', $script, 'the target preflight must verify bash');
+		Assert::contains('command -v find', $script, 'the target preflight must verify find');
+		Assert::notContains('command -v docker', $script, 'the target preflight must not require Docker');
+		Assert::notContains('docker info', $script, 'the target preflight must not inspect the Docker daemon');
+		Assert::notContains('docker compose version', $script, 'the target preflight must not require Docker Compose');
 	},
 
 	'transfer.sh: exclusions match the documented set' => static function (): void {
@@ -110,28 +116,20 @@ return [
 		Assert::contains('chmod 600 -- "$1/.env"', $script, 'the target .env must stay 0600');
 	},
 
-	'transfer.sh: reuses make backup/start/restore/stop and mode derivation' => static function (): void {
+	'transfer.sh: copies the dump and never starts or restores on the target' => static function (): void {
 		$script = repo_file('scripts/transfer.sh');
 
 		Assert::contains('make --no-print-directory backup', $script, 'the dump must reuse make backup');
-		Assert::contains('make restore', $script, 'the target must restore the dump via make restore');
-		Assert::contains('make stop', $script, 'the target must stop before the post-restore start');
-		Assert::contains('DOCKERCART_NONINTERACTIVE=1 make start ARGS="$flags"', $script, 'target starts must be non-interactive in the recorded mode');
-		Assert::contains('DOCKERCART_COMPOSE_FILES', $script, 'the start mode must be derived from DOCKERCART_COMPOSE_FILES');
-		Assert::contains('DOCKERCART_LAST_START_MODE', $script, 'DOCKERCART_LAST_START_MODE must be the fallback');
-		Assert::contains('--traefik', $script, 'Traefik mode must be reconstructed');
-		Assert::contains('--ssl', $script, 'self-signed SSL mode must be reconstructed');
-		Assert::contains('--le', $script, "Let's Encrypt mode must be reconstructed");
+		Assert::contains('Copying database dump', $script, 'the dump must be copied to the target');
+		Assert::contains('not restored', $script, 'the summary must say the dump is not restored');
+		Assert::contains('The target stack was NOT started', $script, 'the summary must say nothing was started');
 
-		$restore_pos = strpos($script, "\nmake restore\n");
-		$stop_pos = strpos($script, "\nmake stop\n");
-		$first_start_pos = strpos($script, 'DOCKERCART_NONINTERACTIVE=1 make start ARGS="$flags"');
-
-		Assert::true($restore_pos !== false && $stop_pos !== false && $first_start_pos !== false, 'expected make start/restore/stop calls in the remote sequence');
-		Assert::true($first_start_pos < $restore_pos && $restore_pos < $stop_pos, 'target sequence must be start -> restore -> stop -> start');
-
-		$last_start_pos = strpos($script, 'DOCKERCART_NONINTERACTIVE=1 make start ARGS="$flags"', (int)$stop_pos);
-		Assert::true($last_start_pos !== false, 'there must be a second make start after make stop (cache + Manticore refresh)');
+		Assert::notContains('DOCKERCART_NONINTERACTIVE=1 make start', $script, 'the target must never be started by the transfer');
+		Assert::notContains("\nmake restore\n", $script, 'the transfer must never run make restore on the target');
+		Assert::notContains("\nmake stop\n", $script, 'the transfer must never stop the target stack');
+		Assert::notContains('Starting target stack', $script, 'there must be no remote start/restore phase');
+		Assert::notContains('DOCKERCART_LAST_START_MODE:-', $script, 'start flags must not be derived for a remote start');
+		Assert::notContains('load_env .env', $script, '.env mode derivation is no longer needed');
 	},
 
 	'transfer.sh: server-specific .env overrides are rewritten on the target' => static function (): void {
@@ -165,7 +163,6 @@ return [
 		Assert::contains('ADMIN_EMAIL', $script, 'EMAIL must rewrite ADMIN_EMAIL');
 		Assert::contains('SSL_EMAIL', $script, 'EMAIL must rewrite SSL_EMAIL');
 		Assert::contains('env_extra_pairs', $script, 'ENV_SET must apply extra KEY=value pairs');
-		Assert::contains('flags="$flags_override"', $script, 'MODE must override the start flags');
 		Assert::contains('target rewritten', $script, 'the summary must report the .env overrides');
 	},
 

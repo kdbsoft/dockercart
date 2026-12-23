@@ -61,6 +61,10 @@ usage() {
 	cat <<'EOF'
 Usage: make transfer TARGET=user@host:/absolute/path [options]
 
+Copies the project, .env, application data and a fresh database dump to the
+target. It does not start Docker, restore the database or run anything else on
+the target.
+
   TARGET         SSH destination and absolute directory on the target server,
                  e.g. user@server:/srv/dockercart (no spaces in the path)
   FORCE=1        allow copying into a non-empty target directory
@@ -70,21 +74,13 @@ Usage: make transfer TARGET=user@host:/absolute/path [options]
   HTTP_PORT=...  set DOCKERCART_HTTP_PORT on the target
   HTTPS_PORT=... set DOCKERCART_HTTPS_PORT on the target
   MODE=...       http, ssl, le, traefik, traefik-ssl or traefik-le
-                 (omitted: reuse the source mode from .env)
+                 (prepares the target .env for its first start; omitted:
+                 reuse the source mode)
   PROJECT=...    set COMPOSE_PROJECT_NAME, network and router name
   CERTRESOLVER=... set TRAEFIK_CERTRESOLVER
   EMAIL=...      set ADMIN_EMAIL and SSL_EMAIL
   ENV_SET="KEY=value ..."  extra .env overrides (values without spaces)
 EOF
-}
-
-strip_quotes() {
-	local value="$1"
-	value="${value#\"}"
-	value="${value%\"}"
-	value="${value#\'}"
-	value="${value%\'}"
-	printf '%s' "$value"
 }
 
 cleanup() {
@@ -156,39 +152,32 @@ validate_port() {
 validate_port HTTP_PORT "$HTTP_PORT"
 validate_port HTTPS_PORT "$HTTPS_PORT"
 
-flags_override=""
 mode_number=""
 compose_files_override=""
 case "$MODE" in
 	'') ;;
 	http)
 		mode_number="1"
-		flags_override=""
 		compose_files_override="docker-compose.yml"
 		;;
 	ssl)
 		mode_number="2"
-		flags_override="--ssl"
 		compose_files_override="docker-compose.yml docker-compose.ssl.yml"
 		;;
 	le)
 		mode_number="3"
-		flags_override="--le"
 		compose_files_override="docker-compose.yml docker-compose.le.yml"
 		;;
 	traefik)
 		mode_number="4"
-		flags_override="--traefik"
 		compose_files_override="docker-compose.traefik.yml docker-compose.traefik.no-ssl.yml"
 		;;
 	traefik-ssl)
 		mode_number="5"
-		flags_override="--traefik --ssl"
 		compose_files_override="docker-compose.traefik.yml docker-compose.traefik.ssl.yml"
 		;;
 	traefik-le)
 		mode_number="6"
-		flags_override="--traefik --le"
 		compose_files_override="docker-compose.traefik.yml docker-compose.traefik.le.yml"
 		;;
 	*) die "MODE must be one of: http, ssl, le, traefik, traefik-ssl, traefik-le (got: $MODE)" ;;
@@ -231,12 +220,6 @@ if [ -n "$ENV_SET" ]; then
 		env_extra_pairs+=("$pair")
 	done
 fi
-
-# Read .env the same way start.sh/update.sh do: only KEY=value lines are
-# exported, so a stray line can never be executed as a shell command.
-# shellcheck source=./scripts/load-env.sh
-. ./scripts/load-env.sh
-load_env .env
 
 # Apply KEY=value overrides to a temporary copy of .env (the source stays intact).
 set_env_value() {
@@ -284,10 +267,6 @@ step "Checking SSH access and prerequisites on $remote_host"
 
 if ! ssh "${SSH_OPTS[@]}" "$remote_host" sh -s <<'REMOTE'
 set -eu
-command -v docker >/dev/null 2>&1 || { echo "docker is not installed" >&2; exit 11; }
-docker info >/dev/null 2>&1 || { echo "Docker daemon is not reachable (check permissions / docker group)" >&2; exit 12; }
-docker compose version >/dev/null 2>&1 || { echo "docker compose (v2 plugin) is not available" >&2; exit 13; }
-command -v make >/dev/null 2>&1 || { echo "make is not installed" >&2; exit 14; }
 command -v bash >/dev/null 2>&1 || { echo "bash is not installed" >&2; exit 15; }
 command -v find >/dev/null 2>&1 || { echo "find is not installed" >&2; exit 16; }
 REMOTE
@@ -516,7 +495,7 @@ chmod 600 -- "$1/.env"
 REMOTE
 
 # ---------------------------------------------------------------------------
-# Transfer the database dump into backups/ so `make restore` picks it up
+# Transfer the database dump into backups/ for a later manual restore
 # ---------------------------------------------------------------------------
 step "Copying database dump ($dump_name) to the target"
 ssh "${SSH_OPTS[@]}" "$remote_host" bash -s -- "$remote_path" <<'REMOTE'
@@ -536,66 +515,11 @@ set -eu
 chmod 600 -- "$1/backups/$2"
 REMOTE
 
-# ---------------------------------------------------------------------------
-# Derive the start.sh flags from the copied .env
-# ---------------------------------------------------------------------------
-if [ -n "$MODE" ]; then
-	flags="$flags_override"
-else
-	compose_files="$(strip_quotes "${DOCKERCART_COMPOSE_FILES:-}")"
-	last_mode="$(strip_quotes "${DOCKERCART_LAST_START_MODE:-}")"
-	flags=""
-
-	if [ -n "$compose_files" ]; then
-		case " $compose_files " in
-			*docker-compose.traefik.yml*) flags="$flags --traefik" ;;
-		esac
-		case " $compose_files " in
-			*docker-compose.traefik.le.yml*|*docker-compose.le.yml*) flags="$flags --le" ;;
-			*docker-compose.traefik.ssl.yml*|*docker-compose.ssl.yml*) flags="$flags --ssl" ;;
-		esac
-	else
-		case "$last_mode" in
-			2) flags="--ssl" ;;
-			3) flags="--le" ;;
-			4) flags="--traefik" ;;
-			5) flags="--traefik --ssl" ;;
-			6) flags="--traefik --le" ;;
-			*) flags="" ;;
-		esac
-	fi
-	flags="${flags# }"
-fi
-
-# ---------------------------------------------------------------------------
-# Start on the target, restore the dump, then stop/start again:
-#   - Redis is recreated empty (no cache from the initial seed DB);
-#   - apache's entrypoint reindexes Manticore from the restored DB.
-# ---------------------------------------------------------------------------
-step "Starting target stack, restoring database and refreshing cache/search index"
-ssh "${SSH_OPTS[@]}" "$remote_host" bash -s -- "$remote_path" "$flags" <<'REMOTE'
-set -euo pipefail
-path="$1"
-flags="$2"
-cd -- "$path"
-
-echo "--- make start (initial schema and MariaDB user/database)"
-DOCKERCART_NONINTERACTIVE=1 make start ARGS="$flags"
-
-echo "--- make restore"
-make restore
-
-echo "--- make stop + make start (clear Redis cache and rebuild Manticore index)"
-make stop
-DOCKERCART_NONINTERACTIVE=1 make start ARGS="$flags"
-REMOTE
-
 echo ""
 echo "Transfer complete."
 echo "  Transport : $transport"
 echo "  Target    : $remote_host:$remote_path"
-echo "  DB dump   : $dump_name (restored on target)"
-echo "  Mode      : ${flags:-standalone HTTP}"
+echo "  DB dump   : $dump_name (copied to backups/, not restored)"
 if [ "${#applied_keys[@]}" -gt 0 ]; then
 	echo "  .env      : target rewritten (${applied_keys[*]})"
 else
@@ -603,7 +527,11 @@ else
 fi
 echo ""
 echo "The source .env was not modified."
-echo "If further changes are needed on the target:"
-echo "  ssh $remote_host 'cd $remote_path && vi .env && make restart && make retarget-check'"
-echo "Verify the target:"
+echo "The target stack was NOT started and the database was NOT restored."
+echo "Finish on the target when ready:"
+echo "  ssh $remote_host 'cd $remote_path && make start'"
+echo "  ssh $remote_host 'cd $remote_path && make restore'"
+echo "  ssh $remote_host 'cd $remote_path && make stop && make start'  # clear Redis and rebuild Manticore"
+echo "After the first start, changing .env needs make restart (or make start) and make retarget-check."
+echo "Verify the target after it is running:"
 echo "  ssh $remote_host 'cd $remote_path && make doctor'"

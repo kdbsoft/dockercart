@@ -106,10 +106,11 @@ make start ARGS="--traefik --le"   # non-interactive: Traefik + Let's Encrypt
 make transfer user@host:/srv/dockercart DOMAIN=shop.example.com MODE=le
 ```
 
-Copies the project (including `.git`), media and persistent storage, dumps the database,
-starts the stack on the target and restores the dump. Server-specific `.env` values
-(`DOMAIN`, `HTTP_PORT`, `HTTPS_PORT`, `MODE`, `PROJECT`, `CERTRESOLVER`, `EMAIL`, arbitrary
-`ENV_SET`) are rewritten on the target before the first start; without them `.env` is
+Copies the project (including `.git`), media, persistent storage and a fresh database
+dump. It does not start the stack on the target or restore the dump — start the target and
+run `make restore` separately afterwards. Server-specific `.env` values (`DOMAIN`,
+`HTTP_PORT`, `HTTPS_PORT`, `MODE`, `PROJECT`, `CERTRESOLVER`, `EMAIL`, arbitrary
+`ENV_SET`) are rewritten on the target for that first start; without them `.env` is
 copied as-is. Uses `rsync` when available on both hosts and falls back to `scp` otherwise.
 See `docs/guide.md` §4 for prerequisites and the option table.
 
