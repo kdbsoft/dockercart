@@ -27,6 +27,9 @@ NC='\033[0m'
 # Load the shared project-name sanitizer (also sourced by start.sh).
 # shellcheck disable=SC1091
 . ./scripts/project-name.sh
+# Shared .env helpers, including heal_flat_env() for old nested DB aliases.
+# shellcheck disable=SC1091
+. ./scripts/load-env.sh
 
 # Host helpers (store URL derivation + the local-domain test below). Only
 # defines functions, so sourcing it here costs nothing and keeps the demo seed
@@ -164,8 +167,14 @@ HEALTHCHECK_TOKEN:"
 validate_flat_env() {
     local env_file="$1" offending="" key found=0
 
+    # Old .env templates shipped MARIADB_* aliases referencing DB_* keys
+    # (MARIADB_DATABASE=${DB_DATABASE}, …). Resolve those to their concrete
+    # values automatically first; only references that cannot be resolved
+    # against this file (missing/empty source key, cycles) remain an error.
+    heal_flat_env "$env_file"
+
     # Only these DB-secret keys feed manager databases/users/passwords directly.
-    # Scan the exact lines (KEY=value) and reject any whose value contains "${".
+    # Scan the exact lines (KEY=value) and reject any whose value still contains "${".
     for key in MARIADB_DATABASE MARIADB_USER MARIADB_PASSWORD MARIADB_ROOT_PASSWORD; do
         offending="$(grep -E "^${key}=" "$env_file" | tail -1 || true)"
         if [ -n "$offending" ] && printf '%s' "$offending" | grep -q '\${'; then
@@ -361,13 +370,15 @@ configure_env() {
         set_env_key "$ENV_FILE" DOCKERCART_NETWORK "${project}-network"
         set_env_key "$ENV_FILE" DOCKERCART_ROUTER_NAME "$project"
     else
-        # Explicit override: ensure it is a valid Compose project name. Only
-        # rewrite (with a warning) when it contains illegal characters; a
-        # syntactically valid value (incl. uppercase) is left untouched.
-        if ! printf '%s' "$project" | grep -qE '^[a-zA-Z0-9][a-zA-Z0-9_.-]*$'; then
-            local fixed
-            fixed="$(sanitize_project_name "$project")"
-            echo -e "${YELLOW}⚠ COMPOSE_PROJECT_NAME '$project' is not a valid project name; using '$fixed'.${NC}"
+        # Explicit override: normalize it exactly like Compose does and persist
+        # the normalized value, so start.sh/Makefile health checks look for the
+        # same container names Compose creates. Underscores and dashes are valid
+        # and kept; invalid characters (dots, spaces, uppercase) are normalized
+        # with a warning instead of leaving a name Compose would rewrite itself.
+        local fixed
+        fixed="$(sanitize_project_name "$project")"
+        if [ "$fixed" != "$project" ]; then
+            echo -e "${YELLOW}⚠ COMPOSE_PROJECT_NAME '$project' is not a valid Compose project name; using '$fixed'.${NC}"
             project="$fixed"
             set_env_key "$ENV_FILE" COMPOSE_PROJECT_NAME "$project"
             set_env_key "$ENV_FILE" DOCKERCART_NETWORK "${project}-network"

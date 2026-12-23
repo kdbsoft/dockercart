@@ -12,8 +12,13 @@ log() {
 if [ -f "$SCRIPT_DIR/.env" ]; then
     # shellcheck disable=SC1091
     . "$SCRIPT_DIR/scripts/load-env.sh"
+    heal_flat_env "$SCRIPT_DIR/.env" || true
     load_env "$SCRIPT_DIR/.env"
 fi
+# shellcheck source=scripts/project-name.sh
+. "$SCRIPT_DIR/scripts/project-name.sh"
+PROJECT_NAME="$(sanitize_project_name "${COMPOSE_PROJECT_NAME:-$(basename "$SCRIPT_DIR")}")"
+
 
 LOCK_FILE="${LOCK_FILE:-$SCRIPT_DIR/.update.lock}"
 if command -v flock >/dev/null 2>&1; then
@@ -39,7 +44,7 @@ compose() {
         FILES="-f docker-compose.traefik.yml"
     else
         FILES="-f docker-compose.yml"
-        if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qFx "${CERTBOT_CONTAINER_NAME:-dockercart_certbot}"; then
+        if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qFx "${CERTBOT_CONTAINER_NAME:-${PROJECT_NAME}_certbot}"; then
             FILES="$FILES -f docker-compose.le.yml"
         fi
     fi
@@ -465,8 +470,8 @@ DB_USER="${DB_USERNAME:-${MARIADB_USER:-dockercart}}"
 DB_PASS="${DB_PASSWORD:-${MARIADB_PASSWORD:-dockercart_password}}"
 DB_NAME="${DB_DATABASE:-${MARIADB_DATABASE:-dockercart}}"
 DB_PREFIX_VALUE="${DB_PREFIX:-oc_}"
-MARIADB_CONTAINER="${MARIADB_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_mariadb}"
-APACHE_CONTAINER="${APACHE_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_apache}"
+MARIADB_CONTAINER="${MARIADB_CONTAINER_NAME:-${PROJECT_NAME}_mariadb}"
+APACHE_CONTAINER="${APACHE_CONTAINER_NAME:-${PROJECT_NAME}_apache}"
 DB_EXEC_METHOD="compose"
 
 case "$DB_PREFIX_VALUE" in

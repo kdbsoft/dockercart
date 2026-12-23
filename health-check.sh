@@ -9,6 +9,7 @@
 if [ -f .env ]; then
     # shellcheck disable=SC1091
     . ./scripts/load-env.sh
+    heal_flat_env .env >/dev/null 2>&1 || true
     load_env .env
 fi
 
@@ -29,7 +30,9 @@ MARIADB_PASSWORD=${MARIADB_PASSWORD:-${DB_PASSWORD:-dockercart_password}}
 MARIADB_DATABASE=${MARIADB_DATABASE:-${DB_DATABASE:-dockercart}}
 
 # Container names follow the same defaulting chain as start.sh/Makefile.
-PROJECT_NAME=${COMPOSE_PROJECT_NAME:-dockercart}
+# shellcheck source=scripts/project-name.sh
+. ./scripts/project-name.sh
+PROJECT_NAME="$(sanitize_project_name "${COMPOSE_PROJECT_NAME:-$(basename "$PWD")}")"
 NGINX_CT=${NGINX_CONTAINER_NAME:-${PROJECT_NAME}_nginx}
 APACHE_CT=${APACHE_CONTAINER_NAME:-${PROJECT_NAME}_apache}
 TRAEFIK_CT=${TRAEFIK_CONTAINER_NAME:-traefik}
@@ -95,12 +98,12 @@ echo ""
 # standalone and Traefik modes regardless of which compose files started the
 # stack)
 echo -e "${YELLOW}📦 Container Check${NC}"
-check "nginx" "docker ps --filter name=^/${NGINX_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_nginx}\$ --format '{{.Status}}' | grep -q 'Up'"
-check "apache" "docker ps --filter name=^/${APACHE_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_apache}\$ --format '{{.Status}}' | grep -q 'Up'"
-check "mariadb" "docker ps --filter name=^/${MARIADB_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_mariadb}\$ --format '{{.Status}}' | grep -q 'Up'"
-check "redis" "docker ps --filter name=^/${REDIS_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_redis}\$ --format '{{.Status}}' | grep -q 'Up'"
-check "manticore" "docker ps --filter name=^/${MANTICORE_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_manticore}\$ --format '{{.Status}}' | grep -q 'Up'"
-check "scheduler" "docker ps --filter name=^/${SCHEDULER_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_scheduler}\$ --format '{{.Status}}' | grep -q 'Up'"
+check "nginx" "docker ps --filter name=^/${NGINX_CONTAINER_NAME:-${PROJECT_NAME}_nginx}\$ --format '{{.Status}}' | grep -q 'Up'"
+check "apache" "docker ps --filter name=^/${APACHE_CONTAINER_NAME:-${PROJECT_NAME}_apache}\$ --format '{{.Status}}' | grep -q 'Up'"
+check "mariadb" "docker ps --filter name=^/${MARIADB_CONTAINER_NAME:-${PROJECT_NAME}_mariadb}\$ --format '{{.Status}}' | grep -q 'Up'"
+check "redis" "docker ps --filter name=^/${REDIS_CONTAINER_NAME:-${PROJECT_NAME}_redis}\$ --format '{{.Status}}' | grep -q 'Up'"
+check "manticore" "docker ps --filter name=^/${MANTICORE_CONTAINER_NAME:-${PROJECT_NAME}_manticore}\$ --format '{{.Status}}' | grep -q 'Up'"
+check "scheduler" "docker ps --filter name=^/${SCHEDULER_CONTAINER_NAME:-${PROJECT_NAME}_scheduler}\$ --format '{{.Status}}' | grep -q 'Up'"
 echo ""
 
 # Restart loops: a crash-looping container still reports "Up ... (health:

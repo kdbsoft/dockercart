@@ -140,6 +140,10 @@ if [ -f .env ]; then
     echo -e "${YELLOW}Loading .env variables...${NC}"
     # shellcheck disable=SC1091
     . ./scripts/load-env.sh
+    # Old .env templates used nested aliases (MARIADB_DATABASE=${DB_DATABASE});
+    # podman-compose does not expand them. Flatten them to the concrete DB_*
+    # values before anything reads .env (idempotent, runs on every start).
+    heal_flat_env .env || echo -e "${YELLOW}⚠ Could not flatten nested DB aliases in .env; check its permissions.${NC}"
     load_env .env
 fi
 

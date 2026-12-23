@@ -357,8 +357,7 @@ clean: ## DESTRUCTIVE: Stop containers, drop DB/search volumes, force re-setup
 	# differs, so drop them explicitly by project name. This guarantees a fresh
 	# MariaDB data volume, which makes the seed/init script re-run on next start.
 	@PROJECT="$${COMPOSE_PROJECT_NAME:-$(shell basename "$(shell pwd)")}"; \
-	PROJECT="$$(echo "$$PROJECT" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-' | tr -s '-' | sed -e 's/^-*//' -e 's/-*$$//' -e 's/^[0-9]*//')"; \
-	[ -z "$$PROJECT" ] && PROJECT=dockercart; \
+	PROJECT="$$(. ./scripts/project-name.sh; sanitize_project_name "$$PROJECT")"; \
 	for v in "$$PROJECT"_mariadb-data "$$PROJECT"_manticore-data; do \
 		echo "Removing volume $$v..."; \
 		docker volume rm "$$v" >/dev/null 2>&1 || true; \

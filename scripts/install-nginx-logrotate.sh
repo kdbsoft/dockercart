@@ -50,7 +50,11 @@ if [ -f "$REPO_DIR/.env" ]; then
 	load_env "$REPO_DIR/.env"
 fi
 
-container="${NGINX_CONTAINER_NAME:-${COMPOSE_PROJECT_NAME:-dockercart}_nginx}"
+# Same project-name normalization as start.sh/Compose (keeps '_').
+# shellcheck source=scripts/project-name.sh
+. "$SCRIPT_DIR/project-name.sh"
+project_name="$(sanitize_project_name "${COMPOSE_PROJECT_NAME:-$(basename "$REPO_DIR")}")"
+container="${NGINX_CONTAINER_NAME:-${project_name}_nginx}"
 
 # Prefer docker, fall back to podman (some hosts only ship podman).
 runtime="docker"
