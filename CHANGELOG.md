@@ -1,3 +1,10 @@
+## [3.81.2](https://github.com/kdbsoft/dockercart/compare/v3.81.1...v3.81.2) (2026-12-23)
+
+### Bug Fixes
+
+* **startup:** heal legacy DB aliases and Compose project names ([1969d00](https://github.com/kdbsoft/dockercart/commit/1969d001b2247c3de066209e8543ef056595ead0))
+* **transfer:** copy files and dump without starting target ([ba6766a](https://github.com/kdbsoft/dockercart/commit/ba6766a56af27bd3a3956b75bca3755fcbe033f0))
+
 ## [3.81.1](https://github.com/kdbsoft/dockercart/compare/v3.81.0...v3.81.1) (2026-12-23)
 
 ### Bug Fixes
