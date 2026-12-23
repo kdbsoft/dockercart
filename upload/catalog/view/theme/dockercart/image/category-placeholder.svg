@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" fill="none">
+  <defs>
+    <linearGradient id="dcp-bg" x1="30" y1="10" x2="370" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0a1538"/>
+      <stop offset=".52" stop-color="#123481"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <radialGradient id="dcp-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(308 96) rotate(132) scale(196)">
+      <stop stop-color="#60a5fa" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dcp-bag" x1="136" y1="160" x2="264" y2="262" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#60a5fa" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="dcp-fade" x1="0" y1="232" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#06122e" stop-opacity="0"/>
+      <stop offset=".55" stop-color="#06122e" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#06122e" stop-opacity=".86"/>
+    </linearGradient>
+    <pattern id="dcp-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ffffff" fill-opacity=".13"/>
+    </pattern>
+  </defs>
+  <rect width="400" height="400" fill="url(#dcp-bg)"/>
+  <rect width="400" height="400" fill="url(#dcp-glow)"/>
+  <rect width="400" height="400" fill="url(#dcp-grid)"/>
+  <circle cx="292" cy="112" r="72" stroke="#bfdbfe" stroke-opacity=".28" stroke-width="1.5"/>
+  <circle cx="292" cy="112" r="46" stroke="#bfdbfe" stroke-opacity=".16" stroke-width="1.5"/>
+  <circle cx="94" cy="184" r="5" fill="#38bdf8" fill-opacity=".85"/>
+  <circle cx="312" cy="218" r="3.5" fill="#e0f2fe" fill-opacity=".65"/>
+  <path d="M88 244h14M95 237v14" stroke="#93c5fd" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+  <path d="M306 158l3.4 7 7 3.4-7 3.4-3.4 7-3.4-7-7-3.4 7-3.4 3.4-7Z" fill="#e0f2fe" fill-opacity=".8"/>
+  <ellipse cx="200" cy="268" rx="92" ry="12" fill="#03102a" fill-opacity=".45"/>
+  <path d="M164 162c0-52 72-52 72 0" stroke="#e0f2fe" stroke-opacity=".82" stroke-width="6" stroke-linecap="round"/>
+  <rect x="136" y="160" width="128" height="102" rx="20" fill="url(#dcp-bag)" stroke="#dbeafe" stroke-opacity=".72" stroke-width="2.2"/>
+  <path d="M136 180c42 10 86 10 128 0" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.5"/>
+  <rect x="156" y="194" width="40" height="27" rx="8" fill="#60a5fa" fill-opacity=".78"/>
+  <rect x="204" y="194" width="40" height="27" rx="8" fill="#e0f2fe" fill-opacity=".42"/>
+  <rect x="156" y="229" width="40" height="27" rx="8" fill="#e0f2fe" fill-opacity=".28"/>
+  <rect x="204" y="229" width="40" height="27" rx="8" fill="#38bdf8" fill-opacity=".68"/>
+  <path d="M170 208.5h12M188 198v9" stroke="#ffffff" stroke-opacity=".85" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="224" cy="207.5" r="4.2" fill="#1d4ed8" fill-opacity=".75"/>
+  <path d="M166 242.5h20" stroke="#93c5fd" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M214 238l4 4.2 8-8.2" stroke="#ffffff" stroke-opacity=".9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect y="232" width="400" height="168" fill="url(#dcp-fade)"/>
+</svg>

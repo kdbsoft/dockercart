@@ -1,3 +1,5 @@
+{% set category_placeholder = 'catalog/view/theme/dockercart/image/category-placeholder.svg?v=' ~ constant('DOCKERCART_VERSION') %}
+
 {% if categories|length %}
 <div>
 	{% if content.heading or content.subheading %}
@@ -10,9 +12,7 @@
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 {{ columns_class }}">
 		{% for category in categories %}
 		<a href="{{ category.href }}" class="group relative overflow-hidden rounded-2xl {{ image_height_class }} bg-gray-100 block">
-			{% if category.image %}
-			<img src="{{ category.image }}" alt="{{ category.name }}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
-			{% endif %}
+			<img src="{{ category.image ?: category_placeholder }}" alt="{{ category.image ? category.name : '' }}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
 			<div class="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/20 to-transparent"></div>
 			<div class="absolute inset-x-0 bottom-0 p-4">
 				<h3 class="text-base sm:text-lg font-bold text-white">{{ category.name }}</h3>

@@ -8,6 +8,7 @@
   .dc-item{height:280px}
   .dc-item img{width:100%;height:100%;object-fit:cover}
   .dc-item__overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.65),rgba(0,0,0,.1) 50%,transparent);pointer-events:none}
+  .dc-item__cover{position:absolute;inset:0;z-index:1}
   .dc-item__body{position:absolute;bottom:0;left:0;right:0;z-index:2;padding:.75rem}
   .dc-item__cat{display:flex;align-items:center;gap:.375rem;color:#fff;font-size:.875rem;font-weight:800;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.3);text-decoration:none;transition:color .2s ease}
   .dc-item__cat:hover{color:#93c5fd}
@@ -25,8 +26,6 @@
   .dc-item__view-all:hover svg{transform:translateX(3px)}
   .dc-item__badge{position:absolute;top:.75rem;right:.75rem;z-index:3;display:inline-flex;align-items:center;gap:.25rem;padding:.125rem .5rem;border-radius:999px;font-size:.75rem;font-weight:500;background:rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(4px)}
   .dc-item__badge svg{width:12px;height:12px}
-  .dc-item__fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f3f4f6}
-  .dc-item__fallback svg{width:48px;height:48px;color:#9ca3af}
   .dc-section{padding:4rem 1rem}
   .dc-section__inner{max-width:1280px;margin:0 auto}
   .dc-section__header{text-align:center;margin-bottom:3rem}
@@ -42,6 +41,8 @@
   @media(min-width:1024px){.dc-grid{grid-template-columns:repeat(4,1fr);gap:1rem}.dc-section__title{font-size:2.25rem}}
 </style>
 
+{% set category_placeholder = 'catalog/view/theme/dockercart/image/category-placeholder.svg?v=' ~ constant('DOCKERCART_VERSION') %}
+
 {% if categories_tree %}
 <section class="dc-section">
   <div class="dc-section__inner">
@@ -56,18 +57,10 @@
         {% set dc_p = loop.index0 % 3 %}
         {% set dc_w = (dc_g % 2 == 0 and dc_p == 0) or (dc_g % 2 == 1 and dc_p == 2) %}
         <div class="dc-item{% if dc_w %} dc-wide{% endif %}">
-          {% if category.thumb %}
-            <img src="{{ category.thumb }}" alt="{{ category.name }}" loading="lazy" />
-            <div class="dc-item__overlay"></div>
-          {% else %}
-            <a href="{{ category.href }}" class="dc-item__fallback">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
-            </a>
-          {% endif %}
-
-          {% if category.thumb %}
-          <a href="{{ category.href }}" class="dc-item__overlay" style="pointer-events:auto;z-index:1"></a>
-          {% endif %}
+          {% set dc_has_thumb = category.thumb is not empty %}
+          <img src="{{ dc_has_thumb ? category.thumb : category_placeholder }}" alt="{{ dc_has_thumb ? category.name : '' }}" loading="lazy" />
+          <div class="dc-item__overlay"></div>
+          <a href="{{ category.href }}" class="dc-item__cover" aria-label="{{ category.name }}"></a>
 
           {% if category.total > 0 %}
           <span class="dc-item__badge">
