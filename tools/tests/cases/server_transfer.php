@@ -85,6 +85,7 @@ return [
 			"--exclude='/storage/session/'",
 			"--exclude='/storage/logs/'",
 			"--exclude='/docker/nginx/logs/*'",
+			"--exclude='/docker/nginx/cache/'",
 			"--include='/docker/nginx/logs/.gitkeep'",
 		) as $needle) {
 			Assert::contains($needle, $script, 'missing rsync exclusion/include: ' . $needle);
@@ -99,6 +100,8 @@ return [
 			"--exclude='./storage/session'",
 			"--exclude='./storage/logs'",
 			"--exclude='./docker/nginx/logs/*'",
+			"--exclude='./docker/nginx/cache'",
+			"--exclude='./docker/nginx/cache/*'",
 		) as $needle) {
 			Assert::contains($needle, $script, 'missing tar exclusion: ' . $needle);
 		}

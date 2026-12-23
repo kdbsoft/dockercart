@@ -459,6 +459,7 @@ if [ "$transport" = "rsync" ]; then
 	rsync -rlptDH --info=progress2 \
 		--include='/docker/nginx/logs/.gitkeep' \
 		--exclude='/docker/nginx/logs/*' \
+		--exclude='/docker/nginx/cache/' \
 		--exclude='/node_modules/' \
 		--exclude='/.cache/' \
 		--exclude='/backups/' \
@@ -479,6 +480,7 @@ else
 		--exclude='./storage/session' --exclude='./storage/session/*' \
 		--exclude='./storage/logs' --exclude='./storage/logs/*' \
 		--exclude='./docker/nginx/logs/*' \
+		--exclude='./docker/nginx/cache' --exclude='./docker/nginx/cache/*' \
 		-C "$ROOT" .
 
 	remote_tmp="/tmp/dockercart-transfer-$(date +%s)-$$.tar.gz"

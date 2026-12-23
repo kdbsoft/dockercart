@@ -895,8 +895,10 @@ What is transferred:
 - a fresh database dump from `make backup` (written to the target's `backups/`, mode 0600).
 
 What is not transferred: `node_modules/`, `.cache/`, old `backups/`, `storage/cache/`,
-`storage/session/`, `storage/logs/` and `docker/nginx/logs/` (the directory and its
-`.gitkeep` are kept). MariaDB is moved as a logical dump, not by copying its volume;
+`storage/session/`, `storage/logs/`, `docker/nginx/logs/` (the directory and its
+`.gitkeep` are kept) and `docker/nginx/cache/` (runtime cache owned by the container's
+nginx user with mode `0700`, unreadable by the host deploy user — Docker recreates it on
+the target). MariaDB is moved as a logical dump, not by copying its volume;
 Redis and Manticore are rebuilt on the target.
 
 The target is started in the same mode recorded in the copied `.env`
