@@ -7,7 +7,7 @@
 		{% else %}
 		<span class="tree-toggle-placeholder"></span>
 		{% endif %}
-		<i data-lucide="{% if node.protected %}folder-lock{% else %}folder{% endif %}" class="tree-folder-icon" width="16" height="16"></i>
+		<svg class="tree-folder-icon" width="16" height="16" aria-hidden="true"><use href="#fm-icon-{% if node.protected %}folder-lock{% else %}folder{% endif %}"></use></svg>
 		<span class="tree-link">{{ node.name }}</span>
 	</div>
 	{% if node.children %}
@@ -19,6 +19,7 @@
 {% endfor %}
 {% endmacro %}
 
+{% include 'common/filemanager_icons.twig' %}
 <div id="filemanager" class="modal-dialog modal-lg">
   <div class="modal-content">
     <div class="modal-header">
@@ -29,7 +30,7 @@
       <div class="filemanager-layout">
         <div class="filemanager-sidebar">
           <div class="sidebar-header">
-            <i data-lucide="folder-open" width="16" height="16"></i> {{ text_navigation }}
+            <svg width="16" height="16" aria-hidden="true"><use href="#fm-icon-folder-open"></use></svg> {{ text_navigation }}
           </div>
           <div class="sidebar-tree">
             <ul>
@@ -68,7 +69,7 @@
             {% for image in images %}
             <div class="filemanager-item text-center">
               {% if image.type == 'directory' %}
-              <div class="filemanager-thumb"><a href="{{ image.href }}" class="directory"><i data-lucide="{% if image.protected %}folder-lock{% else %}folder{% endif %}" style="width:64px;height:64px"></i></a></div>
+              <div class="filemanager-thumb"><a href="{{ image.href }}" class="directory"><svg aria-hidden="true"><use href="#fm-icon-{% if image.protected %}folder-lock{% else %}folder{% endif %}"></use></svg></a></div>
               <label>
                 <input type="checkbox" name="path[]" value="{{ image.path }}" />
                 {{ image.name }}</label>
@@ -114,7 +115,24 @@ function fmSetIcon($parent, selector, iconName) {
 	var $old = $parent.find(selector);
 	if (!$old.length) return;
 	var cls = $old.attr('class') || '';
-	var $new = $('<i data-lucide="' + iconName + '" class="' + cls + '"></i>');
+	var symbols = { 'folder': 'fm-icon-folder', 'folder-open': 'fm-icon-folder-open', 'folder-lock': 'fm-icon-folder-lock' };
+	var $new;
+
+	if (symbols[iconName]) {
+		var ns = 'http://www.w3.org/2000/svg';
+		var svg = document.createElementNS(ns, 'svg');
+		svg.setAttribute('class', cls);
+		svg.setAttribute('width', '16');
+		svg.setAttribute('height', '16');
+		svg.setAttribute('aria-hidden', 'true');
+		var use = document.createElementNS(ns, 'use');
+		use.setAttribute('href', '#' + symbols[iconName]);
+		svg.appendChild(use);
+		$new = $(svg);
+	} else {
+		$new = $('<i data-lucide="' + iconName + '" class="' + cls + '"></i>');
+	}
+
 	$old.replaceWith($new);
 }
 
@@ -124,7 +142,7 @@ function fmUpdateActiveTree(directory) {
 		var $li = $(this);
 		$li.removeClass('expanded');
 		fmSetIcon($li, '> .tree-item .tree-toggle', 'chevron-right');
-		fmSetIcon($li, '> .tree-item .tree-folder-icon', 'folder');
+		fmSetIcon($li, '> .tree-item .tree-folder-icon', $li.children('.tree-item').data('folder-icon') || 'folder');
 	});
 	$('.sidebar-tree .tree-item').removeClass('active');
 	$('.sidebar-tree li').removeClass('active');

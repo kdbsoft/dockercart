@@ -1,0 +1,43 @@
+{# Custom folder illustrations for the file manager. Gradient ids are prefixed
+   (`fmIcon...`) so they never collide with the empty-state SVGs. #}
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+	<defs>
+		<linearGradient id="fmIconFolderBack" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+			<stop stop-color="#5c8bc0"/>
+			<stop offset="1" stop-color="#3b6798"/>
+		</linearGradient>
+		<linearGradient id="fmIconFolderFront" x1="32" y1="23" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+			<stop stop-color="#9ac1eb"/>
+			<stop offset="1" stop-color="#6390c2"/>
+		</linearGradient>
+		<linearGradient id="fmIconFolderOpenFront" x1="32" y1="29" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+			<stop stop-color="#a8ccef"/>
+			<stop offset="1" stop-color="#6b98c9"/>
+		</linearGradient>
+		<linearGradient id="fmIconFolderGold" x1="47.5" y1="35.5" x2="47.5" y2="57.5" gradientUnits="userSpaceOnUse">
+			<stop stop-color="#ffd56b"/>
+			<stop offset="1" stop-color="#f0b429"/>
+		</linearGradient>
+	</defs>
+	<symbol id="fm-icon-folder" viewBox="0 0 64 64">
+		<path d="M6 17.5A5.5 5.5 0 0 1 11.5 12h13.8c1.8 0 3.5.8 4.7 2.1l3.5 3.9c1.2 1.3 2.9 2 4.7 2H52.5a5.5 5.5 0 0 1 5.5 5.5V45a7 7 0 0 1-7 7h-38a7 7 0 0 1-7-7V17.5Z" fill="url(#fmIconFolderBack)"/>
+		<path d="M6 27a4 4 0 0 1 4-4h44a4 4 0 0 1 4 4v18a7 7 0 0 1-7 7h-38a7 7 0 0 1-7-7V27Z" fill="url(#fmIconFolderFront)"/>
+		<path d="M11 25.7h42" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>
+	</symbol>
+	<symbol id="fm-icon-folder-open" viewBox="0 0 64 64">
+		<path d="M6 17.5A5.5 5.5 0 0 1 11.5 12h13.8c1.8 0 3.5.8 4.7 2.1l3.5 3.9c1.2 1.3 2.9 2 4.7 2H52.5a5.5 5.5 0 0 1 5.5 5.5V43a7 7 0 0 1-7 7h-38a7 7 0 0 1-7-7V17.5Z" fill="url(#fmIconFolderBack)"/>
+		<path d="M8.7 29h46.6c3.1 0 5.5 2.9 4.8 5.9l-2.5 12A7 7 0 0 1 50.8 52.5H13.2a7 7 0 0 1-6.8-5.6l-2.5-12C3.2 31.9 5.6 29 8.7 29Z" fill="url(#fmIconFolderOpenFront)"/>
+		<path d="M11.5 31.3h41" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>
+	</symbol>
+	<symbol id="fm-icon-folder-lock" viewBox="0 0 64 64">
+		<path d="M6 17.5A5.5 5.5 0 0 1 11.5 12h13.8c1.8 0 3.5.8 4.7 2.1l3.5 3.9c1.2 1.3 2.9 2 4.7 2H52.5a5.5 5.5 0 0 1 5.5 5.5V45a7 7 0 0 1-7 7h-38a7 7 0 0 1-7-7V17.5Z" fill="url(#fmIconFolderBack)"/>
+		<path d="M6 27a4 4 0 0 1 4-4h44a4 4 0 0 1 4 4v18a7 7 0 0 1-7 7h-38a7 7 0 0 1-7-7V27Z" fill="url(#fmIconFolderFront)"/>
+		<path d="M11 25.7h42" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>
+		<circle cx="47.5" cy="46.5" r="12.5" fill="#fff"/>
+		<circle cx="47.5" cy="46.5" r="11" fill="url(#fmIconFolderGold)"/>
+		<path d="M43.5 44.5v-2a4 4 0 0 1 8 0v2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+		<rect x="41.5" y="44" width="12" height="9.5" rx="2.6" fill="#fff"/>
+		<circle cx="47.5" cy="48.3" r="1.5" fill="#cc8f18"/>
+		<path d="M47.5 48.8v2" stroke="#cc8f18" stroke-width="1.4" stroke-linecap="round"/>
+	</symbol>
+</svg>
