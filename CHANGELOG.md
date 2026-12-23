@@ -1,3 +1,9 @@
+## [3.80.0](https://github.com/kdbsoft/dockercart/compare/v3.79.0...v3.80.0) (2026-12-23)
+
+### Features
+
+* **transfer:** add server-to-server move command ([08f74df](https://github.com/kdbsoft/dockercart/commit/08f74df4d1eb36a9fef99c0c4062c052e10b9891))
+
 ## [3.79.0](https://github.com/kdbsoft/dockercart/compare/v3.78.0...v3.79.0) (2026-12-23)
 
 ### Features
