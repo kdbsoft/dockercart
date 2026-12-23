@@ -767,6 +767,7 @@ a redirect hop for every crawler.
 | `make migrate` | Apply SQL migrations |
 | `make backup` | Dump database to `./backups/` (keeps the newest `BACKUP_KEEP`, default 5) |
 | `make restore` | Restore database dump |
+| `make transfer` | Copy the whole project + DB to another server over SSH (rsync, or scp fallback) |
 | `make clean` | Remove all volumes (destructive) |
 
 ### Moving the store to another domain (local → server)
@@ -787,7 +788,10 @@ make restore                      # restores the newest dump in ./backups/
 
 Never copy `storage/` wholesale (sessions, cache, logs, OCMOD modifications) — only
 `upload/image/` is content. The database dump carries `config_encryption`, which must stay
-the one that encrypted the stored webhook/API secrets: do not regenerate it.
+the one that encrypted the stored webhook/API secrets: do not regenerate it. For a full
+server-to-server move (including `.env`, media and the database) use
+[`make transfer`](#moving-the-store-to-another-server-make-transfer) instead of the
+manual steps below.
 
 **2. Fix `.env`** (three keys, nothing else):
 
@@ -834,6 +838,76 @@ host. Exit code is non-zero when something must be fixed.
 
 **5. Re-check.** `make retarget-check` until it prints `✓ Nothing points at another host.`,
 then `make doctor` for the containers/certificate side.
+
+### Moving the store to another server (`make transfer`)
+
+For a full server-to-server move (code, media, persistent storage and the database) run
+one command **on the source server**:
+
+```bash
+make transfer TARGET=user@host:/srv/dockercart
+
+# with server-specific .env overrides:
+make transfer TARGET=user@host:/srv/dockercart \
+  DOMAIN=shop.example.com HTTP_PORT=80 HTTPS_PORT=443 MODE=le
+```
+
+Prerequisites:
+
+- SSH access from the source to `TARGET` (an SSH key is recommended; password auth works
+  too, but may prompt several times), with passwordless/sudo-free access to Docker.
+- `docker` + `docker compose` (v2 plugin), `make` and `bash` on the target.
+- An empty (or not yet existing) target directory; `FORCE=1` allows writing into a
+  non-empty one (it overwrites files and the database is restored into the target stack).
+- The source stack running (the database is dumped via `make backup`).
+
+The script chooses `rsync` when it is installed on both servers; otherwise it falls back
+to `scp` (a `tar.gz` archive over `scp`). Override the detection with
+`TRANSPORT=rsync|scp`.
+
+Server-specific `.env` values can be changed in the same command; the source `.env` is
+never modified, the overrides are applied to a temporary copy that replaces `.env` on the
+target before the first start:
+
+| Option | Effect on the target `.env` |
+|---|---|
+| `DOMAIN=shop.example.com` | Sets `DOCKERCART_DOMAIN`; drops explicit `DOCKERCART_URL`/`DOCKERCART_HTTPS_URL` and `SSL_DOMAIN` so URLs and the certificate follow the new domain |
+| `HTTP_PORT=80`, `HTTPS_PORT=443` | Set `DOCKERCART_HTTP_PORT` / `DOCKERCART_HTTPS_PORT`; drop explicit URL overrides so the URL is derived from domain + ports |
+| `MODE=...` | `http`, `ssl`, `le`, `traefik`, `traefik-ssl` or `traefik-le`: sets `DOCKERCART_COMPOSE_FILES` + `DOCKERCART_LAST_START_MODE`, drops `DOCKERCART_SSL_ENABLED` and explicit URLs. Omitted = reuse the source mode |
+| `PROJECT=myshop` | Sets `COMPOSE_PROJECT_NAME`, `DOCKERCART_NETWORK` (`myshop-network`) and `DOCKERCART_ROUTER_NAME` |
+| `CERTRESOLVER=le` | Sets `TRAEFIK_CERTRESOLVER` (Traefik LE mode) |
+| `EMAIL=admin@shop.example.com` | Sets `ADMIN_EMAIL` and `SSL_EMAIL` |
+| `ENV_SET="KEY=value KEY2=value"` | Extra arbitrary `.env` keys (values without spaces; applied last, so it wins) |
+
+Without any of these options `.env` is copied as-is (domain, ports, passwords and start
+mode preserved). When moving a local stand that used `DOCKERCART_HTTP_PORT=8080` to a
+server on 80/443, pass `HTTP_PORT=80 HTTPS_PORT=443` too — an omitted port keeps the
+source value.
+
+What is transferred:
+
+- the whole project tree, including `.git`, local changes and `.env` (copied verbatim);
+- `upload/image`; `storage/vendor`, `storage/download`, `storage/documents`,
+  `storage/fonts`, `storage/dockercart`, `storage/modification`;
+- a fresh database dump from `make backup` (written to the target's `backups/`, mode 0600).
+
+What is not transferred: `node_modules/`, `.cache/`, old `backups/`, `storage/cache/`,
+`storage/session/`, `storage/logs/` and `docker/nginx/logs/` (the directory and its
+`.gitkeep` are kept). MariaDB is moved as a logical dump, not by copying its volume;
+Redis and Manticore are rebuilt on the target.
+
+The target is started in the same mode recorded in the copied `.env`
+(`DOCKERCART_COMPOSE_FILES` → `--traefik` / `--ssl` / `--le`) or in the mode passed with
+`MODE=...`, then the dump is restored and the stack is stopped and started once more so
+Redis has no cache from the initial seed database and Manticore is reindexed from the
+restored data.
+
+If the target server needs a different domain, ports or mode, pass `DOMAIN=...`,
+`HTTP_PORT=...`, `HTTPS_PORT=...` and/or `MODE=...` to `make transfer` so the target `.env`
+is rewritten before the start. Content, webhooks and other absolute URLs stored in the
+database still need the audit: run `make retarget-check` on the target and follow the
+checklist in [Moving the store to another domain](#moving-the-store-to-another-domain-local--server).
+Finish with `make doctor` on the target.
 
 ### Standalone Mode
 

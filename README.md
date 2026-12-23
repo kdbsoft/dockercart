@@ -100,6 +100,19 @@ make start ARGS="--le"     # non-interactive: standalone + Let's Encrypt
 make start ARGS="--traefik --le"   # non-interactive: Traefik + Let's Encrypt
 ```
 
+### Moving the store to another server
+
+```bash
+make transfer TARGET=user@host:/srv/dockercart DOMAIN=shop.example.com MODE=le
+```
+
+Copies the project (including `.git`), media and persistent storage, dumps the database,
+starts the stack on the target and restores the dump. Server-specific `.env` values
+(`DOMAIN`, `HTTP_PORT`, `HTTPS_PORT`, `MODE`, `PROJECT`, `CERTRESOLVER`, `EMAIL`, arbitrary
+`ENV_SET`) are rewritten on the target before the first start; without them `.env` is
+copied as-is. Uses `rsync` when available on both hosts and falls back to `scp` otherwise.
+See `docs/guide.md` §4 for prerequisites and the option table.
+
 ### FTP (optional add-on)
 
 ```bash

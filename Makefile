@@ -3,7 +3,10 @@ include .env
 export
 endif
 
-.PHONY: help migrate update start stop ftp logs logs-follow shell mariadb backup restore backup-s3 dump-init clean restart image-prune scheduler-logs scheduler-restart scheduler-reload scheduler-shell scheduler-status logrotate-install doctor lint lint-syntax lint-tests phpstan phpstan-strict cs-fixer lint-shell lint-migrations lint-compose lint-hygiene
+# Optional overrides for `make transfer` (exported verbatim, no shell interpolation).
+export FORCE TRANSPORT DOMAIN HTTP_PORT HTTPS_PORT MODE PROJECT CERTRESOLVER EMAIL ENV_SET
+
+.PHONY: help migrate update start stop ftp logs logs-follow shell mariadb backup restore transfer backup-s3 dump-init clean restart image-prune scheduler-logs scheduler-restart scheduler-reload scheduler-shell scheduler-status logrotate-install doctor lint lint-syntax lint-tests phpstan phpstan-strict cs-fixer lint-shell lint-migrations lint-compose lint-hygiene
 
 ### Convenience variables
 # Base compose file used by commands that don't need to match the running mode
@@ -47,6 +50,7 @@ help: ## Show this help
 	@echo "  make shell        Bash into app container"
 	@echo "  make mariadb      Open MariaDB CLI"
 	@echo "  make backup       Dump DB to ./backups/ (keeps the newest BACKUP_KEEP, default 5)"
+	@echo "  make transfer     Copy the whole project + DB to another server (TARGET=user@host:/path DOMAIN=...)"
 	@echo "  make test         Run the webhook/test suite (no DB needed)"
 	@echo "  make lint         Run every CI gate locally (syntax, tests, phpstan x2, cs-fixer, shell, migrations, compose)"
 	@echo "  make doctor       Read-only diagnostics: health checks + Traefik ACME resolver preflight"
@@ -119,8 +123,8 @@ lint-shell: ## CI "deploy-config": bash -n (+ shellcheck when installed) over th
 	echo "bash -n OK"
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck -x docker/entrypoint.sh docker/manticore/entrypoint.sh \
-			docker/mysql/init.sh scripts/run-migrations.sh scripts/traefik-resolver.sh start.sh \
-			update.sh health-check.sh install-backup-cron.sh scripts/domain-check.sh && echo "shellcheck OK"; \
+			docker/mysql/init.sh scripts/run-migrations.sh scripts/traefik-resolver.sh scripts/transfer.sh \
+			start.sh update.sh health-check.sh install-backup-cron.sh scripts/domain-check.sh && echo "shellcheck OK"; \
 	else \
 		echo "SKIP shellcheck (not installed)"; \
 	fi
@@ -282,7 +286,7 @@ backup: ## Dump database to ./backups/ (keeps the newest 5, see BACKUP_KEEP)
 	@# it private to the operator. umask 077 -> 0600 for the file created by the
 	@# shell redirection below; the chmod covers a pre-existing file of the same
 	@# name in a re-run.
-	@umask 077; $(COMPOSE) exec -e MYSQL_PWD=$${MARIADB_PASSWORD:-dockercart_password} mariadb mariadb-dump -u$${MARIADB_USER:-dockercart} $${MARIADB_DATABASE:-dockercart} > backups/backup_$$(date +%Y%m%d_%H%M%S).sql
+	@umask 077; $(ACTIVE_COMPOSE) exec -e MYSQL_PWD=$${MARIADB_PASSWORD:-dockercart_password} mariadb mariadb-dump -u$${MARIADB_USER:-dockercart} $${MARIADB_DATABASE:-dockercart} > backups/backup_$$(date +%Y%m%d_%H%M%S).sql
 	@chmod 600 backups/backup_*.sql 2>/dev/null || true
 	@# Rotation: only files this target creates (`backup_*.sql`), newest kept.
 	@# Values coming from .env may carry quotes, so the count is sanitised.
@@ -296,8 +300,15 @@ restore: ## Restore from the latest dump in ./backups/
 	fi
 	@LATEST=$$(ls -t backups/*.sql | head -1); \
 	echo "Restoring $$LATEST"; \
-	$(COMPOSE) exec -T -e MYSQL_PWD=$${MARIADB_PASSWORD:-dockercart_password} mariadb mariadb -u$${MARIADB_USER:-dockercart} $${MARIADB_DATABASE:-dockercart} < $$LATEST
+	$(ACTIVE_COMPOSE) exec -T -e MYSQL_PWD=$${MARIADB_PASSWORD:-dockercart_password} mariadb mariadb -u$${MARIADB_USER:-dockercart} $${MARIADB_DATABASE:-dockercart} < $$LATEST
 	@echo "Restored"
+
+transfer: ## Copy the whole project + DB to another server over SSH (TARGET=user@host:/path DOMAIN=...)
+	@if [ -z "$(TARGET)" ]; then \
+		echo "Usage: make transfer TARGET=user@host:/absolute/path [DOMAIN=... HTTP_PORT=... HTTPS_PORT=... MODE=...]"; \
+		exit 1; \
+	fi
+	@./scripts/transfer.sh "$(TARGET)"
 
 backup-s3: ## Run S3 backup worker manually (one-shot; needs BACKUP_S3_* in .env)
 	@COMPOSE_PROFILES=backup $(COMPOSE) run --rm --no-deps backup-worker
