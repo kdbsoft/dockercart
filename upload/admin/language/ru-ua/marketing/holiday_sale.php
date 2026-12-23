@@ -12,6 +12,7 @@ $_['text_list_subtitle']  = 'Сезонные кампании: скидки и 
 $_['text_add_subtitle']   = 'Создать новую праздничную кампанию';
 $_['text_edit_subtitle']  = 'Изменить правила, период и бейдж кампании';
 $_['text_card']           = 'Кампания';
+$_['tab_language']        = 'Язык';
 $_['text_rules_card']     = 'Товары';
 $_['text_badge_card']     = 'Бейдж на витрине';
 $_['text_parameters_card'] = 'Параметры';

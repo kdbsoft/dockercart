@@ -65,20 +65,38 @@
                     <span class="input-group-btn"><button type="button" id="holiday-preset-apply" class="btn btn-default"><i data-lucide="wand-sparkles" width="14" height="14"></i> {{ text_preset_apply }}</button></span>
                   </div>
                 </div>
-                <div class="dcx-field required">
-                  <label class="dcx-label">{{ entry_name }} <span data-toggle="tooltip" title="{{ help_name }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                {% if languages|length > 1 %}
+                <ul class="dc-lang-tabs" id="language" role="tablist" aria-label="{{ tab_language|e('html_attr') }}" data-lang-tabs-group="holiday-sale-description">
                   {% for language in languages %}
-                  <div class="dc-attr-row__value dc-lang-input"><span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
-                    <input type="text" name="holiday_sale[{{ language.language_id }}][name]" value="{{ holiday_sale[language.language_id] ? holiday_sale[language.language_id].name }}" placeholder="{{ entry_name }}" class="form-control" />
-                  </div>
-                  {% if error_name[language.language_id] %}<div class="text-danger">{{ error_name[language.language_id] }}</div>{% endif %}
+                  <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                    <a href="#language{{ language.language_id }}"
+                       class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                       role="tab"
+                       aria-controls="language{{ language.language_id }}"
+                       aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                       data-language="{{ language.language_id }}"
+                       data-lang-tabs-target="#language{{ language.language_id }}">
+                      <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                      <span class="lang-name">{{ language.name }}</span>
+                    </a>
+                  </li>
                   {% endfor %}
-                </div>
-                <div class="dcx-field">
-                  <label class="dcx-label">{{ entry_description }} <span data-toggle="tooltip" title="{{ help_description }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                </ul>
+                {% endif %}
+                <div class="tab-content dc-lang-tabs__panes">
                   {% for language in languages %}
-                  <div class="dc-attr-row__value dc-lang-input"><span class="lang-code" data-toggle="tooltip" title="{{ language.name|e('html_attr') }}">{{ language.name|upper|slice(0,3) }}</span>
-                    <textarea name="holiday_sale[{{ language.language_id }}][description]" rows="2" class="form-control">{{ holiday_sale[language.language_id] ? holiday_sale[language.language_id].description }}</textarea>
+                  <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="language{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
+                    <div class="dcx-fields">
+                      <div class="dcx-field required">
+                        <label class="dcx-label" for="input-name{{ language.language_id }}">{{ entry_name }} <span data-toggle="tooltip" title="{{ help_name }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                        <input type="text" name="holiday_sale[{{ language.language_id }}][name]" value="{{ (holiday_sale[language.language_id] ? holiday_sale[language.language_id].name)|e('html_attr') }}" placeholder="{{ entry_name }}" id="input-name{{ language.language_id }}" class="form-control" />
+                        {% if error_name[language.language_id] %}<div class="text-danger">{{ error_name[language.language_id] }}</div>{% endif %}
+                      </div>
+                      <div class="dcx-field">
+                        <label class="dcx-label" for="input-description{{ language.language_id }}">{{ entry_description }} <span data-toggle="tooltip" title="{{ help_description }}"><i data-lucide="circle-question-mark" width="14" height="14" class="text-muted"></i></span></label>
+                        <textarea name="holiday_sale[{{ language.language_id }}][description]" rows="2" placeholder="{{ entry_description }}" id="input-description{{ language.language_id }}" class="form-control">{{ holiday_sale[language.language_id] ? holiday_sale[language.language_id].description }}</textarea>
+                      </div>
+                    </div>
                   </div>
                   {% endfor %}
                 </div>

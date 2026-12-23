@@ -12,6 +12,7 @@ $_['text_list_subtitle']  = 'Seasonal campaigns: discounts and badges (Black Fri
 $_['text_add_subtitle']   = 'Create a new holiday sale campaign';
 $_['text_edit_subtitle']  = 'Edit campaign rules, period and badge';
 $_['text_card']           = 'Campaign';
+$_['tab_language']        = 'Language';
 $_['text_rules_card']     = 'Products';
 $_['text_badge_card']     = 'Storefront Badge';
 $_['text_parameters_card'] = 'Parameters';

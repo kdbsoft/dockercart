@@ -528,10 +528,6 @@
 .dcx-field-icon-wrap--select .dcx-field-icon {
     right: 34px;
 }
-.dcx-field-icon-wrap--select select[multiple].form-control ~ .dcx-field-icon {
-    top: 9px;
-    transform: none;
-}
 /* A select wrapped inside a Bootstrap input-group keeps its table-cell slot. */
 .input-group > .dcx-field-icon-wrap--select {
     display: table-cell;

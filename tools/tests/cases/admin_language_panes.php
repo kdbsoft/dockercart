@@ -86,8 +86,8 @@ return [
 		}
 
 		Assert::same([], $custom_nav_tabs, 'self-made nav-tabs with language badges are forbidden outside the component');
-		Assert::same(21, count($with_tabs), 'banner, product/catalog/customer/blog/module/setting/warehouse forms use the component');
-		Assert::true(count($pane_markup) >= 21, 'all converted forms render component markup');
+		Assert::same(22, count($with_tabs), 'banner, product/catalog/customer/blog/module/setting/warehouse/holiday-sale forms use the component');
+		Assert::true(count($pane_markup) >= 22, 'all converted forms render component markup');
 
 		$banner = $templates[UPLOAD_DIR . '/admin/view/template/design/banner_form.twig'];
 		Assert::contains('data-lang-tabs-group="banner"', $banner);
