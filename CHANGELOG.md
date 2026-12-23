@@ -1,3 +1,9 @@
+## [3.81.0](https://github.com/kdbsoft/dockercart/compare/v3.80.0...v3.81.0) (2026-12-23)
+
+### Features
+
+* **transfer:** accept positional destination in make transfer ([0d7481a](https://github.com/kdbsoft/dockercart/commit/0d7481a559563e8b469fd21b71d93f3d2bf2555f))
+
 ## [3.80.0](https://github.com/kdbsoft/dockercart/compare/v3.79.0...v3.80.0) (2026-12-23)
 
 ### Features
