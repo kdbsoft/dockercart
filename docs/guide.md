@@ -845,10 +845,11 @@ For a full server-to-server move (code, media, persistent storage and the databa
 one command **on the source server**:
 
 ```bash
-make transfer TARGET=user@host:/srv/dockercart
+make transfer user@host:/srv/dockercart
+make transfer TARGET=user@host:/srv/dockercart   # equivalent form
 
 # with server-specific .env overrides:
-make transfer TARGET=user@host:/srv/dockercart \
+make transfer user@host:/srv/dockercart \
   DOMAIN=shop.example.com HTTP_PORT=80 HTTPS_PORT=443 MODE=le
 ```
 
@@ -859,6 +860,8 @@ Prerequisites:
 - `docker` + `docker compose` (v2 plugin), `make` and `bash` on the target.
 - An empty (or not yet existing) target directory; `FORCE=1` allows writing into a
   non-empty one (it overwrites files and the database is restored into the target stack).
+- Both `make transfer user@host:/path` and `make transfer TARGET=user@host:/path` are
+  accepted.
 - The source stack running (the database is dumped via `make backup`).
 
 The script chooses `rsync` when it is installed on both servers; otherwise it falls back

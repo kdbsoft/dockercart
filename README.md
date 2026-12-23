@@ -103,7 +103,7 @@ make start ARGS="--traefik --le"   # non-interactive: Traefik + Let's Encrypt
 ### Moving the store to another server
 
 ```bash
-make transfer TARGET=user@host:/srv/dockercart DOMAIN=shop.example.com MODE=le
+make transfer user@host:/srv/dockercart DOMAIN=shop.example.com MODE=le
 ```
 
 Copies the project (including `.git`), media and persistent storage, dumps the database,

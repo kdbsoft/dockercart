@@ -24,13 +24,16 @@ return [
 		Assert::contains('transfer:', $makefile, 'make transfer must exist');
 		Assert::contains(' backup restore transfer ', $makefile, 'transfer must be in .PHONY');
 		Assert::contains('./scripts/transfer.sh "$(TARGET)"', $makefile, 'the target must pass TARGET to scripts/transfer.sh');
+		Assert::contains('TARGET ?= $(firstword $(filter-out transfer,$(MAKECMDGOALS)))', $makefile, 'the positional destination must be accepted as TARGET');
+		Assert::contains('No rule to make target', $makefile, 'the positional-argument catch-all must keep real typos failing');
 		Assert::contains('export FORCE TRANSPORT DOMAIN HTTP_PORT HTTPS_PORT MODE PROJECT CERTRESOLVER EMAIL ENV_SET', $makefile, 'the transfer options must be exported shell-safely');
 		Assert::contains('copy the whole project + db to another server', strtolower($makefile), 'make help must document the transfer goal');
 
-		Assert::contains('make transfer TARGET=user@host:/srv/dockercart', $guide, 'guide §4 must document make transfer');
+		Assert::contains('make transfer user@host:/srv/dockercart', $guide, 'guide §4 must document make transfer');
+		Assert::contains('make transfer TARGET=user@host:/srv/dockercart', $guide, 'guide §4 must document the TARGET= form too');
 		Assert::contains('DOMAIN=shop.example.com', $guide, 'guide §4 must document the DOMAIN override');
 		Assert::contains('Moving the store to another server (`make transfer`)', $guide, 'guide §4 must have the transfer section');
-		Assert::contains('make transfer TARGET=user@host:/srv/dockercart', $readme, 'README must mention make transfer');
+		Assert::contains('make transfer user@host:/srv/dockercart', $readme, 'README must mention make transfer');
 		Assert::contains('DOMAIN=shop.example.com', $readme, 'README must mention DOMAIN');
 	},
 

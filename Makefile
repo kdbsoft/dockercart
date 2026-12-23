@@ -6,6 +6,10 @@ endif
 # Optional overrides for `make transfer` (exported verbatim, no shell interpolation).
 export FORCE TRANSPORT DOMAIN HTTP_PORT HTTPS_PORT MODE PROJECT CERTRESOLVER EMAIL ENV_SET
 
+# `make transfer user@host:/path` passes the destination as a make goal, not
+# as a variable; accept both that and `TARGET=user@host:/path`.
+TARGET ?= $(firstword $(filter-out transfer,$(MAKECMDGOALS)))
+
 .PHONY: help migrate update start stop ftp logs logs-follow shell mariadb backup restore transfer backup-s3 dump-init clean restart image-prune scheduler-logs scheduler-restart scheduler-reload scheduler-shell scheduler-status logrotate-install doctor lint lint-syntax lint-tests phpstan phpstan-strict cs-fixer lint-shell lint-migrations lint-compose lint-hygiene
 
 ### Convenience variables
@@ -50,7 +54,7 @@ help: ## Show this help
 	@echo "  make shell        Bash into app container"
 	@echo "  make mariadb      Open MariaDB CLI"
 	@echo "  make backup       Dump DB to ./backups/ (keeps the newest BACKUP_KEEP, default 5)"
-	@echo "  make transfer     Copy the whole project + DB to another server (TARGET=user@host:/path DOMAIN=...)"
+	@echo "  make transfer     Copy the whole project + DB to another server (user@host:/path or TARGET=...)"
 	@echo "  make test         Run the webhook/test suite (no DB needed)"
 	@echo "  make lint         Run every CI gate locally (syntax, tests, phpstan x2, cs-fixer, shell, migrations, compose)"
 	@echo "  make doctor       Read-only diagnostics: health checks + Traefik ACME resolver preflight"
@@ -303,12 +307,22 @@ restore: ## Restore from the latest dump in ./backups/
 	$(ACTIVE_COMPOSE) exec -T -e MYSQL_PWD=$${MARIADB_PASSWORD:-dockercart_password} mariadb mariadb -u$${MARIADB_USER:-dockercart} $${MARIADB_DATABASE:-dockercart} < $$LATEST
 	@echo "Restored"
 
-transfer: ## Copy the whole project + DB to another server over SSH (TARGET=user@host:/path DOMAIN=...)
+transfer: ## Copy the whole project + DB to another server over SSH (user@host:/path or TARGET=... DOMAIN=...)
 	@if [ -z "$(TARGET)" ]; then \
-		echo "Usage: make transfer TARGET=user@host:/absolute/path [DOMAIN=... HTTP_PORT=... HTTPS_PORT=... MODE=...]"; \
+		echo "Usage: make transfer user@host:/absolute/path [DOMAIN=... HTTP_PORT=... HTTPS_PORT=... MODE=...]"; \
+		echo "   or: make transfer TARGET=user@host:/absolute/path [DOMAIN=... HTTP_PORT=... HTTPS_PORT=... MODE=...]"; \
 		exit 1; \
 	fi
 	@./scripts/transfer.sh "$(TARGET)"
+
+# The positional destination in `make transfer user@host:/path` is a make goal
+# with no matching target. Consume it silently only for transfer; every other
+# unknown target still fails with the usual make error.
+%:
+	@if [ "$(filter transfer,$(MAKECMDGOALS))" = "" ] || [ "$@" != "$(TARGET)" ]; then \
+		echo "make: *** No rule to make target '$@'." >&2; \
+		exit 2; \
+	fi
 
 backup-s3: ## Run S3 backup worker manually (one-shot; needs BACKUP_S3_* in .env)
 	@COMPOSE_PROFILES=backup $(COMPOSE) run --rm --no-deps backup-worker
