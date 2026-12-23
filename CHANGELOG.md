@@ -1,3 +1,16 @@
+## [3.79.0](https://github.com/kdbsoft/dockercart/compare/v3.78.0...v3.79.0) (2026-12-23)
+
+### Features
+
+* **admin:** add empty-state illustrations for list panels ([6cb4e67](https://github.com/kdbsoft/dockercart/commit/6cb4e675922257b2d064797ca2edcd9d80a7ff0a))
+* **admin:** draw custom folder icons in file manager ([a064cb8](https://github.com/kdbsoft/dockercart/commit/a064cb85b982c377a5d56c3f2434df8915d09313))
+* **catalog:** show placeholder image for categories without thumbnails ([49b7672](https://github.com/kdbsoft/dockercart/commit/49b7672f36f320c6c0f2ab79cdf8204e4f33356d))
+
+### Bug Fixes
+
+* **admin:** align online payment checkbox with sidebar style ([e83c719](https://github.com/kdbsoft/dockercart/commit/e83c719883614bb74db4a712edf1513d878d734b))
+* **sitemap:** make content-type field widths fixed and equal ([4522454](https://github.com/kdbsoft/dockercart/commit/45224543456bdfe7b433f2900cbe87d102f1fedb))
+
 ## [3.78.0](https://github.com/kdbsoft/dockercart/compare/v3.77.2...v3.78.0) (2026-12-22)
 
 ### Features
