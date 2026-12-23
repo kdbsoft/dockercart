@@ -1,3 +1,9 @@
+## [3.81.1](https://github.com/kdbsoft/dockercart/compare/v3.81.0...v3.81.1) (2026-12-23)
+
+### Bug Fixes
+
+* **transfer:** exclude nginx cache from copied tree ([5e8c68f](https://github.com/kdbsoft/dockercart/commit/5e8c68f0723952907c242bcd741ff1b0109fa647))
+
 ## [3.81.0](https://github.com/kdbsoft/dockercart/compare/v3.80.0...v3.81.0) (2026-12-23)
 
 ### Features
