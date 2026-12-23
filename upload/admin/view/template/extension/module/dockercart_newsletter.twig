@@ -250,7 +250,7 @@
               </div>
               {% else %}
               <div class="dc-newsletter-empty">
-                <i data-lucide="inbox" width="32" height="32"></i>
+                <div class="dc-empty-state__icon">{% include 'common/empty_icons/newsletter.twig' %}</div>
                 <p>{{ text_no_results }}</p>
               </div>
               {% endif %}

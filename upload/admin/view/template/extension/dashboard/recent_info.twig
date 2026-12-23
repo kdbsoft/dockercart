@@ -71,7 +71,7 @@
     </div>
     {% else %}
     <div class="dc-recent-orders-empty">
-      <i data-lucide="inbox" width="32" height="32"></i>
+      <div class="dc-empty-state__icon">{% include 'common/empty_icons/order.twig' %}</div>
       <span>{{ text_no_results }}</span>
     </div>
     {% endif %}
@@ -199,6 +199,10 @@
   color: var(--dc-text-muted, #9ca3af);
   text-align: center;
   font-size: 13px;
+}
+.dc-recent-orders-empty .dc-empty-state__icon svg {
+  width: 120px;
+  height: 120px;
 }
 @media (max-width: 575px) {
   .dc-recent-order-card__header {

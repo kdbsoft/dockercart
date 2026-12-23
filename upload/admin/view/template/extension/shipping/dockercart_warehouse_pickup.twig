@@ -105,7 +105,7 @@
                 </div>
                 {% else %}
                 <div class="dcx-wh-empty">
-                  <i data-lucide="package-open" width="28" height="28"></i>
+                  <div class="dc-empty-state__icon">{% include 'common/empty_icons/warehouse.twig' %}</div>
                   <p>{{ text_no_pickup }}</p>
                   <a href="{{ warehouse_link }}">{{ text_go_to_warehouses }}</a>
                 </div>
