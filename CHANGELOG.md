@@ -1,3 +1,9 @@
+## [3.78.0](https://github.com/kdbsoft/dockercart/compare/v3.77.2...v3.78.0) (2026-12-22)
+
+### Features
+
+* **theme:** show declared banner sizes in admin ([de90334](https://github.com/kdbsoft/dockercart/commit/de903347740262b02e1323734a4dc719ba6d24fb))
+
 ## [3.77.2](https://github.com/kdbsoft/dockercart/compare/v3.77.1...v3.77.2) (2026-12-18)
 
 ### Bug Fixes
