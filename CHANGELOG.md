@@ -1,3 +1,9 @@
+## [3.81.4](https://github.com/kdbsoft/dockercart/compare/v3.81.3...v3.81.4) (2026-12-24)
+
+### Bug Fixes
+
+* **catalog:** format variant special_from in the display currency ([139c2a4](https://github.com/kdbsoft/dockercart/commit/139c2a44f63362120eeba41998beedcca2c85f85))
+
 ## [3.81.3](https://github.com/kdbsoft/dockercart/compare/v3.81.2...v3.81.3) (2026-12-24)
 
 ### Bug Fixes
