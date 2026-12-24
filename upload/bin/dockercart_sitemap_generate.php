@@ -263,6 +263,18 @@ try {
 	// create a fresh inode and run concurrently with the holder.
 	$lock_file = (defined('DIR_STORAGE') ? DIR_STORAGE : DIR_APPLICATION . '../') . 'sitemap.lock';
 	$lock_fp = @fopen($lock_file, 'c');
+
+	if ($lock_fp !== false) {
+		// The scheduler worker runs as root while an admin-triggered run runs
+		// as www-data; a lock created with the default 0644 would lock out the
+		// other user on the next run. Keep it group/world writable (the storage
+		// directory itself is not world accessible) and fall back to opening an
+		// existing read-only lock for flock(), which needs no write access.
+		@chmod($lock_file, 0666);
+	} else {
+		$lock_fp = @fopen($lock_file, 'r');
+	}
+
 	if ($lock_fp === false) {
 		throw new \RuntimeException('Cannot create lock file: ' . $lock_file);
 	}
@@ -281,10 +293,32 @@ try {
 	}
 
 	// Leftover temp files from a killed run are safe to drop under the lock.
-	$stale_tmp = glob(DIR_APPLICATION . '../sitemap*.xml.tmp');
+	$stale_tmp = glob(DIR_APPLICATION . '../sitemap*.tmp');
 	if ($stale_tmp) {
 		array_map('unlink', $stale_tmp);
 	}
+
+	// Write via a temp file + rename: the scheduler (root) and an admin run
+	// (www-data) both write these files, and a direct file_put_contents() onto
+	// the other user's 0644 file fails with EACCES. The webroot directory is
+	// group-writable, so an atomic rename always works.
+	$write_atomic = static function(string $path, string $data): bool {
+		$tmp = $path . '.' . getmypid() . '.tmp';
+
+		if (@file_put_contents($tmp, $data, LOCK_EX) === false) {
+			@unlink($tmp);
+			return false;
+		}
+
+		if (!@rename($tmp, $path)) {
+			@unlink($tmp);
+			return false;
+		}
+
+		@chmod($path, 0644);
+
+		return true;
+	};
 
 	$open_new_writer = function() use (&$file_index) {
 		$file_index++;
@@ -465,11 +499,9 @@ try {
 			$gz = $target . '.gz';
 			$content = @file_get_contents($target);
 			$gzdata = $content !== false ? gzencode($content, 9) : false;
-			$wrote_gz = $gzdata !== false && @file_put_contents($gz, $gzdata, LOCK_EX) !== false;
+			$wrote_gz = $gzdata !== false && $write_atomic($gz, $gzdata);
 
 			if ($wrote_gz) {
-				@chmod($gz, 0644);
-
 				$index_writer = new XMLWriter();
 				$index_writer->openMemory();
 				$index_writer->startDocument('1.0', 'UTF-8');
@@ -484,10 +516,9 @@ try {
 				$index_writer->endElement();
 				$index_writer->endDocument();
 
-				if (@file_put_contents($target, $index_writer->outputMemory()) === false) {
+				if (!$write_atomic($target, $index_writer->outputMemory())) {
 					throw new \RuntimeException('Cannot write sitemap index: ' . $target);
 				}
-				@chmod($target, 0644);
 
 				$final_files[] = $gz;
 				$sitemap_gz_files[] = $gz;
@@ -508,8 +539,7 @@ try {
 				if ($content === false) continue;
 				$gzdata = gzencode($content, 9);
 				if ($gzdata === false) continue;
-				if (@file_put_contents($gz, $gzdata, LOCK_EX) !== false) {
-					@chmod($gz, 0644);
+				if ($write_atomic($gz, $gzdata)) {
 					$sitemap_gz_files[] = $gz;
 				}
 			}
@@ -538,10 +568,9 @@ try {
 		$index_writer->endDocument();
 		$xmlindex = $index_writer->outputMemory();
 
-		if (@file_put_contents($target, $xmlindex) === false) {
+		if (!$write_atomic($target, $xmlindex)) {
 			throw new \RuntimeException('Cannot write sitemap index: ' . $target);
 		}
-		@chmod($target, 0644);
 
 		$sitemap_files[] = $target;
 	} else {

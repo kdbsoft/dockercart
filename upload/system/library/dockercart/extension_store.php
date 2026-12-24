@@ -229,13 +229,52 @@ class DockercartExtensionStore {
 			throw new RuntimeException('Failed to parse YML catalog XML');
 		}
 
-		if (!is_dir($this->cache_dir)) {
-			mkdir($this->cache_dir, 0750, true);
-		}
-
-		file_put_contents($cache_file, $response);
+		$this->writeCacheFile($cache_file, $response);
 
 		return $xml;
+	}
+
+	/**
+	 * Create the cache directory so both the root-run scheduler worker and the
+	 * www-data admin request can write into it (inherited `staff` group write).
+	 */
+	private function ensureCacheDir(): void {
+		if (!is_dir($this->cache_dir)) {
+			$umask = umask(0);
+			@mkdir($this->cache_dir, 0775, true);
+			umask($umask);
+		}
+
+		// Also repair a directory created by an older build with 0750.
+		@chmod($this->cache_dir, 0775);
+	}
+
+	/**
+	 * Write a cache file atomically with a cross-user-safe mode. A root-run
+	 * scheduler worker and a www-data web request both refresh these files, so
+	 * writing directly over the other user's 0644 file fails with EACCES; the
+	 * directory is group-writable, making temp + rename always succeed.
+	 */
+	private function writeCacheFile(string $file, string $content): bool {
+		$this->ensureCacheDir();
+
+		$tmp = $file . '.' . getmypid() . '.tmp';
+
+		if (@file_put_contents($tmp, $content, LOCK_EX) === false) {
+			@unlink($tmp);
+
+			return false;
+		}
+
+		@chmod($tmp, 0664);
+
+		if (!@rename($tmp, $file)) {
+			@unlink($tmp);
+
+			return false;
+		}
+
+		return true;
 	}
 
 	public function clearCache(): void {
@@ -885,11 +924,7 @@ class DockercartExtensionStore {
 			return array();
 		}
 
-		if (!is_dir($this->cache_dir)) {
-			mkdir($this->cache_dir, 0755, true);
-		}
-
-		file_put_contents($cache_file, json_encode($body['data']));
+		$this->writeCacheFile($cache_file, (string)json_encode($body['data']));
 
 		return $body['data'];
 	}
