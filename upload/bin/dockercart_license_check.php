@@ -7,30 +7,38 @@ if (php_sapi_name() !== 'cli') {
 	exit(1);
 }
 
-if (!is_file('/var/www/html/admin/config.php')) {
+// Fake minimal HTTP environment so OpenCart internals don't choke.
+$_SERVER['HTTP_HOST']      = 'localhost';
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['REQUEST_URI']    = '/';
+
+$config_path = __DIR__ . '/../admin/config.php';
+
+if (!is_file($config_path)) {
 	fwrite(STDERR, "Config file not found.\n");
 	exit(1);
 }
 
-require_once '/var/www/html/admin/config.php';
+require_once $config_path;
 
-require_once DIR_SYSTEM . 'helper/general.php';
-require_once DIR_SYSTEM . 'library/dockercart/licensing.php';
+require_once DIR_SYSTEM . 'startup.php';
 
-$registry = new \Opencart\System\Engine\Registry();
-
-$config = new \Opencart\System\Engine\Config();
-
-$db = new \Opencart\System\Library\DB(
-	DB_DRIVER,
-	DB_HOSTNAME,
-	DB_USERNAME,
-	DB_PASSWORD,
-	DB_DATABASE,
-	DB_PORT
-);
-
+// Bootstrap enough of the engine for a CLI worker (mirrors the other
+// scheduled workers: update_check, search_reindex, sitemap_generate).
+$registry = new Registry();
+$config   = new Config();
+$config->load('default');
+$config->load('admin');
 $registry->set('config', $config);
+
+$db = new DB(
+	$config->get('db_engine')    ?: 'mysqli',
+	$config->get('db_hostname')  ?: 'mariadb',
+	$config->get('db_username')  ?: 'dockercart',
+	$config->get('db_password')  ?: 'dockercart_password',
+	$config->get('db_database')  ?: 'dockercart',
+	$config->get('db_port')      ?: '3306'
+);
 $registry->set('db', $db);
 
 $licensing = new DockercartLicensing($registry);
