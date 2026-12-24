@@ -199,20 +199,26 @@ return [
 		// (the docblock above the `$doc` literal mentions the table on purpose).
 		Assert::notContains('FROM " . DB_PREFIX . "product_special', $model, 'the product indexer must not query oc_product_special (a single float cannot describe per-group specials)');
 
-		// Sort keys are whitelisted by the caller and must exist as attributes; a
-		// "sort by special" would silently order by an all-zero column.
-		preg_match_all("/\\\$search_options\['sort'\]\s*=\s*'([a-z0-9_]+)'/", repo_file('upload/catalog/model/extension/module/dockercart_search.php'), $matches);
+		// Sort keys are whitelisted in applySort() and must exist as attributes; a
+		// "sort by special" would silently order by an all-zero column, and
+		// ORDER BY on a full-text field (title) fails in Manticore.
+		$catalog = repo_file('upload/catalog/model/extension/module/dockercart_search.php');
+		$sort_body = search_index_method_body($catalog, 'applySort');
 
-		$sorts = array_values(array_unique($matches[1]));
+		preg_match_all("/'([a-z0-9_.]+)'\s*=>\s*\[\s*'([a-z0-9_]+)'/", $sort_body, $matches);
+
+		$sorts = array_values(array_unique($matches[2]));
 
 		sort($sorts);
 
-		Assert::same(['date_added', 'price', 'title'], $sorts, 'the storefront sort whitelist changed — every new key must be a declared attribute that is actually written');
+		Assert::same(['date_added', 'price', 'rating', 'sort_model', 'sort_title'], $sorts, 'the storefront sort whitelist changed — every new key must be a declared attribute that is actually written');
 
 		$conf = search_index_conf_columns();
+		$doc  = search_index_doc_keys($source, 'indexProduct');
 
 		foreach ($sorts as $sort) {
 			Assert::true(in_array($sort, $conf['products'], true), 'sort key `' . $sort . '` is not declared on the products table');
+			Assert::true(in_array($sort, $doc, true), 'sort key `' . $sort . '` is not written by indexProduct()');
 		}
 	},
 

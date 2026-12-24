@@ -63,6 +63,16 @@ class ModelExtensionModuleDockercartSearch extends Model {
     }
 
     /**
+     * Fail a full reindex when Manticore rejected a REPLACE instead of silently
+     * reporting a successful run with a partially empty index.
+     */
+    private function assertIndexed($result, string $label): void {
+        if ($result === false) {
+            throw new \RuntimeException('Failed to index ' . $label . ': ' . $this->getManticore()->getLastError());
+        }
+    }
+
+    /**
      * Reindex all entities
      */
     public function reindexAll() {
@@ -89,13 +99,11 @@ class ModelExtensionModuleDockercartSearch extends Model {
         try {
             $this->applySchemaUpdates();
 
-            $manticore->truncate('products');
-            $manticore->truncate('categories');
-            $manticore->truncate('manufacturers');
-            $manticore->truncate('information');
-            $manticore->truncate('orders');
-            $manticore->truncate('customers');
-            $manticore->truncate('blog_posts');
+            foreach (['products', 'categories', 'manufacturers', 'information', 'orders', 'customers', 'blog_posts'] as $index_name) {
+                if (!$manticore->truncate($index_name)) {
+                    throw new \RuntimeException('Failed to truncate ' . $index_name . ': ' . $manticore->getLastError());
+                }
+            }
 
             $result['products'] = $this->reindexProducts();
             $result['categories'] = $this->reindexCategories();
@@ -144,12 +152,18 @@ class ModelExtensionModuleDockercartSearch extends Model {
         // Manticore rejects adding a column that already exists, and the error would
         // otherwise bubble up and fail the whole reindex.
         $existing = $manticore->describe('products');
-        $columns  = ['category_ids', 'variant_codes', 'out_of_stock', 'variant_labels'];
+        $columns  = ['category_ids', 'store_ids', 'variant_codes', 'variant_labels', 'out_of_stock', 'date_available', 'sort_title', 'sort_model', 'rating'];
 
         foreach ($columns as $column) {
             if (!in_array($column, $existing, true)) {
                 $manticore->query("ALTER TABLE `products` ADD COLUMN `{$column}` " . $this->columnType($column));
             }
+        }
+
+        $existing_categories = $manticore->describe('categories');
+
+        if (!in_array('store_ids', $existing_categories, true)) {
+            $manticore->query("ALTER TABLE `categories` ADD COLUMN `store_ids` " . $this->columnType('store_ids'));
         }
 
         // Order number as a searchable full-text field (admin search by order #). Added in v3.4.
@@ -170,10 +184,21 @@ class ModelExtensionModuleDockercartSearch extends Model {
     private function columnType($column) {
         switch ($column) {
             case 'category_ids':
+            case 'store_ids':
                 return 'multi';
 
             case 'out_of_stock':
                 return 'uint';
+
+            case 'date_available':
+                return 'timestamp';
+
+            case 'rating':
+                return 'float';
+
+            case 'sort_title':
+            case 'sort_model':
+                return 'string';
 
             default:
                 return 'text';
@@ -198,7 +223,10 @@ class ModelExtensionModuleDockercartSearch extends Model {
 
         foreach ($products->rows as $product) {
             foreach ($languages as $language) {
-                $this->indexProduct($product['product_id'], $language['language_id']);
+                $this->assertIndexed(
+                    $this->indexProduct($product['product_id'], $language['language_id']),
+                    'product ' . $product['product_id'] . ' (language ' . $language['language_id'] . ')'
+                );
             }
             $count++;
         }
@@ -220,7 +248,8 @@ class ModelExtensionModuleDockercartSearch extends Model {
         $query = $this->db->query("
             SELECT p.product_id, p.model, p.sku, p.upc, p.ean, p.jan, p.isbn, p.mpn,
                    p.image, p.manufacturer_id, p.status, p.quantity, p.preorder, p.price,
-                   p.currency_id, p.date_added, p.date_modified,
+                   p.currency_id, p.date_added, p.date_modified, p.date_available,
+                   (SELECT AVG(r1.rating) FROM " . DB_PREFIX . "review r1 WHERE r1.product_id = p.product_id AND r1.status = '1' AND r1.parent_id IS NULL AND r1.rating > 0) AS rating,
                    pd.name, pd.description, pd.meta_title, pd.meta_description, pd.meta_keyword, pd.tag
             FROM " . DB_PREFIX . "product p
             LEFT JOIN " . DB_PREFIX . "product_description pd ON (p.product_id = pd.product_id)
@@ -229,7 +258,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         ");
 
         if (!$query->num_rows) {
-            return false;
+            return true;
         }
 
         $product = $query->row;
@@ -250,10 +279,33 @@ class ModelExtensionModuleDockercartSearch extends Model {
             }
         }
 
+        // Store visibility is a multi-store fact: a product may be assigned to
+        // several stores (the admin context has config_store_id = 0, so using
+        // it alone made every non-default storefront search empty).
+        $store_query = $this->db->query("
+            SELECT store_id FROM " . DB_PREFIX . "product_to_store
+            WHERE product_id = '" . (int)$product_id . "'
+        ");
+
+        $store_ids = [];
+
+        foreach ($store_query->rows as $store_row) {
+            $store_ids[] = (int)$store_row['store_id'];
+        }
+
+        $date_available_ts = strtotime((string)($product['date_available'] ?? ''));
+        if ($date_available_ts === false || $date_available_ts <= 0) {
+            // OpenCart's zero date ('0000-00-00') parses to a large negative
+            // timestamp; Manticore wraps it into the future, which would make
+            // the storefront date_available <= NOW() filter hide the product.
+            $date_available_ts = 0;
+        }
+
         // Prepare document for Manticore
         $doc = [
             'id'               => (int)$product_id * 100 + (int)$language_id, // Composite ID
             'store_id'         => (int)$this->config->get('config_store_id'),
+            'store_ids'        => $store_ids,
             'language_id'      => (int)$language_id,
             'category_id'      => $first_category_id,
             'category_ids'     => $category_ids,
@@ -261,8 +313,12 @@ class ModelExtensionModuleDockercartSearch extends Model {
             'status'           => (int)$product['status'],
             'quantity'         => (int)$product['quantity'],
             'price'            => (float)$this->currency->convertProductPrice($product['price'], isset($product['currency_id']) ? (int)$product['currency_id'] : 0),
+            'rating'           => (float)($product['rating'] ?? 0),
             'date_added'       => strtotime($product['date_added']),
             'date_modified'    => strtotime($product['date_modified']),
+            'date_available'   => (int)$date_available_ts,
+            'sort_title'       => (string)$product['name'],
+            'sort_model'       => trim((string)($product['model'] ?? '')),
             'title'            => $product['name'],
             'description'      => strip_tags(html_entity_decode($product['description'], ENT_QUOTES, 'UTF-8')),
             'meta_title'       => $product['meta_title'],
@@ -415,7 +471,10 @@ class ModelExtensionModuleDockercartSearch extends Model {
 
         foreach ($categories->rows as $category) {
             foreach ($languages as $language) {
-                $this->indexCategory($category['category_id'], $language['language_id']);
+                $this->assertIndexed(
+                    $this->indexCategory($category['category_id'], $language['language_id']),
+                    'category ' . $category['category_id'] . ' (language ' . $language['language_id'] . ')'
+                );
             }
             $count++;
         }
@@ -442,14 +501,26 @@ class ModelExtensionModuleDockercartSearch extends Model {
         ");
 
         if (!$query->num_rows) {
-            return false;
+            return true;
         }
 
         $category = $query->row;
 
+        $store_query = $this->db->query("
+            SELECT store_id FROM " . DB_PREFIX . "category_to_store
+            WHERE category_id = '" . (int)$category_id . "'
+        ");
+
+        $store_ids = [];
+
+        foreach ($store_query->rows as $store_row) {
+            $store_ids[] = (int)$store_row['store_id'];
+        }
+
         $doc = [
             'id' => (int)$category_id * 100 + (int)$language_id,
             'store_id' => (int)$this->config->get('config_store_id'),
+            'store_ids' => $store_ids,
             'language_id' => (int)$language_id,
             'parent_id' => (int)$category['parent_id'],
             'status' => (int)$category['status'],
@@ -493,7 +564,10 @@ class ModelExtensionModuleDockercartSearch extends Model {
         $manufacturers = $this->db->query("SELECT * FROM " . DB_PREFIX . "manufacturer WHERE status = 1");
 
         foreach ($manufacturers->rows as $manufacturer) {
-            $this->indexManufacturer($manufacturer['manufacturer_id']);
+            $this->assertIndexed(
+                $this->indexManufacturer($manufacturer['manufacturer_id']),
+                'manufacturer ' . $manufacturer['manufacturer_id']
+            );
             $count++;
         }
 
@@ -512,7 +586,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         ");
 
         if (!$query->num_rows) {
-            return false;
+            return true;
         }
 
         $manufacturer = $query->row;
@@ -552,7 +626,10 @@ class ModelExtensionModuleDockercartSearch extends Model {
 
         foreach ($information->rows as $info) {
             foreach ($languages as $language) {
-                $this->indexInformation($info['information_id'], $language['language_id']);
+                $this->assertIndexed(
+                    $this->indexInformation($info['information_id'], $language['language_id']),
+                    'information ' . $info['information_id'] . ' (language ' . $language['language_id'] . ')'
+                );
             }
             $count++;
         }
@@ -579,7 +656,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         ");
 
         if (!$query->num_rows) {
-            return false;
+            return true;
         }
 
         $info = $query->row;
@@ -718,7 +795,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         ");
 
         if (!$query->num_rows) {
-            return false;
+            return true;
         }
 
         $order = $query->row;
@@ -778,7 +855,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         $orders = $this->db->query("SELECT order_id FROM " . DB_PREFIX . "order");
 
         foreach ($orders->rows as $order) {
-            $this->indexOrder($order['order_id']);
+            $this->assertIndexed($this->indexOrder($order['order_id']), 'order ' . $order['order_id']);
             $count++;
         }
 
@@ -796,7 +873,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         ");
 
         if (!$query->num_rows) {
-            return false;
+            return true;
         }
 
         $customer = $query->row;
@@ -832,7 +909,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         $customers = $this->db->query("SELECT customer_id FROM " . DB_PREFIX . "customer");
 
         foreach ($customers->rows as $customer) {
-            $this->indexCustomer($customer['customer_id']);
+            $this->assertIndexed($this->indexCustomer($customer['customer_id']), 'customer ' . $customer['customer_id']);
             $count++;
         }
 
@@ -907,7 +984,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         ");
 
         if (!$query->num_rows) {
-            return false;
+            return true;
         }
 
         $post = $query->row;
@@ -1058,7 +1135,10 @@ class ModelExtensionModuleDockercartSearch extends Model {
 
         foreach ($posts->rows as $post) {
             foreach ($languages as $language) {
-                $this->indexBlogPost($post['post_id'], $language['language_id']);
+                $this->assertIndexed(
+                    $this->indexBlogPost($post['post_id'], $language['language_id']),
+                    'blog post ' . $post['post_id'] . ' (language ' . $language['language_id'] . ')'
+                );
             }
             $count++;
         }

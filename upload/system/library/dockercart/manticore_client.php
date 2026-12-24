@@ -86,6 +86,10 @@ class ManticoreClient {
             return false;
         }
 
+        // A new query starts with a clean error state: getLastError() must
+        // describe the last operation, not any failure earlier in the request.
+        $this->last_error = '';
+
         try {
             // Suppress warnings from mysqli for expected server-side errors (eg. "field already in schema").
             // We still read the error via $this->connection->error when $result is false.
@@ -254,7 +258,28 @@ class ManticoreClient {
         if (!empty($options['filters'])) {
             foreach ($options['filters'] as $field => $value) {
                 if (is_array($value)) {
-                    $where[] = $this->escapeIdentifier($field) . ' IN (' . implode(',', array_map('intval', $value)) . ')';
+                    $ranges = array_intersect_key($value, array_flip(['gt', 'gte', 'lt', 'lte']));
+
+                    if ($ranges) {
+                        $conditions = [];
+
+                        foreach (['gt' => '>', 'gte' => '>=', 'lt' => '<', 'lte' => '<='] as $key => $operator) {
+                            if (!array_key_exists($key, $ranges)) {
+                                continue;
+                            }
+
+                            $range_value = $ranges[$key];
+                            $rendered = (is_int($range_value) || is_float($range_value))
+                                ? $range_value
+                                : "'" . $this->escape($range_value) . "'";
+
+                            $conditions[] = $this->escapeIdentifier($field) . ' ' . $operator . ' ' . $rendered;
+                        }
+
+                        $where[] = '(' . implode(' AND ', $conditions) . ')';
+                    } else {
+                        $where[] = $this->escapeIdentifier($field) . ' IN (' . implode(',', array_map('intval', $value)) . ')';
+                    }
                 } else {
                     if (is_int($value) || is_float($value)) {
                         $where[] = $this->escapeIdentifier($field) . ' = ' . $value;
@@ -290,17 +315,35 @@ class ManticoreClient {
 
         // Build LIMIT
         $limit = '';
+        $offset = 0;
         if (isset($options['limit'])) {
-            $offset = isset($options['offset']) ? (int)$options['offset'] : 0;
+            $offset = isset($options['offset']) ? max(0, (int)$options['offset']) : 0;
             $limit = ' LIMIT ' . $offset . ', ' . (int)$options['limit'];
         }
 
         // Build query
-        $query = "SELECT * FROM {$this->escapeIdentifier($index)} WHERE " . implode(' AND ', $where) . $order_by . $limit;
+        $select = !empty($options['ids_only']) ? 'id' : '*';
+        $query = "SELECT {$select} FROM {$this->escapeIdentifier($index)} WHERE " . implode(' AND ', $where) . $order_by . $limit;
 
-        // Add OPTION clause for ranking
+        // Add OPTION clause. Manticore's default max_matches is 1000; without
+        // raising it a page whose offset reaches 1000 fails with
+        // "offset out of bounds" and the whole result set comes back empty.
+        $option_parts = [];
+
         if (!empty($options['ranker'])) {
-            $query .= " OPTION ranker=" . $options['ranker'];
+            $option_parts[] = 'ranker=' . $options['ranker'];
+        }
+
+        if (isset($options['limit'])) {
+            $needed_matches = max(1000, $offset + (int)$options['limit']);
+
+            if ($needed_matches > 1000) {
+                $option_parts[] = 'max_matches=' . min(100000, $needed_matches);
+            }
+        }
+
+        if ($option_parts) {
+            $query .= ' OPTION ' . implode(', ', $option_parts);
         }
 
         $result = $this->query($query);
@@ -467,6 +510,10 @@ class ManticoreClient {
     public function searchWithMeta($index, $query_text, $options = []) {
         $results = $this->search($index, $query_text, $options);
 
+        // Remember whether the search query itself failed: SHOW META runs next
+        // and a successful SHOW META must not mask a failed search query.
+        $search_error = $this->last_error;
+
         // Fetch total_found from SHOW META (must be called right after the search query)
         $total = count($results); // safe fallback
 
@@ -478,6 +525,10 @@ class ManticoreClient {
                     break;
                 }
             }
+        }
+
+        if ($search_error !== '') {
+            $this->last_error = $search_error;
         }
 
         return ['results' => $results, 'total' => $total];

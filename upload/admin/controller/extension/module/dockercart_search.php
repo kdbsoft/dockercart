@@ -165,6 +165,15 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
 
         $json = [];
 
+        if (!$this->user->hasPermission('modify', 'extension/module/dockercart_search')) {
+            $json['success'] = false;
+            $json['message'] = $this->language->get('error_permission');
+
+            $this->response->addHeader('Content-Type: application/json');
+            $this->response->setOutput(json_encode($json));
+            return;
+        }
+
         try {
             $result = $this->model_extension_module_dockercart_search->reindexAll();
 
@@ -182,7 +191,7 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
                 $json['success'] = false;
                 $json['message'] = $this->language->get('text_reindex_failed') . ' ' . $result['error'];
             }
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $json['success'] = false;
             $json['message'] = 'Exception: ' . $e->getMessage();
             $this->logger->error('Reindex exception: ' . $e->getMessage());
@@ -345,8 +354,8 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
         }
 
         if ($this->request->server['REQUEST_METHOD'] == 'POST' && $this->validateForm()) {
-            $source = trim((string)$this->request->post['source']);
-            $target = trim((string)$this->request->post['target']);
+            $source = trim(\Dockercart\Request\Query::decode($this->request->post['source'] ?? ''));
+            $target = trim(\Dockercart\Request\Query::decode($this->request->post['target'] ?? ''));
 
             if ($source === '' || strpos($source, '=') !== false || preg_match('/[\r\n]/u', $source)) {
                 $this->error['source'] = $this->language->get('error_source');
@@ -376,7 +385,7 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
         $data['mapping_id'] = $mapping_id;
 
         if (isset($this->request->post['source'])) {
-            $data['source'] = $this->request->post['source'];
+            $data['source'] = \Dockercart\Request\Query::decode($this->request->post['source']);
         } elseif ($mapping_id > 0) {
             $mapping = $this->model_extension_module_dockercart_search->getQueryMapping($mapping_id);
 
@@ -393,7 +402,7 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
         }
 
         if (isset($this->request->post['target'])) {
-            $data['target'] = $this->request->post['target'];
+            $data['target'] = \Dockercart\Request\Query::decode($this->request->post['target']);
         }
 
         $data['header'] = $this->load->controller('common/header');
@@ -430,6 +439,8 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
             $this->session->data['error_warning'] = $this->language->get('error_permission');
 
             $this->response->redirect($this->url->link('extension/module/dockercart_search/mappings', 'user_token=' . $this->session->data['user_token'], true));
+
+            return;
         }
 
         $rows = $this->model_extension_module_dockercart_search->getQueryMappings();
@@ -500,7 +511,8 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
 
             $first_row = false;
 
-            if ($source === '' || $target === '' || strpos($source, '#') === 0 || strpos($source, '//') === 0) {
+            if ($source === '' || $target === '' || strpos($source, '#') === 0 || strpos($source, '//') === 0
+                || strpos($source, '=') !== false || preg_match('/[\r\n]/u', $source) || preg_match('/[\r\n]/u', $target)) {
                 $skipped++;
                 continue;
             }
@@ -598,12 +610,20 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
 
     /**
      * Reindex the parent product after a variant is deleted.
-     * deleteVariant($variant_id) — variant_id is args[0].
+     * deleteVariant($variant_id) returns the product_id as $output.
      */
-    public function eventVariantDelete($route, $args) {
-        if (isset($args[0])) {
-            $this->reindexProductByVariantId((int)$args[0]);
+    public function eventVariantDelete($route, $args, $output = null) {
+        if (!isset($args[0])) {
+            return;
         }
+
+        if ((int)$output > 0) {
+            $this->reindexProductByVariantProductId((int)$output);
+
+            return;
+        }
+
+        $this->reindexProductByVariantId((int)$args[0]);
     }
 
     /**

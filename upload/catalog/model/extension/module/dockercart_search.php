@@ -23,6 +23,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
 
     private $manticore;
     private $query_mappings = null;
+    private $manticore_columns = [];
 
     /**
      * Get Manticore client instance
@@ -36,6 +37,91 @@ class ModelExtensionModuleDockercartSearch extends Model {
         }
 
         return $this->manticore;
+    }
+
+    /**
+     * Whether an RT index currently has a given column. Schema additions are
+     * applied by the admin reindex (applySchemaUpdates()); the storefront falls
+     * back to legacy filters until a reindex has created the new attributes.
+     */
+    private function manticoreHasColumn($index, $column) {
+        if (!isset($this->manticore_columns[$index])) {
+            $this->manticore_columns[$index] = $this->getManticore()->describe($index);
+        }
+
+        return in_array($column, $this->manticore_columns[$index], true);
+    }
+
+    /**
+     * Shared product filters for search/suggest/refine queries.
+     */
+    private function buildProductFilters($options = []) {
+        $filters = [
+            'language_id' => (int)$this->config->get('config_language_id'),
+            'status'      => 1
+        ];
+
+        $store_id = (int)$this->config->get('config_store_id');
+
+        if ($this->manticoreHasColumn('products', 'store_ids')) {
+            $filters['store_ids'] = [$store_id];
+        } else {
+            $filters['store_id'] = $store_id;
+        }
+
+        if ($this->manticoreHasColumn('products', 'date_available')) {
+            $filters['date_available'] = ['lte' => time()];
+        }
+
+        if (!empty($options['category_id'])) {
+            if (!empty($options['sub_category'])) {
+                $filters['category_ids'] = $this->getAllDescendantCategoryIds((int)$options['category_id']);
+            } else {
+                $filters['category_id'] = (int)$options['category_id'];
+            }
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Translate OpenCart sort keys (and the legacy *_asc/*_desc helpers) into
+     * Manticore attributes. Sorting by full-text field `title` is not possible
+     * in Manticore, hence the dedicated sort_* string attributes.
+     */
+    private function applySort(array &$search_options, $options) {
+        $sort = isset($options['sort']) ? (string)$options['sort'] : '';
+        $order = isset($options['order']) && strtoupper((string)$options['order']) === 'DESC' ? 'DESC' : 'ASC';
+
+        $map = [
+            'price_asc'    => ['price', 'ASC'],
+            'price_desc'   => ['price', 'DESC'],
+            'name_asc'     => ['sort_title', 'ASC'],
+            'name_desc'    => ['sort_title', 'DESC'],
+            'date_asc'     => ['date_added', 'ASC'],
+            'date_desc'    => ['date_added', 'DESC'],
+            'p.price'      => ['price', $order],
+            'pd.name'      => ['sort_title', $order],
+            'p.model'      => ['sort_model', $order],
+            'rating'       => ['rating', $order],
+            'p.date_added' => ['date_added', $order],
+            'date_added'   => ['date_added', $order]
+            // 'p.sort_order' is OpenCart's "Default" option: relevance ranks
+            // better on a search page, so it keeps the ranker ordering.
+        ];
+
+        if (!isset($map[$sort])) {
+            return;
+        }
+
+        $field = $map[$sort][0];
+
+        if (!$this->manticoreHasColumn('products', $field)) {
+            return;
+        }
+
+        $search_options['sort']  = $field;
+        $search_options['order'] = $map[$sort][1];
     }
 
     /**
@@ -56,20 +142,7 @@ class ModelExtensionModuleDockercartSearch extends Model {
         }
 
         // Prepare filters
-        $filters = [
-            'store_id'    => (int)$this->config->get('config_store_id'),
-            'language_id' => (int)$this->config->get('config_language_id'),
-            'status'      => 1
-        ];
-
-        // Add category filter
-        if (!empty($options['category_id'])) {
-            if (!empty($options['sub_category'])) {
-                $filters['category_ids'] = $this->getAllDescendantCategoryIds((int)$options['category_id']);
-            } else {
-                $filters['category_id'] = (int)$options['category_id'];
-            }
-        }
+        $filters = $this->buildProductFilters($options);
 
         // Build search options.
         // wildcard=true makes the engine use (query | query*) so results are 100% consistent
@@ -80,39 +153,13 @@ class ModelExtensionModuleDockercartSearch extends Model {
             'offset'   => $options['offset'] ?? 0,
             'ranker'   => 'proximity_bm25',
             'wildcard' => true,
+            'ids_only' => true,
             // Out-of-stock products go to the end of search results
             // (uses the out_of_stock attribute on the products index).
             'stock_last' => true,
         ];
 
-        // Add sorting
-        if (!empty($options['sort'])) {
-            switch ($options['sort']) {
-                case 'price_asc':
-                    $search_options['sort']  = 'price';
-                    $search_options['order'] = 'ASC';
-                    break;
-                case 'price_desc':
-                    $search_options['sort']  = 'price';
-                    $search_options['order'] = 'DESC';
-                    break;
-                case 'name_asc':
-                    $search_options['sort']  = 'title';
-                    $search_options['order'] = 'ASC';
-                    break;
-                case 'name_desc':
-                    $search_options['sort']  = 'title';
-                    $search_options['order'] = 'DESC';
-                    break;
-                case 'date_desc':
-                    $search_options['sort']  = 'date_added';
-                    $search_options['order'] = 'DESC';
-                    break;
-                default:
-                    // Relevance (default — no explicit sort)
-                    break;
-            }
-        }
+        $this->applySort($search_options, $options);
 
         // Perform search and get real total_found for pagination
         $result_data = $manticore->searchWithMeta('products', $query_text, $search_options);
@@ -465,26 +512,16 @@ class ModelExtensionModuleDockercartSearch extends Model {
             return [];
         }
 
-        $filters = [
-            'store_id'    => (int)$this->config->get('config_store_id'),
-            'language_id' => (int)$this->config->get('config_language_id'),
-            'status'      => 1
-        ];
-
-        if (!empty($options['category_id'])) {
-            if (!empty($options['sub_category'])) {
-                $filters['category_ids'] = $this->getAllDescendantCategoryIds((int)$options['category_id']);
-            } else {
-                $filters['category_id'] = (int)$options['category_id'];
-            }
-        }
+        $filters = $this->buildProductFilters($options);
 
         $search_options = [
-            'filters'  => $filters,
-            'limit'    => 1000,
-            'offset'   => 0,
-            'ranker'   => 'proximity_bm25',
-            'wildcard' => true,
+            'filters'    => $filters,
+            'limit'      => 5000,
+            'offset'     => 0,
+            'ranker'     => 'proximity_bm25',
+            'ids_only'   => true,
+            'wildcard'   => true,
+            'stock_last' => true,
         ];
 
         $result_data = $manticore->searchWithMeta('products', $query_text, $search_options);
@@ -519,27 +556,18 @@ class ModelExtensionModuleDockercartSearch extends Model {
             return [];
         }
 
-        $filters = [
-            'store_id'    => (int)$this->config->get('config_store_id'),
-            'language_id' => (int)$this->config->get('config_language_id'),
-            'status'      => 1
-        ];
+        $filters = $this->buildProductFilters($options);
 
-        // Apply category filter when searching within a specific category
-        if (!empty($options['category_id'])) {
-            if (!empty($options['sub_category'])) {
-                $filters['category_ids'] = $this->getAllDescendantCategoryIds((int)$options['category_id']);
-            } else {
-                $filters['category_id'] = (int)$options['category_id'];
-            }
-        }
-
-        // Use search() with wildcard — identical query engine to the search page
+        // Use the same ranker and out-of-stock placement as search() so the dropdown
+        // and the search results page agree.
         $search_options = [
-            'filters'  => $filters,
-            'limit'    => $options['limit'] ?? 10,
-            'offset'   => 0,
-            'wildcard' => true,
+            'filters'    => $filters,
+            'limit'      => $options['limit'] ?? 10,
+            'offset'     => 0,
+            'ranker'     => 'proximity_bm25',
+            'ids_only'   => true,
+            'wildcard'   => true,
+            'stock_last' => true,
         ];
 
         $result_data = $manticore->searchWithMeta('products', $query_text, $search_options);
@@ -586,10 +614,13 @@ class ModelExtensionModuleDockercartSearch extends Model {
                     $pricing = $calculator->calculate((int)$product_id, (int)$variant['variant_id'], 1);
                     $currency_id = isset($product['currency_id']) ? (int)$product['currency_id'] : 0;
 
-                    if (!empty($pricing['price'])) {
-                        $price = (float)$this->currency->convertProductPrice($pricing['price'], $currency_id);
+                    if ($pricing['special'] !== null) {
+                        $price = (float)$this->currency->convertProductPrice((float)$pricing['base_price'], $currency_id);
+                        $special = $this->currency->convertProductPrice((float)$pricing['special'], $currency_id);
+                    } else {
+                        $price = (float)$this->currency->convertProductPrice((float)$pricing['price'], $currency_id);
+                        $special = null;
                     }
-                    $special = $pricing['special'] !== null ? $this->currency->convertProductPrice($pricing['special'], $currency_id) : null;
                 }
 
                 $products[] = [
@@ -627,14 +658,23 @@ class ModelExtensionModuleDockercartSearch extends Model {
         }
 
         $filters = [
-            'store_id' => (int)$this->config->get('config_store_id'),
             'language_id' => (int)$this->config->get('config_language_id'),
             'status' => 1
         ];
 
+        $store_id = (int)$this->config->get('config_store_id');
+
+        if ($this->manticoreHasColumn('categories', 'store_ids')) {
+            $filters['store_ids'] = [$store_id];
+        } else {
+            $filters['store_id'] = $store_id;
+        }
+
         $search_options = [
             'filters' => $filters,
-            'limit' => $options['limit'] ?? 10
+            'limit' => $options['limit'] ?? 10,
+            'ranker' => 'proximity_bm25',
+            'ids_only' => true
         ];
 
         // Use suggest() to get prefix wildcard matching (noteboo* → notebook)
@@ -823,19 +863,24 @@ class ModelExtensionModuleDockercartSearch extends Model {
             return $mappings[$query_lc];
         }
 
-        // Apply boundary-aware replacements, longest source first.
+        // Apply boundary-aware replacements, longest source first. A single
+        // preg_replace_callback pass over the original text replaces literally
+        // (no `$1` backreference interpretation) and does not re-process a
+        // replacement with a shorter source in the same query.
         $sources = array_keys($mappings);
         usort($sources, function($a, $b) {
             return mb_strlen($b, 'UTF-8') <=> mb_strlen($a, 'UTF-8');
         });
 
-        $result = $query_text;
+        $quoted = array_map(function($source) {
+            return preg_quote($source, '/');
+        }, $sources);
 
-        foreach ($sources as $source) {
-            $target = $mappings[$source];
-            $pattern = '/(?<![\\p{L}\\p{N}_])' . preg_quote($source, '/') . '(?![\\p{L}\\p{N}_])/ui';
-            $result = preg_replace($pattern, $target, $result);
-        }
+        $pattern = '/(?<![\\p{L}\\p{N}_])(' . implode('|', $quoted) . ')(?![\\p{L}\\p{N}_])/ui';
+
+        $result = preg_replace_callback($pattern, function($matches) use ($mappings) {
+            return $mappings[mb_strtolower($matches[0], 'UTF-8')];
+        }, $query_text);
 
         return trim((string)preg_replace('/\s+/u', ' ', (string)$result));
     }

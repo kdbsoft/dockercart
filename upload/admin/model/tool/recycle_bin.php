@@ -582,11 +582,29 @@ class ModelToolRecycleBin extends Model
 
         $this->cache->delete('seo_url');
 
-        if ($entity_type === 'product' && $this->registry->has('event')) {
-            // Re-index the restored product the same way addProduct() does; with
-            // the module absent there is no listener and the daily
-            // manticore_search_reindex task is the fallback.
-            $this->event->trigger('model/catalog/product/addProduct/after', array($entity_id));
+        if ($this->registry->has('event')) {
+            // Re-index the restored entity the same way its add* model event
+            // does. The event arguments mirror Loader::callback(): (route, model
+            // args, output) — passing a single scalar made Action::execute()
+            // reject the handler on its required-parameter count.
+            $restore_triggers = array(
+                'product'      => 'model/catalog/product/addProduct/after',
+                'category'     => 'model/catalog/category/addCategory/after',
+                'manufacturer' => 'model/catalog/manufacturer/addManufacturer/after',
+                'information'  => 'model/catalog/information/addInformation/after',
+                'blog_post'    => 'model/extension/module/dockercart_blog_post/addPost/after',
+                'customer'     => 'model/customer/customer/addCustomer/after',
+                'order'        => 'model/sale/order/addOrderHistory/after',
+            );
+
+            if (isset($restore_triggers[$entity_type])) {
+                $trigger = $restore_triggers[$entity_type] ?? '';
+                $route   = '';
+                $args    = array($entity_id);
+                $output  = $entity_id;
+
+                $this->event->trigger($trigger, array(&$route, &$args, &$output));
+            }
         }
 
         // The payloads now live next to their entries again; the copies only

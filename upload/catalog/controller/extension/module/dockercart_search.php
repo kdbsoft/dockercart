@@ -15,13 +15,23 @@
 class ControllerExtensionModuleDockercartSearch extends Controller {
 
     /**
+     * The module status defaults to enabled when the setting was never written
+     * (pre-install / legacy configs).
+     */
+    private function isSearchEnabled() {
+        $status = $this->config->get('module_dockercart_search_status');
+
+        return $status === null || (int)$status !== 0;
+    }
+
+    /**
      * Autocomplete suggestions (AJAX endpoint)
      * Returns products, categories and manufacturers grouped by type.
      */
     public function suggest() {
         $json = [];
 
-        if (!$this->config->get('module_dockercart_search_autocomplete')) {
+        if (!$this->isSearchEnabled() || !$this->config->get('module_dockercart_search_autocomplete')) {
             $this->response->addHeader('Content-Type: application/json');
             $this->response->setOutput(json_encode($json));
             return;
@@ -105,7 +115,8 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
 
         // ── 3. Manufacturers (MySQL LIKE — no Manticore index required) ───────
         if (!$cat_filter) {
-            $query_safe = $this->db->escape(mb_strtolower(trim($normalized_query)));
+            $like_value = str_replace(array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), mb_strtolower(trim($normalized_query)));
+            $query_safe = $this->db->escape($like_value);
 
             $mfr_result = $this->db->query(
                 "SELECT m.manufacturer_id, m.name
@@ -135,6 +146,10 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
      * This intercepts the model call AFTER standard database search and replaces results
      */
     public function overrideGetProducts(&$route, &$args, &$output) {
+        if (!$this->isSearchEnabled()) {
+            return;
+        }
+
         // Tag search must always stay on native MySQL logic (product_description.tag).
         // This prevents mismatches between Manticore index and MySQL tags.
         if (isset($this->request->get['tag']) && trim((string)$this->request->get['tag']) !== '') {
@@ -169,6 +184,14 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
             'limit' => isset($filter_data['limit']) ? (int)$filter_data['limit'] : 20,
             'offset' => isset($filter_data['start']) ? (int)$filter_data['start'] : 0
         ];
+
+        if (!empty($filter_data['sort'])) {
+            $search_options['sort'] = (string)$filter_data['sort'];
+        }
+
+        if (!empty($filter_data['order'])) {
+            $search_options['order'] = (string)$filter_data['order'];
+        }
 
         // Add category filter if specified
         if (isset($filter_data['filter_category_id']) && $filter_data['filter_category_id']) {
@@ -211,7 +234,7 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
     public function addAutocompleteScript(&$route, &$args, &$output) {
         $script = '';
 
-        if ($this->config->get('module_dockercart_search_autocomplete')) {
+        if ($this->isSearchEnabled() && $this->config->get('module_dockercart_search_autocomplete')) {
             // Add autocomplete JavaScript before </head>
             $script .= '<script src="catalog/view/javascript/dockercart_search_autocomplete.js?v=' . DOCKERCART_VERSION . '"></script>' . "\n";
             $script .= '<script>' . "\n";
@@ -230,12 +253,80 @@ class ControllerExtensionModuleDockercartSearch extends Controller {
             $script .= '</script>' . "\n";
         }
 
-        if ($this->config->get('module_dockercart_search_status') && $this->config->get('module_dockercart_search_voice')) {
+        if ($this->isSearchEnabled() && $this->config->get('module_dockercart_search_voice')) {
             $script .= '<script src="catalog/view/javascript/dockercart_voice_search.js?v=' . DOCKERCART_VERSION . '"></script>' . "\n";
         }
 
         if ($script !== '') {
             $output = str_replace('</head>', $script . '</head>', $output);
+        }
+    }
+
+    /**
+     * Storefront order/customer events keep the admin search index fresh.
+     * A search failure must never break checkout or registration, so every
+     * handler swallows Throwable (the daily reindex is the safety net).
+     */
+    public function eventOrderAdd($route, $args, $output) {
+        $this->indexLiveOrder((int)$output);
+    }
+
+    public function eventOrderEdit($route, $args) {
+        if (isset($args[0])) {
+            $this->indexLiveOrder((int)$args[0]);
+        }
+    }
+
+    public function eventOrderStatusChange($route, $args) {
+        if (isset($args[0])) {
+            $this->indexLiveOrder((int)$args[0]);
+        }
+    }
+
+    public function eventOrderDelete($route, $args) {
+        if (!isset($args[0])) {
+            return;
+        }
+
+        try {
+            $indexer = new \Dockercart\Search\LiveIndexer($this->registry);
+            $indexer->deleteOrder((int)$args[0]);
+        } catch (\Throwable $e) {
+            if ($this->registry->has('log')) {
+                $this->log->write('Search order delete index failed: ' . $e->getMessage());
+            }
+        }
+    }
+
+    public function eventCustomerAddFront($route, $args, $output) {
+        $this->indexLiveCustomer((int)$output);
+    }
+
+    public function eventCustomerEditFront($route, $args) {
+        if (isset($args[0])) {
+            $this->indexLiveCustomer((int)$args[0]);
+        }
+    }
+
+    private function indexLiveOrder($order_id) {
+        try {
+            $indexer = new \Dockercart\Search\LiveIndexer($this->registry);
+            $indexer->indexOrder($order_id);
+        } catch (\Throwable $e) {
+            if ($this->registry->has('log')) {
+                $this->log->write('Search order index failed: ' . $e->getMessage());
+            }
+        }
+    }
+
+    private function indexLiveCustomer($customer_id) {
+        try {
+            $indexer = new \Dockercart\Search\LiveIndexer($this->registry);
+            $indexer->indexCustomer($customer_id);
+        } catch (\Throwable $e) {
+            if ($this->registry->has('log')) {
+                $this->log->write('Search customer index failed: ' . $e->getMessage());
+            }
         }
     }
 }

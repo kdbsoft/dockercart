@@ -502,6 +502,11 @@ class ProductConfigurable {
 		$this->touchProduct($product_id);
 	}
 
+	/**
+	 * Delete a variant and its dependent rows.
+	 *
+	 * @return int product_id of the deleted variant (0 when it did not exist)
+	 */
 	public function deleteVariant($variant_id) {
 		self::flushRequestMemo();
 
@@ -546,6 +551,8 @@ class ProductConfigurable {
 
 			$this->touchProduct($product_id);
 		}
+
+		return $product_id;
 	}
 
 	public function deleteAllVariants($product_id) {
