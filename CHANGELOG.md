@@ -1,3 +1,14 @@
+## [3.81.3](https://github.com/kdbsoft/dockercart/compare/v3.81.2...v3.81.3) (2026-12-24)
+
+### Bug Fixes
+
+* **admin:** clear information cache when builder mode changes ([0291d32](https://github.com/kdbsoft/dockercart/commit/0291d32fb5626423847f7a3203318e692a1c2bee))
+* **cli:** bootstrap license check worker with OpenCart startup ([2d1acab](https://github.com/kdbsoft/dockercart/commit/2d1acab04d48d5f3d4cf05804a9ebdbe03d27c78))
+* **filesystem:** make sitemap and cache writes cross-user safe ([4ad3c88](https://github.com/kdbsoft/dockercart/commit/4ad3c88a6372d1d977522225fb1a85456d6a1b86))
+* **search:** harden search requests and escape mapping output ([f14739d](https://github.com/kdbsoft/dockercart/commit/f14739d23f17da2a3b11430d65ed62b0d6c8d265))
+* **search:** repair Manticore indexing and live event sync ([e651956](https://github.com/kdbsoft/dockercart/commit/e651956cd31711dcb62a48c2588a9216d873e65e))
+* **sitemap:** harden sitemap generation and admin settings ([28768b7](https://github.com/kdbsoft/dockercart/commit/28768b7f6ed5976a32c1f802262fb681df6b0cea))
+
 ## [3.81.2](https://github.com/kdbsoft/dockercart/compare/v3.81.1...v3.81.2) (2026-12-23)
 
 ### Bug Fixes
