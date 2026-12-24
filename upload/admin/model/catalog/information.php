@@ -457,6 +457,8 @@ class ModelCatalogInformation extends Model {
 	 */
 	public function setBuilderMode($information_id, $use_builder) {
 		$this->db->query("UPDATE " . DB_PREFIX . "information SET use_builder = '" . (int)(bool)$use_builder . "' WHERE information_id = '" . (int)$information_id . "'");
+
+		$this->cache->delete('information');
 	}
 
 	/**

@@ -58,7 +58,7 @@ const INFORMATION_BUILDER_OPEN_LABELS = [
  * (same pattern as product_file_model.php), so enableBuilder() can be
  * exercised without MariaDB.
  */
-function information_landing_model(FakeDb $db): ModelCatalogInformation {
+function information_landing_model(FakeDb $db, ?object $cache = null): ModelCatalogInformation {
 	if (!class_exists('Loader', false)) {
 		require_once DIR_SYSTEM . 'engine/loader.php';
 		require_once DIR_SYSTEM . 'engine/proxy.php';
@@ -76,14 +76,21 @@ function information_landing_model(FakeDb $db): ModelCatalogInformation {
 	$registry->set('config', $config);
 	$registry->set('load', new Loader($registry));
 	$registry->set('event', new Event($registry));
-	$registry->set('cache', new class {
-		public function get($key) {
-			return null;
-		}
+	if ($cache === null) {
+		$cache = new class {
+			public function get($key) {
+				return null;
+			}
 
-		public function set($key, $value) {
-		}
-	});
+			public function set($key, $value) {
+			}
+
+			public function delete($key) {
+			}
+		};
+	}
+
+	$registry->set('cache', $cache);
 
 	return new ModelCatalogInformation($registry);
 }
@@ -437,6 +444,31 @@ return [
 
 		Assert::same(2, $with_heading, 'heading = page title for every seeded language');
 		Assert::same(2, $with_body, 'body = classic description for every seeded language');
+	},
+
+	'model: setBuilderMode clears the information cache' => static function (): void {
+		$db = new FakeDb();
+		$cache = new class {
+			public array $deleted = [];
+
+			public function get($key) {
+				return null;
+			}
+
+			public function set($key, $value) {
+			}
+
+			public function delete($key) {
+				$this->deleted[] = $key;
+			}
+		};
+
+		$model = information_landing_model($db, $cache);
+
+		$model->setBuilderMode(5, 1);
+
+		Assert::same("UPDATE oc_information SET use_builder = '1' WHERE information_id = '5'", $db->queries[0] ?? '');
+		Assert::same(['information'], $cache->deleted, 'switching the mode must drop the cached information rows');
 	},
 
 	'model: enableBuilder is idempotent — an existing landing is never rebuilt' => static function (): void {
