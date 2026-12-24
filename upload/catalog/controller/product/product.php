@@ -1009,15 +1009,24 @@ class ControllerProductProduct extends Controller {
 					);
 				}
 
+				if (isset($variant['special_from'])) {
+					$variant['special_from'] = (float)$this->currency->format(
+						$price_presenter->taxedAmount((float)$variant['special_from'], $tax_class_id),
+						$currency_code, '', false
+					);
+				}
+
 				if (isset($variant['special'])) {
 					$variant['special'] = (float)$this->currency->format(
 						$price_presenter->taxedAmount((float)$variant['special'], $tax_class_id),
 						$currency_code, '', false
 					);
-					$variant['special_from'] = (float)$this->currency->format(
-						$price_presenter->taxedAmount((float)$variant['special_from'], $tax_class_id),
-						$currency_code, '', false
-					);
+				} elseif (isset($variant['price'])) {
+					// Without its own special the full price IS the charged price:
+					// leaving special_from at the pre-special base (or base currency)
+					// made the server and the JS read special_from > price and show
+					// a bogus full price.
+					$variant['special_from'] = $variant['price'];
 				}
 			}
 			unset($variant);
@@ -1087,15 +1096,20 @@ class ControllerProductProduct extends Controller {
 					);
 				}
 
+				if (isset($default_variant['special_from'])) {
+					$default_variant['special_from'] = (float)$this->currency->format(
+						$price_presenter->taxedAmount((float)$default_variant['special_from'], $tax_class_id),
+						$currency_code, '', false
+					);
+				}
+
 				if (isset($default_variant['special'])) {
 					$default_variant['special'] = (float)$this->currency->format(
 						$price_presenter->taxedAmount((float)$default_variant['special'], $tax_class_id),
 						$currency_code, '', false
 					);
-					$default_variant['special_from'] = (float)$this->currency->format(
-						$price_presenter->taxedAmount((float)$default_variant['special_from'], $tax_class_id),
-						$currency_code, '', false
-					);
+				} elseif (isset($default_variant['price'])) {
+					$default_variant['special_from'] = $default_variant['price'];
 				}
 
 				// Keep the variants list in sync with the default variant (the
@@ -1106,7 +1120,12 @@ class ControllerProductProduct extends Controller {
 							$variant['special'] = $default_variant['special'];
 							$variant['special_from'] = $default_variant['special_from'];
 						} else {
-							unset($variant['special'], $variant['special_from']);
+							unset($variant['special']);
+							if (isset($default_variant['special_from'])) {
+								$variant['special_from'] = $default_variant['special_from'];
+							} elseif (isset($variant['price'])) {
+								$variant['special_from'] = $variant['price'];
+							}
 						}
 						break;
 					}

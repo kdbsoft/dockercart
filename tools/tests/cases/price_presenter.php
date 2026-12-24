@@ -516,6 +516,27 @@ return array(
 		Assert::contains("\$prices_hidden = (bool)\$pricing['price_hidden'] || (bool)\$pricing['call_for_price'];", $controller_source);
 	},
 
+	'variant special_from always follows the display currency' => static function (): void {
+		// A variant without its own special used to leave special_from at the raw
+		// base price (base currency) while price was converted to the session
+		// currency. The server and product_variants.twig then read
+		// special_from > price and showed UAH 1116 next to a $24.81 variant.
+		$controller = repo_file('upload/catalog/controller/product/product.php');
+
+		Assert::contains("\$variant['special_from'] = \$variant['price'];", $controller, 'a no-special variant ships its charged price as the full price');
+		Assert::contains("\$default_variant['special_from'] = \$default_variant['price'];", $controller, 'and so does the default variant');
+
+		$loop_start = strpos($controller, 'foreach ($variants as &$variant) {');
+		$loop_end = strpos($controller, 'unset($variant);', (int)$loop_start);
+		$loop = substr($controller, (int)$loop_start, (int)$loop_end - (int)$loop_start);
+
+		$format_pos = strpos($loop, "\$variant['special_from'] = (float)\$this->currency->format(");
+		$special_pos = $format_pos === false ? false : strpos($loop, "if (isset(\$variant['special'])) {", (int)$format_pos + 1);
+
+		Assert::true($format_pos !== false, 'the full price is formatted for display');
+		Assert::true($special_pos !== false && $format_pos < $special_pos, 'and it happens outside the special-only branch');
+	},
+
 	'no storefront template re-derives «цена по запросу»' => static function (): void {
 		// `product.call_for_price` is the presenter's answer and already includes
 		// the theme switch on a zero/hidden price. The templates used to repeat the
