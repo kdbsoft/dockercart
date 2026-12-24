@@ -75,8 +75,8 @@
                     {% for mapping in mappings %}
                     <tr data-href="{{ mapping.edit }}">
                       <td class="text-right">{{ loop.index + ((page - 1) * 20) }}</td>
-                      <td class="text-left"><a href="{{ mapping.edit }}" class="row-title-link"><code>{{ mapping.source }}</code></a></td>
-                      <td class="text-left">{{ mapping.target }}</td>
+                      <td class="text-left"><a href="{{ mapping.edit }}" class="row-title-link"><code>{{ mapping.source|e }}</code></a></td>
+                      <td class="text-left">{{ mapping.target|e }}</td>
                     </tr>
                     {% endfor %}
                     {% else %}

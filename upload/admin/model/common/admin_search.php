@@ -317,6 +317,15 @@ class ModelCommonAdminSearch extends Model {
             return ['results' => [], 'total' => 0];
         }
 
+        // Every admin search entry point (global search, suggest, type totals,
+        // inline autocompletes through searchEntity) receives the
+        // Request::clean()-escaped value; decode it once before building MATCH.
+        $query = trim(\Dockercart\Request\Query::decode($query));
+
+        if ($query === '') {
+            return ['results' => [], 'total' => 0];
+        }
+
         // Order numbers are often typed with a leading "#" (e.g. "#123").
         // The hash is not part of the indexed value, so strip it before search.
         if ($type === 'order') {
@@ -402,7 +411,7 @@ class ModelCommonAdminSearch extends Model {
     private function extractSubtitle($type, $row) {
         switch ($type) {
             case 'product':
-                $model = $row['model'] ?? '';
+                $model = $row['sort_model'] ?? $row['model'] ?? '';
                 $price = isset($row['price']) ? number_format((float)$row['price'], 2) : '';
                 return $model && $price ? "{$model} | {$price}" : ($model ?: $price);
             case 'category':

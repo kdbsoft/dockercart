@@ -382,7 +382,7 @@ class ControllerProductSearch extends Controller {
 			// Refine Search: get all product IDs and build category list
 			$data['refine_categories'] = array();
 
-			$search_key = md5($search . '|' . $category_id . '|' . $sub_category . '|' . $description);
+			$search_key = md5($search . '|' . $tag . '|' . $category_id . '|' . $sub_category . '|' . $description . '|' . (int)$this->config->get('config_language_id') . '|' . (int)$this->config->get('config_store_id'));
 			$session_key = 'search_product_ids_' . $search_key;
 
 			if (isset($this->session->data[$session_key]) && is_array($this->session->data[$session_key])) {
@@ -1036,11 +1036,11 @@ class ControllerProductSearch extends Controller {
 		// When the search query matched a specific variant code, resolve it per
 		// product so the card links straight to that variant (deep link).
 		$matched_variant_map = array();
-		if (isset($this->request->get['search']) && !empty($results)) {
+		if (isset($this->request->get['search']) && $search !== '' && !empty($results)) {
 			$this->load->model('extension/module/dockercart_search');
 			$matched_variant_map = $this->model_extension_module_dockercart_search->resolveVariantsForProducts(
 				array_column($results, 'product_id'),
-				$this->request->get['search']
+				$search
 			);
 		}
 
@@ -1147,10 +1147,13 @@ class ControllerProductSearch extends Controller {
 	public function log() {
 		$json = ['success' => false];
 
-		if (isset($this->request->get['search']) && $this->config->get('config_customer_search')) {
+		if ($this->request->server['REQUEST_METHOD'] === 'POST'
+			&& $this->validateCsrf()
+			&& $this->config->get('config_customer_search')
+			&& isset($this->request->post['search'])) {
 			// Store the Request::clean()-escaped term as-is: the admin report renders it raw,
 			// so keeping the escaped form prevents stored XSS (and displays correctly).
-			$search = trim((string)$this->request->get['search']);
+			$search = trim((string)$this->request->post['search']);
 
 			if ($search === '') {
 				$this->response->addHeader('Content-Type: application/json');
@@ -1165,10 +1168,10 @@ class ControllerProductSearch extends Controller {
 
 			$this->model_account_search->addSearch([
 				'keyword'      => $search,
-				'category_id'  => (int)($this->request->get['category_id'] ?? 0),
-				'sub_category' => (int)($this->request->get['sub_category'] ?? 0),
-				'description'  => (int)($this->request->get['description'] ?? 0),
-				'products'     => (int)($this->request->get['products'] ?? 0),
+				'category_id'  => (int)($this->request->post['category_id'] ?? 0),
+				'sub_category' => (int)($this->request->post['sub_category'] ?? 0),
+				'description'  => (int)($this->request->post['description'] ?? 0),
+				'products'     => (int)($this->request->post['products'] ?? 0),
 				'customer_id'  => $customer_id,
 				'ip'           => $ip
 			]);

@@ -333,7 +333,7 @@ class ModelCatalogProduct extends Model {
 
 			$matched = $this->model_extension_module_dockercart_search->resolveVariantsForProducts(
 				array((int)$product_id),
-				$this->request->get['search']
+				\Dockercart\Request\Query::decode($this->request->get['search'])
 			);
 
 			if (!empty($matched[$product_id]['variant_id'])) {
@@ -727,7 +727,7 @@ class ModelCatalogProduct extends Model {
 
 					$matched = $this->model_extension_module_dockercart_search->resolveVariantsForProducts(
 						array((int)$pid),
-						$this->request->get['search']
+						\Dockercart\Request\Query::decode($this->request->get['search'])
 					);
 
 					if (!empty($matched[$pid]['variant_id'])) {

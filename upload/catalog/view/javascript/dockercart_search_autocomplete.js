@@ -169,16 +169,26 @@
         function logSearch(query, catId, products) {
             if (!query || query === lastLoggedQuery) return;
             lastLoggedQuery = query;
-            var url = 'index.php?route=product/search/log&search=' + encodeURIComponent(query);
+
+            var body = new URLSearchParams();
+            body.set('search', query);
+            body.set('csrf_token', window.dcCsrfToken || '');
             if (catId) {
-                url += '&category_id=' + encodeURIComponent(catId);
+                body.set('category_id', catId);
             }
             if (products !== undefined) {
-                url += '&products=' + encodeURIComponent(products);
+                body.set('products', products);
             }
-            fetch(url, {
+
+            fetch('index.php?route=product/search/log', {
+                method: 'POST',
                 keepalive: true,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
             }).catch(function() {});
         }
 

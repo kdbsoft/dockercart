@@ -50,7 +50,7 @@
                     <div class="text-danger">{{ error_source }}</div>
                     {% endif %}
                     <div class="dcx-field-icon-wrap">
-                      <input type="text" name="source" value="{{ source }}" id="input-source" class="form-control" />
+                      <input type="text" name="source" value="{{ source|e }}" id="input-source" class="form-control" />
                       <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_source }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
                     </div>
                   </div>
@@ -60,7 +60,7 @@
                     <div class="text-danger">{{ error_target }}</div>
                     {% endif %}
                     <div class="dcx-field-icon-wrap">
-                      <input type="text" name="target" value="{{ target }}" id="input-target" class="form-control" />
+                      <input type="text" name="target" value="{{ target|e }}" id="input-target" class="form-control" />
                       <span class="dcx-field-icon" data-toggle="tooltip" title="{{ help_target }}"><i data-lucide="circle-question-mark" width="16" height="16" class="text-muted"></i></span>
                     </div>
                   </div>

@@ -46,7 +46,7 @@ class ControllerCommonAdminSearch extends Controller {
             $url = '';
 
             if ($search) {
-                $url .= '&search=' . urlencode($search);
+                $url .= '&search=' . urlencode(\Dockercart\Request\Query::decode($search));
             }
 
             if ($type !== 'all') {
