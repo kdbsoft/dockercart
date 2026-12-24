@@ -80,13 +80,12 @@
               {% if special %}
               <li><a href="{{ special }}" class="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition"><i data-lucide="tag" class="w-4 h-4 text-gray-300"></i> {{ text_special }}</a></li>
               {% endif %}
-              <li><a href="{{ history }}" class="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition"><i data-lucide="shopping-cart" class="w-4 h-4 text-gray-300"></i> {{ text_cart }}</a></li>
+              <li><a href="{{ cart }}" class="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition"><i data-lucide="shopping-cart" class="w-4 h-4 text-gray-300"></i> {{ text_cart }}</a></li>
               <li><a href="{{ checkout }}" class="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition"><i data-lucide="credit-card" class="w-4 h-4 text-gray-300"></i> {{ text_checkout }}</a></li>
               <li><a href="{{ search }}" class="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition"><i data-lucide="search" class="w-4 h-4 text-gray-300"></i> {{ text_search }}</a></li>
             </ul>
           </div>
 
-          {% if informations %}
           <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
             <p class="text-xs font-bold uppercase tracking-widest text-blue-500 mb-5">{{ text_information }}</p>
             <ul class="space-y-2 text-sm">
@@ -96,7 +95,6 @@
               <li><a href="{{ contact }}" class="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition"><i data-lucide="mail" class="w-4 h-4 text-gray-300"></i> {{ text_contact }}</a></li>
             </ul>
           </div>
-          {% endif %}
 
         </div>
       </div>

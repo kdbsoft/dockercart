@@ -1,4 +1,7 @@
 <?php
+
+use Dockercart\Seo\StoreUrl;
+
 class ControllerExtensionFeedDockercartSitemap extends Controller {
     private $logger;
     private $error = array();
@@ -21,9 +24,19 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
         $this->load->model('setting/setting');
 
         if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
+            $schedule = null;
+            if (isset($this->request->post['dockercart_sitemap_schedule'])) {
+                $schedule = (string)$this->request->post['dockercart_sitemap_schedule'];
+            }
 
+            $settings_post = $this->request->post;
+            if ($schedule !== null) {
+                // The scheduler task row is the single source of truth for the
+                // schedule; do not keep a stale copy in oc_setting.
+                unset($settings_post['dockercart_sitemap_schedule']);
+            }
 
-            $this->model_setting_setting->editSetting('dockercart_sitemap', $this->request->post);
+            $this->model_setting_setting->editSetting('dockercart_sitemap', $settings_post);
 
             // Keep native feed status in sync so Extensions > Feeds shows the correct state
             if (isset($this->request->post['feed_dockercart_sitemap_status'])) {
@@ -35,11 +48,12 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
             } else {
                 $feed_status = 0;
             }
-            $this->model_setting_setting->editSettingValue('feed_dockercart_sitemap', 'feed_dockercart_sitemap_status', $feed_status);
-
+            // editSetting() replaces the whole feed code and inserts the row when
+            // it is missing (editSettingValue() is UPDATE-only and was a no-op).
+            $this->model_setting_setting->editSetting('feed_dockercart_sitemap', array('feed_dockercart_sitemap_status' => $feed_status));
 
             $module_data = array();
-            foreach ($this->request->post as $key => $value) {
+            foreach ($settings_post as $key => $value) {
                 if (strpos($key, 'module_') === 0) {
                     $module_data[$key] = $value;
                 } else {
@@ -48,13 +62,23 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
             }
             $this->model_setting_setting->editSetting('module_dockercart_sitemap', $module_data);
 
-            // Update scheduler task
+            // Update scheduler task (normalises the posted schedule and enables/
+            // disables the task in one place).
             $tasks = $this->dockercart_scheduler->getTasksByType('dockercart_sitemap_generate');
             $task = !empty($tasks) ? $tasks[0] : null;
+            $schedule = $schedule ?? (string)($task['cron_schedule'] ?? '');
+
             if ($task) {
-                $schedule = $this->request->post['dockercart_sitemap_schedule'] ?? $task['cron_schedule'];
-                $this->dockercart_scheduler->setSchedule((int)$task['task_id'], $schedule);
-                $this->dockercart_scheduler->setEnabled((int)$task['task_id'], !empty($schedule));
+                $this->dockercart_scheduler->updateTaskSchedule('dockercart_sitemap_generate', $schedule);
+            } else {
+                $normalized = \DockercartScheduler::normalizeSchedule($schedule);
+                $this->dockercart_scheduler->registerTask(
+                    'dockercart_sitemap_generate',
+                    'Sitemap Generate',
+                    'php /var/www/html/bin/dockercart_sitemap_generate.php',
+                    $normalized,
+                    $normalized !== ''
+                );
             }
 
             $this->session->data['success'] = $this->language->get('text_success');
@@ -165,7 +189,10 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
         );
 
 
-        $data['sitemap_url'] = HTTP_CATALOG . 'sitemap.xml';
+        $data['sitemap_url'] = StoreUrl::base(
+            (string)$this->config->get('config_url') ?: (defined('HTTP_CATALOG') ? HTTP_CATALOG : ''),
+            (string)$this->config->get('config_ssl') ?: (defined('HTTPS_CATALOG') ? HTTPS_CATALOG : '')
+        ) . 'sitemap.xml';
 
         $sitemap_files = glob(DIR_APPLICATION . '../sitemap*.xml');
         $sitemap_gzfiles = glob(DIR_APPLICATION . '../sitemap*.xml.gz');
@@ -191,20 +218,26 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
         $task = !empty($tasks) ? $tasks[0] : null;
 
         $data['schedule_options'] = array(
-            ''          => $this->language->get('text_cron_disabled'),
-            'every_15m' => $this->language->get('text_every_15m'),
-            'every_30m' => $this->language->get('text_every_30m'),
-            'hourly'    => $this->language->get('text_hourly'),
-            'every_6h'  => $this->language->get('text_every_6h'),
-            'every_12h' => $this->language->get('text_every_12h'),
-            'daily'     => $this->language->get('text_daily'),
+            '' => $this->language->get('text_cron_disabled'),
         );
 
-        if (isset($this->request->post['dockercart_sitemap_schedule'])) {
-            $data['dockercart_sitemap_schedule'] = $this->request->post['dockercart_sitemap_schedule'];
-        } else {
-            $data['dockercart_sitemap_schedule'] = $task ? ($task['cron_schedule'] ?? 'daily') : 'daily';
+        foreach (\DockercartScheduler::SCHEDULES as $preset) {
+            $data['schedule_options'][$preset] = $this->language->get(\DockercartScheduler::SCHEDULE_LABELS[$preset]);
         }
+
+        if (isset($this->request->post['dockercart_sitemap_schedule'])) {
+            $current_schedule = (string)$this->request->post['dockercart_sitemap_schedule'];
+        } else {
+            $current_schedule = $task ? (string)($task['cron_schedule'] ?? 'daily') : 'daily';
+        }
+
+        // Old installs may carry a raw cron expression; show it instead of
+        // letting the browser fall back to the first option (Disabled).
+        if ($current_schedule !== '' && !\DockercartScheduler::isPreset($current_schedule)) {
+            $data['schedule_options'][$current_schedule] = $this->language->get('text_custom') . ': ' . $current_schedule;
+        }
+
+        $data['dockercart_sitemap_schedule'] = $current_schedule;
 
 
 
@@ -244,19 +277,19 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
             });
 
 
-            $cli_script = DIR_APPLICATION . '../bin/dockercart_sitemap_generate.php';
-            $cmd = sprintf('php %s 2>&1', escapeshellarg($cli_script));
-            $output = [];
-            $return_code = 0;
-            exec($cmd, $output, $return_code);
+            try {
+                $cli_script = DIR_APPLICATION . '../bin/dockercart_sitemap_generate.php';
+                $cmd = sprintf('php %s 2>&1', escapeshellarg($cli_script));
+                $output = [];
+                $return_code = 0;
+                exec($cmd, $output, $return_code);
 
-            if ($return_code !== 0) {
-                throw new \RuntimeException('Catalog generation failed: ' . implode("\n", $output));
+                if ($return_code !== 0) {
+                    throw new \RuntimeException('Catalog generation failed: ' . implode("\n", $output));
+                }
+            } finally {
+                restore_error_handler();
             }
-
-
-            restore_error_handler();
-
 
             $files = glob(DIR_APPLICATION . '../sitemap*.xml');
             $gzfiles = glob(DIR_APPLICATION . '../sitemap*.xml.gz');
@@ -291,8 +324,6 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
             $json['last_generated'] = $last_generated;
             $json['file_count'] = $file_count;
         } catch (\Throwable $e) {
-
-            restore_error_handler();
             $json['error'] = $e->getMessage();
             $this->logger->info('DockerCart Sitemap generation error: ' . $e->__toString());
         }
@@ -310,12 +341,16 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
         $defaults = array(
             'dockercart_sitemap_status' => 0,
             'dockercart_sitemap_products' => 1,
+            'dockercart_sitemap_reviews' => 1,
+            'dockercart_sitemap_review_priority' => '0.6',
+            'dockercart_sitemap_review_changefreq' => 'weekly',
             'dockercart_sitemap_categories' => 1,
             'dockercart_sitemap_manufacturers' => 1,
             'dockercart_sitemap_information' => 1,
             'dockercart_sitemap_product_priority' => '0.8',
             'dockercart_sitemap_product_changefreq' => 'weekly',
             'dockercart_sitemap_category_priority' => '0.9',
+            'dockercart_sitemap_category_changefreq' => 'weekly',
             'dockercart_sitemap_manufacturer_priority' => '0.7',
             'dockercart_sitemap_manufacturer_changefreq' => 'monthly',
             'dockercart_sitemap_information_priority' => '0.5',
@@ -323,20 +358,28 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
             'dockercart_sitemap_max_urls' => '50000',
             'dockercart_sitemap_max_file_size_mb' => '50',
             'dockercart_sitemap_create_gzip' => 0,
-            'dockercart_sitemap_schedule' => 'daily',
             'dockercart_sitemap_autogenerate' => 0
         );
 
-        $this->model_setting_setting->editSetting('dockercart_sitemap', $defaults);
-        $this->model_setting_setting->editSetting('module_dockercart_sitemap', $defaults);
-        $this->model_setting_setting->editSettingValue('feed_dockercart_sitemap', 'feed_dockercart_sitemap_status', 0);
+        // editSetting() only keeps keys that start with the code, so the module
+        // copy needs the `module_` prefix or it deletes every module row and
+        // inserts nothing (leaving module_dockercart_sitemap_status missing).
+        $module_defaults = array();
+        foreach ($defaults as $key => $value) {
+            $module_defaults['module_' . $key] = $value;
+        }
 
-        // Register scheduled sitemap generation task
+        $this->model_setting_setting->editSetting('dockercart_sitemap', $defaults);
+        $this->model_setting_setting->editSetting('module_dockercart_sitemap', $module_defaults);
+        $this->model_setting_setting->editSetting('feed_dockercart_sitemap', array('feed_dockercart_sitemap_status' => 0));
+
+        // Register scheduled sitemap generation task (preset, enabled like the seed)
         $this->dockercart_scheduler->registerTask(
             'dockercart_sitemap_generate',
             'Sitemap Generate',
             'php /var/www/html/bin/dockercart_sitemap_generate.php',
-            '0 3 * * *'
+            \DockercartScheduler::DEFAULT_SCHEDULE,
+            true
         );
 
     }
@@ -350,12 +393,19 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
         $this->dockercart_scheduler->unregisterTask('dockercart_sitemap_generate');
 
 
-        $files = glob(DIR_APPLICATION . '../sitemap*.xml');
-        if ($files) {
-            foreach ($files as $file) {
-                if (is_file($file)) {
-                    @unlink($file);
-                }
+        $files = array_merge(
+            glob(DIR_APPLICATION . '../sitemap*.xml') ?: array(),
+            glob(DIR_APPLICATION . '../sitemap*.xml.gz') ?: array(),
+            glob(DIR_APPLICATION . '../sitemap*.tmp') ?: array()
+        );
+        foreach (array_unique($files) as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+        foreach (array(DIR_APPLICATION . '../sitemap.lock', (defined('DIR_STORAGE') ? DIR_STORAGE . 'sitemap.lock' : '')) as $lock) {
+            if ($lock !== '' && is_file($lock)) {
+                @unlink($lock);
             }
         }
 
@@ -373,6 +423,7 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
 
         $priorities = array(
             'dockercart_sitemap_product_priority',
+            'dockercart_sitemap_review_priority',
             'dockercart_sitemap_category_priority',
             'dockercart_sitemap_manufacturer_priority',
             'dockercart_sitemap_information_priority'
@@ -380,7 +431,12 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
 
         foreach ($priorities as $priority) {
             if (isset($this->request->post[$priority])) {
-                $value = (float)$this->request->post[$priority];
+                $raw = $this->request->post[$priority];
+                if (!is_numeric($raw)) {
+                    $this->error['warning'] = $this->language->get('error_priority');
+                    break;
+                }
+                $value = (float)$raw;
                 if ($value < 0 || $value > 1) {
                     $this->error['warning'] = $this->language->get('error_priority');
                     break;
@@ -388,17 +444,31 @@ class ControllerExtensionFeedDockercartSitemap extends Controller {
             }
         }
 
+        $changefreq_options = array('always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never');
+        foreach (array(
+            'dockercart_sitemap_product_changefreq',
+            'dockercart_sitemap_review_changefreq',
+            'dockercart_sitemap_category_changefreq',
+            'dockercart_sitemap_manufacturer_changefreq',
+            'dockercart_sitemap_information_changefreq'
+        ) as $changefreq_key) {
+            if (isset($this->request->post[$changefreq_key]) && !in_array((string)$this->request->post[$changefreq_key], $changefreq_options, true)) {
+                $this->error['warning'] = $this->language->get('error_changefreq');
+                break;
+            }
+        }
 
+        // sitemaps.org: max 50,000 URLs and 50 MB (uncompressed) per file.
         if (isset($this->request->post['dockercart_sitemap_max_urls'])) {
             $max_urls = $this->request->post['dockercart_sitemap_max_urls'];
-            if (!ctype_digit((string)$max_urls) || (int)$max_urls < 1000 || (int)$max_urls > 1000000) {
+            if (!ctype_digit((string)$max_urls) || (int)$max_urls < 1000 || (int)$max_urls > 50000) {
                 $this->error['warning'] = $this->language->get('error_max_urls');
             }
         }
 
         if (isset($this->request->post['dockercart_sitemap_max_file_size_mb'])) {
             $max_mb = $this->request->post['dockercart_sitemap_max_file_size_mb'];
-            if (!ctype_digit((string)$max_mb) || (int)$max_mb < 1 || (int)$max_mb > 1024) {
+            if (!ctype_digit((string)$max_mb) || (int)$max_mb < 1 || (int)$max_mb > 50) {
                 $this->error['warning'] = $this->language->get('error_max_file_size_mb');
             }
         }

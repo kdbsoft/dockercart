@@ -364,8 +364,16 @@
     lastGeneratedWrap.textContent = text;
   };
 
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+
   const createAlert = (type, message) => {
-    const safe = message || '';
+    const safe = escapeHtml(message);
     const icon = type === 'success' ? 'circle-check' : 'circle-alert';
     return `<div class="row"><div class="col-sm-12 col-lg-12 col-xl-offset-1 col-xl-10"><div class="alert alert-${type} alert-dismissible"><i data-lucide="${icon}" width="16" height="16"></i> ${safe}<button type="button" class="close" data-dismiss="alert">&times;</button></div></div></div>`;
   };
