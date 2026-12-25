@@ -61,7 +61,7 @@ return [
 		$src = builder_language_sources()['admin'];
 
 		Assert::contains(
-			"HTTP_CATALOG . \$language['code'] . '/' . \$keyword",
+			"storefrontBaseUrl() . \$language['code'] . '/' . \$keyword",
 			$src,
 			'keyword preview bases must be language-prefixed (/uk-ua/about-us)'
 		);

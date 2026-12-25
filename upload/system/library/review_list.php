@@ -21,6 +21,29 @@ class ReviewList {
 	}
 
 	/**
+	 * Scheme-correct storefront base (HTTPS on a secure request, trailing slash).
+	 */
+	private function storefrontBaseUrl(): string {
+		$request = $this->registry->get('request');
+		$config = $this->registry->get('config');
+
+		$secure = is_object($request) && method_exists($request, 'isSecure') && $request->isSecure();
+
+		$config_url = '';
+		$config_ssl = '';
+
+		if (is_object($config) && method_exists($config, 'get')) {
+			$config_url = (string)$config->get('config_url');
+			$config_ssl = (string)$config->get('config_ssl');
+		}
+
+		$http_fallback = defined('HTTP_CATALOG') ? (string)HTTP_CATALOG : (defined('HTTP_SERVER') ? (string)HTTP_SERVER : '');
+		$https_fallback = defined('HTTPS_CATALOG') ? (string)HTTPS_CATALOG : (defined('HTTPS_SERVER') ? (string)HTTPS_SERVER : '');
+
+		return \Dockercart\Catalog\StorefrontUrl::base($secure, $config_url, $config_ssl, $http_fallback, $https_fallback);
+	}
+
+	/**
 	 * Build the review list fragment data.
 	 *
 	 * @param string $link_route Route used for pagination / sort links
@@ -112,7 +135,7 @@ class ReviewList {
 
 					$video['embed'] = 'https://www.youtube.com/embed/' . urlencode($video_id);
 				} else {
-					$video['src'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($result['video']['value'], '/');
+					$video['src'] = $this->storefrontBaseUrl() . 'image/' . ltrim($result['video']['value'], '/');
 				}
 			}
 

@@ -59,16 +59,9 @@ class ControllerSaleOrderAbandoned extends Controller {
 	 * /index.php?route=checkout/dockercart_checkout/restore&token=...
 	 */
 	private function buildRestoreUrl($token) {
-		$base_url = rtrim((string)$this->config->get('config_url'), '/');
-		$ssl_url = rtrim((string)$this->config->get('config_ssl'), '/');
-
-		if (!$base_url) {
-			$base_url = defined('HTTP_CATALOG') ? rtrim(HTTP_CATALOG, '/') : (defined('HTTP_SERVER') ? rtrim(HTTP_SERVER, '/') : '');
-		}
-
-		if (!$ssl_url) {
-			$ssl_url = defined('HTTPS_CATALOG') ? rtrim(HTTPS_CATALOG, '/') : $base_url;
-		}
+		$public_base = rtrim($this->publicStorefrontBaseUrl(), '/');
+		$base_url = $public_base;
+		$ssl_url = $public_base;
 
 		$url = new Url($base_url . '/', $ssl_url . '/', $this->registry);
 

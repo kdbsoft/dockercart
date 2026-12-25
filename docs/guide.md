@@ -599,6 +599,29 @@ and sessions/cookies/redirects stay on one host.
   the resolver for the www router's certificate on its own (give `www` a DNS
   record pointing at the host).
 
+#### Request-scheme URLs
+
+`HTTP_SERVER` / `config_url` are always the **http** base, even on an HTTPS
+store; `HTTPS_SERVER` / `config_ssl` hold the https base. Code must not
+concatenate those constants directly into rendered URLs — on an HTTPS page that
+emitted `http://…` (mixed content: blocked AJAX load-more, video, images,
+Swagger assets, email links). The pure helper
+`Dockercart\Catalog\StorefrontUrl::base()`
+(`upload/system/library/dockercart/catalog/storefront_url.php`) picks the base
+matching `Request::isSecure()` (`HTTPS=on/1` or `X-Forwarded-Proto: https`),
+falls back to the catalog/server constants when the store settings are empty,
+always ends with `/`, and upgrades a stale `http://` configuration for a secure
+request.
+
+`Controller` and `Model` expose the matching wrappers:
+`storefrontBaseUrl()` (request-scheme storefront base, used by all listing
+load-more controllers, media/logo/video/image URLs, admin storefront previews
+and the image models), `publicStorefrontBaseUrl()` (prefers the configured
+https base — emails, order links, API base URLs) and, on controllers,
+`panelBaseUrl()` (admin panel assets and `<base href>`).
+`tools/tests/cases/storefront_url.php` pins the helper, the wrappers and the
+absence of raw `HTTP_*`/`HTTPS_*` URL concatenation in the controllers/models.
+
 #### Cache & Redis
 
 | Variable | Default | Description |

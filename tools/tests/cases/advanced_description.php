@@ -488,7 +488,7 @@ return [
 
 			Assert::contains("load->language('common/description_sections')", $controller, $entity . ' loads shared labels');
 			Assert::contains('Description\\Admin::state', $controller, $entity . ' prepares editor state');
-			Assert::contains("HTTP_CATALOG . 'image/'", $controller, $entity . ' supplies the image preview base');
+			Assert::contains("storefrontBaseUrl() . 'image/'", $controller, $entity . ' supplies the image preview base');
 			Assert::contains('dockercart_description_editor.js', $controller, $entity . ' loads the editor');
 			Assert::contains("include 'common/description_mode.twig'", $form, $entity . ' embeds the mode switcher');
 			Assert::contains("include 'common/description_editor.twig'", $form, $entity . ' embeds the editor');

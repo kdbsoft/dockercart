@@ -201,7 +201,7 @@ class ControllerMarketingContact extends Controller {
 						$json['next'] = '';
 					}
 
-					$store_url = $store_info ? rtrim($store_info['url'], '/') . '/' : HTTP_CATALOG;
+					$store_url = $store_info ? rtrim($store_info['url'], '/') . '/' : $this->publicStorefrontBaseUrl();
 
 					$mail_data = array(
 						'title'      => html_entity_decode($this->request->post['subject'], ENT_QUOTES, 'UTF-8'),

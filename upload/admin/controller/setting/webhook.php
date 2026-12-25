@@ -273,7 +273,7 @@ class ControllerSettingWebhook extends Controller {
 		$data['log'] = $this->url->link('setting/webhook_log', 'user_token=' . $this->session->data['user_token'], true);
 		$data['api_keys'] = $this->url->link('setting/api_key', 'user_token=' . $this->session->data['user_token'], true);
 		$data['docs'] = $this->url->link('setting/api_docs', 'user_token=' . $this->session->data['user_token'], true);
-		$data['api_base_url'] = rtrim((string)HTTP_CATALOG, '/') . '/api/v1';
+		$data['api_base_url'] = rtrim($this->publicStorefrontBaseUrl(), '/') . '/api/v1';
 
 		$data['success'] = (string)($this->session->data['success'] ?? '');
 

@@ -441,7 +441,7 @@ class ControllerMarketingMarketing extends Controller {
 		$data['text_example_page'] = $this->language->get('text_example_page');
 		$data['text_example_page_hint'] = $this->language->get('text_example_page_hint');
 
-		$data['store'] = !empty($this->request->server['HTTPS']) ? HTTPS_CATALOG : HTTP_CATALOG;
+		$data['store'] = $this->storefrontBaseUrl();
 
 		if (isset($this->request->post['name'])) {
 			$data['name'] = $this->request->post['name'];

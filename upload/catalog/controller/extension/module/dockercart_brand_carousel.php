@@ -26,7 +26,7 @@ class ControllerExtensionModuleDockercartBrandCarousel extends Controller {
 			}
 
 			if (is_file(DIR_IMAGE . $result['image'])) {
-				$image = HTTP_SERVER . 'image/' . ltrim($result['image'], '/');
+				$image = $this->storefrontBaseUrl() . 'image/' . ltrim($result['image'], '/');
 			} else {
 				$image = '';
 			}

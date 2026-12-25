@@ -12,7 +12,7 @@ class ControllerMailForgotten extends Controller {
 		$data['ip'] = $this->request->server['REMOTE_ADDR'];
 
 		$data['store_name'] = html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8');
-		$data['store_url'] = $this->config->get('config_url');
+		$data['store_url'] = $this->publicStorefrontBaseUrl();
 		$data['logo'] = '';
 
 		if ($this->config->get('config_logo') && is_file(DIR_IMAGE . $this->config->get('config_logo'))) {

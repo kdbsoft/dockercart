@@ -61,29 +61,17 @@ class ModelToolImage extends Model {
 			$video_exts = array('mp4', 'webm', 'ogv');
 
 			if (in_array(strtolower($extension), $video_exts)) {
-				if ($this->request->server['HTTPS']) {
-					return HTTPS_CATALOG . 'image/' . $image_old;
-				} else {
-					return HTTP_CATALOG . 'image/' . $image_old;
-				}
+				return $this->storefrontBaseUrl() . 'image/' . $image_old;
 			}
 
 			if (strtolower($extension) === 'svg') {
-				if ($this->request->server['HTTPS']) {
-					return HTTPS_CATALOG . 'image/' . $image_old;
-				} else {
-					return HTTP_CATALOG . 'image/' . $image_old;
-				}
+				return $this->storefrontBaseUrl() . 'image/' . $image_old;
 			}
 
 			list($width_orig, $height_orig, $image_type) = getimagesize(DIR_IMAGE . $image_old);
 
 			if (!in_array($image_type, array(IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_GIF, IMAGETYPE_WEBP))) {
-				if ($this->request->server['HTTPS']) {
-					return HTTPS_CATALOG . 'image/' . $image_old;
-				} else {
-					return HTTP_CATALOG . 'image/' . $image_old;
-				}
+				return $this->storefrontBaseUrl() . 'image/' . $image_old;
 			}
 
 			$path = '';
@@ -130,11 +118,7 @@ class ModelToolImage extends Model {
 			}
 		}
 
-		if ($this->request->server['HTTPS']) {
-			return HTTPS_CATALOG . 'image/' . $image_new;
-		} else {
-			return HTTP_CATALOG . 'image/' . $image_new;
-		}
+		return $this->storefrontBaseUrl() . 'image/' . $image_new;
 	}
 
 	/**

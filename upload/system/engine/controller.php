@@ -71,6 +71,85 @@ abstract class Controller {
 	}
 
 	/**
+	 * Base URL of the current request, with a trailing slash and the scheme
+	 * the visitor actually used.
+	 *
+	 * `HTTP_SERVER` / `config_url` are the http base even on an HTTPS store;
+	 * concatenating them into AJAX URLs emitted `http://…` on HTTPS pages
+	 * (the listing load-more button's `data-url`), which the browser blocks as
+	 * mixed content. Follow Request::isSecure() so proxy-terminated HTTPS
+	 * requests get the https base too.
+	 *
+	 * @return string
+	 */
+	protected function storefrontBaseUrl(): string {
+		$request = $this->registry->get('request');
+		$config = $this->registry->get('config');
+
+		$secure = is_object($request) && method_exists($request, 'isSecure') && $request->isSecure();
+
+		$config_url = '';
+		$config_ssl = '';
+
+		if (is_object($config) && method_exists($config, 'get')) {
+			$config_url = (string)$config->get('config_url');
+			$config_ssl = (string)$config->get('config_ssl');
+		}
+
+		$http_fallback = defined('HTTP_CATALOG') ? (string)HTTP_CATALOG : (defined('HTTP_SERVER') ? (string)HTTP_SERVER : '');
+		$https_fallback = defined('HTTPS_CATALOG') ? (string)HTTPS_CATALOG : (defined('HTTPS_SERVER') ? (string)HTTPS_SERVER : '');
+
+		return \Dockercart\Catalog\StorefrontUrl::base($secure, $config_url, $config_ssl, $http_fallback, $https_fallback);
+	}
+
+	/**
+	 * Base URL of the admin panel request, with a trailing slash and the scheme
+	 * the visitor actually used (`HTTP_SERVER` / `HTTPS_SERVER` are generated
+	 * with the admin path by config.php).
+	 *
+	 * Used for absolute admin assets (Swagger UI, favicon) so an HTTPS panel
+	 * never loads them over http.
+	 *
+	 * @return string
+	 */
+	protected function panelBaseUrl(): string {
+		$request = $this->registry->get('request');
+
+		$secure = is_object($request) && method_exists($request, 'isSecure') && $request->isSecure();
+
+		$http = defined('HTTP_SERVER') ? (string)HTTP_SERVER : '';
+		$https = defined('HTTPS_SERVER') ? (string)HTTPS_SERVER : '';
+
+		return \Dockercart\Catalog\StorefrontUrl::base($secure, $http, $https, $http, $https);
+	}
+
+	/**
+	 * Configured public storefront base, preferring https whenever the store
+	 * has an https URL configured (emails, links that outlive the request).
+	 *
+	 * @return string
+	 */
+	protected function publicStorefrontBaseUrl(): string {
+		$config = $this->registry->get('config');
+
+		$config_url = '';
+		$config_ssl = '';
+
+		if (is_object($config) && method_exists($config, 'get')) {
+			$config_url = (string)$config->get('config_url');
+			$config_ssl = (string)$config->get('config_ssl');
+		}
+
+		$http_fallback = defined('HTTP_CATALOG') ? (string)HTTP_CATALOG : (defined('HTTP_SERVER') ? (string)HTTP_SERVER : '');
+		$https_fallback = defined('HTTPS_CATALOG') ? (string)HTTPS_CATALOG : (defined('HTTPS_SERVER') ? (string)HTTPS_SERVER : '');
+
+		return \Dockercart\Seo\StoreUrl::base(
+			$config_url !== '' ? $config_url : $http_fallback,
+			$config_ssl !== '' ? $config_ssl : $https_fallback
+		);
+	}
+
+	/**
 	 * Shared call-for-price presentation data.
 	 *
 	 * The store phone, the configured writing channels (messengers first,

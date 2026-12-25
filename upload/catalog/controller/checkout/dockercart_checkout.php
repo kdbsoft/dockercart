@@ -676,11 +676,7 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $data["home"] = $this->url->link("common/home");
         $data["shopping_cart"] = $this->url->link("checkout/cart");
 
-        if ($this->request->server["HTTPS"]) {
-            $server = $this->config->get("config_ssl");
-        } else {
-            $server = $this->config->get("config_url");
-        }
+        $server = $this->storefrontBaseUrl();
 
         // Prefer theme light logo if provided, otherwise fall back to main config logo
         $logo_light = (string) $this->config->get(
@@ -2291,9 +2287,7 @@ class ControllerCheckoutDockercartCheckout extends Controller
             "invoice_prefix" => $this->config->get("config_invoice_prefix"),
             "store_id" => $this->config->get("config_store_id"),
             "store_name" => $this->config->get("config_name"),
-            "store_url" => $this->config->get("config_secure")
-                ? $this->config->get("config_ssl")
-                : $this->config->get("config_url"),
+            "store_url" => $this->publicStorefrontBaseUrl(),
 
             // Customer information
             "customer_id" => $customer_id,

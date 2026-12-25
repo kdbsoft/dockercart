@@ -288,11 +288,7 @@ class ControllerSettingSetting extends Controller {
 			$data['config_theme_scheme_auto'] = 1;
 		}
 
-		if ($this->request->server['HTTPS']) {
-			$data['store_url'] = HTTPS_CATALOG;
-		} else {
-			$data['store_url'] = HTTP_CATALOG;
-		}
+		$data['store_url'] = $this->publicStorefrontBaseUrl();
 
 		$data['themes'] = array();
 
@@ -1684,11 +1680,7 @@ class ControllerSettingSetting extends Controller {
 	}
 	
 	public function theme() {
-		if ($this->request->server['HTTPS']) {
-			$server = HTTPS_CATALOG;
-		} else {
-			$server = HTTP_CATALOG;
-		}
+		$server = $this->storefrontBaseUrl();
 		
 		// This is only here for compatibility with old themes.
 		if ($this->request->get['theme'] == 'theme_default') {

@@ -81,11 +81,22 @@ class DockercartBlog {
 	 * @return string
 	 */
 	private function getStoreUrl($store_id) {
-		if ($store_id && $this->config->get('config_url')) {
-			return $this->config->get('config_url');
-		} else {
-			return HTTP_SERVER;
+		$config_url = (string)$this->config->get('config_url');
+		$config_ssl = (string)$this->config->get('config_ssl');
+
+		if ($store_id && $config_url) {
+			$base = \Dockercart\Seo\StoreUrl::base($config_url, $config_ssl);
+
+			return $base !== '' ? rtrim($base, '/') : $config_url;
 		}
+
+		$base = \Dockercart\Seo\StoreUrl::base($config_url, $config_ssl);
+
+		if ($base !== '') {
+			return $base;
+		}
+
+		return defined('HTTP_SERVER') ? (string)HTTP_SERVER : '';
 	}
 
 	/**
@@ -206,7 +217,7 @@ class DockercartBlog {
 				'comment_text' => nl2br($comment_data['text']),
 				'post_url'     => str_replace('&amp;', '&', $this->url->link('blog/post', 'blog_post_id=' . $post_id)),
 				'store_name'   => html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8'),
-				'store_url'    => $this->config->get('config_url'),
+				'store_url'    => $this->getStoreUrl((int)$this->config->get('config_store_id')),
 				'logo'         => '',
 			));
 		}

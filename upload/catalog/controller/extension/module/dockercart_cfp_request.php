@@ -360,7 +360,7 @@ class ControllerExtensionModuleDockercartCfpRequest extends Controller {
 			'invoice_prefix' => $this->config->get('config_invoice_prefix'),
 			'store_id' => $this->config->get('config_store_id'),
 			'store_name' => $this->config->get('config_name'),
-			'store_url' => $this->config->get('config_secure') ? $this->config->get('config_ssl') : $this->config->get('config_url'),
+			'store_url' => $this->publicStorefrontBaseUrl(),
 
 			// Customer information
 			'customer_id' => $this->customer->isLogged() ? $this->customer->getId() : 0,

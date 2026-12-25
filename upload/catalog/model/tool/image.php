@@ -81,29 +81,17 @@ class ModelToolImage extends Model {
 
 		if (!is_file(DIR_IMAGE . $image_new) || (filemtime(DIR_IMAGE . $image_old) > filemtime(DIR_IMAGE . $image_new))) {
 			if ($source_extension === 'svg') {
-				if ($this->request->server['HTTPS']) {
-					return $this->config->get('config_ssl') . 'image/' . $image_old;
-				} else {
-					return $this->config->get('config_url') . 'image/' . $image_old;
-				}
+				return $this->storefrontBaseUrl() . 'image/' . $image_old;
 			}
 
 			$image_info = getimagesize(DIR_IMAGE . $image_old);
 			if ($image_info === false) {
-				if ($this->request->server['HTTPS']) {
-					return $this->config->get('config_ssl') . 'image/' . $image_old;
-				} else {
-					return $this->config->get('config_url') . 'image/' . $image_old;
-				}
+				return $this->storefrontBaseUrl() . 'image/' . $image_old;
 			}
 			list($width_orig, $height_orig, $image_type) = $image_info;
 
 			if (!in_array($image_type, array(IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_GIF, IMAGETYPE_WEBP))) {
-				if ($this->request->server['HTTPS']) {
-					return $this->config->get('config_ssl') . 'image/' . $image_old;
-				} else {
-					return $this->config->get('config_url') . 'image/' . $image_old;
-				}
+				return $this->storefrontBaseUrl() . 'image/' . $image_old;
 			}
 
 			$path = '';
@@ -160,11 +148,7 @@ class ModelToolImage extends Model {
 
 		$image_new = str_replace(' ', '%20', $image_new);  // fix bug when attach image on email (gmail.com). it is automatic changing space " " to +
 
-		if ($this->request->server['HTTPS']) {
-			return $this->config->get('config_ssl') . 'image/' . $image_new;
-		} else {
-			return $this->config->get('config_url') . 'image/' . $image_new;
-		}
+		return $this->storefrontBaseUrl() . 'image/' . $image_new;
 	}
 
 	/**
@@ -180,11 +164,7 @@ class ModelToolImage extends Model {
 	public function convert(string $filename): string {
 		if (!is_file(DIR_IMAGE . $filename) || substr(str_replace('\\', '/', realpath(DIR_IMAGE . $filename)), 0, strlen(DIR_IMAGE)) != str_replace('\\', '/', DIR_IMAGE)) {
 			// Fallback: return original URL (file doesn't exist or is outside image dir)
-			if ($this->request->server['HTTPS']) {
-				return $this->config->get('config_ssl') . 'image/' . $filename;
-			}
-
-			return $this->config->get('config_url') . 'image/' . $filename;
+			return $this->storefrontBaseUrl() . 'image/' . $filename;
 		}
 
 		$source_extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
@@ -206,11 +186,7 @@ class ModelToolImage extends Model {
 			&& !($source_extension === 'png' && Image::hasTransparency(DIR_IMAGE . $filename));
 
 		if (!$should_convert) {
-			if ($this->request->server['HTTPS']) {
-				return $this->config->get('config_ssl') . 'image/' . $filename;
-			}
-
-			return $this->config->get('config_url') . 'image/' . $filename;
+			return $this->storefrontBaseUrl() . 'image/' . $filename;
 		}
 
 		// Build target cache path (with content hash for cache-busting)
@@ -225,11 +201,7 @@ class ModelToolImage extends Model {
 			if (!is_dir($dir) && !@mkdir($dir, 0777, true) && !is_dir($dir)) {
 				error_log('ModelToolImage::convert: Could not create cache directory: ' . $dir);
 
-				if ($this->request->server['HTTPS']) {
-					return $this->config->get('config_ssl') . 'image/' . $filename;
-				}
-
-				return $this->config->get('config_url') . 'image/' . $filename;
+				return $this->storefrontBaseUrl() . 'image/' . $filename;
 			}
 
 			Image::convertToFormat(DIR_IMAGE . $filename, DIR_IMAGE . $target_file, $webp_quality);
@@ -251,18 +223,10 @@ class ModelToolImage extends Model {
 		if (is_file(DIR_IMAGE . $target_file)) {
 			$image_new = str_replace(' ', '%20', $target_file);
 
-			if ($this->request->server['HTTPS']) {
-				return $this->config->get('config_ssl') . 'image/' . $image_new;
-			}
-
-			return $this->config->get('config_url') . 'image/' . $image_new;
+			return $this->storefrontBaseUrl() . 'image/' . $image_new;
 		}
 
-		if ($this->request->server['HTTPS']) {
-			return $this->config->get('config_ssl') . 'image/' . $filename;
-		}
-
-		return $this->config->get('config_url') . 'image/' . $filename;
+		return $this->storefrontBaseUrl() . 'image/' . $filename;
 	}
 
 	/**

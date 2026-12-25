@@ -118,7 +118,7 @@ class ControllerCommonLanguage extends Controller {
 		$languages = $this->model_localisation_language->getLanguages();
 		
 		if (!isset($languages[$language_code])) {
-			return $this->config->get('config_url');
+			return $this->storefrontBaseUrl();
 		}
 		
 		// Temporarily set the target language to generate correct URL

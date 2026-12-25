@@ -496,7 +496,10 @@ final class StoreCheckout {
 			'invoice_prefix'   => (string)$this->config()->get('config_invoice_prefix'),
 			'store_id'         => (int)$this->config()->get('config_store_id'),
 			'store_name'       => (string)$this->config()->get('config_name'),
-			'store_url'        => $this->config()->get('config_secure') ? (string)$this->config()->get('config_ssl') : (string)$this->config()->get('config_url'),
+			'store_url'        => \Dockercart\Seo\StoreUrl::base(
+				(string)$this->config()->get('config_url') ?: (defined('HTTP_CATALOG') ? (string)HTTP_CATALOG : ''),
+				(string)$this->config()->get('config_ssl') ?: (defined('HTTPS_CATALOG') ? (string)HTTPS_CATALOG : '')
+			),
 			'customer_id'      => $this->customer_id,
 			'customer_group_id' => (int)($customer['customer_group_id'] ?? $this->config()->get('config_customer_group_id')),
 			'firstname'        => (string)($row['firstname'] ?: ($customer['firstname'] ?? '')),

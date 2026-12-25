@@ -592,7 +592,7 @@ class ControllerSaleVoucher extends Controller {
 							$voucher_theme_info = $this->model_sale_voucher_theme->getVoucherTheme($voucher_info['voucher_theme_id']);
 			
 							if ($voucher_theme_info && is_file(DIR_IMAGE . $voucher_theme_info['image'])) {
-								$data['image'] = HTTP_CATALOG . 'image/' . $voucher_theme_info['image'];
+								$data['image'] = $this->publicStorefrontBaseUrl() . 'image/' . $voucher_theme_info['image'];
 							} else {
 								$data['image'] = '';
 							}
@@ -643,13 +643,13 @@ class ControllerSaleVoucher extends Controller {
 							$voucher_theme_info = $this->model_sale_voucher_theme->getVoucherTheme($voucher_info['voucher_theme_id']);
 
 							if ($voucher_theme_info && is_file(DIR_IMAGE . $voucher_theme_info['image'])) {
-								$data['image'] = HTTP_CATALOG . 'image/' . $voucher_theme_info['image'];
+								$data['image'] = $this->publicStorefrontBaseUrl() . 'image/' . $voucher_theme_info['image'];
 							} else {
 								$data['image'] = '';
 							}
 
 							$data['store_name'] = $this->config->get('config_name');
-							$data['store_url'] = HTTP_CATALOG;
+							$data['store_url'] = $this->publicStorefrontBaseUrl();
 							$data['message'] = nl2br($voucher_info['message']);
 			
 							$mail = new Mail($this->config->get('config_mail_engine'));

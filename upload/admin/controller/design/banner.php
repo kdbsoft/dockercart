@@ -423,7 +423,7 @@ class ControllerDesignBanner extends Controller {
 			$data['banner_size_info'] = array('rows' => array(), 'has' => false);
 		}
 
-		$data['image_base'] = rtrim((string)HTTP_CATALOG, '/') . '/image/';
+		$data['image_base'] = $this->storefrontBaseUrl() . 'image/';
 
 		if (isset($this->request->post['banner_image'])) {
 			$banner_images = $this->request->post['banner_image'];

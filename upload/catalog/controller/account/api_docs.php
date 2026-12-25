@@ -35,7 +35,7 @@ class ControllerAccountApiDocs extends Controller {
 
 		$this->document->setTitle($this->language->get('heading_docs'));
 
-		$base = rtrim((string)HTTP_SERVER, '/');
+		$base = rtrim($this->storefrontBaseUrl(), '/');
 
 		$data['spec_url'] = $this->url->link('account/api_docs/spec', '', true);
 		$data['api_base_url'] = $base . '/store-api/v1';

@@ -588,7 +588,7 @@ class ControllerProductCategory extends Controller {
 			$lm_params = 'path=' . $this->request->get['path'] . '&sort=' . $sort . '&order=' . $order . '&limit=' . $limit;
 			if ($filter) { $lm_params .= '&filter=' . urlencode($filter); }
 			if (isset($this->request->get['dcf'])) { $lm_params .= '&dcf=' . rawurlencode($this->request->get['dcf']); }
-			$data['load_more_url']    = HTTP_SERVER . 'index.php?route=product/category/loadmore&' . $lm_params;
+			$data['load_more_url']    = $this->storefrontBaseUrl() . 'index.php?route=product/category/loadmore&' . $lm_params;
 			$data['has_more']         = $product_total > (($page - 1) * $limit + count($data['products']));
 			$data['products_loaded']  = ($page - 1) * $limit + count($data['products']);
 			$data['text_load_more']   = $this->language->get('text_load_more');

@@ -380,7 +380,13 @@ final class StoreCatalog {
 			return [];
 		}
 
-		return $this->calculator()->calculateForLines($lines)['pricing'];
+		$preloaded = [];
+
+		if ($product_rows) {
+			$preloaded['product_rows'] = $product_rows;
+		}
+
+		return $this->calculator()->calculateForLines($lines, $preloaded)['pricing'];
 	}
 
 	private function summary(array $row, ?array $pricing, \ProductConfigurable $pc, array $reserved): array {
@@ -818,19 +824,22 @@ final class StoreCatalog {
 
 	private function imageBase(): string {
 		$request = $this->registry->get('request');
-		$https = $request && !empty($request->server['HTTPS']);
+		$secure = is_object($request) && method_exists($request, 'isSecure') && $request->isSecure();
+		$request_https = $request && !empty($request->server['HTTPS']);
+		$secure = $secure || $request_https;
 
-		$base = $https ? (string)$this->config()->get('config_ssl') : (string)$this->config()->get('config_url');
+		$http_fallback = defined('HTTP_CATALOG') ? (string)HTTP_CATALOG : (defined('HTTP_SERVER') ? (string)HTTP_SERVER : '');
+		$https_fallback = defined('HTTPS_CATALOG') ? (string)HTTPS_CATALOG : (defined('HTTPS_SERVER') ? (string)HTTPS_SERVER : '');
 
-		if ($base === '') {
-			$base = (string)$this->config()->get('config_url');
-		}
+		$base = \Dockercart\Catalog\StorefrontUrl::base(
+			$secure,
+			(string)$this->config()->get('config_url'),
+			(string)$this->config()->get('config_ssl'),
+			$http_fallback,
+			$https_fallback
+		);
 
-		if ($base === '' && defined('HTTP_CATALOG')) {
-			$base = (string)HTTP_CATALOG;
-		}
-
-		return rtrim($base, '/') . '/image/';
+		return $base === '' ? '' : rtrim($base, '/') . '/image/';
 	}
 
 	private function thumbUrl(string $image): string {

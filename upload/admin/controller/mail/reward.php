@@ -46,7 +46,7 @@ class ControllerMailReward extends Controller {
 			$data['text_total'] = sprintf($this->language->get('text_total'), $this->model_customer_customer->getRewardTotal($customer_id));
 
 			$data['store_name'] = html_entity_decode($store_name, ENT_QUOTES, 'UTF-8');
-			$data['store_url'] = $store_info['url'] ?? HTTP_CATALOG;
+			$data['store_url'] = $store_info['url'] ?? $this->publicStorefrontBaseUrl();
 			$data['logo'] = '';
 
 			$mail = new Mail($this->config->get('config_mail_engine'));

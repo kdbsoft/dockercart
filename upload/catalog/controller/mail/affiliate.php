@@ -29,7 +29,7 @@ class ControllerMailAffiliate extends Controller {
 		$data['login'] = $this->url->link('affiliate/login', '', true);
 		$data['store'] = html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8');
 		$data['store_name'] = $data['store'];
-		$data['store_url'] = $this->config->get('config_url');
+		$data['store_url'] = $this->publicStorefrontBaseUrl();
 		$data['logo'] = '';
 
 		if ($this->config->get('config_logo') && is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
@@ -98,7 +98,7 @@ class ControllerMailAffiliate extends Controller {
 			$data['company'] = $args[1]['company'];
 
 			$data['store_name'] = html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8');
-			$data['store_url'] = $this->config->get('config_url');
+			$data['store_url'] = $this->publicStorefrontBaseUrl();
 			$data['logo'] = '';
 
 			if ($this->config->get('config_logo') && is_file(DIR_IMAGE . $this->config->get('config_logo'))) {

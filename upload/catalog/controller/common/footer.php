@@ -142,7 +142,7 @@ class ControllerCommonFooter extends Controller {
 		// This uses the custom listing route `product/categories` which maps to the SEO keyword 'product-categories'
 		$data['categories_link'] = $this->url->link('product/categories');
 
-		$server = ($this->request->server['HTTPS'] ?? '') ? HTTPS_SERVER : HTTP_SERVER;
+		$server = $this->storefrontBaseUrl();
 		if (is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
 			$data['logo'] = $server . 'image/' . $this->config->get('config_logo');
 		} else {

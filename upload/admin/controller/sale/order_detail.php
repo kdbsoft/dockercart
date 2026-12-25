@@ -151,7 +151,7 @@ class ControllerSaleOrderDetail extends Controller {
 		$data['store_name'] = $order_info['store_name'];
 
 		if ($order_info['store_id'] == 0) {
-			$data['store_url'] = $this->request->server['HTTPS'] ? HTTPS_CATALOG : HTTP_CATALOG;
+			$data['store_url'] = $this->publicStorefrontBaseUrl();
 		} else {
 			$data['store_url'] = $order_info['store_url'];
 		}
@@ -667,7 +667,7 @@ class ControllerSaleOrderDetail extends Controller {
 		$data['invoice_no'] = $this->model_sale_order->getInvoiceNumber($order_id);
 		$data['store_name'] = $order_info['store_name'];
 		$data['store_url'] = $order_info['store_id'] == 0
-			? ($this->request->server['HTTPS'] ? HTTPS_CATALOG : HTTP_CATALOG)
+			? $this->publicStorefrontBaseUrl()
 			: $order_info['store_url'];
 		$data['seller_logo'] = $this->sellerLogoPath();
 		$data['date_added'] = date($this->language->get('datetime_format'), strtotime($order_info['date_added']));
@@ -753,7 +753,7 @@ class ControllerSaleOrderDetail extends Controller {
 			: '';
 		$data['store_name'] = $order_info['store_name'];
 		$data['store_url'] = $order_info['store_id'] == 0
-			? ($this->request->server['HTTPS'] ? HTTPS_CATALOG : HTTP_CATALOG)
+			? $this->publicStorefrontBaseUrl()
 			: $order_info['store_url'];
 		$data['public_invoice_url'] = rtrim((string)$data['store_url'], '/') . '/index.php?route=account/order/public_invoice&token=' . rawurlencode((string)($document['public_token'] ?? ''));
 		$data['invoice_qr_code'] = (new InvoiceQrCode())->generate($data['public_invoice_url']);
@@ -2811,7 +2811,7 @@ class ControllerSaleOrderDetail extends Controller {
 					$main_image = $product_info['image'] ?? '';
 					if (!empty($main_image) && is_file(DIR_IMAGE . $main_image)) {
 						$image = $this->model_tool_image->resize($main_image, 300, 300);
-						$image_full = HTTP_CATALOG . 'image/' . $main_image;
+						$image_full = $this->storefrontBaseUrl() . 'image/' . $main_image;
 					} else {
 						$image = $this->model_tool_image->resize('no_image.png', 300, 300);
 						$image_full = '';
@@ -2821,7 +2821,7 @@ class ControllerSaleOrderDetail extends Controller {
 
 					// Popup image = the original uploaded file, exactly like the storefront
 					// product page (the popup size settings were dropped in 0afaff87).
-					$popup_base = HTTP_CATALOG . 'image/';
+					$popup_base = $this->storefrontBaseUrl() . 'image/';
 
 					$gallery = [];
 					if ($image_full) {

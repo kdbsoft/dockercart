@@ -138,7 +138,7 @@ class ControllerDesignLanding extends Controller {
 		// startup redirects those to the pretty URL, which would drop the
 		// builder parameters on some hosts). A draft still has its keyword row.
 		$preview_bases = [];
-		$fallback_base = HTTP_CATALOG . 'index.php?route=landing/page&landing_id=' . $landing_id;
+		$fallback_base = $this->storefrontBaseUrl() . 'index.php?route=landing/page&landing_id=' . $landing_id;
 
 		$information_seo_urls = [];
 
@@ -147,7 +147,7 @@ class ControllerDesignLanding extends Controller {
 
 			$information_seo_urls = $this->model_catalog_information->getInformationSeoUrls($owner_information_id);
 
-			$fallback_base = HTTP_CATALOG . 'index.php?route=information/information&information_id=' . $owner_information_id;
+			$fallback_base = $this->storefrontBaseUrl() . 'index.php?route=information/information&information_id=' . $owner_information_id;
 		}
 
 		$preview_public_bases = [];
@@ -169,7 +169,7 @@ class ControllerDesignLanding extends Controller {
 				// startup's first priority), so the canvas follows the selected
 				// tab even when several languages share one keyword - the
 				// keyword-inferred language never gets a say here.
-				$path = HTTP_CATALOG . $language['code'] . '/' . $keyword . '?';
+				$path = $this->storefrontBaseUrl() . $language['code'] . '/' . $keyword . '?';
 			} else {
 				// No keyword for this language: the route form + switch_lang
 				// (enforceCleanSeoUrls leaves preview_token URLs alone, so the
@@ -185,7 +185,7 @@ class ControllerDesignLanding extends Controller {
 		$data['preview_base'] = $preview_bases[(int)$this->config->get('config_language_id')] ?? (string)reset($preview_bases);
 		$data['preview_public_bases'] = $preview_public_bases;
 		$data['preview_public_base'] = $preview_public_bases[(int)$this->config->get('config_language_id')] ?? (string)reset($preview_public_bases);
-		$data['image_url'] = HTTP_CATALOG . 'image/';
+		$data['image_url'] = $this->storefrontBaseUrl() . 'image/';
 
 		$data['landing'] = [
 			'landing_id'     => (int)$landing['landing_id'],
@@ -1042,7 +1042,7 @@ class ControllerDesignLanding extends Controller {
 				'landing_id'    => (int)$landing['landing_id'],
 				'name'          => (string)$landing['name'],
 				'slug'          => $slug,
-				'url'           => $slug !== '' ? HTTP_CATALOG . $slug : '',
+				'url'           => $slug !== '' ? $this->storefrontBaseUrl() . $slug : '',
 				'status'        => (int)$landing['status'],
 				'is_home'       => (int)$landing['is_home'],
 				'chrome'        => (string)$landing['chrome'],

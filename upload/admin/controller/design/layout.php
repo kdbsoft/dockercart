@@ -513,7 +513,7 @@ class ControllerDesignLayout extends Controller {
 	 * file exists in the shared image dir, and falls back to the admin logo.
 	 */
 	private function getBuilderFaviconUrl() {
-		$admin_base = rtrim((string)HTTP_SERVER, '/');
+		$admin_base = rtrim($this->panelBaseUrl(), '/');
 
 		$favicon_url = $admin_base . '/view/image/logo.png';
 

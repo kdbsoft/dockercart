@@ -605,7 +605,7 @@ class ControllerMarketingHolidaySale extends Controller {
 				'edit'            => $this->url->link('marketing/holiday_sale/edit', 'user_token=' . $this->session->data['user_token'] . '&holiday_sale_id=' . $holiday_sale_id . $url, true),
 				'copy'            => $this->url->link('marketing/holiday_sale/copy', 'user_token=' . $this->session->data['user_token'] . '&holiday_sale_id=' . $holiday_sale_id . $url, true),
 				'reapply'         => $this->url->link('marketing/holiday_sale/reapply', 'user_token=' . $this->session->data['user_token'] . '&holiday_sale_id=' . $holiday_sale_id . $url, true),
-				'storefront'      => defined('HTTP_CATALOG') ? HTTP_CATALOG . 'index.php?route=product/holiday_sale&holiday_sale_id=' . $holiday_sale_id : '',
+				'storefront'      => defined('HTTP_CATALOG') ? $this->publicStorefrontBaseUrl() . 'index.php?route=product/holiday_sale&holiday_sale_id=' . $holiday_sale_id : '',
 			);
 		}
 

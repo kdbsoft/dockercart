@@ -661,7 +661,7 @@ class ControllerProductManufacturer extends Controller {
 
 			// Load-more AJAX
 			$lm_params = 'manufacturer_id=' . $manufacturer_id . '&sort=' . $sort . '&order=' . $order . '&limit=' . $limit;
-			$data['load_more_url']   = HTTP_SERVER . 'index.php?route=product/manufacturer/loadmore&' . $lm_params;
+			$data['load_more_url']   = $this->storefrontBaseUrl() . 'index.php?route=product/manufacturer/loadmore&' . $lm_params;
 			$data['has_more']        = $product_total > (($page - 1) * $limit + count($data['products']));
 			$data['products_loaded'] = ($page - 1) * $limit + count($data['products']);
 			$data['text_load_more']  = $this->language->get('text_load_more');

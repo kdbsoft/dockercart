@@ -1364,7 +1364,7 @@ class ControllerCustomerCustomer extends Controller {
 		$data['api_keys'] = array();
 		$data['api_create_action'] = '';
 		$data['api_new_token'] = '';
-		$data['api_base_url'] = rtrim((string)HTTP_CATALOG, '/') . '/store-api/v1';
+		$data['api_base_url'] = rtrim($this->publicStorefrontBaseUrl(), '/') . '/store-api/v1';
 		$data['api_max_keys'] = 100;
 		$data['api_can_add'] = true;
 
@@ -1646,7 +1646,7 @@ class ControllerCustomerCustomer extends Controller {
 			if ($store_info) {
 				$this->response->redirect($store_info['url'] . 'index.php?route=account/login&token=' . $token);
 			} else {
-				$this->response->redirect(HTTP_CATALOG . 'index.php?route=account/login&token=' . $token);
+				$this->response->redirect($this->publicStorefrontBaseUrl() . 'index.php?route=account/login&token=' . $token);
 			}
 		} else {
 			$this->load->language('error/not_found');

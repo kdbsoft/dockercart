@@ -324,7 +324,7 @@ class ModelSaleOrder extends Model {
 	public function createOrder() {
 		$store_id = 0;
 		$store_name = $this->config->get('config_name') ? $this->config->get('config_name') : 'DockerCart';
-		$store_url = $this->request->server['HTTPS'] ? HTTPS_CATALOG : HTTP_CATALOG;
+		$store_url = $this->publicStorefrontBaseUrl();
 
 		$customer_group_id = (int)($this->request->get['customer_group_id'] ?? 0);
 		if (!$customer_group_id) {

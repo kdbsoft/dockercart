@@ -743,7 +743,7 @@ class ModelCatalogReview extends Model {
 			'rating_line'   => sprintf($this->language->get('text_rating'), ReviewRating::format($rating)),
 			'review_text'   => nl2br(html_entity_decode($data['text'] ?? '', ENT_QUOTES, 'UTF-8')),
 			'store_name'    => html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8'),
-			'store_url'     => $this->config->get('config_url'),
+			'store_url'     => $this->publicStorefrontBaseUrl(),
 			'logo'          => '',
 		);
 

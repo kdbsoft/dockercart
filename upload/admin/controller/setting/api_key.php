@@ -106,7 +106,7 @@ class ControllerSettingApiKey extends Controller {
 		$data['config_api_customer_status'] = $this->config->has('config_api_customer_status') ? (int)$this->config->get('config_api_customer_status') : 0;
 		$data['config_api_customer_max_keys'] = $this->config->has('config_api_customer_max_keys') ? (int)$this->config->get('config_api_customer_max_keys') : 100;
 
-		$data['api_base_url'] = rtrim((string)HTTP_CATALOG, '/') . '/api/v1';
+		$data['api_base_url'] = rtrim($this->publicStorefrontBaseUrl(), '/') . '/api/v1';
 
 		$data['can_edit'] = $this->user->hasPermission('modify', 'setting/api_key');
 
@@ -433,7 +433,7 @@ class ControllerSettingApiKey extends Controller {
 		$data['rotate'] = $api_key_id ? $this->url->link('setting/api_key/rotate', 'user_token=' . $this->session->data['user_token'] . '&api_key_id=' . $api_key_id, true) : '';
 		$data['log'] = $api_key_id ? $this->url->link('setting/api_log', 'user_token=' . $this->session->data['user_token'] . '&api_key_id=' . $api_key_id, true) : '';
 		$data['docs'] = $this->url->link('setting/api_docs', 'user_token=' . $this->session->data['user_token'], true);
-		$data['api_base_url'] = rtrim((string)HTTP_CATALOG, '/') . '/api/v1';
+		$data['api_base_url'] = rtrim($this->publicStorefrontBaseUrl(), '/') . '/api/v1';
 
 		$data['user_token'] = $this->session->data['user_token'];
 

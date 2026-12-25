@@ -34,10 +34,10 @@ class ControllerSettingApiDocs extends Controller {
 		// without an explicit switch would 404 the public URL and the docs page
 		// must not depend on it.
 		$data['spec_url'] = $this->url->link('setting/api_docs/spec', 'user_token=' . $user_token, true);
-		$data['api_base_url'] = rtrim((string)HTTP_CATALOG, '/') . '/api/v1';
+		$data['api_base_url'] = rtrim($this->publicStorefrontBaseUrl(), '/') . '/api/v1';
 
 		// Absolute URLs: the standalone page has no <base href> of the panel.
-		$base = rtrim((string)HTTP_SERVER, '/');
+		$base = rtrim($this->panelBaseUrl(), '/');
 
 		$data['swagger_css_url'] = $base . '/view/javascript/swagger-ui/swagger-ui.css';
 		$data['swagger_js_url'] = $base . '/view/javascript/swagger-ui/swagger-ui-bundle.js';

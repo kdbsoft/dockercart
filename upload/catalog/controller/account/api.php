@@ -106,7 +106,7 @@ class ControllerAccountApi extends Controller {
 		$data['status_action'] = $this->url->link('account/api/status', '', true);
 		$data['delete_action'] = $this->url->link('account/api/delete', '', true);
 		$data['docs'] = $this->url->link('account/api_docs', '', true);
-		$data['api_base_url'] = rtrim((string)HTTP_SERVER, '/') . '/store-api/v1';
+		$data['api_base_url'] = rtrim($this->storefrontBaseUrl(), '/') . '/store-api/v1';
 		$data['api_max_keys'] = $this->model_account_api_key->getMaxKeys();
 		$data['api_can_add'] = $this->model_account_api_key->canAdd($customer_id);
 

@@ -557,7 +557,7 @@ class ControllerProductProduct extends Controller {
 			}
 
 			if ($product_info['image']) {
-				$data['popup'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . $product_info['image'];
+				$data['popup'] = $this->storefrontBaseUrl() . 'image/' . $product_info['image'];
 			} else {
 				$data['popup'] = '';
 			}
@@ -1160,7 +1160,7 @@ class ControllerProductProduct extends Controller {
 				));
 
 				// Schema.org variant data
-				$base_url = $this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url');
+				$base_url = $this->storefrontBaseUrl();
 				$base_price_fallback = !empty($data['dc_base_price_value']) ? (float)$data['dc_base_price_value'] : null;
 				$prices = array();
 				$schema_variants = array();
@@ -1579,7 +1579,7 @@ class ControllerProductProduct extends Controller {
 			$data['text_model'] = $this->language->get('text_model');
 
 			// Messenger contact links (product page)
-			$server = ($this->request->server['HTTPS'] ?? '') ? HTTPS_SERVER : HTTP_SERVER;
+			$server = $this->storefrontBaseUrl();
 			$data['messenger_links'] = array();
 			for ($i = 1; $i <= 10; $i++) {
 				$image = (string)$this->config->get('dockercart_theme_messenger_' . $i . '_image');
@@ -2450,7 +2450,7 @@ class ControllerProductProduct extends Controller {
 
 		$data['images'][] = array(
 			'image'       => $result['image'],
-			'popup' => ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . $result['image'],
+			'popup' => $this->storefrontBaseUrl() . 'image/' . $result['image'],
 			'display' => $this->model_tool_image->resize($result['image'], $display_w, $display_h),
 			'thumb' => $this->model_tool_image->resize($result['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_additional_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_additional_height')),
 			'orientation' => $orientation
@@ -2475,7 +2475,7 @@ class ControllerProductProduct extends Controller {
 			if (filter_var($data['video'], FILTER_VALIDATE_URL)) {
 				$data['video_url'] = $data['video'];
 			} elseif (is_file(DIR_IMAGE . $data['video'])) {
-				$data['video_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['video'], '/');
+				$data['video_url'] = $this->storefrontBaseUrl() . 'image/' . ltrim($data['video'], '/');
 			}
 		}
 
@@ -2484,7 +2484,7 @@ class ControllerProductProduct extends Controller {
 		$data['model_3d_url'] = '';
 
 		if ($data['model_3d'] && is_file(DIR_IMAGE . $data['model_3d'])) {
-			$data['model_3d_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['model_3d'], '/');
+			$data['model_3d_url'] = $this->storefrontBaseUrl() . 'image/' . ltrim($data['model_3d'], '/');
 		}
 
 		// 360° Image
@@ -2492,7 +2492,7 @@ class ControllerProductProduct extends Controller {
 		$data['image_360_url'] = '';
 
 		if ($data['image_360'] && is_file(DIR_IMAGE . $data['image_360'])) {
-			$data['image_360_url'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . 'image/' . ltrim($data['image_360'], '/');
+			$data['image_360_url'] = $this->storefrontBaseUrl() . 'image/' . ltrim($data['image_360'], '/');
 		}
 
 		$data['image_360_enabled'] = (bool)$this->config->get('config_product_image_360_enable');

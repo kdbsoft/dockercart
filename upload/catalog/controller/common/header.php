@@ -22,11 +22,7 @@ class ControllerCommonHeader extends Controller {
 			}
 		}
 
-		if ($this->request->server['HTTPS']) {
-			$server = $this->config->get('config_ssl');
-		} else {
-			$server = $this->config->get('config_url');
-		}
+		$server = $this->storefrontBaseUrl();
 
 		$data['favicon_links'] = array();
 

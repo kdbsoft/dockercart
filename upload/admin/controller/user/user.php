@@ -660,7 +660,7 @@ class ControllerUserUser extends Controller {
 		$data['api_keys'] = [];
 		$data['api_create_action'] = '';
 		$data['api_new_token'] = '';
-		$data['api_base_url'] = rtrim((string)HTTP_CATALOG, '/') . '/api/v1';
+		$data['api_base_url'] = rtrim($this->publicStorefrontBaseUrl(), '/') . '/api/v1';
 
 		$user_id = isset($this->request->get['user_id']) ? (int)$this->request->get['user_id'] : 0;
 

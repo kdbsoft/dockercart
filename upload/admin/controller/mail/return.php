@@ -39,11 +39,11 @@ class ControllerMailReturn extends Controller {
 				$data['comment'] = strip_tags(html_entity_decode($comment, ENT_QUOTES, 'UTF-8'));
 
 				$data['store_name'] = html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8');
-				$data['store_url'] = HTTP_CATALOG;
+				$data['store_url'] = $this->publicStorefrontBaseUrl();
 				$data['logo'] = '';
 
 				if ($this->config->get('config_logo') && is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
-					$data['logo'] = HTTP_CATALOG . 'image/' . $this->config->get('config_logo');
+					$data['logo'] = $data['store_url'] . 'image/' . $this->config->get('config_logo');
 				}
 
 				$mail = new Mail($this->config->get('config_mail_engine'));

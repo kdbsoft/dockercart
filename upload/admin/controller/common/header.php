@@ -3,17 +3,8 @@ class ControllerCommonHeader extends Controller {
 	public function index() {
 		$data['title'] = $this->document->getTitle();
 
-		if ($this->request->server['HTTPS']) {
-			$data['base'] = HTTPS_SERVER;
-		} else {
-			$data['base'] = HTTP_SERVER;
-		}
-
-		if ($this->request->server['HTTPS']) {
-            $server = HTTPS_CATALOG;
-        } else {
-            $server = HTTP_CATALOG;
-        }
+		$data['base'] = $this->panelBaseUrl();
+		$server = $this->storefrontBaseUrl();
 
         if (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
 			$this->document->addLink($server . 'image/' . $this->config->get('config_icon'), 'icon');
@@ -79,7 +70,7 @@ class ControllerCommonHeader extends Controller {
 
 			$data['stores'][] = array(
 				'name' => $this->config->get('config_name'),
-				'href' => HTTP_CATALOG
+				'href' => $this->storefrontBaseUrl()
 			);
 
 			$this->load->model('setting/store');

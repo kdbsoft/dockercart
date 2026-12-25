@@ -73,7 +73,7 @@ class ControllerInformationContact extends Controller {
 
 		$this->load->model('tool/image');
 
-		$server = $this->request->server['HTTPS'] ? HTTPS_SERVER : HTTP_SERVER;
+		$server = $this->storefrontBaseUrl();
 
 		$data['image'] = false;
 

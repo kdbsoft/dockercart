@@ -46,11 +46,7 @@ class ControllerCommonForgotten extends Controller {
 
 		$data['title'] = $this->document->getTitle();
 
-		if ($this->request->server['HTTPS']) {
-			$data['base'] = HTTPS_SERVER;
-		} else {
-			$data['base'] = HTTP_SERVER;
-		}
+		$data['base'] = $this->panelBaseUrl();
 
 		$data['lang'] = $this->language->get('code');
 		$data['direction'] = $this->language->get('direction');

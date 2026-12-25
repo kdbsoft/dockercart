@@ -918,7 +918,7 @@ class ControllerProductSearch extends Controller {
 		if (isset($this->request->get['category_id'])) { $lm_params .= '&category_id=' . $this->request->get['category_id']; }
 		if (isset($this->request->get['sub_category'])) { $lm_params .= '&sub_category=' . $this->request->get['sub_category']; }
 		$lm_params .= '&sort=' . $sort . '&order=' . $order . '&limit=' . $limit;
-		$data['load_more_url']   = HTTP_SERVER . 'index.php?route=product/search/loadmore&' . ltrim($lm_params, '&');
+		$data['load_more_url']   = $this->storefrontBaseUrl() . 'index.php?route=product/search/loadmore&' . ltrim($lm_params, '&');
 		$data['has_more']        = isset($product_total) && $product_total > (($page - 1) * $limit + count($data['products']));
 		$data['products_loaded'] = ($page - 1) * $limit + count($data['products']);
 		$data['text_load_more']  = $this->language->get('text_load_more');

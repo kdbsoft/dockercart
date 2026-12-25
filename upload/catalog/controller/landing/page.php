@@ -1155,7 +1155,7 @@ class ControllerLandingPage extends Controller {
 			}
 
 			if (is_file(DIR_IMAGE . $video)) {
-				return HTTP_SERVER . 'image/' . ltrim($video, '/');
+				return $this->storefrontBaseUrl() . 'image/' . ltrim($video, '/');
 			}
 		}
 

@@ -615,7 +615,7 @@ class ControllerWarehouseStock extends Controller {
 
 					if (!empty($main_image) && is_file(DIR_IMAGE . $main_image)) {
 						$image = $this->model_tool_image->resize($main_image, 300, 300);
-						$image_full = HTTP_CATALOG . 'image/' . $main_image;
+						$image_full = $this->storefrontBaseUrl() . 'image/' . $main_image;
 					} else {
 						$image = $this->model_tool_image->resize('no_image.png', 300, 300);
 						$image_full = '';

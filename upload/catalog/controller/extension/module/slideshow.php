@@ -52,7 +52,7 @@ class ControllerExtensionModuleSlideshow extends Controller {
 				if (filter_var($video, FILTER_VALIDATE_URL)) {
 					$video_url = $video;
 				} elseif (is_file(DIR_IMAGE . $video)) {
-					$video_url = HTTP_SERVER . 'image/' . ltrim($video, '/');
+					$video_url = $this->storefrontBaseUrl() . 'image/' . ltrim($video, '/');
 				}
 			}
 
