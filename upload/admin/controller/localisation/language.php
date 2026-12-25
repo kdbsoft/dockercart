@@ -19,6 +19,10 @@ class ControllerLocalisationLanguage extends Controller {
 
 		$this->load->model('localisation/language');
 
+		if ($this->request->server['REQUEST_METHOD'] == 'POST') {
+			$this->fillLocale();
+		}
+
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validateForm()) {
 			$this->model_localisation_language->addLanguage($this->request->post);
 
@@ -50,6 +54,10 @@ class ControllerLocalisationLanguage extends Controller {
 		$this->document->setTitle($this->language->get('heading_title'));
 
 		$this->load->model('localisation/language');
+
+		if ($this->request->server['REQUEST_METHOD'] == 'POST') {
+			$this->fillLocale();
+		}
 
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validateForm()) {
 			$this->model_localisation_language->editLanguage($this->request->get['language_id'], $this->request->post);
@@ -315,12 +323,16 @@ class ControllerLocalisationLanguage extends Controller {
 			$data['languages'][] = basename($folder);
 		}
 
+		$data['locale_suggestions'] = \Dockercart\Localisation\LanguageLocale::suggestions($data['languages']);
+
 		if (isset($this->request->post['locale'])) {
 			$data['locale'] = $this->request->post['locale'];
 		} elseif (!empty($language_info)) {
 			$data['locale'] = $language_info['locale'];
 		} else {
-			$data['locale'] = '';
+			$code = $data['code'] !== '' ? $data['code'] : ($data['languages'][0] ?? '');
+
+			$data['locale'] = \Dockercart\Localisation\LanguageLocale::suggest($code);
 		}
 		
 		if (isset($this->request->post['sort_order'])) {
@@ -359,7 +371,7 @@ class ControllerLocalisationLanguage extends Controller {
 			$this->error['code'] = $this->language->get('error_code');
 		}
 		
-		if (!$this->request->post['locale']) {
+		if (trim((string)($this->request->post['locale'] ?? '')) === '') {
 			$this->error['locale'] = $this->language->get('error_locale');
 		}
 		
@@ -376,6 +388,12 @@ class ControllerLocalisationLanguage extends Controller {
 		}
 
 		return !$this->error;
+	}
+
+	protected function fillLocale() {
+		if (trim((string)($this->request->post['locale'] ?? '')) === '') {
+			$this->request->post['locale'] = \Dockercart\Localisation\LanguageLocale::suggest((string)($this->request->post['code'] ?? ''));
+		}
 	}
 
 	protected function validateDelete() {

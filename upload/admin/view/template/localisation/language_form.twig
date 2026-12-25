@@ -54,9 +54,9 @@
                   <select name="code" id="input-code" class="form-control">
                     {% for language in languages %}
                     {% if language == code %}
-                    <option value="{{ language }}" selected="selected">{{ language }}</option>
+                    <option value="{{ language }}" data-locale="{{ locale_suggestions[language] }}" selected="selected">{{ language }}</option>
                     {% else %}
-                    <option value="{{ language }}">{{ language }}</option>
+                    <option value="{{ language }}" data-locale="{{ locale_suggestions[language] }}">{{ language }}</option>
                     {% endif %}
                     {% endfor %}
                   </select>
@@ -113,5 +113,22 @@
     </div>
     </form>
   </div>
+  <script type="text/javascript"><!--
+  var language_code_suggestion = $('#input-code').find('option:selected').attr('data-locale') || '';
+
+  if ($('#input-locale').val() === '') {
+    $('#input-locale').val(language_code_suggestion);
+  }
+
+  $('#input-code').on('change', function() {
+    var suggestion = $(this).find('option:selected').attr('data-locale') || '';
+
+    if ($('#input-locale').val() === '' || $('#input-locale').val() === language_code_suggestion) {
+      $('#input-locale').val(suggestion);
+    }
+
+    language_code_suggestion = suggestion;
+  });
+  //--></script>
 </div>
 {{ footer }}
