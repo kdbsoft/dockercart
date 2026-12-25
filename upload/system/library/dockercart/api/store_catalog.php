@@ -81,7 +81,7 @@ final class StoreCatalog {
 
 		$pc = new \ProductConfigurable($this->registry);
 
-		$pricing = $this->bulkPricing([$product_id]);
+		$pricing = $this->bulkPricing([$product_id], $rows);
 		$reserved = $this->reservedMap([$product_id]);
 
 		$summary = $this->summary($row, $pricing[$product_id . ':0'] ?? null, $pc, $reserved);
@@ -170,7 +170,7 @@ final class StoreCatalog {
 			}
 		}
 
-		$pricing = $this->bulkPricing(array_keys($ordered));
+		$pricing = $this->bulkPricing(array_keys($ordered), $ordered);
 
 		$pc = new \ProductConfigurable($this->registry);
 		$reserved = $this->reservedMap(array_keys($ordered));
@@ -366,9 +366,10 @@ final class StoreCatalog {
 	 * Bulk effective pricing keyed "product_id:0" (one calculator call).
 	 *
 	 * @param array<int> $product_ids
+	 * @param array<int, array> $product_rows already loaded raw rows from productRows()
 	 * @return array<string, array>
 	 */
-	private function bulkPricing(array $product_ids): array {
+	private function bulkPricing(array $product_ids, array $product_rows = []): array {
 		$lines = [];
 
 		foreach ($product_ids as $product_id) {

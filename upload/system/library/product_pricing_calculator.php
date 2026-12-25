@@ -278,15 +278,16 @@ class ProductPricingCalculator
      * Bulk-расчёт по строкам (корзина, заказ). Ключи — "product_id:variant_id".
      *
      * @param array $lines [['product_id'=>, 'variant_id'=>, 'quantity'=>, 'options'=>[]], ...]
+     * @param array $preloaded optional raw rows/reward map, passed to calculateLines()
      * @return array{pricing: array, promo: array}
      */
-    public function calculateForLines(array $lines)
+    public function calculateForLines(array $lines, array $preloaded = array())
     {
         if (empty($lines)) {
             return array('pricing' => array(), 'promo' => array('bxgy' => array(), 'gifts' => array()));
         }
 
-        $pricing = $this->calculateLines($lines);
+        $pricing = $this->calculateLines($lines, $preloaded);
 
         // Промо-слой поверх базовых цен: BXGY + подарки.
         $promo_lines = array();
@@ -331,9 +332,13 @@ class ProductPricingCalculator
      * not need.
      *
      * @param array $lines [['product_id'=>, 'variant_id'=>, 'quantity'=>], ...]
+     * @param array $preloaded optional already-loaded data:
+     *   'product_rows' => [product_id => raw product row],
+     *   'variant_rows' => [variant_id => active raw variant row],
+     *   'rewards' => ['customer_group_id' => int, 'points' => [product_id => int]]
      * @return array "product_id:variant_id" => pricing (same shape as calculate())
      */
-    public function calculateLines(array $lines)
+    public function calculateLines(array $lines, array $preloaded = array())
     {
         if (empty($lines)) {
             return array();
@@ -350,13 +355,30 @@ class ProductPricingCalculator
         }
 
         $product_ids = array();
+        $variant_ids = array();
 
         foreach ($accum as $key => $qty) {
-            [$pid] = explode(':', $key);
-            $product_ids[(int) $pid] = true;
+            [$pid, $vid] = array_map('intval', explode(':', $key));
+            $product_ids[$pid] = true;
+
+            if ($vid > 0) {
+                $variant_ids[$vid] = true;
+            }
         }
 
         $product_ids = array_keys($product_ids);
+        $variant_ids = array_keys($variant_ids);
+
+        // Seed already-loaded data into the same memo keys the single-row
+        // getters use, then bulk-load only what is still missing.
+        $this->seedPreloaded($preloaded);
+        $this->preloadProductRows($product_ids);
+
+        if (!empty($variant_ids)) {
+            $this->preloadVariantRows($variant_ids);
+        }
+
+        $this->preloadRewards($product_ids);
 
         // Bulk-карты (по образцу Cart::getProducts()).
         $product_cg_price_map = $this->bulkProductCustomerGroupPrices($product_ids);
@@ -790,6 +812,194 @@ class ProductPricingCalculator
         }
 
         return self::$request_memo[$memo_key];
+    }
+
+    /**
+     * Seed rows/maps already loaded by the caller into the request memo. Only
+     * raw product-currency rows are accepted; active variant rows only, so a
+     * disabled row cannot be priced as if getVariantRow() had found it.
+     */
+    private function seedPreloaded(array $preloaded)
+    {
+        if (!empty($preloaded['product_rows']) && is_array($preloaded['product_rows'])) {
+            foreach ($preloaded['product_rows'] as $product_id => $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+
+                $memo_key = 'calc_product_row.' . (int) $product_id;
+
+                if (!array_key_exists($memo_key, self::$request_memo)) {
+                    self::$request_memo[$memo_key] = $row;
+                }
+            }
+        }
+
+        if (!empty($preloaded['variant_rows']) && is_array($preloaded['variant_rows'])) {
+            foreach ($preloaded['variant_rows'] as $variant_id => $row) {
+                if (!is_array($row) || empty($row['status'])) {
+                    continue;
+                }
+
+                $memo_key = 'calc_variant_row.' . (int) $variant_id;
+
+                if (!array_key_exists($memo_key, self::$request_memo)) {
+                    self::$request_memo[$memo_key] = $row;
+                }
+            }
+        }
+
+        $rewards = isset($preloaded['rewards']) && is_array($preloaded['rewards']) ? $preloaded['rewards'] : null;
+
+        if (
+            $rewards !== null
+            && $this->customer_group_id > 0
+            && (int) ($rewards['customer_group_id'] ?? 0) === $this->customer_group_id
+            && isset($rewards['points'])
+            && is_array($rewards['points'])
+        ) {
+            foreach ($rewards['points'] as $product_id => $points) {
+                $memo_key = 'reward.' . (int) $product_id . '.' . $this->customer_group_id;
+
+                if (!array_key_exists($memo_key, self::$request_memo)) {
+                    self::$request_memo[$memo_key] = (int) $points;
+                }
+            }
+        }
+    }
+
+    /**
+     * Bulk-prefill the memo keys getProductRow() reads, one SELECT per batch.
+     * Missing products are memoized as null so a later getter cannot re-query
+     * them one by one.
+     *
+     * @param array<int,int> $product_ids
+     */
+    private function preloadProductRows(array $product_ids)
+    {
+        $missing = array();
+
+        foreach ($product_ids as $product_id) {
+            $product_id = (int) $product_id;
+
+            if ($product_id <= 0) {
+                continue;
+            }
+
+            $memo_key = 'calc_product_row.' . $product_id;
+
+            if (!array_key_exists($memo_key, self::$request_memo)) {
+                $missing[$product_id] = $memo_key;
+            }
+        }
+
+        if (empty($missing)) {
+            return;
+        }
+
+        foreach ($missing as $memo_key) {
+            self::$request_memo[$memo_key] = null;
+        }
+
+        $query = $this->db->query("SELECT product_id, price, tax_class_id, model, sku FROM `" . DB_PREFIX . "product` WHERE product_id IN (" . implode(',', array_keys($missing)) . ")");
+
+        foreach ($query->rows as $row) {
+            $product_id = (int) $row['product_id'];
+
+            if (isset($missing[$product_id])) {
+                self::$request_memo[$missing[$product_id]] = $row;
+            }
+        }
+    }
+
+    /**
+     * Bulk-prefill the memo keys getVariantRow() reads. Only active variants
+     * exist in the map; disabled/missing ids are memoized as null.
+     *
+     * @param array<int,int> $variant_ids
+     */
+    private function preloadVariantRows(array $variant_ids)
+    {
+        $missing = array();
+
+        foreach ($variant_ids as $variant_id) {
+            $variant_id = (int) $variant_id;
+
+            if ($variant_id <= 0) {
+                continue;
+            }
+
+            $memo_key = 'calc_variant_row.' . $variant_id;
+
+            if (!array_key_exists($memo_key, self::$request_memo)) {
+                $missing[$variant_id] = $memo_key;
+            }
+        }
+
+        if (empty($missing)) {
+            return;
+        }
+
+        foreach ($missing as $memo_key) {
+            self::$request_memo[$memo_key] = null;
+        }
+
+        $query = $this->db->query("SELECT variant_id, price, model, sku FROM `" . DB_PREFIX . "product_variant` WHERE variant_id IN (" . implode(',', array_keys($missing)) . ") AND status = '1'");
+
+        foreach ($query->rows as $row) {
+            $variant_id = (int) $row['variant_id'];
+
+            if (isset($missing[$variant_id])) {
+                self::$request_memo[$missing[$variant_id]] = $row;
+            }
+        }
+    }
+
+    /**
+     * Bulk-prefill the memo keys getReward() reads for the active group.
+     * Products without a reward row are memoized as 0.
+     *
+     * @param array<int,int> $product_ids
+     */
+    private function preloadRewards(array $product_ids)
+    {
+        if (!$this->customer_group_id) {
+            return;
+        }
+
+        $missing = array();
+
+        foreach ($product_ids as $product_id) {
+            $product_id = (int) $product_id;
+
+            if ($product_id <= 0) {
+                continue;
+            }
+
+            $memo_key = 'reward.' . $product_id . '.' . $this->customer_group_id;
+
+            if (!array_key_exists($memo_key, self::$request_memo)) {
+                $missing[$product_id] = $memo_key;
+            }
+        }
+
+        if (empty($missing)) {
+            return;
+        }
+
+        foreach ($missing as $memo_key) {
+            self::$request_memo[$memo_key] = 0;
+        }
+
+        $query = $this->db->query("SELECT product_id, points FROM `" . DB_PREFIX . "product_reward` WHERE product_id IN (" . implode(',', array_keys($missing)) . ") AND customer_group_id = '" . $this->customer_group_id . "'");
+
+        foreach ($query->rows as $row) {
+            $product_id = (int) $row['product_id'];
+
+            if (isset($missing[$product_id])) {
+                self::$request_memo[$missing[$product_id]] = (int) $row['points'];
+            }
+        }
     }
 
     private function isDefaultVariant($product_id, $variant_id)

@@ -59,8 +59,24 @@ return array(
 
 		$chain = substr($source, (int) $start, 600);
 
-		Assert::contains('$this->calculateLines($lines)', $chain, 'the cart keeps the promo layer on top of the same base prices');
+		Assert::contains('$this->calculateLines($lines, $preloaded)', $chain, 'the cart keeps the promo layer on top of the same base prices');
 		Assert::contains('getPerProductDiscountsFor(', substr($source, (int) $start, 3000), 'BXGY still runs for cart lines');
+	},
+
+	'calculateLines() batch-loads rows instead of reading them per line' => static function (): void {
+		$source = repo_file('upload/system/library/product_pricing_calculator.php');
+
+		Assert::contains('private function preloadProductRows(', $source, 'products are batch-loaded');
+		Assert::contains('private function preloadVariantRows(', $source, 'variants are batch-loaded');
+		Assert::contains('private function preloadRewards(', $source, 'rewards are batch-loaded');
+		Assert::contains('$this->seedPreloaded($preloaded)', $source, 'already-loaded maps are seeded first');
+	},
+
+	'the storefront API prices all variants in one bulk pass' => static function (): void {
+		$source = repo_file('upload/system/library/dockercart/api/variants.php');
+
+		Assert::contains('->calculateVariants($product_id, $variant_rows, 1)', $source, 'the API reuses the bulk variant pricing path');
+		Assert::notContains('$calculator->calculate($product_id', $source, 'the per-variant calculate() loop must not come back');
 	},
 
 	'variant reads are memoized per request and dropped on every write' => static function (): void {

@@ -85,8 +85,14 @@ final class Variants {
 		}
 
 		$variants = [];
+		$variant_rows = $configurable->getVariants($product_id);
+		$variant_pricing = [];
 
-		foreach ($configurable->getVariants($product_id) as $variant) {
+		if ($calculator !== null && $variant_rows) {
+			$variant_pricing = $calculator->calculateVariants($product_id, $variant_rows, 1);
+		}
+
+		foreach ($variant_rows as $variant) {
 			$values = [];
 
 			foreach ((array)($variant['values'] ?? []) as $value) {
@@ -102,11 +108,13 @@ final class Variants {
 			$base_price = null;
 
 			if ($calculator !== null) {
-				$pricing = $calculator->calculate($product_id, (int)$variant['variant_id'], 1);
+				$pricing = $variant_pricing[(int)$variant['variant_id']] ?? null;
 
-				$price = $pricing['price'];
-				$base_price = $pricing['base_price'];
-				$special = $pricing['special'];
+				if ($pricing !== null) {
+					$price = $pricing['price'];
+					$base_price = $pricing['base_price'];
+					$special = $pricing['special'];
+				}
 			}
 
 			$row = [

@@ -400,6 +400,7 @@ class Cart
         // теперь она живёт в одном месте и переиспользуется каталогом,
         // корзиной и админкой заказов.
         $pricing_lines = [];
+        $variant_ids = [];
 
         foreach ($cart_query->rows as $cart_row) {
             $decoded = json_decode($cart_row["option"], true);
@@ -416,30 +417,13 @@ class Cart
             }
         }
 
-        $pricing_result = [];
-        $calculator = new \ProductPricingCalculator($this->registry);
-
-        if (!empty($pricing_lines)) {
-            $pricing_result = $calculator->calculateForLines($pricing_lines);
-        }
-
-        // Variant data for all cart lines that carry a variant_id
-        $variant_ids = [];
-
-        foreach ($cart_query->rows as $cart_row) {
-            $decoded = json_decode($cart_row["option"], true);
-            $vid = isset($decoded["variant_id"]) ? (int) $decoded["variant_id"] : 0;
-
-            if ($vid > 0) {
-                $variant_ids[$vid] = true;
-            }
-        }
-
+        // Variant data for all cart lines that carry a variant_id. Load it
+        // before pricing so the calculator can reuse the rows instead of
+        // re-reading every variant.
         $variant_ids = array_keys($variant_ids);
 
         if (!empty($variant_ids)) {
             $in_v = implode(",", $variant_ids);
-            $cg_id = (int) $this->config->get("config_customer_group_id");
 
             $variant_query = $this->db->query(
                 "SELECT pv.* FROM " .
@@ -452,6 +436,20 @@ class Cart
             foreach ($variant_query->rows as $row) {
                 $variant_rows[(int) $row["variant_id"]] = $row;
             }
+        }
+
+        $pricing_result = [];
+        $calculator = new \ProductPricingCalculator($this->registry);
+
+        if (!empty($pricing_lines)) {
+            $pricing_result = $calculator->calculateForLines($pricing_lines, [
+                "product_rows" => $product_rows,
+                "variant_rows" => $variant_rows,
+                "rewards" => [
+                    "customer_group_id" => (int) $this->config->get("config_customer_group_id"),
+                    "points" => $reward_map,
+                ],
+            ]);
         }
 
         foreach ($cart_query->rows as $cart) {

@@ -508,10 +508,20 @@ class ModelCatalogProduct extends Model {
 		// DockerCart: единый bulk-расчёт цены для всех товаров списка
 		// (один вызов калькулятора вместо N одиночных — без N+1).
 		$bulk_lines = array();
+		$preloaded_products = array(
+			'product_rows' => array(),
+			'rewards'      => array(
+				'customer_group_id' => $customer_group_id,
+				'points'            => array(),
+			),
+		);
 
 		foreach ($query->rows as $row) {
+			$pid = (int)$row['product_id'];
+			$preloaded_products['product_rows'][$pid] = $row;
+			$preloaded_products['rewards']['points'][$pid] = (int)($row['reward'] ?? 0);
 			$bulk_lines[] = array(
-				'product_id' => (int)$row['product_id'],
+				'product_id' => $pid,
 				'variant_id' => 0,
 				'quantity'   => 1
 			);
@@ -521,7 +531,7 @@ class ModelCatalogProduct extends Model {
 
 		if (!empty($bulk_lines)) {
 			$calculator = new ProductPricingCalculator($this->registry);
-			$bulk_result = $calculator->calculateForLines($bulk_lines);
+			$bulk_result = $calculator->calculateForLines($bulk_lines, $preloaded_products);
 			$bulk_pricing = $bulk_result['pricing'];
 		}
 
@@ -595,8 +605,23 @@ class ModelCatalogProduct extends Model {
 			}
 
 			if ($default_pricing_lines) {
+				$variant_rows_by_id = array();
+
+				foreach ($configurable_data['variants'] as $variant_rows) {
+					foreach ($variant_rows as $variant_row) {
+						$vid = (int)($variant_row['variant_id'] ?? 0);
+
+						if ($vid > 0 && !empty($variant_row['status'])) {
+							$variant_rows_by_id[$vid] = $variant_row;
+						}
+					}
+				}
+
+				$default_preloaded = $preloaded_products;
+				$default_preloaded['variant_rows'] = $variant_rows_by_id;
+
 				$default_calculator = new ProductPricingCalculator($this->registry);
-				$default_variant_pricing = $default_calculator->calculateLines(array_values($default_pricing_lines));
+				$default_variant_pricing = $default_calculator->calculateLines(array_values($default_pricing_lines), $default_preloaded);
 			}
 
 			foreach ($configurable_data['configurable'] as $pid => $config_row) {

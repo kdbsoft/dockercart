@@ -5186,8 +5186,8 @@ offers four ways in — pick by shape, never by convenience:
 | --- | --- | --- |
 | `calculate($product, $variant, $qty, $options)` | one line | ~8 queries (memoized per request) |
 | `calculateVariants($product, $variant_rows, $qty)` | every variant of **one** product (product page selector) | ~10 queries regardless of variant count |
-| `calculateLines($lines)` | many lines, read-only display (bundle member cards, cross-sell) | ~6 bulk queries + memoized rows |
-| `calculateForLines($lines)` | cart / order lines | `calculateLines()` + the BXGY promo layer |
+| `calculateLines($lines[, $preloaded])` | many lines, read-only display (bundle member cards, cross-sell) | fixed bulk queries; product/variant/reward rows come from `$preloaded` or one batch each |
+| `calculateForLines($lines[, $preloaded])` | cart / order lines | `calculateLines()` + the BXGY promo layer |
 
 **Do not loop `calculate()` over products or variants.** That was the product
 page: 32 variants → ~490 queries per view, half of them literal repeats of the
@@ -5204,8 +5204,31 @@ customer-group multiplier, reward points, the default variant. Every mutator in
 the calculator's), so a read that follows a write in the same request — the
 admin product form — is never stale. A new writer **must** call it too.
 
+`calculateLines()` never reads product/variant/reward rows once per line. It
+pre-fills the same memo keys the single-row getters use — one batch for missing
+products, active variants and reward points — and falls back to the single
+getter only if a key is absent. Callers that already loaded rows pass them in
+the optional `$preloaded` array:
+
+```php
+[
+  'product_rows' => [product_id => raw product row],
+  'variant_rows' => [variant_id => raw active variant row],
+  'rewards' => ['customer_group_id' => 1, 'points' => [product_id => int]],
+]
+```
+
+Rows must be raw DB rows in the product currency (never a normalized row from
+`getProductsByIds()`, whose price is already converted), active variants only,
+and a reward map is used only for the calculator's own customer group.
+`getProductsByIds()`, the cart and the storefront catalogue API pass their
+already-loaded maps; the default-variant batch reuses the configurable variant
+rows and reward map from the same call.
+
 `tools/tests/cases/variant_price_bulk.php` guards the wiring (bulk calls in
 place, both paths through `priceForLine()`, a flush in every mutator);
+`tools/tests/cases/pricing_bulk_queries.php` pins the query count (constant per
+batch, zero product/variant/reward queries with complete preloaded maps);
 `pricing_tiers.php` still owns the tier rule itself.
 
 ### Bundle price requests (one set, several lines)
