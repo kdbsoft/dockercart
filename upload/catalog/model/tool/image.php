@@ -50,7 +50,8 @@ class ModelToolImage extends Model {
 
 		$webp_supported = function_exists('imagewebp') && function_exists('imagecreatefromwebp');
 
-		// Keep transparent PNGs as original format; convert only opaque PNGs to WebP
+		// Keep PNGs that declare alpha or tRNS (checked from PNG chunks, without
+		// decoding) as the original format; convert only provably opaque PNGs to WebP.
 		if ($source_extension === 'png' && !$skip_webp && $webp_enabled && $webp_supported) {
 			$skip_webp = Image::hasTransparency(DIR_IMAGE . $filename);
 		}

@@ -18,6 +18,9 @@ class Image {
 	private $bits;
 	private $mime;
 
+	/** @var array<string, array{string, string}> Request-local cache hash by real path: [fingerprint, hash] */
+	private static $cacheHashMemo = array();
+
 	/**
 	 * Constructor
 	 *
@@ -271,60 +274,18 @@ class Image {
 	}
 
 	/**
-	 * Check whether a PNG file has any transparent pixels.
+	 * Check whether a PNG file declares or allows transparency.
 	 *
-	 * For palette-based PNGs we check imagecolortransparent().
-	 * For truecolor PNGs we sample a regular grid of pixels across
-	 * the entire image and look for any alpha < 127 (fully opaque).
+	 * Reads the PNG signature, IHDR and chunk headers up to IDAT (see
+	 * Png::hasTransparency()) without decoding pixel data, so an opaque PNG
+	 * costs a few header reads rather than a full image decode. Color types 4/6
+	 * and any tRNS chunk are treated conservatively as transparent.
 	 *
 	 * @param  string $file  Absolute path to the PNG file.
-	 * @return bool          True if the image contains transparency.
+	 * @return bool          True if the image may contain transparency.
 	 */
 	public static function hasTransparency(string $file): bool {
-		if (!is_file($file)) {
-			return false;
-		}
-
-		$info = @getimagesize($file);
-
-		if (!$info || $info['mime'] !== 'image/png') {
-			return false;
-		}
-
-		$image = @imagecreatefrompng($file);
-
-		if (!$image) {
-			return false;
-		}
-
-		$w = (int)$info[0];
-		$h = (int)$info[1];
-
-		// Palette-based PNGs — check the transparent colour index
-		if (!imageistruecolor($image)) {
-			$transparent = imagecolortransparent($image);
-			imagedestroy($image);
-			return $transparent >= 0;
-		}
-
-		// Truecolor PNG — sample a roughly 10 × 10 grid
-		$step_x = max(1, (int)($w / 10));
-		$step_y = max(1, (int)($h / 10));
-
-		for ($x = 0; $x < $w; $x += $step_x) {
-			for ($y = 0; $y < $h; $y += $step_y) {
-				$color_index = imagecolorat($image, $x, $y);
-				$rgba        = imagecolorsforindex($image, $color_index);
-
-				if (isset($rgba['alpha']) && $rgba['alpha'] > 0) {
-					imagedestroy($image);
-					return true;
-				}
-			}
-		}
-
-		imagedestroy($image);
-		return false;
+		return \Dockercart\Image\Png::hasTransparency($file);
 	}
 
 	/**
@@ -407,15 +368,108 @@ class Image {
 	/**
 	 * Return a short content-based hash for cache-busting.
 	 *
+	 * The hash is still derived from the file content, so existing cache names
+	 * remain valid. The result is cached by the source metadata (real path,
+	 * device, inode, mtime, ctime, size) in image/cache/meta/hash/, with a
+	 * request-local memo in front of it. A replaced or modified source gets a
+	 * new fingerprint and recomputes the hash; write failures fall back to
+	 * md5_file() so a hash is always returned.
+	 *
 	 * @param  string $file  Absolute path to the source image.
 	 * @return string        8-character hex hash.
 	 */
 	public static function getCacheHash(string $file): string {
-		if (!is_file($file)) {
+		clearstatcache(true, $file);
+		$stat = @stat($file);
+
+		if ($stat === false || !is_file($file)) {
 			return '00000000';
 		}
 
-		return substr(md5_file($file), 0, 8);
+		$real = realpath($file);
+
+		if ($real === false) {
+			$real = $file;
+		}
+
+		$fingerprint = $stat['dev'] . ':' . $stat['ino'] . ':' . $stat['mtime'] . ':' . $stat['ctime'] . ':' . $stat['size'];
+
+		if (isset(self::$cacheHashMemo[$real]) && self::$cacheHashMemo[$real][0] === $fingerprint) {
+			return self::$cacheHashMemo[$real][1];
+		}
+
+		$marker = self::cacheHashMarker($real);
+
+		if ($marker !== null) {
+			$cached = @file_get_contents($marker);
+
+			if (is_string($cached)) {
+				$lines = explode("\n", trim($cached));
+
+				if (count($lines) === 2 && $lines[0] === $fingerprint && preg_match('/^[0-9a-f]{8}$/', $lines[1]) === 1) {
+					self::$cacheHashMemo[$real] = array($fingerprint, $lines[1]);
+
+					return $lines[1];
+				}
+			}
+		}
+
+		$hash = @md5_file($file);
+
+		if (!is_string($hash) || strlen($hash) < 8) {
+			return '00000000';
+		}
+
+		$hash = substr($hash, 0, 8);
+		self::$cacheHashMemo[$real] = array($fingerprint, $hash);
+
+		if ($marker !== null) {
+			self::writeCacheHashMarker($marker, $fingerprint, $hash);
+		}
+
+		return $hash;
+	}
+
+	/**
+	 * Marker path for a source file under image/cache/meta/hash/.
+	 */
+	private static function cacheHashMarker(string $real): ?string {
+		if (!defined('DIR_IMAGE')) {
+			return null;
+		}
+
+		$root = rtrim((string)DIR_IMAGE, '/\\');
+
+		if ($root === '') {
+			return null;
+		}
+
+		$key = sha1($real);
+
+		return $root . '/cache/meta/hash/' . substr($key, 0, 2) . '/' . $key . '.txt';
+	}
+
+	/**
+	 * Persist a metadata fingerprint and its content hash atomically.
+	 */
+	private static function writeCacheHashMarker(string $marker, string $fingerprint, string $hash): void {
+		$directory = dirname($marker);
+
+		if (!is_dir($directory) && !@mkdir($directory, 0777, true) && !is_dir($directory)) {
+			return;
+		}
+
+		$temporary = @tempnam($directory, 'hash');
+
+		if ($temporary === false) {
+			return;
+		}
+
+		$written = @file_put_contents($temporary, $fingerprint . "\n" . $hash . "\n", LOCK_EX);
+
+		if ($written === false || !@rename($temporary, $marker)) {
+			@unlink($temporary);
+		}
 	}
 
 	/**
