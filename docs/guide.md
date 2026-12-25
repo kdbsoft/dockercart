@@ -1164,10 +1164,13 @@ the free-theme exclusion and the directory resolution to `BrandColor`. When the 
 is on and the active theme is paid, the `common/menu` controller and the mobile tree in
 `common/header` add an 80×80 `category.image` thumbnail to every category node (top
 level, children, grandchildren) and pass `menu_category_images_enabled` to the
-templates; the templates render that thumbnail *instead of* the small category `icon`,
-and a category without an image renders no picture at all. The effective flag is part of
-both tree cache keys (`category.menu.tree.v5.*`, `category.mobile.tree.v4.*`), so toggling
-the setting applies immediately instead of after the TTL. Paid-theme authors consume
+templates; the templates render that thumbnail *instead of* the small category `icon`.
+A category without its own `image` falls back to the first product photo in the category
+(`getFirstProductImageByCategoryId`, the same fallback as the category page), and the
+Dallas/Boston flat mega-menu image cards use `image/category-placeholder.svg` when
+neither exists. The effective flag is part of both tree cache keys
+(`category.menu.tree.v6.*`, `category.mobile.tree.v5.*`), so toggling the setting applies
+immediately instead of after the TTL. Paid-theme authors consume
 exactly that contract: `category.image` is non-empty only under this gate. On the bundled
 free theme the value is saved but never applied — the menu keeps showing the icons.
 `tools/tests/cases/theme_menu_category_images.php` pins the gate spellings, the admin

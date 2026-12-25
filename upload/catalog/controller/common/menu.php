@@ -83,7 +83,7 @@ class ControllerCommonMenu extends Controller {
 
 		$language_context = $this->resolveLanguageContext();
 
-		$cache_key = 'category.menu.tree.v5.'
+		$cache_key = 'category.menu.tree.v6.'
 			. (int)$this->config->get('config_store_id')
 			. '.' . (int)$language_context['language_id']
 			. '.' . (string)$language_context['language_code']
@@ -180,11 +180,25 @@ class ControllerCommonMenu extends Controller {
 
 	/**
 	 * Resized category photo for the menu, or '' when the paid-theme
-	 * option is off or the category has no image.
+	 * option is off or the category has no photo at all.
+	 *
+	 * Falls back to the first product photo in the category, the same way
+	 * the category page builds its subcategory thumbs, so a category whose
+	 * own `image` column is empty still gets a real picture in the menu.
 	 */
 	private function categoryMenuImage(array $category, bool $enabled): string {
-		if ($enabled && !empty($category['image'])) {
+		if (!$enabled) {
+			return '';
+		}
+
+		if (!empty($category['image'])) {
 			return $this->model_tool_image->resize($category['image'], 80, 80);
+		}
+
+		$first_product_image = $this->model_catalog_category->getFirstProductImageByCategoryId((int)$category['category_id']);
+
+		if (!empty($first_product_image)) {
+			return $this->model_tool_image->resize($first_product_image, 80, 80);
 		}
 
 		return '';

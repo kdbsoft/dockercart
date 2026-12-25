@@ -12,8 +12,11 @@ namespace Dockercart\Catalog;
  * right below the brand colour); when it is on, the header menu controllers
  * (`catalog/controller/common/menu.php` and the mobile tree in
  * `catalog/controller/common/header.php`) add a resized `image` thumbnail to
- * every category node (`category.image`, 80×80) and the theme renders it in
- * place of the small category `icon`.
+ * every category node (`category.image`, 80×80), falling back to the first
+ * product photo in the category when the category has no `image` of its own,
+ * and the theme renders it in place of the small category `icon`. The paid
+ * themes' flat mega-menu image cards use `image/category-placeholder.svg`
+ * when neither photo exists.
  *
  * Like the brand colour, this is a paid-theme feature: the bundled free
  * `dockercart` theme keeps showing only the icons. The free-theme rule and

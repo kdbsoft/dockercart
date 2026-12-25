@@ -6,9 +6,9 @@
  * paid-theme feature, exactly like the brand colour: saved everywhere, but
  * applied only when the active theme directory is not the bundled free
  * `dockercart` one. When it is on (and the theme is paid), the menu
- * controllers add an 80×80 `image` thumbnail to every category node and the
- * templates render it instead of the small category icon; categories
- * without an image render no picture at all.
+ * controllers add an 80×80 `image` thumbnail to every category node, falling
+ * back to the first product photo when the category has no own image, and the
+ * templates render it instead of the small category icon.
  *
  * The suite pins
  *  - the on/off spellings and the paid-theme gate (pure checks),
@@ -131,11 +131,13 @@ return array(
 		Assert::contains("MenuCategoryImages::SETTING_KEY", $source);
 		Assert::contains('$data[\'menu_category_images_enabled\']', $source, 'the flag must reach the template');
 		Assert::contains('resize($category[\'image\'], 80, 80)', $source, 'thumbnails are built once in the helper');
+		Assert::contains('getFirstProductImageByCategoryId', $source, 'an empty category image falls back to the first product photo');
+		Assert::contains('resize($first_product_image, 80, 80)', $source, 'the product-image fallback uses the same 80x80 thumb');
 		Assert::contains('categoryMenuImage($grandchild', $source);
 		Assert::contains('categoryMenuImage($child', $source);
 		Assert::contains('categoryMenuImage($category', $source);
-		Assert::contains("'category.menu.tree.v5.'", $source, 'the tree cache key must be bumped');
-		Assert::true(strpos($source, "'category.menu.tree.v4.'") === false, 'the retired v4 key must not come back');
+		Assert::contains("'category.menu.tree.v6.'", $source, 'the tree cache key must be bumped for the fallback');
+		Assert::true(strpos($source, "'category.menu.tree.v5.'") === false, 'the retired v5 key must not come back');
 		Assert::contains("'.' . (int)\$menu_category_images_enabled", $source, 'the flag must be part of the cache key (immediate toggle)');
 	},
 
@@ -144,10 +146,12 @@ return array(
 
 		Assert::contains('MenuCategoryImages::isEnabled', $source, 'the paid-theme gate must run in the header controller');
 		Assert::contains('$data[\'menu_category_images_enabled\']', $source, 'the flag must reach the mobile template');
-		Assert::contains("resize(\$child['image'], 80, 80)", $source);
-		Assert::contains("resize(\$category['image'], 80, 80)", $source);
-		Assert::contains("'category.mobile.tree.v4.'", $source, 'the mobile tree cache key must be bumped');
-		Assert::true(strpos($source, "'category.mobile.tree.v3.'") === false, 'the retired v3 key must not come back');
+		Assert::contains('mobileCategoryImage($child, $menu_category_images_enabled)', $source, 'child thumbs use the shared helper');
+		Assert::contains('mobileCategoryImage($category, $menu_category_images_enabled)', $source, 'top-level thumbs use the shared helper');
+		Assert::contains('resize($image, 80, 80)', $source, 'thumbnails are built once in the helper');
+		Assert::contains('getFirstProductImageByCategoryId', $source, 'an empty category image falls back to the first product photo');
+		Assert::contains("'category.mobile.tree.v5.'", $source, 'the mobile tree cache key must be bumped for the fallback');
+		Assert::true(strpos($source, "'category.mobile.tree.v4.'") === false, 'the retired v4 key must not come back');
 		Assert::contains("'.' . (int)\$menu_category_images_enabled", $source, 'the flag must be part of the cache key (immediate toggle)');
 	},
 

@@ -433,7 +433,7 @@ class ControllerCommonHeader extends Controller {
 		$this->load->model('catalog/category');
 		$data['mobile_categories'] = array();
 		$show_product_count = (bool)$this->config->get('config_product_count');
-		$mobile_menu_cache_key = 'category.mobile.tree.v4.'
+		$mobile_menu_cache_key = 'category.mobile.tree.v5.'
 			. (int)$this->config->get('config_store_id')
 			. '.' . (int)$this->config->get('config_language_id')
 			. '.' . (int)$show_product_count
@@ -485,11 +485,7 @@ class ControllerCommonHeader extends Controller {
 						$child_icon = $this->model_tool_image->resize($child['icon'], 20, 20);
 					}
 
-					$child_image = '';
-					if ($menu_category_images_enabled && !empty($child['image'])) {
-						$this->load->model('tool/image');
-						$child_image = $this->model_tool_image->resize($child['image'], 80, 80);
-					}
+					$child_image = $this->mobileCategoryImage($child, $menu_category_images_enabled);
 
 					$children_data[] = array(
 						'name' => $child['name'] . ($show_product_count ? ' (' . $total . ')' : ''),
@@ -505,11 +501,7 @@ class ControllerCommonHeader extends Controller {
 					$icon = $this->model_tool_image->resize($category['icon'], 24, 24);
 				}
 
-				$image = '';
-				if ($menu_category_images_enabled && !empty($category['image'])) {
-					$this->load->model('tool/image');
-					$image = $this->model_tool_image->resize($category['image'], 80, 80);
-				}
+				$image = $this->mobileCategoryImage($category, $menu_category_images_enabled);
 
 				$mobile_categories[] = array(
 					'category_id' => (int)$category['category_id'],
@@ -529,6 +521,33 @@ class ControllerCommonHeader extends Controller {
 		$data['custom_css'] = (string)$this->config->get('dockercart_theme_custom_css');
 
 		return $this->load->view('common/header', $data);
+	}
+
+	/**
+	 * Resized category photo for the mobile menu, or '' when the feature is
+	 * off or the category has neither its own image nor a product image.
+	 *
+	 * Mirrors the category page fallback: an empty `image` column falls back
+	 * to the first product photo in the category.
+	 */
+	private function mobileCategoryImage(array $category, bool $enabled): string {
+		if (!$enabled) {
+			return '';
+		}
+
+		$image = !empty($category['image']) ? (string)$category['image'] : '';
+
+		if ($image === '') {
+			$image = (string)$this->model_catalog_category->getFirstProductImageByCategoryId((int)$category['category_id']);
+		}
+
+		if ($image === '') {
+			return '';
+		}
+
+		$this->load->model('tool/image');
+
+		return $this->model_tool_image->resize($image, 80, 80);
 	}
 
 	private function getCategoryProductTotals(array $category_ids) {
