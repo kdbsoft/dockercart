@@ -136,7 +136,7 @@ class DockercartLogger {
 
     /**
      * Check if debug logging is enabled
-     * Uses cache to avoid repeated config/DB checks
+     * Uses cache to avoid repeated config checks
      *
      * @return bool
      */
@@ -148,24 +148,17 @@ class DockercartLogger {
 
         $debug = false;
 
-        // Try to get from config first
-        if ($this->registry->has('config') && method_exists($this->registry->get('config'), 'get')) {
+        // Settings are loaded into Config during startup; a missing key means
+        // the module has no debug switch (default off). Never query oc_setting
+        // here: every DockercartLogger instance would repeat the lookup and
+        // the database copy ignores store-scoped values anyway.
+        if ($this->registry->has('config')) {
             $config = $this->registry->get('config');
-            $debug = (bool)$config->get($this->debug_config_key);
-        }
 
-        // Fallback to database if config not found
-        if (!$debug && $this->registry->has('db')) {
-            $db = $this->registry->get('db');
-            $query = $db->query(
-                "SELECT `value` FROM `" . DB_PREFIX . "setting` " .
-                "WHERE `key` = '" . $db->escape($this->debug_config_key) . "' " .
-                "AND `store_id` = '0' LIMIT 1"
-            );
-
-            if ($query->num_rows) {
-                $val = $query->row['value'];
-                $debug = ((string)$val === '1' || (string)$val === 'true' || $val === true);
+            if ($config && method_exists($config, 'get')) {
+                if (!method_exists($config, 'has') || $config->has($this->debug_config_key)) {
+                    $debug = (bool)$config->get($this->debug_config_key);
+                }
             }
         }
 

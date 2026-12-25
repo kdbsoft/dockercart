@@ -84,7 +84,7 @@ if ($config->get('db_autostart')) {
 	$registry->set('db', $db);
 
 	// Set time zone
-	$query = $db->query("SELECT * FROM " . DB_PREFIX . "setting WHERE `key` = 'config_timezone' AND store_id = '0'");
+	$query = $db->query("SELECT `value` FROM " . DB_PREFIX . "setting WHERE `key` = 'config_timezone' AND store_id = '0' LIMIT 1");
 
 	if ($query->num_rows) {
 		date_default_timezone_set($query->row['value']);

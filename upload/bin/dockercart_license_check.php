@@ -41,6 +41,18 @@ $db = new DB(
 );
 $registry->set('db', $db);
 
+// Load settings into Config so DockercartLogger reads its debug flag from the
+// already-loaded configuration instead of a per-instance database fallback.
+$query = $db->query("SELECT * FROM `" . DB_PREFIX . "setting` WHERE store_id = '0'");
+
+foreach ($query->rows as $setting) {
+	if (!$setting['serialized']) {
+		$config->set($setting['key'], $setting['value']);
+	} else {
+		$config->set($setting['key'], json_decode($setting['value'], true));
+	}
+}
+
 $licensing = new DockercartLicensing($registry);
 
 echo '[' . date('Y-m-d H:i:s') . '] Starting license verification...' . "\n";

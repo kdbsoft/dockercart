@@ -30,6 +30,11 @@ return [
 		Assert::contains('new DB(', $source, 'database must be the global OpenCart DB wrapper');
 		Assert::contains("\$registry->set('config', \$config)", $source);
 		Assert::contains("\$registry->set('db', \$db)", $source);
+
+		$settings_at = strpos($source, 'SELECT * FROM `" . DB_PREFIX . "setting` WHERE store_id = \'0\'');
+		$licensing_at = strpos($source, 'new DockercartLicensing($registry)');
+
+		Assert::true($settings_at !== false && $licensing_at !== false && $settings_at < $licensing_at, 'store settings load into Config before DockercartLicensing is constructed');
 	},
 
 	'sitemap generator: shared lock accepts an inherited read-only file and index/gzip writes are atomic' => static function (): void {

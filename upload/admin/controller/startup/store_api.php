@@ -402,24 +402,26 @@ class ControllerStartupStoreApi extends Controller {
 	 * authenticated buyer's customer group (specials, group prices, % discount)
 	 * and the storefront store of the request (product/category visibility).
 	 *
-	 * The admin startup loads settings for store 0 only, so the store-scoped
-	 * settings are re-applied here (store 0 first, then the resolved store),
+	 * The admin startup already loads the store-0 settings. When the request
+	 * resolves to another store, only that store's overrides are re-applied here,
 	 * exactly like catalog/controller/startup/startup.php does for the storefront.
 	 */
 	private function applyPricingContext(\Dockercart\Api\Context $context): void {
 		$store_id = $this->resolveStoreId();
 
-		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "setting WHERE store_id = '0' OR store_id = '" . (int)$store_id . "' ORDER BY store_id ASC");
+		if ($store_id > 0) {
+			$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "setting WHERE store_id = '" . (int)$store_id . "' ORDER BY store_id ASC");
 
-		foreach ($query->rows as $setting) {
-			if (!$setting['serialized']) {
-				$this->config->set($setting['key'], $setting['value']);
-			} else {
-				$this->config->set($setting['key'], json_decode($setting['value'], true));
+			foreach ($query->rows as $setting) {
+				if (!$setting['serialized']) {
+					$this->config->set($setting['key'], $setting['value']);
+				} else {
+					$this->config->set($setting['key'], json_decode($setting['value'], true));
+				}
 			}
 		}
 
-		// The store-scoped reload above restores config_customer_group_id from
+		// The store-scoped reload above may restore config_customer_group_id from
 		// oc_setting (the guest/default group), so the buyer's group must be
 		// forced afterwards — setting it before the reload would be overwritten
 		// and every price would silently be the default-group price.
