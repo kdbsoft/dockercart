@@ -293,6 +293,16 @@ resolve_ssl_identity() {
     export SSL_DOMAIN SSL_EMAIL
 }
 
+# IPv4 addresses a hostname currently resolves to (empty when it does not
+# resolve). Used to decide whether the www.<domain> alias — which redirects to
+# the apex — can be added to the certificate: only when www points at the same
+# addresses as the apex, so a missing or unrelated www record can never make
+# the whole ACME order fail.
+domain_ipv4_list() {
+    command -v getent >/dev/null 2>&1 || return 0
+    getent ahostsv4 "$1" 2>/dev/null | awk '{print $1}' | sort -u
+}
+
 # ACME validation needs a publicly resolvable FQDN. Local-only names (the
 # wizard default dockercart.local, RFC 2606 TLDs) can never pass HTTP-01 —
 # detecting that here turns a cryptic certbot DNS timeout into a clear message.
@@ -510,6 +520,17 @@ if [ "$SSL_MODE" = "letsencrypt" ] && [ "$TRAEFIK_MODE" = false ]; then
     LE_WEBROOT_DIR="${LETSENCRYPT_WEBROOT_DIR:-${LE_DATA_DIR}/www}"
     RENEW_INTERVAL="${CERTBOT_RENEW_INTERVAL:-24h}"
 
+    # www.<domain> redirects to the apex (nginx/Traefik), so https://www… needs
+    # a certificate that carries the alias too. Request it only when www
+    # resolves to the same addresses as the apex — a missing or unrelated www
+    # record would otherwise fail the ACME order for the apex as well.
+    CERT_WWW_WANTED=false
+    SSL_DOMAIN_IPS="$(domain_ipv4_list "${SSL_DOMAIN}")"
+    if [ -n "$SSL_DOMAIN_IPS" ] && [ "$SSL_DOMAIN_IPS" = "$(domain_ipv4_list "www.${SSL_DOMAIN}")" ]; then
+        CERT_WWW_WANTED=true
+        echo "www.${SSL_DOMAIN} resolves to the same addresses — it will be in the certificate too"
+    fi
+
     mkdir -p "$LE_DATA_DIR" "$LE_WEBROOT_DIR"
 
     if [ -f "$LE_DATA_DIR/renewal/dockercart.conf" ] && [ ! -s "$LE_DATA_DIR/renewal/dockercart.conf" ]; then
@@ -576,6 +597,9 @@ if [ "$SSL_MODE" = "letsencrypt" ] && [ "$TRAEFIK_MODE" = false ]; then
         if openssl x509 -checkend 2592000 -noout -in "$CERT_PATH" >/dev/null 2>&1; then
             if openssl x509 -noout -ext subjectAltName -in "$CERT_PATH" 2>/dev/null | tr -d ' ' | grep -Fq "DNS:${SSL_DOMAIN}"; then
                 HAS_VALID_CERT=true
+                if [ "$CERT_WWW_WANTED" = "true" ] && ! openssl x509 -noout -ext subjectAltName -in "$CERT_PATH" 2>/dev/null | tr -d ' ' | grep -Fq "DNS:www.${SSL_DOMAIN}"; then
+                    HAS_VALID_CERT=false
+                fi
             fi
         fi
     fi
@@ -600,6 +624,10 @@ if [ "$SSL_MODE" = "letsencrypt" ] && [ "$TRAEFIK_MODE" = false ]; then
             CERTBOT_CERT_NAME="dockercart"
         fi
         echo "Using certbot cert-name: $CERTBOT_CERT_NAME"
+        LE_CERT_ARGS=(-d "${SSL_DOMAIN}")
+        if [ "$CERT_WWW_WANTED" = "true" ]; then
+            LE_CERT_ARGS+=(-d "www.${SSL_DOMAIN}")
+        fi
         if ! docker compose -f docker-compose.yml -f docker-compose.le.yml run --rm --no-deps --entrypoint certbot certbot certonly \
             --webroot -w /var/www/certbot \
             --email "${SSL_EMAIL}" \
@@ -608,7 +636,7 @@ if [ "$SSL_MODE" = "letsencrypt" ] && [ "$TRAEFIK_MODE" = false ]; then
             --non-interactive \
             --keep-until-expiring \
             --cert-name "$CERTBOT_CERT_NAME" \
-            -d "${SSL_DOMAIN}"; then
+            "${LE_CERT_ARGS[@]}"; then
             CAN_USE_EXISTING_CERT=false
             if [ -f "$CERT_PATH" ] && command -v openssl >/dev/null 2>&1; then
                 if openssl x509 -checkend 0 -noout -in "$CERT_PATH" >/dev/null 2>&1; then

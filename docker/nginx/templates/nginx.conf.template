@@ -139,6 +139,17 @@ http {
         default "";
     }
 
+    # Canonical host for the www -> apex 301 in every server block. Keyed on the
+    # raw Host header so a non-standard port (standalone :8080) survives the
+    # redirect; the charset is restricted so a malformed Host is never echoed
+    # into a Location header, and the ACME HTTP-01 path is exempt so a www
+    # challenge is answered directly instead of through a redirect. Empty = no
+    # redirect.
+    map "$http_host:$uri" $www_apex_host {
+        default "";
+        "~*^www\.([a-z0-9.-]+(?::[0-9]+)?):(?!/\.well-known/acme-challenge/)" $1;
+    }
+
     # ==========================================================
     # Anti-bot heuristic: "cold" catalog-filter hits -> 403.
     # ==========================================================

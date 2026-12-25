@@ -572,6 +572,33 @@ builds **every** image/logo/asset URL on an https page (`ModelToolImage`,
 into marker slots), so CLI workers in other roles (`scheduler`, `backup-worker`)
 load the same file without needing URL environment variables.
 
+#### Canonical host (www → apex)
+
+`DOCKERCART_DOMAIN` (the apex host) is the canonical origin: `www.<domain>`
+answers with a **301** to `<scheme>://<domain><path?query>`, in every start
+mode, so both hosts never serve the same page (duplicate content for crawlers)
+and sessions/cookies/redirects stay on one host.
+
+- **Standalone / nginx directly:** the `$www_apex_host` map lives in
+  `docker/nginx/templates/nginx.conf.template` and every server block
+  (`docker/nginx/conf.d/dockercart.conf`, `docker/nginx/ssl/dockercart.ssl.conf`,
+  `docker/nginx/ssl/dockercart.selfsigned.conf`) issues the 301. The map keeps a
+  non-standard port (`www.host:8080` → `host:8080`), restricts the host charset
+  (a malformed `Host` is never echoed into `Location`), and exempts the ACME
+  HTTP-01 path so a `www` challenge is answered directly.
+- **Traefik mode:** the apex router matches the bare `Host(...)` only, so every
+  `docker-compose.traefik*.yml` adds a `<router>-www` router plus the
+  `<router>-www-to-apex` `redirectregex` middleware (301, scheme `http` in
+  HTTP mode, `https` in the TLS overrides; TLS overrides reuse the apex
+  `tls.certresolver` for the www router too). Run `make restart` after pulling
+  this change so Traefik sees the new labels and nginx re-renders the template.
+- **TLS:** `https://www…` redirects only after the certificate covers `www`.
+  Standalone LE adds `www.<domain>` to the SAN when it resolves to the same
+  addresses as the apex (`start.sh`, `domain_ipv4_list`); a missing/unrelated
+  www record is left out so it cannot fail the apex ACME order. Traefik LE asks
+  the resolver for the www router's certificate on its own (give `www` a DNS
+  record pointing at the host).
+
 #### Cache & Redis
 
 | Variable | Default | Description |

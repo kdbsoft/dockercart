@@ -76,6 +76,15 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}.rule=Host(`${DOCKERCART_DOMAIN:-dockercart.local}`)"
       - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}.entrypoints=web"
+      # Canonical host: www.<domain> -> <domain> (301). The apex router matches
+      # the bare Host only, so www needs its own router + redirect middleware;
+      # nginx has the same rule for requests that reach it directly (standalone).
+      - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www.rule=Host(`www.${DOCKERCART_DOMAIN:-dockercart.local}`)"
+      - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www.entrypoints=web"
+      - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www.middlewares=${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex"
+      - "traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.regex=^https?://www\\.(.+)$"
+      - "traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.replacement=http://$${1}"
+      - "traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.permanent=true"
       - "traefik.http.services.${DOCKERCART_ROUTER_NAME:-dockercart}.loadbalancer.server.port=80"
     depends_on:
       - apache

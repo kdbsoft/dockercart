@@ -231,4 +231,78 @@ return [
 		Assert::contains('main buffer=', repo_file('docker/nginx/conf.d/dockercart.conf'));
 		Assert::contains('main buffer=', repo_file('docker/nginx/ssl/dockercart.ssl.conf'));
 	},
+
+	'nginx: www.<domain> redirects permanently to the apex host' => static function (): void {
+		$template = repo_file('docker/nginx/templates/nginx.conf.template');
+
+		// The map keeps a non-standard port, restricts the host charset (never echo
+		// a malformed Host into Location) and exempts the ACME HTTP-01 path.
+		Assert::contains('map "$http_host:$uri" $www_apex_host', $template, 'the www -> apex map is missing');
+		Assert::contains('
+        "~*^www\.([a-z0-9.-]+(?::[0-9]+)?):(?!/\.well-known/acme-challenge/)" $1;', $template, 'the map must strip www, keep the port and exempt ACME');
+
+		$configs = array(
+			'docker/nginx/conf.d/dockercart.conf',
+			'docker/nginx/ssl/dockercart.ssl.conf',
+			'docker/nginx/ssl/dockercart.selfsigned.conf',
+		);
+
+		foreach ($configs as $name) {
+			$contents = repo_file($name);
+
+			Assert::contains('if ($www_apex_host != "") {', $contents, $name . ' must redirect www.<domain>');
+			Assert::contains(
+				'return 301 $x_forwarded_proto://$www_apex_host$request_uri;',
+				$contents,
+				$name . ' must keep the forwarded scheme, path and query in the 301'
+			);
+		}
+	},
+
+	'traefik: www.<domain> has its own router and 301 middleware' => static function (): void {
+		$modes = array(
+			'docker-compose.traefik.yml' => array('scheme' => 'http', 'entrypoint' => 'web', 'tls' => ''),
+			'docker-compose.traefik.no-ssl.yml' => array('scheme' => 'http', 'entrypoint' => 'web', 'tls' => ''),
+			'docker-compose.traefik.ssl.yml' => array('scheme' => 'https', 'entrypoint' => 'websecure', 'tls' => 'selfsigned'),
+			'docker-compose.traefik.le.yml' => array('scheme' => 'https', 'entrypoint' => 'websecure', 'tls' => '${TRAEFIK_CERTRESOLVER:-letsencrypt}'),
+		);
+
+		foreach ($modes as $name => $mode) {
+			$contents = repo_file($name);
+			$router = 'traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www';
+
+			// The apex Host rule matches the bare domain only; without its own www
+			// router a Traefik-routed request for www.<domain> never reaches nginx's
+			// redirect.
+			Assert::contains($router . '.rule=Host(`www.${DOCKERCART_DOMAIN:-dockercart.local}`)', $contents, $name . ' must route the www host');
+			Assert::contains($router . '.entrypoints=' . $mode['entrypoint'], $contents, $name . ' must attach the www router to the right entrypoint');
+			Assert::contains($router . '.middlewares=${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex', $contents, $name . ' must use the www redirect middleware');
+
+			if ($mode['tls'] !== '') {
+				Assert::contains($router . '.tls=true', $contents, $name . ' must serve the www router over TLS');
+				Assert::contains($router . '.tls.certresolver=' . $mode['tls'], $contents, $name . ' must use the same resolver as the apex router for www');
+			}
+
+			Assert::contains('traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.regex=^https?://www\\\\.(.+)$', $contents, $name . ' must match www.<domain> URLs');
+			Assert::contains(
+				'traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.replacement=' . $mode['scheme'] . '://$${1}',
+				$contents,
+				$name . ' must redirect to the apex over ' . $mode['scheme']
+			);
+			Assert::contains('traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.permanent=true', $contents, $name . ' must send a permanent redirect');
+		}
+	},
+
+	'start.sh: standalone LE covers www only when it resolves to the apex' => static function (): void {
+		$start = repo_file('start.sh');
+
+		// Without www in the SAN https://www.<domain> fails at the TLS handshake
+		// before any redirect; without the DNS check a missing www record would
+		// fail the whole ACME order (apex included).
+		Assert::contains('domain_ipv4_list()', $start, 'start.sh must resolve apex and www before requesting the certificate');
+		Assert::contains('CERT_WWW_WANTED=false', $start, 'www must be opt-in per DNS');
+		Assert::contains('LE_CERT_ARGS=(-d "${SSL_DOMAIN}")', $start, 'the apex must always be requested');
+		Assert::contains('LE_CERT_ARGS+=(-d "www.${SSL_DOMAIN}")', $start, 'www must be added when it points at the same addresses');
+		Assert::contains('DNS:www.${SSL_DOMAIN}', $start, 'an existing certificate without www must trigger a new issuance');
+	},
 ];

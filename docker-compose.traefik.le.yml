@@ -18,6 +18,17 @@ services:
       - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}.entrypoints=websecure"
       - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}.tls=true"
       - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      # Canonical host: www.<domain> -> <domain> (301) over HTTPS. Traefik asks
+      # the same resolver for a www certificate, so www.<domain> should have a
+      # DNS record pointing at this host as well.
+      - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www.rule=Host(`www.${DOCKERCART_DOMAIN:-dockercart.local}`)"
+      - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www.entrypoints=websecure"
+      - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www.tls=true"
+      - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.${DOCKERCART_ROUTER_NAME:-dockercart}-www.middlewares=${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex"
+      - "traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.regex=^https?://www\\.(.+)$"
+      - "traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.replacement=https://$${1}"
+      - "traefik.http.middlewares.${DOCKERCART_ROUTER_NAME:-dockercart}-www-to-apex.redirectregex.permanent=true"
       - "traefik.http.services.${DOCKERCART_ROUTER_NAME:-dockercart}.loadbalancer.server.port=80"
 
   # TLS is terminated in front of the app in this mode, so the app MUST emit
