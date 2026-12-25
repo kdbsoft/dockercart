@@ -728,11 +728,10 @@ class ModelCatalogProduct extends Model {
 
 				// Per-product cache entry (same shape as getProduct() cache)
 				if ($use_cache) {
-					$version_query = $this->db->query("SELECT date_modified FROM " . DB_PREFIX . "product WHERE product_id = '" . (int)$pid . "'");
 					$cache_stamp = 0;
 
-					if ($version_query->num_rows && !empty($version_query->row['date_modified'])) {
-						$cache_stamp = (int)strtotime($version_query->row['date_modified']);
+					if (!empty($data['date_modified'])) {
+						$cache_stamp = (int)strtotime((string)$data['date_modified']);
 					}
 
 					$cache_key = 'product.get.v7.' . (int)$pid . '.' . $language_id . '.' . $store_id . '.' . $customer_group_id . '.' . $cache_stamp;
