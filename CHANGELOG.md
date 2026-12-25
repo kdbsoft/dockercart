@@ -1,3 +1,9 @@
+## [3.82.0](https://github.com/kdbsoft/dockercart/compare/v3.81.4...v3.82.0) (2026-12-25)
+
+### Features
+
+* **deploy:** redirect www to the apex host ([cbc7a86](https://github.com/kdbsoft/dockercart/commit/cbc7a864a7de6e4b4c8f116c789dab9b74f9edcf))
+
 ## [3.81.4](https://github.com/kdbsoft/dockercart/compare/v3.81.3...v3.81.4) (2026-12-24)
 
 ### Bug Fixes
