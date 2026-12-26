@@ -5,6 +5,7 @@ class ControllerCommonHeader extends Controller {
 
 		$data['base'] = $this->panelBaseUrl();
 		$server = $this->storefrontBaseUrl();
+		$data['storefront_base'] = $server;
 
         if (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
 			$this->document->addLink($server . 'image/' . $this->config->get('config_icon'), 'icon');

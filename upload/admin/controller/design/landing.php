@@ -186,6 +186,7 @@ class ControllerDesignLanding extends Controller {
 		$data['preview_public_bases'] = $preview_public_bases;
 		$data['preview_public_base'] = $preview_public_bases[(int)$this->config->get('config_language_id')] ?? (string)reset($preview_public_bases);
 		$data['image_url'] = $this->storefrontBaseUrl() . 'image/';
+		$data['storefront_base'] = $this->storefrontBaseUrl();
 
 		$data['landing'] = [
 			'landing_id'     => (int)$landing['landing_id'],

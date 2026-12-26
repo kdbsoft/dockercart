@@ -47,6 +47,14 @@
 			return imageBase + value;
 		}
 
+		function storefrontBaseUrl() {
+			var base = document.body ? document.body.getAttribute('data-storefront-base') : '';
+
+			if (!base && /image\/$/.test(imageBase)) base = imageBase.slice(0, -'image/'.length);
+
+			return base;
+		}
+
 		// The shared editor is rendered in the first language pane. Move it to
 		// whichever pane is active (core language tabs or legacy Bootstrap tabs)
 		// before any TinyMCE instance starts.
@@ -440,8 +448,10 @@
 		function initRichText() {
 			if (!window.tinymce) return;
 
+			var richTextBase = storefrontBaseUrl();
+
 			sectionsRoot.querySelectorAll('textarea[data-description-richtext]').forEach(function (textarea) {
-				tinymce.init({
+				var options = {
 					selector: '#' + textarea.id,
 					license_key: 'gpl',
 					height: 220,
@@ -461,7 +471,11 @@
 							textarea.dispatchEvent(new Event('input', { bubbles: true }));
 						});
 					}
-				});
+				};
+
+				if (richTextBase) options.document_base_url = richTextBase;
+
+				tinymce.init(options);
 			});
 		}
 

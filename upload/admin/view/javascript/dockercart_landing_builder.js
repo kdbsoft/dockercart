@@ -2752,7 +2752,7 @@
 			ui.fieldTimers = ui.fieldTimers.filter(function (item) { return item !== entry; });
 		};
 
-		tinymce.init({
+		var options = {
 			target: textarea,
 			license_key: 'gpl',
 			height: 240,
@@ -2799,7 +2799,15 @@
 					commitTextEdit();
 				});
 			}
-		});
+		};
+
+		var storefrontBase = CFG.storefrontBase || '';
+
+		if (storefrontBase) {
+			options.document_base_url = storefrontBase;
+		}
+
+		tinymce.init(options);
 	}
 
 	/* ==================== navigator (structure tree) ==================== */

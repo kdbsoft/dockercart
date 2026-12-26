@@ -12,7 +12,7 @@ $(document).ready(function() {
 			return true;
 		}
 
-		tinymce.init({
+		var config = {
 			selector: '#' + element.id,
 			license_key: 'gpl',
 			height: 375,
@@ -67,7 +67,18 @@ $(document).ready(function() {
 					editor.save();
 				});
 			}
-		});
+		};
+
+		// Relative media paths in stored descriptions are relative to the
+		// storefront root, not to /admin/. Without this base the editor asks
+		// /admin/image/... (404) while the catalog renders the same HTML.
+		var storefrontBase = document.body ? document.body.getAttribute('data-storefront-base') : '';
+
+		if (storefrontBase) {
+			config.document_base_url = storefrontBase;
+		}
+
+		tinymce.init(config);
 
 		element.setAttribute('data-tinymce-initialized', '1');
 		return true;
