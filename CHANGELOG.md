@@ -1,3 +1,9 @@
+## [3.84.5](https://github.com/kdbsoft/dockercart/compare/v3.84.4...v3.84.5) (2026-12-26)
+
+### Bug Fixes
+
+* **checkout:** skip shipping steps for digital-only carts ([0ca592f](https://github.com/kdbsoft/dockercart/commit/0ca592fe3e782dd794548251bb6d4d8d5ac754f7))
+
 ## [3.84.4](https://github.com/kdbsoft/dockercart/compare/v3.84.3...v3.84.4) (2026-12-26)
 
 ### Bug Fixes
