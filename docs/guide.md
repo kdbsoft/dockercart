@@ -1164,6 +1164,15 @@ all stores share the active theme's logos and favicon; when no logo is set the
 mail header falls back to the store name text. Guarded by
 `tools/tests/cases/theme_branding.php` and `theme_logo_variants.php`.
 
+The optional **logo text** (`dockercart_theme_logo_text`, `{"<language_id>":"..."}`)
+is a Google-style brand lockup: the text sits to the right of the logo in the
+storefront header, footer and checkout. `Dockercart\Theme\LogoText`
+(`upload/system/library/dockercart/theme/logo_text.php`) owns the per-language
+resolution with a first-non-empty fallback; `common/header`, `common/footer` and
+`checkout/dockercart_checkout` publish the resolved string as `logo_text` for
+both the bundled free theme and installed paid themes. Guarded by
+`tools/tests/cases/logo_text.php`.
+
 ### Theme settings & the brand colour (paid themes only)
 
 `extension/module/dockercart_theme` (Extensions → Modules → *Theme Settings*) owns the

@@ -10,12 +10,18 @@
       <div class="col-span-1 lg:col-span-2">
         <div class="mb-5">
         {% if logo_dark %}
-            <a href="{{ home }}" class="inline-flex items-center">
+            <a href="{{ home }}" class="inline-flex items-center gap-2 sm:gap-3">
               <img src="{{ logo_dark }}" title="{{ name }}" alt="{{ name }}" class="object-contain max-w-[160px] sm:max-w-[220px]" />
+              {% if logo_text %}
+                <span class="dc-logo-text text-base sm:text-lg font-medium text-gray-400 leading-none whitespace-nowrap">{{ logo_text }}</span>
+              {% endif %}
             </a>
         {% elseif name %}
-            <a href="{{ home }}" class="inline-flex items-center">
+            <a href="{{ home }}" class="inline-flex items-center gap-2 sm:gap-3">
               <span class="text-xl font-extrabold text-white tracking-tight">{{ name }}</span>
+              {% if logo_text %}
+                <span class="dc-logo-text text-base sm:text-lg font-medium text-gray-400 leading-none whitespace-nowrap">{{ logo_text }}</span>
+              {% endif %}
             </a>
         {% endif %}
         </div>

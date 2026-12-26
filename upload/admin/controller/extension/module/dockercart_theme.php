@@ -8,6 +8,7 @@
  *   dockercart_theme_status         int  1
  *   dockercart_theme_logo_dark      str  path relative to DIR_IMAGE
  *   dockercart_theme_logo_light     str  path relative to DIR_IMAGE
+ *   dockercart_theme_logo_text      str  JSON map language_id => text shown beside the logo
  *   dockercart_theme_menu_type      str  horizontal|vertical
  *   dockercart_theme_brand_color    str  #rrggbb (paid themes only — see
  *                                        Dockercart\Catalog\BrandColor)
@@ -31,6 +32,7 @@
 
 use Dockercart\Catalog\BrandColor;
 use Dockercart\Catalog\MenuCategoryImages;
+use Dockercart\Theme\LogoText;
 
 class ControllerExtensionModuleDockerCartTheme extends Controller {
 
@@ -100,6 +102,12 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
         } else {
             $data['logo_light_thumb'] = $this->model_tool_image->resize('no_image.png', 200, 80);
         }
+
+        /* ── Logo text (multilingual, JSON map) ── */
+        $logo_text_raw = isset($this->request->post['dockercart_theme_logo_text'])
+            ? $this->request->post['dockercart_theme_logo_text']
+            : $this->config->get(LogoText::SETTING_KEY);
+        $data['dockercart_theme_logo_text'] = LogoText::normalise($logo_text_raw, $data['languages']);
 
         /* ── Favicon master ── */
         $favicon_master = (string)$this->config->get('dockercart_theme_favicon_master');
@@ -274,6 +282,7 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
             'dockercart_theme_status'              => 1,
             'dockercart_theme_logo_dark'           => trim((string)($p['dockercart_theme_logo_dark'] ?? '')),
             'dockercart_theme_logo_light'          => trim((string)($p['dockercart_theme_logo_light'] ?? '')),
+            'dockercart_theme_logo_text'           => LogoText::encode($p['dockercart_theme_logo_text'] ?? null, $languages),
             'dockercart_theme_favicon_master'      => trim((string)($p['dockercart_theme_favicon_master'] ?? '')),
             'dockercart_theme_menu_type'           => ($p['dockercart_theme_menu_type'] ?? '') === 'vertical' ? 'vertical' : 'horizontal',
             'dockercart_theme_brand_color'         => BrandColor::normalise($p['dockercart_theme_brand_color'] ?? null) ?? '',
@@ -451,6 +460,7 @@ class ControllerExtensionModuleDockerCartTheme extends Controller {
             'dockercart_theme_status'    => 1,
             'dockercart_theme_logo_dark' => '',
             'dockercart_theme_logo_light' => '',
+            'dockercart_theme_logo_text' => '',
             'dockercart_theme_favicon_master' => '',
             'dockercart_theme_menu_type' => 'horizontal',
             'dockercart_theme_brand_color' => '',

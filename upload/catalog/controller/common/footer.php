@@ -151,6 +151,11 @@ class ControllerCommonFooter extends Controller {
 		// Dark logo (footer / dark backgrounds) — never falls back to the light one.
 		$data['logo_dark'] = \Dockercart\Theme\Branding::url($server, \Dockercart\Theme\Branding::darkLogo($this->config));
 
+		$data['logo_text'] = \Dockercart\Theme\LogoText::resolve(
+			$this->config->get(\Dockercart\Theme\LogoText::SETTING_KEY),
+			(int)$this->config->get('config_language_id')
+		);
+
 		$data['social_links'] = array();
 		for ($i = 1; $i <= 10; $i++) {
 			$image = (string)$this->config->get('dockercart_theme_social_' . $i . '_image');

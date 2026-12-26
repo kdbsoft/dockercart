@@ -199,11 +199,14 @@
 
         <!-- Logo -->
         <div class="flex items-center gap-3 flex-shrink-0">
-          <a href="{{ home }}" class="flex items-center">
+          <a href="{{ home }}" class="flex items-center gap-2 sm:gap-3 min-w-0">
             {% if logo %}
               <img src="{{ logo }}" title="{{ name }}" alt="{{ name }}" class="object-contain max-w-[160px] sm:max-w-[220px]" />
             {% else %}
               <span class="text-xl font-extrabold text-gray-900 tracking-tight">{{ name }}</span>
+            {% endif %}
+            {% if logo_text %}
+              <span class="dc-logo-text hidden sm:inline text-xl font-medium text-gray-700 leading-none whitespace-nowrap truncate max-w-[180px] lg:max-w-[260px]">{{ logo_text }}</span>
             {% endif %}
           </a>
 
@@ -312,11 +315,16 @@
 <div id="dc-mobile-overlay" class="fixed inset-0 z-[10000] bg-black/40 hidden" onclick="dcCloseMobileMenu()"></div>
 <div id="dc-mobile-menu" class="fixed top-0 left-0 bottom-0 z-[10001] w-[280px] bg-white shadow-2xl flex flex-col overflow-y-auto dc-mobile-menu-closed hidden lg:hidden">
   <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-    {% if logo %}
-      <img src="{{ logo }}" alt="{{ name }}" class="object-contain max-w-[180px] sm:max-w-[220px]" />
-    {% else %}
-      <span class="font-bold text-gray-900">{{ name }}</span>
-    {% endif %}
+    <a href="{{ home }}" class="flex items-center gap-2 min-w-0">
+      {% if logo %}
+        <img src="{{ logo }}" alt="{{ name }}" class="object-contain max-w-[140px]" />
+      {% else %}
+        <span class="font-bold text-gray-900">{{ name }}</span>
+      {% endif %}
+      {% if logo_text %}
+        <span class="dc-logo-text text-base font-medium text-gray-700 leading-none whitespace-nowrap truncate max-w-[90px]">{{ logo_text }}</span>
+      {% endif %}
+    </a>
     <button onclick="dcCloseMobileMenu()" class="p-1.5 rounded-lg hover:bg-gray-100 transition">
       <i data-lucide="x" class="w-5 h-5 text-gray-600"></i>
     </button>

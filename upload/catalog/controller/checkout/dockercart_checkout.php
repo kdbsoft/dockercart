@@ -704,6 +704,10 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $server = $this->storefrontBaseUrl();
 
         $data["logo"] = \Dockercart\Theme\Branding::url($server, \Dockercart\Theme\Branding::lightLogo($this->config));
+        $data["logo_text"] = \Dockercart\Theme\LogoText::resolve(
+            $this->config->get(\Dockercart\Theme\LogoText::SETTING_KEY),
+            (int)$this->config->get("config_language_id")
+        );
 
         $data["favicon_links"] = [];
 

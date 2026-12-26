@@ -2,6 +2,7 @@
 
 use Dockercart\Catalog\MenuCategoryImages;
 use Dockercart\Theme\Branding;
+use Dockercart\Theme\LogoText;
 
 class ControllerCommonHeader extends Controller {
 	public function index() {
@@ -113,6 +114,10 @@ class ControllerCommonHeader extends Controller {
 		$data['logo'] = Branding::url($server, Branding::lightLogo($this->config));
 		$data['logo_light'] = $data['logo'];
 		$data['logo_dark'] = Branding::url($server, Branding::darkLogo($this->config));
+		$data['logo_text'] = LogoText::resolve(
+			$this->config->get(LogoText::SETTING_KEY),
+			(int)$this->config->get('config_language_id')
+		);
 
 		$this->load->language('common/header');
 

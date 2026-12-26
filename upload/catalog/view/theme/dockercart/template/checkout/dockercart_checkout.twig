@@ -411,11 +411,14 @@ select[disabled] {
 <header class="bg-white border-b border-gray-200">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
     <div class="flex items-center justify-between">
-      <a href="{{ home }}" class="flex items-center">
+      <a href="{{ home }}" class="flex items-center gap-2 sm:gap-3 min-w-0">
         {% if logo %}
         <img src="{{ logo }}" alt="{{ name }}" class="max-w-36 sm:max-w-44 object-contain">
         {% else %}
         <span class="text-xl sm:text-2xl font-bold text-primary">{{ name }}</span>
+        {% endif %}
+        {% if logo_text %}
+        <span class="dc-logo-text hidden sm:inline text-xl font-medium text-gray-700 leading-none whitespace-nowrap truncate max-w-[280px]">{{ logo_text }}</span>
         {% endif %}
       </a>
       <a href="{{ shopping_cart }}" class="text-sm text-text-secondary hover:text-primary transition">

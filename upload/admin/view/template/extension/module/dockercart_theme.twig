@@ -199,6 +199,7 @@
 .dc-logo-thumb-link--favicon { width: 100px; height: 100px; }
 .dc-logo-thumb-link--favicon img { max-height: 92px; }
 .dc-logo-card--favicon { max-width: 460px; }
+.dc-logo-card--logo-text { max-width: 720px; }
 .dc-logo-card--mt { margin-top: 16px; }
 .dcx-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
 .dcx-section-header h4 { margin: 0 0 14px 0; }
@@ -479,6 +480,42 @@
                   <div class="help-block dc-help-text">{{ help_logo_light }}</div>
                 </div>
 
+              </div>
+
+              {# Logo text #}
+              <div class="dc-logo-card dc-logo-card--mt dc-logo-card--logo-text">
+                <div class="dc-logo-card__label">
+                  <i data-lucide="type" width="16" height="16"></i> {{ entry_logo_text }}
+                </div>
+                {% if languages|length > 1 %}
+                <ul class="dc-lang-tabs" id="logo-text-tabs" role="tablist" aria-label="{{ entry_logo_text|e('html_attr') }}" data-lang-tabs-group="theme-logo-text">
+                  {% for language in languages %}
+                  <li class="dc-lang-tabs__item{% if loop.first %} active{% endif %}" role="presentation">
+                    <a href="#logo-text-lang-{{ language.language_id }}"
+                       class="dc-lang-tabs__link{% if loop.first %} active{% endif %}"
+                       role="tab"
+                       aria-controls="logo-text-lang-{{ language.language_id }}"
+                       aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                       data-language="{{ language.language_id }}"
+                       data-lang-tabs-target="#logo-text-lang-{{ language.language_id }}">
+                      <span class="lang-code">{{ language.name|upper|slice(0,3) }}</span>
+                      <span class="lang-name">{{ language.name }}</span>
+                    </a>
+                  </li>
+                  {% endfor %}
+                </ul>
+                {% endif %}
+                <div class="tab-content dc-lang-tabs__panes">
+                  {% for language in languages %}
+                  <div class="tab-pane dc-lang-tabs__pane{% if loop.first %} active{% endif %}" id="logo-text-lang-{{ language.language_id }}" role="tabpanel" data-language="{{ language.language_id }}">
+                    <input type="text" name="dockercart_theme_logo_text[{{ language.language_id }}]" id="input-logo-text-{{ language.language_id }}"
+                           value="{{ dockercart_theme_logo_text[language.language_id]|default('') }}"
+                           class="form-control" placeholder="{{ text_logo_text_placeholder|e('html_attr') }}"
+                           maxlength="120" autocomplete="off" aria-label="{{ entry_logo_text|e('html_attr') }}" />
+                  </div>
+                  {% endfor %}
+                </div>
+                <div class="help-block dc-help-text">{{ help_logo_text }}</div>
               </div>
 
               <div class="dc-logo-card dc-logo-card--mt dc-logo-card--favicon">
