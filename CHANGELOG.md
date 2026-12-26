@@ -1,3 +1,9 @@
+## [3.84.4](https://github.com/kdbsoft/dockercart/compare/v3.84.3...v3.84.4) (2026-12-26)
+
+### Bug Fixes
+
+* **schema:** align installer tables and drop dead table queries ([7e3c53a](https://github.com/kdbsoft/dockercart/commit/7e3c53adfbda70c2e91f24b74ac72359aa256d0b))
+
 ## [3.84.3](https://github.com/kdbsoft/dockercart/compare/v3.84.2...v3.84.3) (2026-12-26)
 
 ### Bug Fixes
