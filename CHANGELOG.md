@@ -1,3 +1,15 @@
+## [3.84.0](https://github.com/kdbsoft/dockercart/compare/v3.83.2...v3.84.0) (2026-12-26)
+
+### Features
+
+* **admin:** link slideshow module to banner editor ([08f3bac](https://github.com/kdbsoft/dockercart/commit/08f3bac0999d1d443f252790aee082d8d3592361))
+* **theme:** support explicit portrait banner sizes ([c3b4e12](https://github.com/kdbsoft/dockercart/commit/c3b4e12e5041c2d0b1dfd75de309ea080ed01307))
+
+### Bug Fixes
+
+* **admin:** preserve saved banner content position in form ([d971979](https://github.com/kdbsoft/dockercart/commit/d9719798e5b20f8e59b4b66512d4330919ff5b4e))
+* **catalog:** keep category tree tile images uncropped ([c232c89](https://github.com/kdbsoft/dockercart/commit/c232c896c3fdffa8ecb9c7dd36d93f8583590784))
+
 ## [3.83.2](https://github.com/kdbsoft/dockercart/compare/v3.83.1...v3.83.2) (2026-12-26)
 
 ### Bug Fixes
