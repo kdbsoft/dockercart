@@ -1,3 +1,10 @@
+## [3.84.1](https://github.com/kdbsoft/dockercart/compare/v3.84.0...v3.84.1) (2026-12-26)
+
+### Bug Fixes
+
+* **catalog:** update latest section label in ru and uk ([959da63](https://github.com/kdbsoft/dockercart/commit/959da6367291b79979ed03b1ad888426f713ca97))
+* **theme:** render portrait banners at natural height on phones ([8471739](https://github.com/kdbsoft/dockercart/commit/84717396901a504f6af60d7a93fcf2e743fdacb9))
+
 ## [3.84.0](https://github.com/kdbsoft/dockercart/compare/v3.83.2...v3.84.0) (2026-12-26)
 
 ### Features
