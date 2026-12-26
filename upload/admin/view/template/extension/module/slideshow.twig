@@ -50,15 +50,20 @@
                 <div class="dcx-fields">
                   <div class="dcx-field">
                     <label class="dcx-label" for="input-banner">{{ entry_banner }}</label>
-                    <select name="banner_id" id="input-banner" class="form-control">
-                      {% for banner in banners %}
-                      {% if banner.banner_id == banner_id %}
-                      <option value="{{ banner.banner_id }}" selected="selected">{{ banner.name }}</option>
-                      {% else %}
-                      <option value="{{ banner.banner_id }}">{{ banner.name }}</option>
-                      {% endif %}
-                      {% endfor %}
-                    </select>
+                    <div class="input-group">
+                      <select name="banner_id" id="input-banner" class="form-control">
+                        {% for banner in banners %}
+                        {% if banner.banner_id == banner_id %}
+                        <option value="{{ banner.banner_id }}" selected="selected">{{ banner.name }}</option>
+                        {% else %}
+                        <option value="{{ banner.banner_id }}">{{ banner.name }}</option>
+                        {% endif %}
+                        {% endfor %}
+                      </select>
+                      <span class="input-group-btn">
+                        <a id="button-banner-edit" class="btn btn-default" target="_blank" href="{{ banner_id ? banner_edit_base ~ banner_id : banner_list_url }}" data-toggle="tooltip" title="{{ text_edit }}"><i data-lucide="pencil" width="14" height="14"></i></a>
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -108,4 +113,21 @@
     </form>
   </div>
 </div>
+<script type="text/javascript">
+(function() {
+  var select = document.getElementById('input-banner');
+  var btn = document.getElementById('button-banner-edit');
+  if (!select || !btn) return;
+  function update() {
+    var val = select.value;
+    if (val) {
+      btn.href = '{{ banner_edit_base }}' + val;
+    } else {
+      btn.href = '{{ banner_list_url }}';
+    }
+  }
+  select.addEventListener('change', update);
+  update();
+})();
+</script>
 {{ footer }}
