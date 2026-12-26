@@ -1,3 +1,9 @@
+## [3.84.3](https://github.com/kdbsoft/dockercart/compare/v3.84.2...v3.84.3) (2026-12-26)
+
+### Bug Fixes
+
+* derive main store URL from config.php instead of oc_setting ([681e1ba](https://github.com/kdbsoft/dockercart/commit/681e1ba32e49e6f000449f9a58893f40fc71a05f))
+
 ## [3.84.2](https://github.com/kdbsoft/dockercart/compare/v3.84.1...v3.84.2) (2026-12-26)
 
 ### Bug Fixes
