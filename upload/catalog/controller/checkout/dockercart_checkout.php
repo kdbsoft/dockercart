@@ -189,6 +189,18 @@ class ControllerCheckoutDockercartCheckout extends Controller
             return ($a["sort_order"] ?? 0) - ($b["sort_order"] ?? 0);
         });
 
+        // A cart with only digital products has no delivery step. Drop the
+        // shipping block even if the admin left it enabled, so the checkout
+        // proceeds straight to the payment address/method (the confirmation
+        // already skips shipping validation when hasShipping() is false).
+        if (!$this->cart->hasShipping()) {
+            $data["blocks"] = array_values(
+                array_filter($data["blocks"], function ($block) {
+                    return ($block["id"] ?? "") !== "shipping_address";
+                }),
+            );
+        }
+
         // AJAX URLs
         $data["ajax_cart"] = $this->url->link(
             "checkout/dockercart_checkout/cart",
@@ -465,8 +477,22 @@ class ControllerCheckoutDockercartCheckout extends Controller
         $data["payment_firstname"] = $session_payment_address["firstname"] ?? $data["firstname"] ?? "";
         $data["payment_lastname"] = $session_payment_address["lastname"] ?? $data["lastname"] ?? "";
 
-        // Whether the "same as shipping" checkbox should stay checked.
-        $data["payment_same_as_shipping"] = true;
+        // The payment address is only "the same as shipping" when there is a
+        // rendered, enabled shipping block to copy from. For digital carts or
+        // a disabled shipping block the payment address section must stay
+        // visible so the customer can fill it and load the payment methods.
+        $has_shipping_block = false;
+        foreach ($data["blocks"] as $checkout_block) {
+            if (
+                ($checkout_block["id"] ?? "") === "shipping_address" &&
+                !empty($checkout_block["enabled"])
+            ) {
+                $has_shipping_block = true;
+                break;
+            }
+        }
+        $data["payment_same_as_shipping"] =
+            $this->cart->hasShipping() && $has_shipping_block;
         if ($session_payment_address && isset($this->session->data["shipping_address"]) && is_array($this->session->data["shipping_address"])) {
             $shipping_compare = $this->session->data["shipping_address"];
             foreach (["address_1", "address_2", "city", "postcode", "country_id", "zone_id"] as $compare_key) {
@@ -1655,7 +1681,16 @@ class ControllerCheckoutDockercartCheckout extends Controller
         }
 
         if (empty($data["shipping_method"])) {
-            $json["error"] = $this->language->get("error_shipping_method");
+            if (!$this->cart->hasShipping()) {
+                // Digital-only carts have no delivery step. The checkout
+                // confirmation chain still posts this endpoint before saving
+                // the payment method; treat the empty selection as a no-op.
+                unset($this->session->data["shipping_method"]);
+                $json["success"] = true;
+                $json["totals"] = $this->getCartTotals();
+            } else {
+                $json["error"] = $this->language->get("error_shipping_method");
+            }
         } else {
             $shipping = explode(".", $data["shipping_method"]);
 
@@ -1713,8 +1748,13 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         // If no payment_method provided, just return list of available methods
         if (empty($data["payment_method"])) {
-            // Check if payment_address is set
-            if (!isset($this->session->data["payment_address"])) {
+            // A cart that needs no shipping can list its payment methods
+            // immediately — methods with geo-zone restrictions simply stay
+            // hidden until the payment address is saved and the list reloads.
+            if (
+                !isset($this->session->data["payment_address"]) &&
+                $this->cart->hasShipping()
+            ) {
                 $json["error"] = $this->language->get("error_address");
                 $this->sendJsonResponse($json);
                 return;

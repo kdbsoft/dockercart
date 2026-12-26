@@ -1860,7 +1860,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // required dynamically when a shipping method is selected. Simply having a
     // shipping method checked does NOT mean step 2 is complete — the required
     // address fields for that method must also be filled.
-    const shippingBlockComplete = isBlockComplete('[data-block-id="shipping_address"]');
+    const shippingBlockComplete = CONFIG.shippingRequired
+      ? isBlockComplete('[data-block-id="shipping_address"]')
+      : true;
     const step2Done = shippingBlockComplete;
 
     // Step 3: payment block required fields (if admin created one) OR presence of selected payment method
@@ -1907,6 +1909,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const loadShippingMethods = () => {
+    // Digital-only carts have no delivery step to load.
+    if (!CONFIG.shippingRequired) {
+      log('Cart needs no shipping, skipping shipping methods');
+      return;
+    }
+
     log('Loading shipping methods...');
     const container = $('#shipping-methods');
     if (!container) return;
@@ -3167,6 +3175,48 @@ document.addEventListener('DOMContentLoaded', () => {
     }).catch(() => { /* silent tracking — never block the checkout */ });
   };
 
+  // Digital-only carts have no shipping address/method to save. Once the
+  // payment address is complete, save it and fetch the payment methods
+  // directly instead of waiting for the shipping-method chain.
+  const isPaymentAddressComplete = () => {
+    const firstname = $('#input-payment-firstname')?.value || $('#input-firstname')?.value || '';
+    const lastname = $('#input-payment-lastname')?.value || $('#input-lastname')?.value || '';
+    const address1 = $('#input-payment-address-1')?.value || '';
+    const city = $('#input-payment-city')?.value || '';
+    const country = getPaymentCountryId();
+    const zone = getPaymentZoneId();
+    const postcodeEl = $('#input-payment-postcode');
+    const postcode = postcodeEl?.value || '';
+    const postcodeRequired = postcodeEl ? (postcodeEl.getAttribute('data-required') === '1' || postcodeEl.hasAttribute('required')) : false;
+
+    return !!(
+      firstname &&
+      lastname &&
+      address1 &&
+      city &&
+      country &&
+      zone &&
+      (!postcodeRequired || postcode.trim() !== '')
+    );
+  };
+
+  const tryLoadPaymentMethodsForDigital = () => {
+    if (CONFIG.shippingRequired) return false;
+
+    if (isPaymentAddressComplete() && typeof savePaymentAddress === 'function') {
+      savePaymentAddress();
+      return true;
+    }
+
+    // The address is still empty: show the methods that have no address
+    // restrictions right away; the list reloads when the address is saved.
+    if (typeof loadPaymentMethods === 'function') {
+      loadPaymentMethods();
+      return true;
+    }
+    return false;
+  };
+
   // Auto-trigger shipping address save for logged-in users with prefilled data
   // This ensures shipping methods are loaded immediately on page load
   {% if logged %}
@@ -3185,6 +3235,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // This applies to ALL users (guests and logged-in) so shipping methods appear immediately
   // as soon as country/zone are known, without waiting for the full address.
   setTimeout(() => {
+    if (!CONFIG.shippingRequired) {
+      // Digital-only checkout: load payment methods as soon as the payment
+      // address is complete (restored session or prefilled customer address).
+      const paymentStarted = tryLoadPaymentMethodsForDigital();
+      if (!paymentStarted) {
+        const pmContainer = $('#payment-methods');
+        if (pmContainer && !isPreloaderActive(pmContainer)) {
+          showPaymentPreloaderIdle(pmContainer);
+        }
+      }
+      return;
+    }
+
     const countryId = getShippingCountryId();
     const zoneId = getShippingZoneId();
     log('Auto-load check: countryId=', countryId, 'zoneId=', zoneId);
@@ -3861,21 +3924,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Monitor payment address fields and auto-save when complete (only attach once)
   if (!window._paymentAddressListenersAttached) {
-    ['#input-payment-address-1', '#input-payment-city', '#input-payment-postcode', '#input-payment-zone'].forEach(selector => {
+    ['#input-payment-firstname', '#input-payment-lastname', '#input-payment-address-1', '#input-payment-city', '#input-payment-postcode', '#input-payment-country', '#input-payment-zone'].forEach(selector => {
       const input = $(selector);
       if (input) {
         input.addEventListener('blur', () => {
-          // Check if all required payment fields are filled
-          const addr1 = $('#input-payment-address-1')?.value;
-          const city = $('#input-payment-city')?.value;
-          const country = getPaymentCountryId();
-          const zone = getPaymentZoneId();
-          const postcodeEl = $('#input-payment-postcode');
-          const postcode = postcodeEl?.value;
-          const postcodeRequired = postcodeEl ? (postcodeEl.getAttribute('data-required') === '1' || postcodeEl.hasAttribute('required')) : false;
-
-          // Only save if postcode is not required OR postcode is required and filled.
-          if (addr1 && city && country && zone && (!postcodeRequired || (postcodeRequired && postcode && postcode.trim() !== ''))) {
+          if (isPaymentAddressComplete()) {
             savePaymentAddress();
           }
         });
@@ -4437,7 +4490,11 @@ document.addEventListener('DOMContentLoaded', () => {
           return Promise.reject('Payment address error');
         }
 
-        // Step 3: Save shipping method
+        // Step 3: Save shipping method (digital-only carts have none)
+        if (!CONFIG.shippingRequired) {
+          log('Skipping shipping method: cart needs no shipping');
+          return Promise.resolve({ success: true });
+        }
         const shippingMethod = $('input[name="shipping_method"]:checked')?.value;
         log('Saving shipping method', shippingMethod);
         return ajax(ajaxUrls.shipping_method, { method: 'POST', data: { shipping_method: shippingMethod } });
