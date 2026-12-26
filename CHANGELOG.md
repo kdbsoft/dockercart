@@ -1,3 +1,9 @@
+## [3.83.2](https://github.com/kdbsoft/dockercart/compare/v3.83.1...v3.83.2) (2026-12-26)
+
+### Bug Fixes
+
+* **licensing:** resolve store domain for CLI license checks ([8bfb02c](https://github.com/kdbsoft/dockercart/commit/8bfb02c1a95956b8f4e53e4c6268faac50c146ba))
+
 ## [3.83.1](https://github.com/kdbsoft/dockercart/compare/v3.83.0...v3.83.1) (2026-12-26)
 
 ### Bug Fixes
