@@ -1,3 +1,22 @@
+## [3.83.0](https://github.com/kdbsoft/dockercart/compare/v3.82.0...v3.83.0) (2026-12-26)
+
+### Features
+
+* **admin:** prefill language locale from the language code ([4c619ac](https://github.com/kdbsoft/dockercart/commit/4c619ac81cb1d4640d0fb25e5d4c4ec007452ad4))
+* **catalog:** fall back to first product image in menu thumbnails ([2dde523](https://github.com/kdbsoft/dockercart/commit/2dde523d64071282c84dc14be5d4bd261245b141))
+
+### Bug Fixes
+
+* **admin:** resolve relative editor media against storefront root ([e9556e4](https://github.com/kdbsoft/dockercart/commit/e9556e415b8cd9a96e2b8507959e50073ec7c057))
+* **storefront:** build URLs from the request scheme ([6e815df](https://github.com/kdbsoft/dockercart/commit/6e815dff51d72b543b4ee9c527233ad51586b07a))
+
+### Performance Improvements
+
+* **catalog:** reuse loaded row for product cache stamp ([287c1da](https://github.com/kdbsoft/dockercart/commit/287c1dacadf8f335f555ae2e99b7feb32c6e7e89))
+* **image:** probe PNG transparency from headers and reuse hashes ([d460cfb](https://github.com/kdbsoft/dockercart/commit/d460cfb8ebf9bc652fb834a3d325d8fda836f138))
+* **pricing:** batch-load pricing rows for bulk calculations ([ea4ee4e](https://github.com/kdbsoft/dockercart/commit/ea4ee4e13fe6cc369c03092ac7d8ae70b0b66a8c))
+* **settings:** index setting key and stop repeated scans ([c744337](https://github.com/kdbsoft/dockercart/commit/c7443379d512705659e6e8e738c4e655ee610e91))
+
 ## [3.82.0](https://github.com/kdbsoft/dockercart/compare/v3.81.4...v3.82.0) (2026-12-25)
 
 ### Features
