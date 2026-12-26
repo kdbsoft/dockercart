@@ -95,7 +95,7 @@ $_['text_tab_links']               = 'Ссылки';
 $_['text_tab_links_subtitle']      = 'Пользовательские ссылки навигации для шапки и подвала';
 $_['text_tab_custom_code']         = 'Свой код';
 $_['text_tab_custom_code_subtitle'] = 'Свой CSS и JavaScript';
-$_['text_section_general'] = 'Настройки модуля';
+$_['text_section_general'] = 'Основные настройки';
 $_['text_section_logos']   = 'Логотипы';
 
 $_['text_multilingual_settings'] = 'Мультиязычный контент';
@@ -112,5 +112,5 @@ $_['column_action'] = 'Действие';
 
 
 // Errors
-$_['error_permission']  = 'Внимание: У вас нет прав на изменение этого модуля!';
+$_['error_permission']  = 'Внимание: У вас нет прав на изменение настроек темы!';
 $_['error_brand_color'] = 'Внимание: Фирменный цвет должен быть в формате #2563eb или #26e.';

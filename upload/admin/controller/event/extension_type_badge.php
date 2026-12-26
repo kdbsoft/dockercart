@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 class ControllerEventExtensionTypeBadge extends Controller {
 	/**
+	 * Platform/system settings pages that live under extension/ but are not
+	 * extensions — they must not show a type badge in their header title.
+	 */
+	private const SYSTEM_ROUTES = [
+		'extension/module/dockercart_theme',
+	];
+
+	/**
 	 * Injects a localized extension-type badge (Module, Feed, Payment, ...) into
 	 * the page header title of every extension edit view.
 	 *
@@ -15,6 +23,10 @@ class ControllerEventExtensionTypeBadge extends Controller {
 	 * @param string $output rendered HTML, modified in place
 	 */
 	public function index(&$route, &$data, &$output) {
+		if (in_array((string)$route, self::SYSTEM_ROUTES, true)) {
+			return null;
+		}
+
 		$parts = explode('/', (string)$route);
 
 		if (count($parts) < 3 || $parts[0] !== 'extension') {

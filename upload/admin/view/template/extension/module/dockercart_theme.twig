@@ -313,13 +313,7 @@
     <div class="container-fluid">
       <div class="row">
         <div class="col-sm-12 col-lg-12 col-xl-offset-1 col-xl-10">
-          <a href="{{ cancel }}" class="page-header__link">
-            <span class="page-header__back"><i data-lucide="arrow-left" width="20" height="20"></i></span>
-            <span class="page-header__title">
-              {{ heading_title }}
-              <span class="page-header__badge page-header__badge--active">{{ text_enabled }}</span>
-            </span>
-          </a>
+          <h1 class="page-header__title">{{ heading_title }}</h1>
           <div class="pull-right">
             <button type="submit" form="form-dockercart-theme" class="btn btn-primary"><i data-lucide="save" width="16" height="16"></i> {{ button_save }}</button>
             <a href="{{ cancel }}" class="btn btn-default"><i data-lucide="x" width="16" height="16"></i> {{ button_cancel }}</a>
@@ -377,7 +371,7 @@
 
             {# ─────────────────────── Section: General ────────────────────────── #}
             <div class="dcx-section dcx-section--flush">
-              <h4><i data-lucide="settings" width="16" height="16"></i> {{ text_section_general|default('Настройки модуля') }}</h4>
+              <h4><i data-lucide="settings" width="16" height="16"></i> {{ text_section_general|default('General Settings') }}</h4>
 
               <div class="dcx-fields">
                 <div class="dcx-field">

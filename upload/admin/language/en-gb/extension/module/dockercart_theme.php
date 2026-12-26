@@ -108,7 +108,7 @@ $_['help_custom_js'] = 'Custom JavaScript code inserted before the closing </bod
 $_['help_custom_code_superuser'] = 'Only the Administrator group can change the custom CSS/JavaScript: this code runs in every storefront visitor\'s browser.';
 
 // Section headings
-$_['text_section_general'] = 'Module Settings';
+$_['text_section_general'] = 'General Settings';
 $_['text_section_logos']   = 'Logos';
 $_['text_multilingual_settings'] = 'Multilingual content';
 
@@ -119,5 +119,5 @@ $_['column_action'] = 'Action';
 
 
 // Errors
-$_['error_permission']  = 'Warning: You do not have permission to modify this module!';
+$_['error_permission']  = 'Warning: You do not have permission to modify theme settings!';
 $_['error_brand_color'] = 'Warning: The brand colour must be a hex value such as #2563eb or #26e.';
