@@ -25,10 +25,34 @@ class DockercartLicensing {
 	}
 
 	public function getDomain(): string {
-		$domain = $_SERVER['HTTP_HOST'] ?? 'localhost';
-		$domain = strtolower($domain);
-		$domain = preg_replace('/^www\./', '', $domain);
-		$domain = preg_replace('/:.*$/', '', $domain);
+		$domain = $this->normaliseDomain((string)($_SERVER['HTTP_HOST'] ?? ''));
+
+		// Scheduler workers run from CLI and bootstrap HTTP_HOST=localhost;
+		// licensing is bound to the store's public domain, so fall back to the
+		// generated store URL loaded into Config during startup.
+		if ($domain === '' || $domain === 'localhost') {
+			$configured = $this->config ? $this->config->get('config_url') : '';
+
+			if (!is_string($configured) || trim($configured) === '') {
+				$configured = defined('HTTP_SERVER') ? (string)HTTP_SERVER : '';
+			}
+
+			if ($configured !== '') {
+				$host = parse_url($configured, PHP_URL_HOST);
+
+				if (is_string($host) && $host !== '') {
+					$domain = $this->normaliseDomain($host);
+				}
+			}
+		}
+
+		return $domain !== '' ? $domain : 'localhost';
+	}
+
+	private function normaliseDomain(string $domain): string {
+		$domain = strtolower(trim($domain));
+		$domain = (string)preg_replace('/^www\./', '', $domain);
+		$domain = (string)preg_replace('/:.*$/', '', $domain);
 
 		return $domain;
 	}
