@@ -508,6 +508,7 @@ All settings are defined in `.env` — generated interactively on the first `mak
 | `DB_PREFIX` | `oc_` | Table prefix |
 | `MARIADB_ROOT_PASSWORD` | — | Root password (initial setup) |
 | `MARIADB_CONFIG_SIZE` | `s` | InnoDB profile: `s` (4GB), `m` (8GB), `l` (12GB) |
+| `MARIADB_MEM_LIMIT` | `1g` | MariaDB container memory limit — `1g` matches the default `s` profile (512M buffer pool); raise it when selecting `m` (2G buffer pool) or `l` (4G) |
 
 #### Application
 
