@@ -515,7 +515,7 @@ All settings are defined in `.env` — generated interactively on the first `mak
 |---|---|---|
 | `DOCKERCART_URL` | derived (`http://DOCKERCART_DOMAIN[:DOCKERCART_HTTP_PORT]`) | Store base URL. **Derived** — set it only when the store answers under a different host than the domain |
 | `DOCKERCART_HTTPS_URL` | derived (`https://DOCKERCART_DOMAIN[:DOCKERCART_HTTPS_PORT]`) | HTTPS counterpart; derived the same way |
-| `DOCKERCART_SSL_ENABLED` | derived from the start mode (`--ssl`/`--le` → `true`) | Makes the app emit `https://` URLs (`HTTPS_SERVER`, `config_ssl`) |
+| `DOCKERCART_SSL_ENABLED` | derived from the start mode (`--ssl`/`--le` → `true`) | Makes the app emit `https://` URLs (`HTTP_SERVER`/`HTTPS_SERVER`, `config_ssl`) |
 | `DOCKERCART_DOMAIN` | `dockercart.local` | Public store host — the single place the store URL is configured |
 | `DOCKERCART_SEED_MODE` | `demo` | What a **fresh install** seeds: `demo` (sample catalogue) or `clean` (empty store). Asked by the setup wizard on install; ignored once a database volume exists |
 | `ADMIN_USERNAME` | `admin` | Default admin username |
@@ -537,7 +537,7 @@ omitted) + the TLS flag, and every consumer uses that one function:
 
 | Consumer | Uses it for |
 |---|---|
-| `docker/entrypoint.sh` | `HTTP_SERVER`/`HTTPS_SERVER` in the generated `config.php`, `oc_setting.config_url`/`config_ssl`, the seeded `robots.txt` sitemap (repaired on boot when it still carries the placeholder host) |
+| `docker/entrypoint.sh` | `HTTP_SERVER`/`HTTP_CATALOG`/`HTTPS_SERVER`/`HTTPS_CATALOG` in the generated `config.php`, `oc_setting.config_url`/`config_ssl`, the seeded `robots.txt` sitemap (repaired on boot when it still carries the placeholder host) |
 | `start.sh` | the start summary (`Site:`/`Admin:`) and the pre-flight hints |
 | `health-check.sh` | which URL `/health` is probed on (`make doctor`) |
 
@@ -567,6 +567,9 @@ generation off. With TLS on, `config.php` gets `HTTPS_SERVER=https://…` and
 `oc_setting.config_ssl` is synced to the same https base — `config_ssl` is what
 builds **every** image/logo/asset URL on an https page (`ModelToolImage`,
 `common/header`), so an http value there is a page full of blocked images.
+`HTTP_SERVER`, `HTTP_CATALOG` and `HTTPS_*` all receive that same effective URL
+as a compatibility shim for legacy code that concatenates `HTTP_*` directly;
+with TLS off all four are the http base.
 
 `config.php` carries the resolved URLs as literals (the entrypoint injects them
 into marker slots), so CLI workers in other roles (`scheduler`, `backup-worker`)
@@ -601,11 +604,13 @@ and sessions/cookies/redirects stay on one host.
 
 #### Request-scheme URLs
 
-`HTTP_SERVER` / `config_url` are always the **http** base, even on an HTTPS
-store; `HTTPS_SERVER` / `config_ssl` hold the https base. Code must not
-concatenate those constants directly into rendered URLs — on an HTTPS page that
-emitted `http://…` (mixed content: blocked AJAX load-more, video, images,
-Swagger assets, email links). The pure helper
+`config_url` is always the **http** base and `config_ssl` the https base. The
+generated `config.php` constants `HTTP_SERVER`/`HTTP_CATALOG` mirror their
+`HTTPS_*` twins as a compatibility shim: both carry the https base when TLS is
+enabled and the http base otherwise (legacy code still concatenates `HTTP_*`
+directly). New code must not concatenate those constants directly into rendered
+URLs — on an HTTPS page that emitted `http://…` (mixed content: blocked AJAX
+load-more, video, images, Swagger assets, email links). The pure helper
 `Dockercart\Catalog\StorefrontUrl::base()`
 (`upload/system/library/dockercart/catalog/storefront_url.php`) picks the base
 matching `Request::isSecure()` (`HTTPS=on/1` or `X-Forwarded-Proto: https`),

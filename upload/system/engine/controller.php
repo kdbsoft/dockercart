@@ -74,11 +74,12 @@ abstract class Controller {
 	 * Base URL of the current request, with a trailing slash and the scheme
 	 * the visitor actually used.
 	 *
-	 * `HTTP_SERVER` / `config_url` are the http base even on an HTTPS store;
-	 * concatenating them into AJAX URLs emitted `http://…` on HTTPS pages
-	 * (the listing load-more button's `data-url`), which the browser blocks as
-	 * mixed content. Follow Request::isSecure() so proxy-terminated HTTPS
-	 * requests get the https base too.
+	 * `config_url` is the http base even on an HTTPS store (and older generated
+	 * configs kept `HTTP_SERVER` there too); concatenating them into AJAX URLs
+	 * emitted `http://…` on HTTPS pages (the listing load-more button's
+	 * `data-url`), which the browser blocks as mixed content. Follow
+	 * Request::isSecure() so proxy-terminated HTTPS requests get the https base
+	 * too.
 	 *
 	 * @return string
 	 */

@@ -2,10 +2,10 @@
 /**
  * Scheme-correct storefront base URL (Dockercart\Catalog\StorefrontUrl).
  *
- * `HTTP_SERVER` / `config_url` are always the http base even on an HTTPS store,
- * so concatenating them into the listing load-more `data-url` emitted
- * `http://…` on HTTPS pages — mixed content, the browser blocked the fetch.
- * The helper follows the request scheme (Request::isSecure(), incl.
+ * Older generated configs kept `HTTP_SERVER` / `config_url` as the http base even
+ * on an HTTPS store, so concatenating them into the listing load-more `data-url`
+ * emitted `http://…` on HTTPS pages — mixed content, the browser blocked the
+ * fetch. The helper follows the request scheme (Request::isSecure(), incl.
  * X-Forwarded-Proto) and never returns http for an HTTPS request.
  *
  * @package    DockerCart
@@ -153,7 +153,7 @@ return array(
 			$source = repo_file($file);
 
 			Assert::contains("\$this->storefrontBaseUrl() . 'index.php?route=product/", $source, $file . ' must build load-more URLs from the request-aware base');
-			Assert::notContains("HTTP_SERVER . 'index.php?route=product/", $source, $file . ' must not build load-more URLs from the http-only HTTP_SERVER constant');
+			Assert::notContains("HTTP_SERVER . 'index.php?route=product/", $source, $file . ' must not build load-more URLs from the HTTP_SERVER constant');
 		}
 	},
 );

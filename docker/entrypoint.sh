@@ -327,12 +327,19 @@ ensure_robots_txt() {
 # docker/store-url.sh). config.php therefore carries literals: the CLI workers
 # that load it need no URL environment, and no process can disagree with the
 # web app about which host the store lives on.
+#
+# HTTP_SERVER/HTTP_CATALOG mirror HTTPS_* when TLS is enabled: legacy code still
+# concatenates the HTTP_* constants directly (OpenCart templates, third-party
+# extensions, mail links) and would emit mixed content on an https store.
+# Duplicating the effective URL here is the compatibility shim; with TLS off
+# both stay plain http.
 apply_store_url() {
     resolve_store_urls
 
     local url="${STORE_HTTP_URL}"
     local ssl_url="${STORE_HTTP_URL}"
     if [ "${STORE_SSL_ENABLED}" = "true" ]; then
+        url="${STORE_HTTPS_URL}"
         ssl_url="${STORE_HTTPS_URL}"
     fi
 
@@ -370,7 +377,7 @@ $env = static function (string $key, string $default): string {
 // literal below. CLI workers (bin/, cron/) load this same file and must not
 // depend on URL environment variables existing in their container.
 
-// HTTP
+// HTTP (mirrors HTTPS_SERVER on an https store — see apply_store_url)
 define('HTTP_SERVER', '__DC_STORE_URL__');
 
 // HTTPS (equals HTTP_SERVER when TLS is disabled)
@@ -433,7 +440,7 @@ $env = static function (string $key, string $default): string {
 
 // Store URL — injected by the entrypoint (see the catalog config above).
 
-// HTTP
+// HTTP (mirrors HTTPS_* on an https store — see apply_store_url)
 define('HTTP_SERVER', '__DC_STORE_URL__admin/');
 define('HTTP_CATALOG', '__DC_STORE_URL__');
 

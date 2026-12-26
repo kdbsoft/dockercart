@@ -71,6 +71,66 @@ function store_url_run(array $env): array {
 }
 
 /**
+ * Run `apply_store_url()` extracted from docker/entrypoint.sh on a config
+ * fixture and return the resulting file contents.
+ *
+ * @param array<string, string> $env KEY=value pairs, everything else unset
+ * @return string
+ */
+function store_url_apply_config(array $env): string {
+	$entrypoint = repo_file('docker/entrypoint.sh');
+
+	if (preg_match('/^apply_store_url\(\) \{.*?^\}$/ms', $entrypoint, $matches) !== 1) {
+		throw new TestFailure('apply_store_url() not found in docker/entrypoint.sh');
+	}
+
+	$dir = sys_get_temp_dir() . '/dc-store-url-' . bin2hex(random_bytes(6));
+
+	if (!mkdir($dir, 0777, true) && !is_dir($dir)) {
+		throw new TestFailure('cannot create a temp dir');
+	}
+
+	register_shutdown_function(static function () use ($dir): void {
+		exec('rm -rf ' . escapeshellarg($dir));
+	});
+
+	$source = $dir . '/apply_store_url.sh';
+	file_put_contents($source, $matches[0] . "\n");
+
+	$config = $dir . '/config.php';
+	file_put_contents(
+		$config,
+		"define('HTTP_SERVER', '__DC_STORE_URL__');\n"
+		. "define('HTTPS_SERVER', '__DC_STORE_SSL_URL__');\n"
+		. "define('HTTP_SERVER', '__DC_STORE_URL__admin/');\n"
+		. "define('HTTP_CATALOG', '__DC_STORE_URL__');\n"
+		. "define('HTTPS_SERVER', '__DC_STORE_SSL_URL__admin/');\n"
+		. "define('HTTPS_CATALOG', '__DC_STORE_SSL_URL__');\n"
+	);
+
+	$assignments = '';
+	foreach ($env as $key => $value) {
+		$assignments .= $key . '=' . escapeshellarg($value) . ' ';
+	}
+
+	$path = getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin';
+
+	$script = 'env -i PATH=' . escapeshellarg($path) . ' ' . $assignments
+		. ' bash -c \'set -e; . ./docker/store-url.sh; . "$1"; apply_store_url "$2"\' -- '
+		. escapeshellarg($source) . ' ' . escapeshellarg($config);
+
+	$output = [];
+	$status = 0;
+	exec('cd ' . escapeshellarg(REPO_ROOT) . ' && ' . $script . ' 2>&1', $output, $status);
+
+	if ($status !== 0) {
+		throw new TestFailure('apply_store_url() failed: ' . implode("\n", $output));
+	}
+
+	return (string)file_get_contents($config);
+}
+
+/**
  * Is bash usable for the behavioural checks?
  */
 function store_url_bash_available(): bool {
@@ -176,6 +236,50 @@ return [
 		Assert::contains('config_ssl', $entrypoint, 'config_ssl must be written');
 		Assert::contains('COALESCE(MAX(CASE WHEN \`key\` = \'config_ssl\'', $entrypoint, 'config_ssl must take part in the drift check');
 		Assert::contains('"${url}|${ssl_url}"', $entrypoint, 'both URLs must be compared before skipping the update');
+	},
+
+	'entrypoint: HTTP_* constants mirror the effective URL (https with TLS, http without)' => static function (): void {
+		if (!store_url_bash_available()) {
+			throw new SkippedTest('bash is not available in this environment');
+		}
+
+		$http = store_url_apply_config([
+			'DOCKERCART_DOMAIN' => 'shop.example.com',
+			'DOCKERCART_HTTP_PORT' => '8080',
+			'DOCKERCART_HTTPS_PORT' => '8443',
+			'DOCKERCART_SSL_ENABLED' => 'false',
+		]);
+
+		foreach ([
+			"define('HTTP_SERVER', 'http://shop.example.com:8080/');",
+			"define('HTTPS_SERVER', 'http://shop.example.com:8080/');",
+			"define('HTTP_SERVER', 'http://shop.example.com:8080/admin/');",
+			"define('HTTP_CATALOG', 'http://shop.example.com:8080/');",
+			"define('HTTPS_SERVER', 'http://shop.example.com:8080/admin/');",
+			"define('HTTPS_CATALOG', 'http://shop.example.com:8080/');",
+		] as $expected) {
+			Assert::contains($expected, $http, 'without TLS every generated config URL must stay http');
+		}
+
+		$https = store_url_apply_config([
+			'DOCKERCART_DOMAIN' => 'shop.example.com',
+			'DOCKERCART_HTTP_PORT' => '8080',
+			'DOCKERCART_HTTPS_PORT' => '8443',
+			'DOCKERCART_SSL_ENABLED' => 'true',
+		]);
+
+		foreach ([
+			"define('HTTP_SERVER', 'https://shop.example.com:8443/');",
+			"define('HTTPS_SERVER', 'https://shop.example.com:8443/');",
+			"define('HTTP_SERVER', 'https://shop.example.com:8443/admin/');",
+			"define('HTTP_CATALOG', 'https://shop.example.com:8443/');",
+			"define('HTTPS_SERVER', 'https://shop.example.com:8443/admin/');",
+			"define('HTTPS_CATALOG', 'https://shop.example.com:8443/');",
+		] as $expected) {
+			Assert::contains($expected, $https, 'with TLS HTTP_* must mirror the https URL');
+		}
+
+		Assert::notContains('__DC_STORE', $https, 'no marker may survive injection');
 	},
 
 	'start.sh and health-check.sh use the same resolver' => static function (): void {

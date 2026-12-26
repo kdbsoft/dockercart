@@ -6,10 +6,12 @@ namespace Dockercart\Catalog;
 /**
  * Scheme-correct storefront base URL for in-page URLs and AJAX endpoints.
  *
- * `HTTP_SERVER` and `config_url` are always the http base, even on a store
- * with TLS enabled (`config_ssl` / `HTTPS_SERVER` hold the https one). Building
- * an AJAX URL from `HTTP_SERVER` therefore emitted `http://…` on an HTTPS page
- * — mixed content, so the browser blocked the load-more fetch.
+ * `config_url` is always the http base, even on a store with TLS enabled
+ * (`config_ssl` holds the https one). Older generated configs also kept
+ * `HTTP_SERVER` as the http base, so building an AJAX URL from it emitted
+ * `http://…` on an HTTPS page — mixed content, so the browser blocked the
+ * load-more fetch. The generated constants now mirror the effective URL when
+ * TLS is enabled, but `config_url` still needs the request-aware base.
  *
  * The scheme follows the *request* (`Request::isSecure()`, which also honours
  * `X-Forwarded-Proto` from the TLS-terminating proxy), not the store setting:
