@@ -468,6 +468,11 @@ class ControllerDesignBanner extends Controller {
 			$landscape_dimensions = $image !== '' ? $this->model_design_banner_size->imageDimensions($image) : null;
 			$portrait_dimensions = $image_portrait !== '' ? $this->model_design_banner_size->imageDimensions($image_portrait) : null;
 
+			$content_position = isset($banner_image['content_position']) ? (string)$banner_image['content_position'] : '';
+			if (!in_array($content_position, array('left', 'center', 'right'), true)) {
+				$content_position = 'left';
+			}
+
 			$data['banner_images'][$key][] = array(
 				'title'              => $banner_image['title'],
 				// Form field is `text` (paragraph under the title); `subtitle`
@@ -477,6 +482,7 @@ class ControllerDesignBanner extends Controller {
 				'accent_text'        => isset($banner_image['accent_text']) ? $banner_image['accent_text'] : '',
 				'primary_btn_text'   => isset($banner_image['primary_btn_text']) ? $banner_image['primary_btn_text'] : '',
 				'primary_btn_color'  => isset($banner_image['primary_btn_color']) ? $banner_image['primary_btn_color'] : '',
+				'content_position'   => $content_position,
 				'link'               => $link,
 				'link_type'          => $link_data['type'],
 				'link_value'         => $link_data['value'],

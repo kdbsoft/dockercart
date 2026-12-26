@@ -167,7 +167,7 @@ class ModelDesignBanner extends Model {
 				'link'               => isset($banner_image['link']) ? $banner_image['link'] : '',
 				'video_type'         => isset($banner_image['video_type']) ? $banner_image['video_type'] : '',
 				'video'              => isset($banner_image['video']) ? $banner_image['video'] : '',
-				'content_position'   => isset($banner_image['content_position']) ? $banner_image['content_position'] : 'left',
+				'content_position'   => isset($banner_image['content_position']) && in_array($banner_image['content_position'], array('left', 'center', 'right'), true) ? $banner_image['content_position'] : 'left',
 				'sort_order'         => $banner_image['sort_order']
 			);
 		}
