@@ -51,6 +51,33 @@ function admin_tinymce_init_sources(): array {
 	return $sources;
 }
 
+/**
+ * Admin Twig templates that load the classic TinyMCE init script.
+ *
+ * @return array<string, string> repository-relative path => template source
+ */
+function admin_tinymce_dc_templates(): array {
+	$templates = [];
+	$root = REPO_ROOT . '/upload/admin/view/template';
+	$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+
+	foreach ($iterator as $file) {
+		if (!$file->isFile() || $file->getExtension() !== 'twig') {
+			continue;
+		}
+
+		$source = (string)file_get_contents($file->getPathname());
+
+		if (strpos($source, 'tinymce/dc.js') !== false) {
+			$templates[str_replace(REPO_ROOT . '/', '', str_replace('\\', '/', $file->getPathname()))] = $source;
+		}
+	}
+
+	ksort($templates);
+
+	return $templates;
+}
+
 return [
 	'admin pages publish the storefront base next to the panel base' => static function (): void {
 		$controller = repo_file('upload/admin/controller/common/header.php');
@@ -97,5 +124,45 @@ return [
 
 		$template = repo_file('upload/admin/view/template/design/landing_builder.twig');
 		Assert::contains('storefrontBase: {{ storefront_base|json_encode|raw }},', $template);
+	},
+
+	'every admin TinyMCE template versions dc.js with dockercart_version' => static function (): void {
+		$templates = admin_tinymce_dc_templates();
+
+		Assert::same([
+			'upload/admin/view/template/catalog/category_form.twig',
+			'upload/admin/view/template/catalog/information_form.twig',
+			'upload/admin/view/template/catalog/manufacturer_form.twig',
+			'upload/admin/view/template/catalog/product_form.twig',
+			'upload/admin/view/template/extension/module/dockercart_blog_category_form.twig',
+			'upload/admin/view/template/extension/module/dockercart_blog_post_form.twig',
+			'upload/admin/view/template/extension/module/dockercart_seo_description.twig',
+			'upload/admin/view/template/extension/module/html.twig',
+			'upload/admin/view/template/marketing/contact.twig',
+		], array_keys($templates), 'the nine admin forms that load dc.js are all covered');
+
+		foreach ($templates as $path => $source) {
+			Assert::same(1, substr_count($source, 'view/javascript/tinymce/dc.js'), $path . ' must load dc.js exactly once');
+			Assert::contains('src="view/javascript/tinymce/dc.js?v={{ dockercart_version }}"', $source, $path . ' must version the dc.js URL');
+			Assert::notContains('src="view/javascript/tinymce/dc.js"', $source, $path . ' must not keep an unversioned dc.js URL');
+		}
+	},
+
+	'every admin TinyMCE form controller passes dockercart_version' => static function (): void {
+		$controllers = [
+			'upload/admin/controller/catalog/category.php',
+			'upload/admin/controller/catalog/information.php',
+			'upload/admin/controller/catalog/manufacturer.php',
+			'upload/admin/controller/catalog/product.php',
+			'upload/admin/controller/extension/module/dockercart_blog_category.php',
+			'upload/admin/controller/extension/module/dockercart_blog_post.php',
+			'upload/admin/controller/extension/module/dockercart_seo_description.php',
+			'upload/admin/controller/extension/module/html.php',
+			'upload/admin/controller/marketing/contact.php',
+		];
+
+		foreach ($controllers as $path) {
+			Assert::contains("\$data['dockercart_version'] = defined('DOCKERCART_VERSION') ? DOCKERCART_VERSION : '';", repo_file($path), $path . ' must pass dockercart_version');
+		}
 	},
 ];
