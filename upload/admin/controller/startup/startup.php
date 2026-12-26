@@ -5,6 +5,12 @@ class ControllerStartupStartup extends Controller {
 		$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "setting WHERE store_id = '0'");
 		
 		foreach ($query->rows as $setting) {
+			// Main-store URLs come from the generated config.php (see
+			// system/config/default.php), never from legacy oc_setting rows.
+			if ($setting['key'] === 'config_url' || $setting['key'] === 'config_ssl') {
+				continue;
+			}
+
 			if (!$setting['serialized']) {
 				$this->config->set($setting['key'], $setting['value']);
 			} else {

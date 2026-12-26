@@ -537,7 +537,7 @@ omitted) + the TLS flag, and every consumer uses that one function:
 
 | Consumer | Uses it for |
 |---|---|
-| `docker/entrypoint.sh` | `HTTP_SERVER`/`HTTP_CATALOG`/`HTTPS_SERVER`/`HTTPS_CATALOG` in the generated `config.php`, `oc_setting.config_url`/`config_ssl`, the seeded `robots.txt` sitemap (repaired on boot when it still carries the placeholder host) |
+| `docker/entrypoint.sh` | `HTTP_SERVER`/`HTTP_CATALOG`/`HTTPS_SERVER`/`HTTPS_CATALOG` in the generated `config.php`, the seeded `robots.txt` sitemap (repaired on boot when it still carries the placeholder host) |
 | `start.sh` | the start summary (`Site:`/`Admin:`) and the pre-flight hints |
 | `health-check.sh` | which URL `/health` is probed on (`make doctor`) |
 
@@ -563,13 +563,17 @@ Indexing page, never left advertising `http` on an HTTPS store.
 overrides (`docker-compose.ssl.yml`, `docker-compose.le.yml`,
 `docker-compose.traefik.ssl.yml`, `docker-compose.traefik.le.yml`) set it to
 `true` literally, so a stale `false` in an old `.env` cannot switch https URL
-generation off. With TLS on, `config.php` gets `HTTPS_SERVER=https://…` and
-`oc_setting.config_ssl` is synced to the same https base — `config_ssl` is what
-builds **every** image/logo/asset URL on an https page (`ModelToolImage`,
-`common/header`), so an http value there is a page full of blocked images.
-`HTTP_SERVER`, `HTTP_CATALOG` and `HTTPS_*` all receive that same effective URL
-as a compatibility shim for legacy code that concatenates `HTTP_*` directly;
-with TLS off all four are the http base.
+generation off. With TLS on, `config.php` gets `HTTPS_SERVER=https://…` and the
+`HTTP_*` twins mirror it as a compatibility shim. For the main store
+(`store_id = 0`) `config_url` / `config_ssl` are seeded from those constants by
+`upload/system/config/default.php`; they are **not** read from or written to
+`oc_setting` (legacy rows are removed by
+`20261226_remove_store_url_settings.sql`), so `config_ssl` cannot drift from the
+generated URL. Additional stores (`store_id > 0`) keep their own `oc_store` /
+`oc_setting` URL rows. `config_ssl` is what builds **every** image/logo/asset
+URL on an https page (`ModelToolImage`, `common/header`), so an http value there
+is a page full of blocked images. `HTTP_SERVER`, `HTTP_CATALOG` and `HTTPS_*`
+all receive that same effective URL; with TLS off all four are the http base.
 
 `config.php` carries the resolved URLs as literals (the entrypoint injects them
 into marker slots), so CLI workers in other roles (`scheduler`, `backup-worker`)
@@ -604,11 +608,13 @@ and sessions/cookies/redirects stay on one host.
 
 #### Request-scheme URLs
 
-`config_url` is always the **http** base and `config_ssl` the https base. The
-generated `config.php` constants `HTTP_SERVER`/`HTTP_CATALOG` mirror their
-`HTTPS_*` twins as a compatibility shim: both carry the https base when TLS is
-enabled and the http base otherwise (legacy code still concatenates `HTTP_*`
-directly). New code must not concatenate those constants directly into rendered
+For the main store both `config_url` and `config_ssl` are seeded from the
+generated `config.php` constants and therefore mirror its effective URL (https
+when TLS is on, http otherwise); additional stores keep their own per-store
+`config_url` / `config_ssl` rows. The generated `config.php` constants
+`HTTP_SERVER`/`HTTP_CATALOG` mirror their `HTTPS_*` twins as a compatibility
+shim: both carry the https base when TLS is enabled and the http base otherwise
+(legacy code still concatenates `HTTP_*` directly). New code must not concatenate those constants directly into rendered
 URLs — on an HTTPS page that emitted `http://…` (mixed content: blocked AJAX
 load-more, video, images, Swagger assets, email links). The pure helper
 `Dockercart\Catalog\StorefrontUrl::base()`
@@ -763,7 +769,7 @@ edits survive. The seed honours the **indexing switch**: with
 `config_indexing_status = 0` a missing file is recreated as `User-agent: *` /
 `Disallow: /` instead of the allow template (otherwise losing the file — it is in
 `.gitignore`, so it does not travel with the code — would silently re-enable
-indexing). It runs after `ensure_store_url`, because it reads settings and the
+indexing). It runs after `wait_for_mysql`, because it reads settings and the
 resolved URL. The same default template lives in
 `ControllerSettingIndexing::defaultRobotsTxt()` — keep the two in sync.
 
@@ -785,7 +791,7 @@ or the store's own host:
   editor (so the page shows what saving writes) and on save, which also keeps
   `oc_setting.config_indexing_robots` in step with the file. The page uses the
   **https** base (`config_ssl`, falling back to `config_url`) when the store has
-  one — `config_url` is always the http base.
+  one.
 
 A Sitemap pointing at any *other* host chosen by the operator (a CDN, an
 alternate domain) is never touched. `tools/tests/cases/robots_sitemap.php` keeps
@@ -796,10 +802,12 @@ the bash and PHP implementations byte-identical.
 `sitemap.xml` is generated by `upload/bin/dockercart_sitemap_generate.php`
 (scheduler task `dockercart_sitemap_generate`, or run it by hand in `make shell`
 after changing the domain). `<loc>` entries, their hreflang alternates and the
-sitemap index all carry the **effective** store URL — `config_ssl` (https) when
-the store has one, `config_url` otherwise. `config_url` is only the http base, so
-building them from it put `http://` URLs into the sitemap of an HTTPS store, i.e.
-a redirect hop for every crawler.
+sitemap index all carry the **effective** store URL — for the main store both
+`config_url` / `config_ssl` mirror the effective `config.php` URL, while
+`Dockercart\Seo\StoreUrl::base()` still prefers an https base when one is
+configured for an additional store. Building them from an http-only base put
+`http://` URLs into the sitemap of an HTTPS store, i.e. a redirect hop for
+every crawler.
 
 ---
 
@@ -875,15 +883,15 @@ make retarget-check   # read-only, also part of `make doctor`
 
 It reports, per section, everything that does not match the store URL and what to do about
 it: the local `:8080` port trap, an explicit `DOCKERCART_URL` that wins over the domain, a
-stale `robots.txt`/`sitemap.xml`, `oc_setting.config_url`/`config_ssl`, the stored robots
-body (`config_indexing_robots`), multistore rows in `oc_store` (not synced by the
-entrypoint), webhook endpoints created on the local stand, and content columns
+stale `robots.txt`/`sitemap.xml`, the stored robots body (`config_indexing_robots`),
+multistore rows in `oc_store` (not synced by the entrypoint), webhook endpoints
+created on the local stand, and content columns
 (`*_description.description`, `oc_landing_block_description.content`, …) that mention an old
 host. Exit code is non-zero when something must be fixed.
 
 | Baked in | Follows the domain? | Fix |
 |---|---|---|
-| `config.php`, `oc_setting.config_url`/`config_ssl` | yes, on boot | — |
+| `config.php` | yes, on boot | — |
 | `robots.txt` Sitemap line | yes, on boot (placeholder, scheme and port are normalised) | — |
 | `sitemap.xml` | yes, on boot **if** the URL changed (regenerated in the background) | `php /var/www/html/bin/dockercart_sitemap_generate.php` to do it now |
 | `oc_setting.config_indexing_robots` | no (only its Sitemap line follows) | System → Indexing → Save |

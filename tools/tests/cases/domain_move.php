@@ -234,16 +234,17 @@ return [
 		Assert::contains('-- marker: https://dockercart.local', $output, 'the state must still move forward (no retry loop, no noise)');
 	},
 
-	'domain move: the boot hook runs after the store URL is synced' => static function (): void {
+	'domain move: the boot hook runs after config.php is generated' => static function (): void {
 		$entrypoint = repo_file('docker/entrypoint.sh');
 
 		Assert::contains('ensure_sitemap_matches_url() {', $entrypoint, 'the entrypoint must carry the regeneration hook');
 
 		$call = strpos($entrypoint, "\nensure_sitemap_matches_url\n");
-		$sync = strpos($entrypoint, "\nensure_store_url\n");
+		$configs = strpos($entrypoint, "\nensure_app_configs\n");
 
-		Assert::true($call !== false && $sync !== false, 'both calls must exist');
-		Assert::true($call > $sync, 'the sitemap must be regenerated after config_url/config_ssl are synced (the generator reads them)');
+		Assert::true($call !== false && $configs !== false, 'both calls must exist');
+		Assert::true($call > $configs, 'the sitemap must be regenerated after config.php is generated (the generator reads its constants)');
+		Assert::notContains('ensure_store_url', $entrypoint, 'the entrypoint must not sync URL rows into oc_setting');
 		Assert::contains('store_effective_url', $entrypoint, 'the hook must compare the effective store URL');
 	},
 

@@ -593,13 +593,6 @@ initialize_database() {
     echo "Seed SQL imported successfully (${table_count} tables)."
 
     # Bootstrap: admin user, API key, store settings
-    resolve_store_urls
-    local url="${STORE_HTTP_URL}"
-    local ssl_url="${STORE_HTTP_URL}"
-    if [ "${STORE_SSL_ENABLED}" = "true" ]; then
-        ssl_url="${STORE_HTTPS_URL}"
-    fi
-
     echo "Applying DockerCart bootstrap settings..."
     local admin_hash
     admin_hash=$(php -r "echo password_hash('${admin_pass}', PASSWORD_ARGON2ID);")
@@ -618,8 +611,6 @@ VALUES \
 DELETE FROM \`${db_prefix}setting\` WHERE \`key\` IN ('config_email', 'config_url', 'config_ssl', 'config_encryption', 'config_onboarding_email_default');
 INSERT INTO \`${db_prefix}setting\` (store_id, \`code\`, \`key\`, \`value\`, serialized) VALUES
   (0, 'config', 'config_email', '${admin_email}', 0),
-  (0, 'config', 'config_url', '${url}', 0),
-  (0, 'config', 'config_ssl', '${ssl_url}', 0),
   (0, 'config', 'config_encryption', REPLACE(UUID(), '-', ''), 0),
   (0, 'config', 'config_onboarding_email_default', '${admin_email}', 0);
 SQL
@@ -702,50 +693,6 @@ WHERE \`user_id\` = 1;
 SQL
         echo "Admin password bootstrapped from ADMIN_PASSWORD (placeholder replaced)."
     fi
-}
-
-# Синхронизирует config_url / config_ssl в oc_setting с разрешёнными URL
-# (docker/store-url.sh).
-#
-# ОБА ключа обязательны: страницы отдают ссылки на картинки/логотип из
-# config_ssl (ModelToolImage, common/header), поэтому http-адрес в config_ssl
-# при работающем TLS — это mixed content на каждой странице магазина, а не
-# «косметика». Раньше сравнивался только config_url, поэтому такая рассинхронизация
-# жила вечно: строка ниже печатала «up to date» и не трогала config_ssl.
-ensure_store_url() {
-    local db_host="${DB_HOSTNAME:-mariadb}"
-    local db_user="${DB_USERNAME:-dockercart}"
-    local db_pass="${DB_PASSWORD:-dockercart_password}"
-    local db_name="${DB_DATABASE:-dockercart}"
-    local db_prefix="${DB_PREFIX:-oc_}"
-
-    resolve_store_urls
-
-    local url="${STORE_HTTP_URL}"
-    local ssl_url="${STORE_HTTP_URL}"
-    if [ "${STORE_SSL_ENABLED}" = "true" ]; then
-        ssl_url="${STORE_HTTPS_URL}"
-    fi
-
-    # Одно чтение на оба ключа: '|' — безопасный разделитель (URL его не содержит).
-    local current
-    current=$(MYSQL_PWD="${db_pass}" mysql -h"${db_host}" -u"${db_user}" --skip-ssl \
-        -N -B -e "SELECT COALESCE(MAX(CASE WHEN \`key\` = 'config_url' THEN \`value\` END), '') AS u, COALESCE(MAX(CASE WHEN \`key\` = 'config_ssl' THEN \`value\` END), '') AS s FROM \`${db_prefix}setting\` WHERE \`key\` IN ('config_url', 'config_ssl') AND store_id = 0" \
-        "${db_name}" 2>/dev/null | tr '\t' '|' || true)
-
-    if [ "${current}" = "${url}|${ssl_url}" ]; then
-        return 0
-    fi
-
-    echo "Updating store URL: ${url} (https: ${ssl_url})"
-    MYSQL_PWD="${db_pass}" mysql -h"${db_host}" -u"${db_user}" --skip-ssl "${db_name}" <<SQL
-SET NAMES utf8mb4;
-DELETE FROM \`${db_prefix}setting\` WHERE \`key\` IN ('config_url', 'config_ssl') AND store_id = 0;
-INSERT INTO \`${db_prefix}setting\` (store_id, \`code\`, \`key\`, \`value\`, serialized) VALUES
-  (0, 'config', 'config_url', '${url}', 0),
-  (0, 'config', 'config_ssl', '${ssl_url}', 0);
-SQL
-    echo "Store URL updated."
 }
 
 # Регенерация sitemap.xml при смене URL магазина.
@@ -945,10 +892,9 @@ echo "Entrypoint started at UTC: $(date -u '+%Y-%m-%d %H:%M:%S')"
 echo "Starting DockerCart container..."
 
 # Store URL: derived ONCE here from DOCKERCART_DOMAIN + the public ports + the
-# SSL flag (docker/store-url.sh). Everything below — config.php, robots.txt,
-# oc_setting.config_url/config_ssl — uses the resolved values, so a leftover
-# .env.example placeholder (http://dockercart.local on a real domain) can no
-# longer reach the storefront.
+# SSL flag (docker/store-url.sh). Everything below — config.php and robots.txt —
+# uses the resolved values, so a leftover .env.example placeholder
+# (http://dockercart.local on a real domain) can no longer reach the storefront.
 resolve_store_urls
 echo "Store URL: ${STORE_HTTP_URL} (https: ${STORE_HTTPS_URL}, SSL: ${STORE_SSL_ENABLED}, derived: ${STORE_URLS_DERIVED})"
 
@@ -1014,10 +960,8 @@ apply_php_settings
 
 ensure_encryption_key
 
-ensure_store_url
-
 # robots.txt: создаётся только если его ещё нет (дальше управляется из админки).
-# Стоит после wait_for_mysql/ensure_store_url: пересев смотрит в настройки
+# Стоит после wait_for_mysql: пересев смотрит в настройки
 # (config_indexing_status) и в итоговый URL магазина; в существующем файле
 # правится только устаревшая строка Sitemap.
 ensure_robots_txt

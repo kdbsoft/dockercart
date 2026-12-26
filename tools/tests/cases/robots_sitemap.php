@@ -99,8 +99,9 @@ return [
 	'robots: the Sitemap of an HTTPS store is never advertised over http' => static function (): void {
 		// The store's own host is normalised to the effective URL: a line written
 		// over http (or before TLS was switched on, or with a stale port) sends
-		// every crawler through a redirect. config_url is always the http base, so
-		// the admin page must derive this from the https one.
+		// every crawler through a redirect. An additional store may have a
+		// separate http config_url, so the admin page derives the base through
+		// StoreUrl::base().
 		foreach (['http://store.dockercart.net/sitemap.xml', 'http://store.dockercart.net:8080/sitemap.xml', 'https://store.dockercart.net:8443/sitemap.xml'] as $line) {
 			$fixed = Robots::normalise('Sitemap: ' . $line . "\n", 'https://store.dockercart.net');
 
@@ -230,8 +231,9 @@ return [
 		Assert::contains('Robots::normalise($robots, $this->storeUrl())', $controller, 'saving must normalise the Sitemap host');
 		Assert::contains('Robots::normalise((string)$data[\'config_indexing_robots\'], $this->storeUrl())', $controller, 'the editor must show what saving would write');
 
-		// config_url is the http base; advertising the sitemap over http on a TLS
-		// store is the bug this guards (entry_url/entry_ssl in setting/store.php).
+		// An additional store may carry an http config_url; advertising the sitemap
+		// over http on a TLS store is the bug this guards (entry_url/entry_ssl in
+		// setting/store.php).
 		Assert::contains('StoreUrl::base(', $controller, 'the Sitemap URL must be built from the shared, slash-terminated base');
 
 		// start.sh drops a stale placeholder URL from .env instead of only warning.
@@ -240,21 +242,22 @@ return [
 		Assert::contains('heal_placeholder_env_urls', $start, 'start.sh must drop a leftover placeholder URL from .env');
 		Assert::contains('store_url_is_placeholder "$value" "$domain"', $start, 'only the placeholder host may be dropped — a real explicit URL is operator-owned');
 
-		// The generated sitemap advertises the same effective URL: config_url is
-		// the http base, so using it put http:// <loc> entries in an HTTPS store.
+		// The generated sitemap advertises the same effective URL: main-store
+		// config_url/config_ssl now mirror the effective config.php constants.
 		$sitemap = repo_file('upload/bin/dockercart_sitemap_generate.php');
 
 		Assert::contains('StoreUrl::base(', $sitemap, 'the sitemap must prefer the https base when the store has one');
 		Assert::notContains("new Url(\$config->get('config_url')", $sitemap, 'the sitemap must not be built from the http base');
 
 		// The seed branch reads settings (config_indexing_status) and the resolved
-		// URL, so it must run after wait_for_mysql/ensure_store_url — before them it
+		// URL, so it must run after wait_for_mysql — before it the settings query
 		// would silently fall back to "indexing enabled".
 		$seed_call = strpos($entrypoint, "\nensure_robots_txt\n");
-		$store_sync = strpos($entrypoint, "\nensure_store_url\n");
+		$db_wait = strpos($entrypoint, "\nwait_for_mysql\n");
 
-		Assert::true($seed_call !== false && $store_sync !== false, 'both entrypoint calls must exist');
-		Assert::true($seed_call > $store_sync, 'robots.txt must be seeded after the store URL is synced');
+		Assert::true($seed_call !== false && $db_wait !== false, 'both entrypoint calls must exist');
+		Assert::true($seed_call > $db_wait, 'robots.txt must be seeded after the database is ready');
+		Assert::notContains('ensure_store_url', $entrypoint, 'the entrypoint must not sync URL rows into oc_setting');
 		Assert::contains('config_indexing_status', $entrypoint, 'the seed must honour the indexing switch');
 	},
 

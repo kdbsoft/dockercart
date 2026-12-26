@@ -5,7 +5,7 @@
 # real domain keeps a few things pointing at the old host, because they are NOT
 # derived: the generated sitemap.xml, the robots body stored in oc_setting, a
 # multistore URL, webhook endpoints, and any absolute link someone pasted into a
-# description. Everything else (config.php, config_url/config_ssl, robots.txt)
+# description. Everything else (config.php, robots.txt)
 # follows DOCKERCART_DOMAIN and heals on boot.
 #
 # This script answers the only question that matters after a move — "what still
@@ -233,16 +233,6 @@ if ! docker compose exec -T -e MYSQL_PWD="$DB_PASS" mariadb \
         mariadb-admin ping -h 127.0.0.1 -u "$DB_USER" --silent >/dev/null 2>&1; then
     note "MariaDB is not running — database checks skipped (start the stack and re-run)"
 else
-    # Store URL rows (store_id = 0); the entrypoint resyncs both on every boot.
-    while IFS=$'\t' read -r key value; do
-        [ -n "${key:-}" ] || continue
-        if [ "$(origin_of "$value")" = "$STORE_ORIGIN" ]; then
-            ok "${key}=${value}"
-        else
-            bad "${key}=${value} — expected ${STORE_EFFECTIVE}/ (restart the stack: the entrypoint resyncs it)"
-        fi
-    done <<< "$(sql "SELECT \`key\`, \`value\` FROM \`${DB_PREFIX}setting\` WHERE \`key\` IN ('config_url','config_ssl') AND store_id = 0")"
-
     # The robots body stored with the settings: only its Sitemap line is derived.
     INDEX_ROBOTS_URL="$(sql "SELECT \`value\` FROM \`${DB_PREFIX}setting\` WHERE \`key\` = 'config_indexing_robots' AND store_id = 0" \
         | sed -nE 's/^.*Sitemap:[[:space:]]*([^[:space:]\\]+).*$/\1/Ip' | head -n 1)"
@@ -279,9 +269,8 @@ else
 
     # Content: absolute links to a host that is NOT the store. The "old" hosts are
     # the ones this installation knows about — the template placeholder, an
-    # explicit .env URL, and whatever config_url/config_ssl/oc_store still carry.
+    # explicit .env URL, and whatever oc_store still carries.
     OLD_HOSTS="$STORE_URL_PLACEHOLDER_DOMAIN $ENV_URL $ENV_HTTPS_URL"
-    OLD_HOSTS="$OLD_HOSTS $(sql "SELECT CONCAT(COALESCE(\`value\`,''),' ') FROM \`${DB_PREFIX}setting\` WHERE \`key\` IN ('config_url','config_ssl') AND store_id = 0")"
     OLD_HOSTS="$OLD_HOSTS $(sql "SELECT CONCAT(COALESCE(url,''),' ',COALESCE(\`ssl\`,'')) FROM \`${DB_PREFIX}store\`")"
 
     OLD_HOST_LIST=""

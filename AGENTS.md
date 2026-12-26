@@ -141,9 +141,7 @@ every boot:
   `dockercart.local` placeholder or the store's own host with a stale scheme/port
   (`store_robots_fix_sitemap`, see the store-URL invariant below). A *missing* file is
   reseeded honouring `config_indexing_status` (0 → `Disallow: /`), which is why
-  `ensure_robots_txt()` runs after `ensure_store_url` — it reads settings and the URL. A *missing* file is
-  reseeded respecting `config_indexing_status` (0 → `Disallow: /`), which is why
-  `ensure_robots_txt()` runs after `ensure_store_url`, not before `wait_for_mysql`
+  `ensure_robots_txt()` runs after `wait_for_mysql` — it reads settings and the URL.
 - `storage/vendor/` — Composer deps
 Change behavior by editing `.env` (then `make restart`) or the entrypoint heredoc / Tailwind
 input (`tools/tailwind/tailwind-input.css`), not the generated files. For code changes
@@ -651,7 +649,7 @@ Preview with `npm run release:dry-run`.
 - `make logrotate-install` — (re)install the host logrotate rule for `docker/nginx/logs`
 - `make retarget-check` — read-only domain audit (`scripts/domain-check.sh`, also part of
   `make doctor`): what still points at another host after a domain change — `.env` ports and
-  explicit URLs, `robots.txt`/`sitemap.xml`, `oc_setting.config_url`/`config_ssl`/`config_indexing_robots`,
+  explicit URLs, `robots.txt`/`sitemap.xml`, `oc_setting.config_indexing_robots`,
   `oc_store`, webhook endpoints, and content columns. Non-zero exit when something must be fixed
   (runbook: `docs/guide.md` §4 "Moving the store to another domain")
 - `make logs-follow`, `make restart`, `make stop`, `make clean` (destructive: removes volumes)
@@ -736,8 +734,12 @@ cart badge and "Viewed on HH:MM" are the accepted noise. The scripts need the
   `DOCKERCART_HTTPS_PORT` + `DOCKERCART_SSL_ENABLED` into `STORE_HTTP_URL` /
   `STORE_HTTPS_URL`; it is sourced by `docker/entrypoint.sh` (inside the image),
   `start.sh` and `health-check.sh`. `config.php` gets the resolved URLs as literals
-  (marker injection, so CLI roles need no URL env), and `ensure_store_url()` keeps
-  `oc_setting.config_url` **and** `config_ssl` in step — `config_ssl` builds every
+  (marker injection, so CLI roles need no URL env). For the main store
+  (`store_id = 0`) `config_url` / `config_ssl` are seeded in
+  `upload/system/config/default.php` from those generated constants and are never
+  stored in `oc_setting` (startup ignores legacy store-0 rows, the migration
+  removes them, `ModelSettingSetting` refuses to write them). Additional stores
+  keep their own `oc_store` / `oc_setting` URL rows. `config_ssl` builds every
   asset URL on an https page (`ModelToolImage`, `common/header`), so an http value
   there is a storefront full of blocked images. `DOCKERCART_SSL_ENABLED` is set to
   `true` literally by the TLS compose overrides (the mode is authoritative). The one
@@ -751,15 +753,15 @@ cart badge and "Viewed on HH:MM" are the accepted noise. The scripts need the
   (scheme and port included, so an HTTPS store never advertises http):
   `store_robots_fix_sitemap()` (`docker/store-url.sh`, container boot) and
   `Dockercart\Seo\Robots::normalise()` (admin page display + save, so the editor and the
-  file can't disagree; the page prefers the **https** base, `config_url` is the http
-  one). Any other host is operator-chosen and untouched. `start.sh` also comments a
+  file can't disagree; the page prefers the **https** base when configured). Any other host is operator-chosen and untouched. `start.sh` also comments a
   placeholder `DOCKERCART_URL`/`DOCKERCART_HTTPS_URL` out of `.env` instead of only
   warning. Guarded by `tools/tests/cases/robots_sitemap.php` (bash and PHP
   implementations are compared byte for byte).
 - **`sitemap.xml` advertises the same effective URL.**
   `upload/bin/dockercart_sitemap_generate.php` builds `<loc>`, hreflang alternates and
-  the sitemap index from `config_ssl` when the store has https and from `config_url`
-  otherwise — never from the http base on an HTTPS store. The value comes from a
+  the sitemap index through `Dockercart\Seo\StoreUrl::base()` (an https base wins
+  when configured; for the main store both `config_url` / `config_ssl` mirror the
+  effective `config.php` URL). The value comes from a
   `$store_url()` closure in that script; keep it in step with the robots rule above.
   The entrypoint also **regenerates** it when the effective store URL changes
   (`ensure_sitemap_matches_url`, state in `storage/.applied_store_url` — not in

@@ -3,6 +3,11 @@
 $_['site_url']             = '';
 $_['site_ssl']             = false;
 
+// Main store URL comes from the generated config.php, not oc_setting.
+// Admin/API define HTTP_CATALOG; catalog only defines HTTP_SERVER.
+$_['config_url']           = defined('HTTP_CATALOG') ? HTTP_CATALOG : (defined('HTTP_SERVER') ? HTTP_SERVER : '');
+$_['config_ssl']           = defined('HTTPS_CATALOG') ? HTTPS_CATALOG : (defined('HTTPS_SERVER') ? HTTPS_SERVER : '');
+
 // Url
 $_['url_autostart']        = true;
 

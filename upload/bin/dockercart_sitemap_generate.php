@@ -107,11 +107,12 @@ try {
 
 	// URL Router — required by buildAlternateUrls()
 	//
-	// The sitemap advertises the URL the store is actually served on: https when
-	// it has one. `config_url` is always the http base (the admin labels the two
-	// "Store URL" / "SSL URL" and the entrypoint syncs them from the same
-	// resolver, docker/store-url.sh), so building <loc>/hreflang from it put
-	// http:// entries in the sitemap of an HTTPS store.
+	// The sitemap advertises the URL the store is actually served on. For the
+	// main store config_url/config_ssl are seeded from the generated config.php
+	// constants (`system/config/default.php`); additional stores have their own
+	// rows. StoreUrl::base still prefers an https base when one is configured,
+	// because building <loc>/hreflang from an http base put http:// entries in
+	// the sitemap of an HTTPS store.
 	//
 	// `Url` concatenates its base with `index.php?route=…`, so the base carries a
 	// trailing slash (Dockercart\Seo\StoreUrl) — without it every <loc> came out

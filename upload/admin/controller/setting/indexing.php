@@ -136,10 +136,11 @@ class ControllerSettingIndexing extends Controller {
 	 * Base URL the store is publicly served on, for everything a crawler reads
 	 * (robots Sitemap line, default template).
 	 *
-	 * `config_url` is the http base and `config_ssl` the https one (the entrypoint
-	 * syncs both from the same resolver, docker/store-url.sh). A crawler only ever
-	 * reaches the https URL when the store has one, so https wins whenever it is
-	 * configured — and the base keeps its trailing slash (see StoreUrl).
+	 * For the main store `config_url`/`config_ssl` are seeded from the generated
+	 * `config.php` constants (`system/config/default.php`); additional stores keep
+	 * their own rows. A crawler only ever reaches the https URL when the store has
+	 * one, so https wins whenever it is configured — and the base keeps its
+	 * trailing slash (see StoreUrl).
 	 *
 	 * @return	string
 	 */
