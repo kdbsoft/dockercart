@@ -1,3 +1,9 @@
+## [3.85.0](https://github.com/kdbsoft/dockercart/compare/v3.84.5...v3.85.0) (2026-12-26)
+
+### Features
+
+* **theme:** add optional text next to the logo ([80576d8](https://github.com/kdbsoft/dockercart/commit/80576d8618a8d54ba31fa8216b7ae4b207a6dd55))
+
 ## [3.84.5](https://github.com/kdbsoft/dockercart/compare/v3.84.4...v3.84.5) (2026-12-26)
 
 ### Bug Fixes
