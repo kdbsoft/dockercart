@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS `oc_blog_post` (
   `post_id` int(11) NOT NULL AUTO_INCREMENT,
   `author_id` int(11) NOT NULL,
   `image` varchar(255) DEFAULT NULL,
+  `background_image` varchar(255) DEFAULT NULL,
   `use_advanced_description` tinyint(1) NOT NULL DEFAULT '0',
   `advanced_description` mediumtext DEFAULT NULL,
   `status` tinyint(1) NOT NULL DEFAULT '1',

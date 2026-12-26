@@ -35,6 +35,7 @@ class ModelExtensionPaymentDockercartUniversal extends Model {
                 `status` TINYINT(1) NOT NULL DEFAULT '1',
                 `is_online` TINYINT(1) NOT NULL DEFAULT '0',
                 `sort_order` INT(3) NOT NULL DEFAULT '0',
+                `reserve_minutes` INT(11) NULL DEFAULT NULL,
                 `date_added` DATETIME NOT NULL,
                 `date_modified` DATETIME NOT NULL,
                 PRIMARY KEY (`method_id`),
