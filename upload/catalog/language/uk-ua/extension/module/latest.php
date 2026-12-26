@@ -8,7 +8,7 @@ $_['button_cart']   = 'До кошика';
 $_['text_reviews']   = 'відгуків';
 
 // Section header / UI
-$_['text_section_small'] = 'Щойно';
+$_['text_section_small'] = 'Новинки';
 $_['text_section_title'] = 'Нові надходження';
 $_['text_view_all'] = 'Переглянути всі →';
 $_['text_quick_view'] = 'Швидкий перегляд';
