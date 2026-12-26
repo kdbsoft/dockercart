@@ -77,3 +77,5 @@ $_['text_theme_hint'] = 'The page zones come from the scheme.json of the chosen 
 $_['text_banner_size'] = 'Banner size';
 $_['text_recommended_size'] = 'Recommended size';
 $_['text_module_size'] = 'Module size';
+$_['text_landscape'] = 'Landscape';
+$_['text_portrait'] = 'Portrait';

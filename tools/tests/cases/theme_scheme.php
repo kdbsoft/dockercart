@@ -329,7 +329,7 @@ return array(
 		@unlink($file);
 	},
 
-	'scheme: banner declarations accept an optional desktop width and height' => static function (): void {
+	'scheme: banner declarations accept optional landscape and portrait sizes' => static function (): void {
 		$result = theme_scheme_validate(static function (array $document): array {
 			$document['banners'] = array(
 				'home-slideshow' => array(
@@ -337,6 +337,8 @@ return array(
 					'required' => true,
 					'width' => 1920,
 					'height' => 600,
+					'portrait_width' => 1080,
+					'portrait_height' => 1350,
 				),
 			);
 			$document['layout'][0]['modules'][0]['instance']['setting'] = array(
@@ -349,6 +351,8 @@ return array(
 		Assert::true($result['ok'], 'sized banner accepted');
 		Assert::same(1920, $result['document']['banners']['home-slideshow']['width'], 'width normalized');
 		Assert::same(600, $result['document']['banners']['home-slideshow']['height'], 'height normalized');
+		Assert::same(1080, $result['document']['banners']['home-slideshow']['portrait_width'], 'portrait width normalized');
+		Assert::same(1350, $result['document']['banners']['home-slideshow']['portrait_height'], 'portrait height normalized');
 
 		$without = theme_scheme_validate(static function (array $document): array {
 			$document['banners'] = array(
@@ -361,6 +365,8 @@ return array(
 		Assert::true($without['ok'], 'size is optional');
 		Assert::same(0, $without['document']['banners']['home-slideshow']['width'], 'absent width defaults to 0');
 		Assert::same(0, $without['document']['banners']['home-slideshow']['height'], 'absent height defaults to 0');
+		Assert::same(0, $without['document']['banners']['home-slideshow']['portrait_width'], 'absent portrait width defaults to 0');
+		Assert::same(0, $without['document']['banners']['home-slideshow']['portrait_height'], 'absent portrait height defaults to 0');
 
 		$half = theme_scheme_validate(static function (array $document): array {
 			$document['banners'] = array(
@@ -375,6 +381,37 @@ return array(
 
 		Assert::false($half['ok'], 'half a size pair is refused');
 		Assert::contains('must declare both width and height', implode("\n", $half['errors']));
+
+		$half_portrait = theme_scheme_validate(static function (array $document): array {
+			$document['banners'] = array(
+				'home-slideshow' => array(
+					'name' => array('en-gb' => 'Slideshow'),
+					'width' => 1920,
+					'height' => 600,
+					'portrait_width' => 1080,
+				),
+			);
+
+			return $document;
+		});
+
+		Assert::false($half_portrait['ok'], 'half a portrait pair is refused');
+		Assert::contains('must declare both portrait_width and portrait_height', implode("\n", $half_portrait['errors']));
+
+		$portrait_only = theme_scheme_validate(static function (array $document): array {
+			$document['banners'] = array(
+				'home-slideshow' => array(
+					'name' => array('en-gb' => 'Slideshow'),
+					'portrait_width' => 1080,
+					'portrait_height' => 1350,
+				),
+			);
+
+			return $document;
+		});
+
+		Assert::false($portrait_only['ok'], 'portrait pair requires the landscape pair');
+		Assert::contains('must declare width and height together with portrait_width and portrait_height', implode("\n", $portrait_only['errors']));
 
 		foreach (array(0, -10, '1920', 100001) as $invalid) {
 			$bad = theme_scheme_validate(static function (array $document) use ($invalid): array {
@@ -391,6 +428,23 @@ return array(
 
 			Assert::false($bad['ok'], 'invalid width refused: ' . var_export($invalid, true));
 			Assert::contains('must be a positive integer', implode("\n", $bad['errors']));
+
+			$bad_portrait = theme_scheme_validate(static function (array $document) use ($invalid): array {
+				$document['banners'] = array(
+					'home-slideshow' => array(
+						'name' => array('en-gb' => 'Slideshow'),
+						'width' => 1920,
+						'height' => 600,
+						'portrait_width' => 600,
+						'portrait_height' => $invalid,
+					),
+				);
+
+				return $document;
+			});
+
+			Assert::false($bad_portrait['ok'], 'invalid portrait height refused: ' . var_export($invalid, true));
+			Assert::contains('must be a positive integer', implode("\n", $bad_portrait['errors']));
 		}
 	},
 );

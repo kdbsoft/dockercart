@@ -150,8 +150,11 @@ return [
 
 	'hybrid: banner and category hero slots use explicit cover' => static function (): void {
 		$banner = repo_file('upload/catalog/controller/extension/module/banner.php');
-		Assert::contains("resize(\$result['image'], \$setting['width'], \$setting['height'], 'cover')", $banner, 'banner module must crop its landscape slot instead of letting hybrid letterbox it');
-		Assert::contains("resize(\$result['image_portrait'], \$setting['height'], \$setting['width'], 'cover')", $banner, 'banner module must crop its portrait slot');
+		Assert::contains("resize(\$result['image'], \$landscape_width, \$setting['height'], 'cover')", $banner, 'banner module must crop its landscape slot instead of letting hybrid letterbox it');
+		Assert::contains('BannerSizes::resizeWidth($setting)', $banner, 'banner module must size full-width images for the viewport');
+		Assert::contains("convert(\$result['image_portrait'])", $banner, 'banner module keeps the portrait image proportions');
+		Assert::notContains('BannerSizes::PORTRAIT_', $banner, 'banner module no longer crops portrait to a fixed 4:5 size');
+		Assert::notContains("resize(\$result['image_portrait']", $banner, 'portrait image must not be force-cropped');
 
 		$category = repo_file('upload/catalog/controller/product/category.php');
 		Assert::contains("resize(\$category_info['background_image'], 1920, 400, 'cover')", $category, 'category hero must use cover');

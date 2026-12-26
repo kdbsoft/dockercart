@@ -72,3 +72,5 @@ $_['text_theme_hint'] = 'Зони сторінки беруться зі scheme.
 $_['text_banner_size'] = 'Розмір банера';
 $_['text_recommended_size'] = 'Рекомендований розмір';
 $_['text_module_size'] = 'Розмір модуля';
+$_['text_landscape'] = 'Альбомна';
+$_['text_portrait'] = 'Книжкова';

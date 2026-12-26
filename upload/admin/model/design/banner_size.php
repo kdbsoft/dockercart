@@ -165,10 +165,13 @@ class ModelDesignBannerSize extends Model {
 			}
 
 			$declaration = $declared[$key];
+			$portrait = \Dockercart\Theme\BannerSizes::portraitPair($declaration);
 
 			$recommended = array(
 				'width' => (int)$declaration['width'],
 				'height' => (int)$declaration['height'],
+				'portrait_width' => $portrait['width'],
+				'portrait_height' => $portrait['height'],
 				'key' => (string)$key,
 				'name' => (string)$declaration['name'],
 			);
@@ -219,16 +222,9 @@ class ModelDesignBannerSize extends Model {
 			$recommended = $size !== null ? $size['recommended'] : null;
 			$configured = $size !== null ? $size['configured'] : null;
 			$resolved = $size !== null ? $size['resolved'] : null;
-			$recommended_label = '';
-			$configured_label = '';
-
-			if (is_array($recommended)) {
-				$recommended_label = \Dockercart\Theme\BannerSizes::label((int)$recommended['width'], (int)$recommended['height']);
-			}
-
-			if (is_array($configured)) {
-				$configured_label = \Dockercart\Theme\BannerSizes::label((int)$configured['width'], (int)$configured['height']);
-			}
+			$recommended_labels = \Dockercart\Theme\BannerSizes::labels($recommended);
+			$configured_labels = \Dockercart\Theme\BannerSizes::labels($configured);
+			$resolved_labels = \Dockercart\Theme\BannerSizes::labels($resolved);
 
 			$rows[] = array(
 				'theme' => $theme,
@@ -242,9 +238,15 @@ class ModelDesignBannerSize extends Model {
 				'recommended' => $recommended,
 				'configured' => $configured,
 				'resolved' => $resolved,
-				'recommended_label' => $recommended_label,
-				'configured_label' => $configured_label,
-				'size_label' => is_array($resolved) ? (string)($resolved['label'] ?? '') : '',
+				'recommended_label' => $recommended_labels['primary'],
+				'recommended_orientation' => $recommended_labels['orientation'],
+				'recommended_portrait_label' => $recommended_labels['portrait'],
+				'configured_label' => $configured_labels['primary'],
+				'configured_orientation' => $configured_labels['orientation'],
+				'configured_portrait_label' => $configured_labels['portrait'],
+				'size_label' => $resolved_labels['primary'],
+				'size_orientation' => $resolved_labels['orientation'],
+				'portrait_size_label' => $resolved_labels['portrait'],
 			);
 		}
 
@@ -275,13 +277,18 @@ class ModelDesignBannerSize extends Model {
 					}
 
 					$declaration = $declared[$key];
+					$portrait = \Dockercart\Theme\BannerSizes::portraitPair($declaration);
 					$recommended = array(
 						'width' => (int)$declaration['width'],
 						'height' => (int)$declaration['height'],
+						'portrait_width' => $portrait['width'],
+						'portrait_height' => $portrait['height'],
 						'key' => (string)$key,
 						'name' => (string)$declaration['name'],
 					);
 					$resolved = \Dockercart\Theme\BannerSizes::resolve($recommended, null);
+					$recommended_labels = \Dockercart\Theme\BannerSizes::labels($recommended);
+					$resolved_labels = \Dockercart\Theme\BannerSizes::labels($resolved);
 
 					$rows[] = array(
 						'theme' => $theme,
@@ -295,9 +302,15 @@ class ModelDesignBannerSize extends Model {
 						'recommended' => $recommended,
 						'configured' => null,
 						'resolved' => $resolved,
-						'recommended_label' => \Dockercart\Theme\BannerSizes::label((int)$recommended['width'], (int)$recommended['height']),
+						'recommended_label' => $recommended_labels['primary'],
+						'recommended_orientation' => $recommended_labels['orientation'],
+						'recommended_portrait_label' => $recommended_labels['portrait'],
 						'configured_label' => '',
-						'size_label' => is_array($resolved) ? (string)($resolved['label'] ?? '') : '',
+						'configured_orientation' => '',
+						'configured_portrait_label' => '',
+						'size_label' => $resolved_labels['primary'],
+						'size_orientation' => $resolved_labels['orientation'],
+						'portrait_size_label' => $resolved_labels['portrait'],
 					);
 				}
 			}

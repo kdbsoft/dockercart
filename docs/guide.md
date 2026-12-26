@@ -5794,13 +5794,20 @@ theme layer, one level), `name`, `zones`, `banners`, `layout[]`.
   `template/<route>.twig`, because the base template would not output the zone.
   Only the four canonical positions exist (`content_top`, `column_left`,
   `column_right`, `content_bottom`, `oc_layout_module.position` is varchar(14)).
-- `banners.<key>` — localised `name`, `required`, and optional desktop `width` /
-  `height` (positive integers, both together, at most
-  `BannerSizes::MAX_PIXELS`). The size is informational metadata shown in the
-  admin: the Banner editor lists recommended/module/actual image sizes and the
-  Layout Builder shows a badge on banner modules plus recommended and configured
-  sizes in the properties panel. It never affects storefront rendering or
-  blocks an image upload; `Exporter` preserves it when rebuilding the file.
+- `banners.<key>` — localised `name`, `required`, optional primary `width` /
+  `height` and optional explicit portrait `portrait_width` / `portrait_height`
+  pairs (positive integers, both keys of each pair together, at most
+  `BannerSizes::MAX_PIXELS`; a portrait pair requires the primary pair). There
+  is **no implicit portrait size** — an absent portrait pair means no portrait
+  recommendation. The sizes are informational metadata shown in the admin:
+  orientation is derived from the pair's own proportions (`height > width` is
+  portrait, so a vertical primary banner shows one size instead of a fabricated
+  second pair); the Banner editor lists recommended/module/actual image sizes
+  and the Layout Builder shows a badge on banner modules plus recommended and
+  configured sizes in the properties panel; the badge follows the active
+  preview viewport only when an explicit portrait pair exists. Sizes never
+  affect storefront rendering or block an image upload; `Exporter` preserves
+  both explicit pairs when rebuilding the file.
 - `layout[]` — `key` (unique, the identity), localised `name`, `routes`
   (patterns, unique across the document — one layout per route) and `modules[]`.
 - `modules[]` — `position` (must be a declared zone of one of the layout's
@@ -5930,10 +5937,18 @@ apply its scheme (it is not active yet).
 A banner is the store's content; the theme only styles it
 (`theme/<dir>/template/extension/module/{slideshow,banner,carousel}.twig`). A
 scheme declares keys with localised name hints, `required` and (optionally) the
-desktop `width`/`height` the theme expects. The sizes are shown in the Banner
-editor (placements, recommended vs actual image dimensions) and in the Layout
-Builder; a module without a declared theme size falls back to its own
-`width`/`height` setting. Resolution order:
+primary `width`/`height` and an explicit portrait `portrait_width`/
+`portrait_height` pair the theme expects; without an explicit portrait pair
+there is no portrait recommendation (no default 4:5 size). The Banner module
+keeps the portrait image's own aspect ratio (no fixed crop). The sizes are
+shown in the Banner editor (placements, recommended vs actual image dimensions)
+and in the Layout Builder; orientation comes from the pair's proportions, and a
+module without a declared theme size falls back to its own `width`/`height`
+setting. The module's `width`/`height` also drive the landscape image crop:
+when **Full Width** is enabled the banner bleeds across the viewport (CSS drops
+its `max-width`) and the storefront controller generates the landscape image at
+least `BannerSizes::FULL_WIDTH_MIN_WIDTH` (1920 px) wide, so a small configured
+width (1000 px) is never upscaled by the browser. Resolution order:
 manual binding saved by the operator → previous binding → case-insensitive name
 match in `oc_banner_description` of any installed language. Unresolved keys are
 listed in the preview with a banner selector and a "create an empty banner"

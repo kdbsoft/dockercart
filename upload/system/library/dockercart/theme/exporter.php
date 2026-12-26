@@ -678,6 +678,8 @@ final class Exporter {
 		$existing_required = !empty($existing_banners[$key]['required']);
 		$existing_width = isset($existing_banners[$key]['width']) && is_numeric($existing_banners[$key]['width']) ? (int)$existing_banners[$key]['width'] : 0;
 		$existing_height = isset($existing_banners[$key]['height']) && is_numeric($existing_banners[$key]['height']) ? (int)$existing_banners[$key]['height'] : 0;
+		$existing_portrait_width = isset($existing_banners[$key]['portrait_width']) && is_numeric($existing_banners[$key]['portrait_width']) ? (int)$existing_banners[$key]['portrait_width'] : 0;
+		$existing_portrait_height = isset($existing_banners[$key]['portrait_height']) && is_numeric($existing_banners[$key]['portrait_height']) ? (int)$existing_banners[$key]['portrait_height'] : 0;
 
 		$declaration = array(
 			'name' => $names,
@@ -687,6 +689,11 @@ final class Exporter {
 		if ($existing_width > 0 && $existing_height > 0) {
 			$declaration['width'] = $existing_width;
 			$declaration['height'] = $existing_height;
+
+			if ($existing_portrait_width > 0 && $existing_portrait_height > 0) {
+				$declaration['portrait_width'] = $existing_portrait_width;
+				$declaration['portrait_height'] = $existing_portrait_height;
+			}
 		}
 
 		$banner_state['declared'][$key] = $declaration;

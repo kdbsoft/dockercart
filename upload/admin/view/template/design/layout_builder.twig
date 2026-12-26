@@ -83,8 +83,14 @@ tailwind.config = { theme: { extend: { colors: {
 						data-palette-name="{{ module.name }}"
 						data-palette-display="{{ display_name }}"
 						data-palette-banner-size-label="{{ module.banner_size_label ?? '' }}"
+						data-palette-banner-orientation="{{ module.banner_size_orientation ?? '' }}"
+						data-palette-banner-portrait-size-label="{{ module.banner_portrait_size_label ?? '' }}"
 						data-palette-banner-recommended-size="{{ module.banner_recommended_size ?? '' }}"
+						data-palette-banner-recommended-orientation="{{ module.banner_recommended_orientation ?? '' }}"
+						data-palette-banner-recommended-portrait-size="{{ module.banner_recommended_portrait_size ?? '' }}"
 						data-palette-banner-module-size="{{ module.banner_module_size ?? '' }}"
+						data-palette-banner-module-orientation="{{ module.banner_module_orientation ?? '' }}"
+						data-palette-banner-module-portrait-size="{{ module.banner_module_portrait_size ?? '' }}"
 						data-palette-banner-size-source="{{ module.banner_size_source ?? '' }}"
 						data-palette-banner-size-hint="{{ module.banner_size_title ?? '' }}"
 						data-extension-icon="{{ extension.icon }}"
@@ -153,15 +159,24 @@ tailwind.config = { theme: { extend: { colors: {
 					data-module-name="{{ module.name }}"
 					data-module-edit="{{ module.edit }}"
 					data-module-banner-size-label="{{ module.banner_size_label ?? '' }}"
+					data-module-banner-orientation="{{ module.banner_size_orientation ?? '' }}"
+					data-module-banner-portrait-size-label="{{ module.banner_portrait_size_label ?? '' }}"
 					data-module-banner-recommended-size="{{ module.banner_recommended_size ?? '' }}"
+					data-module-banner-recommended-orientation="{{ module.banner_recommended_orientation ?? '' }}"
+					data-module-banner-recommended-portrait-size="{{ module.banner_recommended_portrait_size ?? '' }}"
 					data-module-banner-module-size="{{ module.banner_module_size ?? '' }}"
+					data-module-banner-module-orientation="{{ module.banner_module_orientation ?? '' }}"
+					data-module-banner-module-portrait-size="{{ module.banner_module_portrait_size ?? '' }}"
 					data-module-banner-size-source="{{ module.banner_size_source ?? '' }}"
 					data-module-banner-size-hint="{{ module.banner_size_title ?? '' }}">
 					<i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-gray-300 shrink-0 cursor-grab"></i>
 					<i data-lucide="{{ module.icon ?? 'box' }}" class="w-4 h-4 text-blue-500 shrink-0"></i>
 					<span class="flex-1 truncate text-sm font-medium">{{ module.display_name ?? module.name }}</span>
 					{% if module.banner_size_label %}
-					<span class="module-size-badge shrink-0 text-[10px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5" aria-label="{{ module.banner_size_title|e('html_attr') }}">{{ module.banner_size_label }}</span>
+					<span class="module-size-badge shrink-0 text-[10px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5"
+						data-size-primary="{{ module.banner_size_label ?? '' }}"
+						data-size-portrait="{{ module.banner_portrait_size_label ?? '' }}"
+						aria-label="{{ module.banner_size_title|e('html_attr') }}">{{ module.banner_size_label }}</span>
 					{% endif %}
 					<button type="button" class="module-edit-btn text-gray-400 hover:text-blue-600 p-1" data-module-idx="{{ module.idx }}" aria-label="{{ text_edit_module }}">
 						<i data-lucide="settings" class="w-3.5 h-3.5"></i>
@@ -340,6 +355,8 @@ window.DOCKERCART_BUILDER = {
 		unsavedConfirm: {{ text_unsaved_confirm|json_encode|raw }},
 		editModule: {{ text_edit_module|json_encode|raw }},
 		removeModule: {{ text_remove_module|json_encode|raw }},
+		landscape: {{ text_landscape|json_encode|raw }},
+		portrait: {{ text_portrait|json_encode|raw }},
 		success: {{ text_success|json_encode|raw }},
 		store: {{ entry_store|json_encode|raw }},
 		route: {{ entry_route|json_encode|raw }},

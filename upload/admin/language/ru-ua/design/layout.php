@@ -69,3 +69,5 @@ $_['text_theme_hint'] = 'Зоны страницы берутся из scheme.js
 $_['text_banner_size'] = 'Размер баннера';
 $_['text_recommended_size'] = 'Рекомендуемый размер';
 $_['text_module_size'] = 'Размер модуля';
+$_['text_landscape'] = 'Альбомная';
+$_['text_portrait'] = 'Книжная';

@@ -2,10 +2,13 @@
 /**
  * Theme banner dimensions — pure helpers over a validated scheme document.
  *
- * A theme declares the desktop size it expects for a banner under
- * `banners.<key>.width` / `height`. The admin shows those sizes in the banner
- * editor and the Layout Builder, falling back to a module's configured
- * `width`/`height` when the theme does not declare one.
+ * A theme declares the primary size it expects for a banner under
+ * `banners.<key>.width` / `height` and may declare an explicit portrait pair
+ * under `portrait_width` / `portrait_height`. There is no implicit portrait
+ * size: without an explicit pair the portrait dimensions stay 0 × 0. The
+ * admin shows the declared orientations in the banner editor and the Layout
+ * Builder, falling back to a module's configured `width`/`height` when the
+ * theme does not declare one.
  *
  * @package    DockerCart
  * @subpackage Theme
@@ -19,13 +22,16 @@ final class BannerSizes {
 	/** Largest accepted banner dimension, in pixels. */
 	public const MAX_PIXELS = 100000;
 
+	/** Minimum resize width for a full-width banner (desktop viewport). */
+	public const FULL_WIDTH_MIN_WIDTH = 1920;
+
 	/**
-	 * Banner declarations that carry a usable desktop size.
+	 * Banner declarations that carry a usable primary size.
 	 *
 	 * @param array<string, mixed> $document      normalized scheme document
 	 * @param string               $language_code preferred name language
 	 *
-	 * @return array<string, array{key: string, name: string, names: array<string, string>, width: int, height: int}>
+	 * @return array<string, array{key: string, name: string, names: array<string, string>, width: int, height: int, portrait_width: int, portrait_height: int}>
 	 */
 	public static function declared(array $document, string $language_code = ''): array {
 		$banners = isset($document['banners']) && is_array($document['banners']) ? $document['banners'] : array();
@@ -44,12 +50,15 @@ final class BannerSizes {
 			}
 
 			$names = self::nameMap($banner['name'] ?? array());
+			$portrait = self::portraitPair($banner);
 			$declared[(string)$key] = array(
 				'key' => (string)$key,
 				'name' => self::pickName($names, $language_code, (string)$key),
 				'names' => $names,
 				'width' => $width,
 				'height' => $height,
+				'portrait_width' => $portrait['width'],
+				'portrait_height' => $portrait['height'],
 			);
 		}
 
@@ -111,11 +120,32 @@ final class BannerSizes {
 	}
 
 	/**
-	 * Module setting `width`/`height` as a usable size (modules store strings).
+	 * Width the banner image must be resized to.
+	 *
+	 * A full-width banner ignores the configured width for layout and bleeds
+	 * across the viewport, so its source image is generated at a desktop width
+	 * instead of being upscaled by CSS from the configured crop size. The
+	 * configured width still defines the crop aspect ratio (with the height).
+	 *
+	 * @param array<string, mixed> $setting
+	 */
+	public static function resizeWidth(array $setting): int {
+		$width = isset($setting['width']) && is_numeric($setting['width']) ? (int)$setting['width'] : 0;
+
+		if (!empty($setting['full_width'])) {
+			return max(self::FULL_WIDTH_MIN_WIDTH, $width);
+		}
+
+		return $width;
+	}
+
+	/**
+	 * Module setting `width`/`height` as a usable size pair (modules store
+	 * strings). Modules declare no separate portrait pair.
 	 *
 	 * @param array<string, mixed> $setting
 	 *
-	 * @return array{width: int, height: int}|null
+	 * @return array{width: int, height: int, portrait_width: int, portrait_height: int}|null
 	 */
 	public static function fromSetting(array $setting): ?array {
 		$width = isset($setting['width']) && is_numeric($setting['width']) ? (int)$setting['width'] : 0;
@@ -125,7 +155,12 @@ final class BannerSizes {
 			return null;
 		}
 
-		return array('width' => $width, 'height' => $height);
+		return array(
+			'width' => $width,
+			'height' => $height,
+			'portrait_width' => 0,
+			'portrait_height' => 0,
+		);
 	}
 
 	/**
@@ -134,29 +169,19 @@ final class BannerSizes {
 	 * @param array<string, mixed>|null $recommended
 	 * @param array<string, mixed>|null $configured
 	 *
-	 * @return array{width: int, height: int, source: string, label: string}|null
+	 * @return array{width: int, height: int, portrait_width: int, portrait_height: int, source: string, label: string, portrait_label: string}|null
 	 */
 	public static function resolve(?array $recommended, ?array $configured): ?array {
 		$size = self::size($recommended);
 
 		if ($size !== null) {
-			return array(
-				'width' => $size['width'],
-				'height' => $size['height'],
-				'source' => 'recommended',
-				'label' => self::label($size['width'], $size['height']),
-			);
+			return self::resolved($recommended, $size, 'recommended');
 		}
 
 		$size = self::size($configured);
 
 		if ($size !== null) {
-			return array(
-				'width' => $size['width'],
-				'height' => $size['height'],
-				'source' => 'configured',
-				'label' => self::label($size['width'], $size['height']),
-			);
+			return self::resolved($configured, $size, 'configured');
 		}
 
 		return null;
@@ -178,6 +203,84 @@ final class BannerSizes {
 		}
 
 		return $width . '×' . $height;
+	}
+
+	/**
+	 * @param array<string, mixed> $source
+	 * @param array{width: int, height: int} $size
+	 *
+	 * @return array{width: int, height: int, portrait_width: int, portrait_height: int, source: string, label: string, portrait_label: string}
+	 */
+	private static function resolved(array $source, array $size, string $source_name): array {
+		$portrait = self::portraitPair($source);
+
+		return array(
+			'width' => $size['width'],
+			'height' => $size['height'],
+			'portrait_width' => $portrait['width'],
+			'portrait_height' => $portrait['height'],
+			'source' => $source_name,
+			'label' => self::label($size['width'], $size['height']),
+			'portrait_label' => self::label($portrait['width'], $portrait['height']),
+		);
+	}
+
+	/**
+	 * Explicit portrait pair only — 0 × 0 when the source declares none.
+	 *
+	 * @param array<string, mixed> $size
+	 *
+	 * @return array{width: int, height: int}
+	 */
+	public static function portraitPair(array $size): array {
+		$width = isset($size['portrait_width']) && is_numeric($size['portrait_width']) ? (int)$size['portrait_width'] : 0;
+		$height = isset($size['portrait_height']) && is_numeric($size['portrait_height']) ? (int)$size['portrait_height'] : 0;
+
+		if ($width > 0 && $height > 0) {
+			return array('width' => $width, 'height' => $height);
+		}
+
+		return array('width' => 0, 'height' => 0);
+	}
+
+	/** Orientation of a size pair: landscape, portrait, square or '' when invalid. */
+	public static function orientation(int $width, int $height): string {
+		if ($width <= 0 || $height <= 0) {
+			return '';
+		}
+
+		if ($width > $height) {
+			return 'landscape';
+		}
+
+		if ($height > $width) {
+			return 'portrait';
+		}
+
+		return 'square';
+	}
+
+	/**
+	 * Display labels for one size array (primary pair + optional explicit portrait pair).
+	 *
+	 * @param array<string, mixed>|null $size
+	 *
+	 * @return array{primary: string, orientation: string, portrait: string}
+	 */
+	public static function labels(?array $size): array {
+		$resolved = self::size($size);
+
+		if ($resolved === null) {
+			return array('primary' => '', 'orientation' => '', 'portrait' => '');
+		}
+
+		$portrait = self::portraitPair($size);
+
+		return array(
+			'primary' => self::label($resolved['width'], $resolved['height']),
+			'orientation' => self::orientation($resolved['width'], $resolved['height']),
+			'portrait' => self::label($portrait['width'], $portrait['height']),
+		);
 	}
 
 	/**

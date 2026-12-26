@@ -1332,6 +1332,8 @@ final class Importer {
 				'required' => (bool)$banner['required'],
 				'width' => (int)($banner['width'] ?? 0),
 				'height' => (int)($banner['height'] ?? 0),
+				'portrait_width' => (int)($banner['portrait_width'] ?? 0),
+				'portrait_height' => (int)($banner['portrait_height'] ?? 0),
 			);
 
 			if ($banner_id === null) {

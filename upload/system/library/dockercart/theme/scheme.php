@@ -182,6 +182,8 @@ final class Scheme {
 						'required' => !empty($banner['required']),
 						'width' => $size['width'],
 						'height' => $size['height'],
+						'portrait_width' => $size['portrait_width'],
+						'portrait_height' => $size['portrait_height'],
 					);
 				}
 			}
@@ -337,32 +339,73 @@ final class Scheme {
 	}
 
 	/**
-	 * Optional desktop banner size (`width` and `height`, positive integers).
+	 * Optional banner size pairs (`width`/`height` for the primary orientation and
+	 * `portrait_width`/`portrait_height` for an explicit portrait variant,
+	 * positive integers).
 	 *
-	 * Both keys must be present together; an absent pair normalizes to 0 × 0.
+	 * Each pair must be present together; absent pairs normalize to 0 × 0.
+	 * A portrait pair without the primary pair is refused — consumers treat an
+	 * absent portrait pair as unset (no implicit portrait size).
 	 *
 	 * @param array<string, mixed> $banner
 	 *
-	 * @return array{width: int, height: int}
+	 * @return array{width: int, height: int, portrait_width: int, portrait_height: int}
 	 */
 	private static function bannerSize(array $banner, string $path, Report $report): array {
 		$has_width = array_key_exists('width', $banner);
 		$has_height = array_key_exists('height', $banner);
+		$has_portrait_width = array_key_exists('portrait_width', $banner);
+		$has_portrait_height = array_key_exists('portrait_height', $banner);
 
-		if (!$has_width && !$has_height) {
-			return array('width' => 0, 'height' => 0);
+		if (!$has_width && !$has_height && !$has_portrait_width && !$has_portrait_height) {
+			return array('width' => 0, 'height' => 0, 'portrait_width' => 0, 'portrait_height' => 0);
 		}
 
-		if (!$has_width || !$has_height) {
-			$report->error($path . ' must declare both width and height');
+		$size = array('width' => 0, 'height' => 0, 'portrait_width' => 0, 'portrait_height' => 0);
 
-			return array('width' => 0, 'height' => 0);
+		if ($has_width || $has_height) {
+			if (!$has_width || !$has_height) {
+				$report->error($path . ' must declare both width and height');
+			} else {
+				$landscape = self::bannerSizePair($banner, 'width', 'height', $path, $report);
+
+				if ($landscape !== null) {
+					$size['width'] = $landscape['width'];
+					$size['height'] = $landscape['height'];
+				}
+			}
 		}
 
-		$size = array('width' => 0, 'height' => 0);
+		if ($has_portrait_width || $has_portrait_height) {
+			if (!$has_portrait_width || !$has_portrait_height) {
+				$report->error($path . ' must declare both portrait_width and portrait_height');
+			} elseif (!$has_width || !$has_height) {
+				$report->error($path . ' must declare width and height together with portrait_width and portrait_height');
+			} else {
+				$portrait = self::bannerSizePair($banner, 'portrait_width', 'portrait_height', $path, $report);
+
+				if ($portrait !== null) {
+					$size['portrait_width'] = $portrait['width'];
+					$size['portrait_height'] = $portrait['height'];
+				}
+			}
+		}
+
+		return $size;
+	}
+
+	/**
+	 * Positive integer width/height pair (both keys already known present).
+	 *
+	 * @param array<string, mixed> $banner
+	 *
+	 * @return array{width: int, height: int}|null
+	 */
+	private static function bannerSizePair(array $banner, string $width_field, string $height_field, string $path, Report $report): ?array {
+		$values = array('width' => 0, 'height' => 0);
 		$valid = true;
 
-		foreach (array('width', 'height') as $field) {
+		foreach (array('width' => $width_field, 'height' => $height_field) as $slot => $field) {
 			$value = $banner[$field];
 
 			if (!is_int($value) || $value <= 0 || $value > \Dockercart\Theme\BannerSizes::MAX_PIXELS) {
@@ -372,10 +415,10 @@ final class Scheme {
 				continue;
 			}
 
-			$size[$field] = $value;
+			$values[$slot] = $value;
 		}
 
-		return $valid ? $size : array('width' => 0, 'height' => 0);
+		return $valid ? $values : null;
 	}
 
 	/**

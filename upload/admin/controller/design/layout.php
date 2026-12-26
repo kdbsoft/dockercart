@@ -401,8 +401,14 @@ class ControllerDesignLayout extends Controller {
 	private function bannerSizeData($size): array {
 		$data = array(
 			'banner_recommended_size' => '',
+			'banner_recommended_orientation' => '',
+			'banner_recommended_portrait_size' => '',
 			'banner_module_size' => '',
+			'banner_module_orientation' => '',
+			'banner_module_portrait_size' => '',
 			'banner_size_label' => '',
+			'banner_size_orientation' => '',
+			'banner_portrait_size_label' => '',
 			'banner_size_source' => '',
 			'banner_size_title' => '',
 		);
@@ -412,30 +418,58 @@ class ControllerDesignLayout extends Controller {
 		}
 
 		if (isset($size['recommended']) && is_array($size['recommended'])) {
-			$data['banner_recommended_size'] = \Dockercart\Theme\BannerSizes::label((int)$size['recommended']['width'], (int)$size['recommended']['height']);
+			$recommended = \Dockercart\Theme\BannerSizes::labels($size['recommended']);
+			$data['banner_recommended_size'] = $recommended['primary'];
+			$data['banner_recommended_orientation'] = $recommended['orientation'];
+			$data['banner_recommended_portrait_size'] = $recommended['portrait'];
 		}
 
 		if (isset($size['configured']) && is_array($size['configured'])) {
-			$data['banner_module_size'] = \Dockercart\Theme\BannerSizes::label((int)$size['configured']['width'], (int)$size['configured']['height']);
+			$configured = \Dockercart\Theme\BannerSizes::labels($size['configured']);
+			$data['banner_module_size'] = $configured['primary'];
+			$data['banner_module_orientation'] = $configured['orientation'];
+			$data['banner_module_portrait_size'] = $configured['portrait'];
 		}
 
 		if (isset($size['resolved']) && is_array($size['resolved'])) {
-			$data['banner_size_label'] = \Dockercart\Theme\BannerSizes::short((int)$size['resolved']['width'], (int)$size['resolved']['height']);
-			$data['banner_size_source'] = (string)($size['resolved']['source'] ?? '');
+			$resolved = $size['resolved'];
+			$labels = \Dockercart\Theme\BannerSizes::labels($resolved);
+			$portrait = \Dockercart\Theme\BannerSizes::portraitPair($resolved);
+			$data['banner_size_label'] = \Dockercart\Theme\BannerSizes::short((int)$resolved['width'], (int)$resolved['height']);
+			$data['banner_size_orientation'] = $labels['orientation'];
+			$data['banner_portrait_size_label'] = \Dockercart\Theme\BannerSizes::short($portrait['width'], $portrait['height']);
+			$data['banner_size_source'] = (string)($resolved['source'] ?? '');
 		}
 
+		$landscape = $this->language->get('text_landscape');
+		$portrait = $this->language->get('text_portrait');
 		$parts = array();
 
-		if ($data['banner_size_label'] !== '') {
-			$parts[] = $this->language->get('text_banner_size') . ': ' . $data['banner_size_label'];
-		}
+		$format = static function (string $prefix, string $primary, string $orientation, string $portrait_size) use ($landscape, $portrait): string {
+			if ($primary === '') {
+				return '';
+			}
 
-		if ($data['banner_recommended_size'] !== '') {
-			$parts[] = $this->language->get('text_recommended_size') . ': ' . $data['banner_recommended_size'];
-		}
+			$orientation_label = $orientation === 'landscape' ? $landscape : ($orientation === 'portrait' ? $portrait : '');
+			$part = $prefix . ': ' . ($orientation_label !== '' ? $orientation_label . ': ' : '') . $primary;
 
-		if ($data['banner_module_size'] !== '') {
-			$parts[] = $this->language->get('text_module_size') . ': ' . $data['banner_module_size'];
+			if ($portrait_size !== '') {
+				$part .= ' · ' . $portrait . ': ' . $portrait_size;
+			}
+
+			return $part;
+		};
+
+		foreach (array(
+			array($this->language->get('text_banner_size'), $data['banner_size_label'], $data['banner_size_orientation'], $data['banner_portrait_size_label']),
+			array($this->language->get('text_recommended_size'), $data['banner_recommended_size'], $data['banner_recommended_orientation'], $data['banner_recommended_portrait_size']),
+			array($this->language->get('text_module_size'), $data['banner_module_size'], $data['banner_module_orientation'], $data['banner_module_portrait_size']),
+		) as $row) {
+			$part = $format($row[0], $row[1], $row[2], $row[3]);
+
+			if ($part !== '') {
+				$parts[] = $part;
+			}
 		}
 
 		$data['banner_size_title'] = implode(' · ', $parts);

@@ -49,7 +49,9 @@
       },
       "required": false,
       "width": 1920,
-      "height": 540
+      "height": 540,
+      "portrait_width": 1080,
+      "portrait_height": 1200
     },
     "homepage-featured-category": {
       "name": {
@@ -58,8 +60,10 @@
         "ru-ua": "Избранная категория на главной"
       },
       "required": false,
-      "width": 1000,
-      "height": 300
+      "width": 1920,
+      "height": 300,
+      "portrait_width": 1080,
+      "portrait_height": 831
     },
     "brand-carousel": {
       "name": {
@@ -157,7 +161,7 @@
             },
             "setting": {
               "banner_id": "$banner:homepage-featured-category",
-              "width": "1000",
+              "width": "1920",
               "height": "300",
               "layout": "grid",
               "full_width": "1",

@@ -22,6 +22,8 @@ $_['text_layout_stack'] = 'Stack (column)';
 $_['entry_full_width'] = 'Full Width';
 $_['text_full_width_disabled'] = 'No';
 $_['text_full_width_enabled']  = 'Yes';
+$_['help_width']        = 'Image resize width. With Full Width enabled the banner stretches across the screen and the image is generated at least 1920 px wide, so this value only defines the crop proportions. The portrait image keeps its original proportions.';
+$_['help_full_width']   = 'Stretch the banner across the full screen width. The Width field then only controls the image crop; the rendered image is generated at least 1920 px wide.';
 // Subtitle
 
 $_['text_edit_subtitle'] = 'Configure extension settings and options';

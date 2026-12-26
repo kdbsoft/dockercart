@@ -9,6 +9,7 @@
 	var saving = false;
 	var leaving = false;
 	var pendingZone = null;
+	var currentViewport = 'desktop';
 	var routes = (config.layoutRoutes || []).map(function(route) {
 		return {
 			store_id: String(route.store_id !== undefined ? route.store_id : 0),
@@ -100,8 +101,14 @@
 		div.setAttribute('data-module-name', name);
 		div.setAttribute('data-module-edit', editUrl);
 		div.setAttribute('data-module-banner-size-label', meta.bannerSizeLabel || '');
+		div.setAttribute('data-module-banner-orientation', meta.bannerOrientation || '');
+		div.setAttribute('data-module-banner-portrait-size-label', meta.bannerPortraitSizeLabel || '');
 		div.setAttribute('data-module-banner-recommended-size', meta.bannerRecommendedSize || '');
+		div.setAttribute('data-module-banner-recommended-orientation', meta.bannerRecommendedOrientation || '');
+		div.setAttribute('data-module-banner-recommended-portrait-size', meta.bannerRecommendedPortraitSize || '');
 		div.setAttribute('data-module-banner-module-size', meta.bannerModuleSize || '');
+		div.setAttribute('data-module-banner-module-orientation', meta.bannerModuleOrientation || '');
+		div.setAttribute('data-module-banner-module-portrait-size', meta.bannerModulePortraitSize || '');
 		div.setAttribute('data-module-banner-size-source', meta.bannerSizeSource || '');
 		div.setAttribute('data-module-banner-size-hint', meta.bannerSizeTitle || '');
 
@@ -121,8 +128,10 @@
 		if (meta.bannerSizeLabel) {
 			sizeBadge = document.createElement('span');
 			sizeBadge.className = 'module-size-badge shrink-0 text-[10px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5 cursor-help';
+			sizeBadge.setAttribute('data-size-primary', meta.bannerSizeLabel);
+			sizeBadge.setAttribute('data-size-portrait', meta.bannerPortraitSizeLabel || '');
 			sizeBadge.setAttribute('aria-label', meta.bannerSizeTitle || meta.bannerSizeLabel);
-			sizeBadge.textContent = meta.bannerSizeLabel;
+			sizeBadge.textContent = activeSizeLabel(sizeBadge);
 		}
 
 		var editBtn = document.createElement('button');
@@ -178,8 +187,14 @@
 			display: card.getAttribute('data-palette-display') || name,
 			icon: card.getAttribute('data-extension-icon') || 'box',
 			bannerSizeLabel: card.getAttribute('data-palette-banner-size-label') || '',
+			bannerOrientation: card.getAttribute('data-palette-banner-orientation') || '',
+			bannerPortraitSizeLabel: card.getAttribute('data-palette-banner-portrait-size-label') || '',
 			bannerRecommendedSize: card.getAttribute('data-palette-banner-recommended-size') || '',
+			bannerRecommendedOrientation: card.getAttribute('data-palette-banner-recommended-orientation') || '',
+			bannerRecommendedPortraitSize: card.getAttribute('data-palette-banner-recommended-portrait-size') || '',
 			bannerModuleSize: card.getAttribute('data-palette-banner-module-size') || '',
+			bannerModuleOrientation: card.getAttribute('data-palette-banner-module-orientation') || '',
+			bannerModulePortraitSize: card.getAttribute('data-palette-banner-module-portrait-size') || '',
 			bannerSizeSource: card.getAttribute('data-palette-banner-size-source') || '',
 			bannerSizeTitle: card.getAttribute('data-palette-banner-size-hint') || ''
 		};
@@ -299,15 +314,22 @@
 		document.getElementById('prop-sort-order').value = sortIdx;
 
 		var sizeBlock = document.getElementById('prop-module-size-block');
-		var sizeLabel = cardEl.getAttribute('data-module-banner-size-label') || '';
-		var recommendedSize = cardEl.getAttribute('data-module-banner-recommended-size') || '';
-		var moduleSize = cardEl.getAttribute('data-module-banner-module-size') || '';
+		var sizeLabel = activeCardSize(cardEl);
+		var recommendedSize = formatOrientationSizes(
+			cardEl.getAttribute('data-module-banner-recommended-size') || '',
+			cardEl.getAttribute('data-module-banner-recommended-orientation') || '',
+			cardEl.getAttribute('data-module-banner-recommended-portrait-size') || ''
+		);
+		var moduleSize = formatOrientationSizes(
+			cardEl.getAttribute('data-module-banner-module-size') || '',
+			cardEl.getAttribute('data-module-banner-module-orientation') || '',
+			cardEl.getAttribute('data-module-banner-module-portrait-size') || ''
+		);
 
 		if (sizeBlock) {
 			if (sizeLabel || recommendedSize || moduleSize) {
 				sizeBlock.classList.remove('hidden');
-				document.getElementById('prop-module-size-label').textContent = sizeLabel;
-				document.getElementById('prop-module-size-label').classList.toggle('hidden', !sizeLabel);
+				updateSelectedPropertySizeLabel();
 				document.getElementById('prop-module-recommended').classList.toggle('hidden', !recommendedSize);
 				document.getElementById('prop-module-recommended-value').textContent = recommendedSize;
 				document.getElementById('prop-module-configured').classList.toggle('hidden', !moduleSize);
@@ -616,7 +638,56 @@
 			if (viewport !== 'desktop') {
 				canvasContainer.classList.add('viewport-' + viewport);
 			}
+
+			currentViewport = viewport;
+			updateViewportSizeLabels();
 		});
+	}
+
+	// The primary size is used for every viewport. Tablet/mobile only switch
+	// to a portrait pair when the theme explicitly declares one, so a vertical
+	// primary banner (e.g. 280x400) keeps its single size everywhere.
+	function activeSizeLabel(el) {
+		if (currentViewport !== 'desktop') {
+			var portrait = el.getAttribute('data-size-portrait') || '';
+			if (portrait) return portrait;
+		}
+		return el.getAttribute('data-size-primary') || '';
+	}
+
+	function activeCardSize(cardEl) {
+		if (currentViewport !== 'desktop') {
+			var portrait = cardEl.getAttribute('data-module-banner-portrait-size-label') || '';
+			if (portrait) return portrait;
+		}
+		return cardEl.getAttribute('data-module-banner-size-label') || '';
+	}
+
+	function formatOrientationSizes(primary, orientation, portrait) {
+		var parts = [];
+		if (primary) {
+			var prefix = '';
+			if (orientation === 'landscape') prefix = (config.texts.landscape || 'Landscape') + ': ';
+			else if (orientation === 'portrait') prefix = (config.texts.portrait || 'Portrait') + ': ';
+			parts.push(prefix + primary);
+		}
+		if (portrait) parts.push((config.texts.portrait || 'Portrait') + ': ' + portrait);
+		return parts.join(' · ');
+	}
+
+	function updateSelectedPropertySizeLabel() {
+		var el = document.getElementById('prop-module-size-label');
+		if (!el || !selectedCardEl) return;
+		var value = activeCardSize(selectedCardEl);
+		el.textContent = value;
+		el.classList.toggle('hidden', !value);
+	}
+
+	function updateViewportSizeLabels() {
+		document.querySelectorAll('.module-size-badge').forEach(function(badge) {
+			badge.textContent = activeSizeLabel(badge);
+		});
+		updateSelectedPropertySizeLabel();
 	}
 
 	// ==================== MODULE SEARCH ====================

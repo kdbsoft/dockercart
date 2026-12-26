@@ -17,18 +17,23 @@ class ControllerExtensionModuleBanner extends Controller {
 		$data['banner_layout'] = $banner_layout;
 		$data['full_width'] = !empty($setting['full_width']);
 
+		// Full-width banners bleed across the viewport: generate a desktop-sized
+		// image instead of letting CSS upscale the configured crop dimensions.
+		$landscape_width = \Dockercart\Theme\BannerSizes::resizeWidth($setting);
+
         $results = $this->model_design_banner->getBanner($setting['banner_id']);
 
         foreach ($results as $result) {
             if (is_file(DIR_IMAGE . $result['image'])) {
-                $image_landscape = $this->model_tool_image->resize($result['image'], $setting['width'], $setting['height'], 'cover');
+                $image_landscape = $this->model_tool_image->resize($result['image'], $landscape_width, $setting['height'], 'cover');
             } else {
                 $image_landscape = '';
             }
 
-            // Process portrait image
+            // Process portrait image: keep its own aspect ratio (the mobile
+            // layout renders it at full width with height auto).
             if (!empty($result['image_portrait']) && is_file(DIR_IMAGE . $result['image_portrait'])) {
-                $image_portrait = $this->model_tool_image->resize($result['image_portrait'], $setting['height'], $setting['width'], 'cover');
+                $image_portrait = $this->model_tool_image->convert($result['image_portrait']);
             } else {
                 $image_portrait = '';
             }

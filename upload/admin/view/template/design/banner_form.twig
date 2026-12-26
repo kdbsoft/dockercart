@@ -355,11 +355,19 @@
                 {% else %}
                 <div style="color: #6b7280;">{{ row.module }}</div>
                 {% endif %}
-                {% if row.recommended_label %}
-                <div style="margin-top: 4px;"><span class="text-muted">{{ text_recommended_size }}:</span> <strong>{{ row.recommended_label }}</strong></div>
+                {% if row.recommended_label or row.recommended_portrait_label %}
+                <div style="margin-top: 4px;"><span class="text-muted">{{ text_recommended_size }}:</span>
+                  {% if row.recommended_label %}<strong>{% if row.recommended_orientation == 'landscape' %}{{ text_landscape }}: {% elseif row.recommended_orientation == 'portrait' %}{{ text_portrait }}: {% endif %}{{ row.recommended_label }}</strong>{% endif %}
+                  {% if row.recommended_label and row.recommended_portrait_label %} · {% endif %}
+                  {% if row.recommended_portrait_label %}<strong>{{ text_portrait }}: {{ row.recommended_portrait_label }}</strong>{% endif %}
+                </div>
                 {% endif %}
-                {% if row.configured_label %}
-                <div><span class="text-muted">{{ text_module_size }}:</span> {{ row.configured_label }}</div>
+                {% if row.configured_label or row.configured_portrait_label %}
+                <div><span class="text-muted">{{ text_module_size }}:</span>
+                  {% if row.configured_label %}<span>{% if row.configured_orientation == 'landscape' %}{{ text_landscape }}: {% elseif row.configured_orientation == 'portrait' %}{{ text_portrait }}: {% endif %}{{ row.configured_label }}</span>{% endif %}
+                  {% if row.configured_label and row.configured_portrait_label %} · {% endif %}
+                  {% if row.configured_portrait_label %}<span>{{ text_portrait }}: {{ row.configured_portrait_label }}</span>{% endif %}
+                </div>
                 {% endif %}
               </div>
               {% endfor %}
