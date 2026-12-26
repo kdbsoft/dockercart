@@ -1,3 +1,10 @@
+## [3.83.1](https://github.com/kdbsoft/dockercart/compare/v3.83.0...v3.83.1) (2026-12-26)
+
+### Bug Fixes
+
+* **admin:** cache-bust admin tinymce init with dockercart_version ([0ff1768](https://github.com/kdbsoft/dockercart/commit/0ff1768a52cb5e036b5c6670203ad57301a07725))
+* **admin:** treat theme settings as system settings, not a module ([cacc3d7](https://github.com/kdbsoft/dockercart/commit/cacc3d7601a198c2003220e13b879a24973aa656))
+
 ## [3.83.0](https://github.com/kdbsoft/dockercart/compare/v3.82.0...v3.83.0) (2026-12-26)
 
 ### Features
