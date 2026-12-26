@@ -1,3 +1,9 @@
+## [3.84.2](https://github.com/kdbsoft/dockercart/compare/v3.84.1...v3.84.2) (2026-12-26)
+
+### Bug Fixes
+
+* mirror the effective store URL in HTTP_* constants ([205027c](https://github.com/kdbsoft/dockercart/commit/205027c3dc86c1ed5bfb7338c552b4db3f02b666))
+
 ## [3.84.1](https://github.com/kdbsoft/dockercart/compare/v3.84.0...v3.84.1) (2026-12-26)
 
 ### Bug Fixes
