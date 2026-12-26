@@ -108,13 +108,50 @@
     .banner-nav { display: none !important; }
     #banner-{{ module }}.banner-layout--stack { max-width: none !important; margin: 0; }
   }
+  /* Portrait art keeps its own aspect ratio on phones in portrait
+     orientation: the controller ships the portrait variant for a
+     full-width, height-auto media box. Scope the overrides with the
+     module id so they beat the fixed-height image rule above, and stack
+     image + overlay in one grid cell so tall copy grows the slide
+     instead of being clipped. Landscape art (or a banner without a
+     portrait variant) keeps the configured height/cover crop. */
+  @media (max-width: 767px) and (orientation: portrait) {
+    #banner-{{ module }} .banner-slide--portrait .banner-slide__media,
+    #banner-{{ module }} .banner-slide--portrait .banner-slide__media .banner-slide__link {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: center;
+      height: auto;
+    }
+    #banner-{{ module }} .banner-slide--portrait .banner-slide__media > *,
+    #banner-{{ module }} .banner-slide--portrait .banner-slide__media .banner-slide__link > * {
+      grid-area: 1 / 1;
+    }
+    #banner-{{ module }} .banner-slide--portrait .banner-slide__media picture {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    #banner-{{ module }} .banner-slide--portrait .banner-slide__media img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+    #banner-{{ module }} .banner-slide--portrait .banner-slide__overlay {
+      position: relative;
+      inset: auto;
+      align-self: stretch;
+    }
+  }
 </style>
 
 {% set is_vertical = banner_height > banner_width %}
 <div class="banner-slider{% if is_vertical %} banner--vertical{% else %} banner--horizontal{% endif %} banner-layout--{{ banner_layout|default('grid') }}{% if full_width %} banner-slider--full-width{% endif %} select-none" id="banner-{{ module }}" data-autoplay="3500">
   <div class="banner-slides{% if banner_layout == 'stack' %} banner-slides--stack{% endif %}">
     {% for banner in banners %}
-      <div class="banner-slide{% if loop.first %} active{% endif %}" style="--stack-index: {{ loop.index }};">
+      {% set has_video = (banner.video_type == 'youtube' or banner.video_type == 'mp4') and banner.video_url %}
+      {% set has_portrait = banner.image_portrait and not has_video %}
+      <div class="banner-slide{% if loop.first %} active{% endif %}{% if has_portrait %} banner-slide--portrait{% endif %}" style="--stack-index: {{ loop.index }};">
       <div class="banner-slide__media">
       {% if banner.link %}<a href="{{ banner.link }}" class="banner-slide__link">{% endif %}
       {% if banner.video_type == 'youtube' and banner.video_url %}

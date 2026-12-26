@@ -5940,7 +5940,11 @@ scheme declares keys with localised name hints, `required` and (optionally) the
 primary `width`/`height` and an explicit portrait `portrait_width`/
 `portrait_height` pair the theme expects; without an explicit portrait pair
 there is no portrait recommendation (no default 4:5 size). The Banner module
-keeps the portrait image's own aspect ratio (no fixed crop). The sizes are
+keeps the portrait image's own aspect ratio (no fixed crop); on phones in
+portrait orientation the base theme renders portrait banner art at natural
+height in both the promo banner and the hero slideshow
+(`banner-slide--portrait` / `hero-slide--portrait`), with media and copy
+stacked in one grid cell. The sizes are
 shown in the Banner editor (placements, recommended vs actual image dimensions)
 and in the Layout Builder; orientation comes from the pair's proportions, and a
 module without a declared theme size falls back to its own `width`/`height`

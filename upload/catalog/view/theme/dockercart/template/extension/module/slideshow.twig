@@ -136,6 +136,51 @@
     .hero-root .hero-nav { width: 36px; height: 36px; }
     .hero-root .hero-nav svg { width: 16px; height: 16px; }
   }
+  /* Portrait art (image_portrait, e.g. 1080×1200) sets the slide
+     height at its own ratio on phones in portrait orientation instead
+     of being cropped into the viewport-height band. Media and copy
+     share one grid cell so the copy still overlays the photo and a
+     taller copy block grows the slide instead of being clipped.
+     Landscape art (or a slide without a portrait variant) keeps the
+     fixed band. */
+  @media (max-width: 767px) and (orientation: portrait) {
+    .hero-root:has(.hero-slide--portrait) {
+      height: auto;
+      min-height: 0;
+      max-height: none;
+    }
+    .hero-root:has(.hero-slide--portrait) #hero-slides,
+    .hero-root:has(.hero-slide--portrait) .hero-slide {
+      height: auto;
+    }
+    .hero-slide--portrait {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: center;
+    }
+    .hero-slide--portrait > picture,
+    .hero-slide--portrait > .hero-copy {
+      grid-area: 1 / 1;
+    }
+    .hero-slide--portrait > picture {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .hero-slide--portrait > picture img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+    .hero-slide--portrait > .hero-copy {
+      position: relative;
+      inset: auto;
+      align-self: stretch;
+      height: auto;
+      min-height: 0;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .hero-root .hero-nav,
     .hero-root .hero-nav__ring,
@@ -147,7 +192,9 @@
 <section id="hero" class="hero-root relative w-full h-[56vh] min-h-[340px] max-h-[540px] overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y select-none">
   <div id="hero-slides" class="relative w-full h-full flex will-change-transform">
     {% for banner in banners %}
-    <div class="hero-slide relative shrink-0 basis-full w-full h-full{% if banner.link %} cursor-pointer{% endif %}" data-slide="{{ loop.index0 }}"{% if banner.link %} data-slide-link="{{ banner.link }}"{% endif %}>
+    {% set has_video = (banner.video_type == 'youtube' or banner.video_type == 'mp4') and banner.video_url %}
+    {% set has_portrait = banner.image_portrait and not has_video %}
+    <div class="hero-slide relative shrink-0 basis-full w-full h-full{% if banner.link %} cursor-pointer{% endif %}{% if has_portrait %} hero-slide--portrait{% endif %}" data-slide="{{ loop.index0 }}"{% if banner.link %} data-slide-link="{{ banner.link }}"{% endif %}>
       {% if banner.video_type == 'youtube' and banner.video_url %}
       <iframe src="{{ banner.video_url }}"
         class="absolute inset-0 w-full h-full"
@@ -171,7 +218,7 @@
 
       <div class="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" style="pointer-events:none"></div>
 
-      <div class="absolute inset-0 flex items-center z-20">
+      <div class="hero-copy absolute inset-0 flex items-center z-20">
         <div class="max-w-7xl mx-auto px-12 sm:px-10 lg:px-16 w-full">
           {% if banner.accent_text %}
           <p class="text-xs font-bold uppercase tracking-widest text-white/85 mb-3">{{ banner.accent_text }}</p>
