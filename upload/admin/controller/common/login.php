@@ -110,6 +110,7 @@ class ControllerCommonLogin extends Controller {
 		$data['title'] = $this->document->getTitle();
 
 		$data['base'] = $this->panelBaseUrl();
+		$data['favicon_url'] = \Dockercart\Theme\Branding::url($this->storefrontBaseUrl(), \Dockercart\Theme\Branding::favicon($this->config));
 
 		$data['lang'] = $this->language->get('code');
 		$data['direction'] = $this->language->get('direction');

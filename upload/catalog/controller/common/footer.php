@@ -143,28 +143,13 @@ class ControllerCommonFooter extends Controller {
 		$data['categories_link'] = $this->url->link('product/categories');
 
 		$server = $this->storefrontBaseUrl();
-		if (is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
-			$data['logo'] = $server . 'image/' . $this->config->get('config_logo');
-		} else {
-			$data['logo'] = '';
-		}
 
-		// Light-background logo (for light footers/sections).
-		$logo_light_path = (string)$this->config->get('dockercart_theme_logo_light');
+		// Light-background logo (header, light footers/sections) and legacy alias.
+		$data['logo'] = \Dockercart\Theme\Branding::url($server, \Dockercart\Theme\Branding::lightLogo($this->config));
+		$data['logo_light'] = $data['logo'];
 
-		if ($logo_light_path !== '' && is_file(DIR_IMAGE . $logo_light_path)) {
-			$data['logo_light'] = $server . 'image/' . $logo_light_path;
-		} else {
-			$data['logo_light'] = $data['logo'];
-		}
-
-		// Dark logo (for footer / dark backgrounds) — set via DockerCart Theme Settings module
-		$logo_dark_path = $this->config->get('dockercart_theme_logo_dark');
-		if ($logo_dark_path && is_file(DIR_IMAGE . $logo_dark_path)) {
-			$data['logo_dark'] = $server . 'image/' . $logo_dark_path;
-		} else {
-			$data['logo_dark'] = '';
-		}
+		// Dark logo (footer / dark backgrounds) — never falls back to the light one.
+		$data['logo_dark'] = \Dockercart\Theme\Branding::url($server, \Dockercart\Theme\Branding::darkLogo($this->config));
 
 		$data['social_links'] = array();
 		for ($i = 1; $i <= 10; $i++) {

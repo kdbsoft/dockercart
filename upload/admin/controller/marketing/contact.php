@@ -209,12 +209,8 @@ class ControllerMarketingContact extends Controller {
 						'title'      => html_entity_decode($this->request->post['subject'], ENT_QUOTES, 'UTF-8'),
 						'store_name' => html_entity_decode($store_name, ENT_QUOTES, 'UTF-8'),
 						'store_url'  => $store_url,
-						'logo'       => '',
+						'logo'       => \Dockercart\Theme\Branding::url($store_url, \Dockercart\Theme\Branding::lightLogo($this->config)),
 					);
-
-					if (!empty($setting['config_logo']) && is_file(DIR_IMAGE . $setting['config_logo'])) {
-						$mail_data['logo'] = $store_url . 'image/' . $setting['config_logo'];
-					}
 
 					$mail_data['message_html'] = html_entity_decode($this->request->post['message'], ENT_QUOTES, 'UTF-8');
 

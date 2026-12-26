@@ -1132,6 +1132,24 @@ find upload -type f -name "*.php" ! -path 'storage/vendor/*' -print0 | xargs -0 
   Recognized phrase fills the input and fires an `input` event (autocomplete picks it up); no auto-submit.
   Works in Chrome/Edge/Safari over HTTPS; hidden in unsupported browsers
 
+### Theme branding (logos & favicon)
+
+`extension/module/dockercart_theme` (Extensions → Modules → *Theme Settings*) is the
+single source of branding: `dockercart_theme_logo_light` (header, checkout, light
+sections and outgoing mail), `dockercart_theme_logo_dark` (dark header/footer
+surfaces only — never falls back to the light logo) and
+`dockercart_theme_favicon_master` (storefront favicon, admin favicon, landing/layout
+builders; an empty master falls back to the pre-module
+`theme_dockercart_favicon_master`). `Dockercart\Theme\Branding`
+(`upload/system/library/dockercart/theme/branding.php`) owns the keys, the
+missing-file degradation and the image URL; the store forms no longer carry
+`config_logo` / `config_icon`, and
+`docker/mysql/migrations/20261226_remove_store_logo_icon.sql` deletes their stale
+`oc_setting` rows (no backfill — re-upload in Theme Settings). Branding is global:
+all stores share the active theme's logos and favicon; when no logo is set the
+mail header falls back to the store name text. Guarded by
+`tools/tests/cases/theme_branding.php` and `theme_logo_variants.php`.
+
 ### Theme settings & the brand colour (paid themes only)
 
 `extension/module/dockercart_theme` (Extensions → Modules → *Theme Settings*) owns the

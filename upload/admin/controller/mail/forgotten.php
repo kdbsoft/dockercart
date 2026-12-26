@@ -11,11 +11,7 @@ class ControllerMailForgotten extends Controller {
 		$data['text_button_reset'] = $this->language->get('text_button_reset');
 		$data['store_name'] = html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8');
 		$data['store_url'] = $this->publicStorefrontBaseUrl();
-		$data['logo'] = '';
-
-		if ($this->config->get('config_logo') && is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
-			$data['logo'] = $data['store_url'] . 'image/' . $this->config->get('config_logo');
-		}
+		$data['logo'] = \Dockercart\Theme\Branding::url($data['store_url'], \Dockercart\Theme\Branding::lightLogo($this->config));
 
 		$mail = new Mail($this->config->get('config_mail_engine'));
 		$mail->smtp_hostname = $this->config->get('config_mail_smtp_hostname');

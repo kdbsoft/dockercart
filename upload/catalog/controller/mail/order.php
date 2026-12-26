@@ -88,7 +88,7 @@ class ControllerMailOrder extends Controller {
 		$data['text_button_order'] = $language->get('text_button_order');
 		$data['text_button_download'] = $language->get('text_button_download');
 
-		$data['logo'] = $order_info['store_url'] . 'image/' . $this->config->get('config_logo');
+		$data['logo'] = \Dockercart\Theme\Branding::url($order_info['store_url'], \Dockercart\Theme\Branding::lightLogo($this->config));
 		$data['store_name'] = $order_info['store_name'];
 		$data['store_url'] = $order_info['store_url'];
 		$data['customer_id'] = $order_info['customer_id'];
@@ -346,13 +346,7 @@ class ControllerMailOrder extends Controller {
 
 		$data['store_name'] = html_entity_decode($order_info['store_name'], ENT_QUOTES, 'UTF-8');
 		$data['store_url'] = $order_info['store_url'];
-		$data['logo'] = '';
-
-		$logo = $this->model_setting_setting->getSettingValue('config_logo', $order_info['store_id']);
-
-		if ($logo && is_file(DIR_IMAGE . $logo)) {
-			$data['logo'] = $order_info['store_url'] . 'image/' . $logo;
-		}
+		$data['logo'] = \Dockercart\Theme\Branding::url($order_info['store_url'], \Dockercart\Theme\Branding::lightLogo($this->config));
 
 		$mail = new Mail($this->config->get('config_mail_engine'));
 		$mail->smtp_hostname = $this->config->get('config_mail_smtp_hostname');

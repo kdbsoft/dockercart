@@ -670,7 +670,6 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         // Logo and store info (use original image so template can size via CSS)
         $this->load->model("tool/image");
-        $data["logo"] = "";
 
         $data["name"] = $this->config->get("config_name");
         $data["home"] = $this->url->link("common/home");
@@ -678,42 +677,11 @@ class ControllerCheckoutDockercartCheckout extends Controller
 
         $server = $this->storefrontBaseUrl();
 
-        // Prefer theme light logo if provided, otherwise fall back to main config logo
-        $logo_light = (string) $this->config->get(
-            "dockercart_theme_logo_light",
-        );
-        if ($logo_light && is_file(DIR_IMAGE . $logo_light)) {
-            $data["logo"] = $server . "image/" . $logo_light;
-        } elseif (is_file(DIR_IMAGE . $this->config->get("config_logo"))) {
-            $data["logo"] =
-                $server . "image/" . $this->config->get("config_logo");
-        } else {
-            $data["logo"] = "";
-        }
+        $data["logo"] = \Dockercart\Theme\Branding::url($server, \Dockercart\Theme\Branding::lightLogo($this->config));
 
         $data["favicon_links"] = [];
 
-        $favicon_master = (string) $this->config->get(
-            "dockercart_theme_favicon_master",
-        );
-
-        if ($favicon_master === "") {
-            // Backward compatibility for previously stored value in theme settings.
-            $favicon_master = (string) $this->config->get(
-                "theme_dockercart_favicon_master",
-            );
-        }
-        $favicon_source = "";
-
-        if ($favicon_master && is_file(DIR_IMAGE . $favicon_master)) {
-            $favicon_source = $favicon_master;
-        } else {
-            $config_icon = (string) $this->config->get("config_icon");
-
-            if ($config_icon && is_file(DIR_IMAGE . $config_icon)) {
-                $favicon_source = $config_icon;
-            }
-        }
+        $favicon_source = \Dockercart\Theme\Branding::favicon($this->config);
 
         if ($favicon_source) {
             $favicon_sizes = [16, 32, 48, 64, 96, 128];
@@ -753,11 +721,6 @@ class ControllerCheckoutDockercartCheckout extends Controller
                     "href" => $apple_touch,
                 ];
             }
-        } elseif (is_file(DIR_IMAGE . $this->config->get("config_icon"))) {
-            $this->document->addLink(
-                $server . "image/" . $this->config->get("config_icon"),
-                "icon",
-            );
         }
 
         // Expose analytics snippets similar to common/header

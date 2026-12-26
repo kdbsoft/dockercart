@@ -747,9 +747,7 @@ class ModelCatalogReview extends Model {
 			'logo'          => '',
 		);
 
-		if ($this->config->get('config_logo') && is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
-			$mail_data['logo'] = $mail_data['store_url'] . 'image/' . $this->config->get('config_logo');
-		}
+		$mail_data['logo'] = \Dockercart\Theme\Branding::url($mail_data['store_url'], \Dockercart\Theme\Branding::lightLogo($this->config));
 
 		$this->sendMail($subject, $this->load->view('mail/review_alert', $mail_data));
 	}

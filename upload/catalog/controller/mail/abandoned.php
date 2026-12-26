@@ -15,11 +15,7 @@ class ControllerMailAbandoned extends Controller {
 
 		$data['store_name'] = html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8');
 		$data['store_url'] = $this->publicStorefrontBaseUrl();
-		$data['logo'] = '';
-
-		if ($this->config->get('config_logo') && is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
-			$data['logo'] = $data['store_url'] . 'image/' . $this->config->get('config_logo');
-		}
+		$data['logo'] = \Dockercart\Theme\Branding::url($data['store_url'], \Dockercart\Theme\Branding::lightLogo($this->config));
 
 		$data['text_greeting'] = sprintf($this->language->get('text_greeting'), $data['store_name']);
 		$data['text_items_heading'] = $this->language->get('text_items_heading');

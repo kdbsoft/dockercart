@@ -35,10 +35,8 @@ const THEME_SETTINGS_CATALOG_DIR = 'upload/catalog/';
  * @var array<string, true>
  */
 const THEME_SETTINGS_READ_WHITELIST = [
-	// common/header.php and checkout/dockercart_checkout.php read the pre-module
-	// storage location of the master favicon as a backward-compatibility
-	// fallback; an empty value degrades to config_icon.
-	'theme_dockercart_favicon_master' => true,
+	// none: the legacy theme_dockercart_favicon_master fallback is resolved by
+	// Dockercart\Theme\Branding in the system library, outside the catalog scan.
 ];
 
 /**

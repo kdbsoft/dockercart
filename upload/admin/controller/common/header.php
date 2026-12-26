@@ -7,8 +7,10 @@ class ControllerCommonHeader extends Controller {
 		$server = $this->storefrontBaseUrl();
 		$data['storefront_base'] = $server;
 
-        if (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
-			$this->document->addLink($server . 'image/' . $this->config->get('config_icon'), 'icon');
+        $favicon_url = \Dockercart\Theme\Branding::url($server, \Dockercart\Theme\Branding::favicon($this->config));
+
+        if ($favicon_url !== '') {
+			$this->document->addLink($favicon_url, 'icon');
         }
 
 		$data['description'] = $this->document->getDescription();

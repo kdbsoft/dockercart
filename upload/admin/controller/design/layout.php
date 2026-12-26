@@ -508,23 +508,18 @@ class ControllerDesignLayout extends Controller {
 	}
 
 	/**
-	 * Build the tab-icon URL for the standalone builder page.
-	 * with the pre-module theme_dockercart_favicon_master fallback) when the
-	 * file exists in the shared image dir, and falls back to the admin logo.
+	 * Build the tab-icon URL for the standalone builder page: the theme
+	 * favicon master when the file exists in the shared image dir, falling
+	 * back to the admin logo.
 	 */
 	private function getBuilderFaviconUrl() {
 		$admin_base = rtrim($this->panelBaseUrl(), '/');
 
 		$favicon_url = $admin_base . '/view/image/logo.png';
 
-		$favicon_master = (string)$this->config->get('dockercart_theme_favicon_master');
+		$favicon_master = \Dockercart\Theme\Branding::favicon($this->config);
 
-		if ($favicon_master === '') {
-			// Backward compatibility for the previously stored value.
-			$favicon_master = (string)$this->config->get('theme_dockercart_favicon_master');
-		}
-
-		if ($favicon_master && is_file(DIR_IMAGE . $favicon_master)) {
+		if ($favicon_master !== '') {
 			$site_url = rtrim((string)$this->config->get('config_url'), '/');
 
 			$favicon_url = ($site_url ?: $admin_base) . '/image/' . $favicon_master;

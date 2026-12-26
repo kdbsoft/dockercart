@@ -1257,26 +1257,18 @@ class ControllerDesignLanding extends Controller {
 
 	/**
 	 * Store favicon links for the standalone builder page (same source as
-	 * the storefront header: theme master icon, config_icon fallback).
+	 * the storefront header: the theme favicon master).
 	 *
 	 * @return array<int, array<string, string>>
 	 */
 	private function faviconLinks(): array {
 		$this->load->model('tool/image');
 
-		$source = (string)$this->config->get('dockercart_theme_favicon_master');
-
-		if ($source === '') {
-			$source = (string)$this->config->get('theme_dockercart_favicon_master');
-		}
-
-		if ($source === '' || !is_file(DIR_IMAGE . $source)) {
-			$source = (string)$this->config->get('config_icon');
-		}
+		$source = \Dockercart\Theme\Branding::favicon($this->config);
 
 		$links = [];
 
-		if ($source === '' || !is_file(DIR_IMAGE . $source)) {
+		if ($source === '') {
 			return $links;
 		}
 

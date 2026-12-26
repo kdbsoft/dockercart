@@ -1,6 +1,7 @@
 <?php
 
 use Dockercart\Catalog\MenuCategoryImages;
+use Dockercart\Theme\Branding;
 
 class ControllerCommonHeader extends Controller {
 	public function index() {
@@ -26,23 +27,7 @@ class ControllerCommonHeader extends Controller {
 
 		$data['favicon_links'] = array();
 
-		$favicon_master = (string)$this->config->get('dockercart_theme_favicon_master');
-
-		if ($favicon_master === '') {
-			// Backward compatibility for previously stored value in theme settings.
-			$favicon_master = (string)$this->config->get('theme_dockercart_favicon_master');
-		}
-		$favicon_source = '';
-
-		if ($favicon_master && is_file(DIR_IMAGE . $favicon_master)) {
-			$favicon_source = $favicon_master;
-		} else {
-			$config_icon = (string)$this->config->get('config_icon');
-
-			if ($config_icon && is_file(DIR_IMAGE . $config_icon)) {
-				$favicon_source = $config_icon;
-			}
-		}
+		$favicon_source = Branding::favicon($this->config);
 
 		if ($favicon_source) {
 			$this->load->model('tool/image');
@@ -72,8 +57,6 @@ class ControllerCommonHeader extends Controller {
 					'href' => $apple_touch
 				);
 			}
-		} elseif (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
-			$this->document->addLink($server . 'image/' . $this->config->get('config_icon'), 'icon');
 		}
 
 		// Canonical URL fallback: generate automatically if page controller didn't set one
@@ -126,22 +109,10 @@ class ControllerCommonHeader extends Controller {
 
 		$data['name'] = $this->decodeHtmlEntities($this->config->get('config_name'));
 
-		$logo_light = (string)$this->config->get('dockercart_theme_logo_light');
-		if ($logo_light && is_file(DIR_IMAGE . $logo_light)) {
-			$data['logo'] = $server . 'image/' . $logo_light;
-		} elseif (is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
-			$data['logo'] = $server . 'image/' . $this->config->get('config_logo');
-		} else {
-			$data['logo'] = '';
-		}
-
 		// Named variants for themes with light/dark headers.
+		$data['logo'] = Branding::url($server, Branding::lightLogo($this->config));
 		$data['logo_light'] = $data['logo'];
-
-		$logo_dark = (string)$this->config->get('dockercart_theme_logo_dark');
-		$data['logo_dark'] = ($logo_dark !== '' && is_file(DIR_IMAGE . $logo_dark))
-			? $server . 'image/' . $logo_dark
-			: '';
+		$data['logo_dark'] = Branding::url($server, Branding::darkLogo($this->config));
 
 		$this->load->language('common/header');
 
