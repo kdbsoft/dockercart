@@ -51,6 +51,9 @@ export-yml-[0-9]*-*.xml
 /upload/image/templates/*
 /upload/image/templates/default.jpg
 
+# Legacy OpenCart 2.x upload dir (OC3 Image Manager uses catalog/)
+/upload/image/data/
+
 # Ignore all other files under /upload/image (keep currently tracked files).
 # Preserve the demo directory and its contents for tracking.
 /upload/image/catalog/*
